@@ -1,12 +1,17 @@
-import { SidebarToggle } from "@/components/layout/sidebar-toggle";
+import { FloatingCards } from "@/components/Home/FloatingCards";
+import { Header } from "@/components/Home/Header";
+
+import HeroSection from "@/components/Home/HeroSection";
 
 export default function Home() {
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-900">
-      <div className="space-y-4 text-center text-white">
-        <h1 className="text-3xl font-semibold">Zustand + shadcn test</h1>
-        <SidebarToggle />
-      </div>
+    <main
+      className="relative min-h-screen  overflow-x-hidden"
+      style={{ backgroundColor: "#E3E8ED" }}
+    >
+      <Header />
+      <FloatingCards />
+      <HeroSection />
     </main>
   );
 }

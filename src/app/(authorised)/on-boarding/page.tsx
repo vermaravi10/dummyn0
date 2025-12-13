@@ -1,0 +1,5 @@
+import { OnBoarding } from "@/components/OnBoarding/OnBoarding";
+
+export default function OnBoardingPage() {
+  return <OnBoarding />;
+}
