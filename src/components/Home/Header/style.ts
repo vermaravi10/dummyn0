@@ -32,9 +32,9 @@ export const CustomHeader = styled.header`
   @media (max-width: 768px) {
     grid-template-columns: auto 1fr auto;
     padding: 16px 20px;
-    background: rgba(255, 255, 255, 0.98);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    background: transparent;
+    // backdrop-filter: blur(10px);
+    // box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 
     /* Menu button on left */
     > button:first-child {

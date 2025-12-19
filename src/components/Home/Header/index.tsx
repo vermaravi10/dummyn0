@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
-import { Menu, X } from "lucide-react";
+import { Bell, Gift, Menu, X } from "lucide-react";
 import { AuthModal } from "@/components/Auth/AuthModal";
 
 import {
@@ -15,12 +15,20 @@ import {
   MobileMenuContainer,
 } from "./style";
 import Image from "next/image";
+import { ProfileMenu } from "@/components/Profile/ProfileMenu";
+import { mockUserProfile } from "@/components/Workspace/mock-data";
+import { SettingsModal } from "@/components/Settings/SettingsModal";
+import { CreateWorkspace } from "@/components/Workspace/CreateWorkspace";
+import { notify } from "../../../lib/notify";
 
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setauthModalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">("login");
+  const [userLoggedIn, setUserLoggedIn] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -75,24 +83,43 @@ export function Header() {
 
       {/* Buttons */}
       <NavigationButton>
-        <Button
-          variant="outline"
-          size="md"
-          onClick={() => {
-            setMode("login");
-            setauthModalOpen(true);
-          }}
-        >
-          Log In
-        </Button>
-        <Button
-          onClick={() => {
-            setMode("signup");
-            setauthModalOpen(true);
-          }}
-        >
-          Get Started
-        </Button>
+        {userLoggedIn ? (
+          <>
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => {
+                setMode("login");
+                setauthModalOpen(true);
+              }}
+            >
+              Log In
+            </Button>
+            <Button
+              onClick={() => {
+                setMode("signup");
+                setauthModalOpen(true);
+              }}
+            >
+              Get Started
+            </Button>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-2 justify-center">
+              <Gift />
+              <Bell />
+              <ProfileMenu
+                user={mockUserProfile}
+                onSettingsClick={() => setSettingsModalOpen(true)}
+                onSignOut={() => {
+                  console.log("Sign out");
+                }}
+                onCreateWorkspace={() => setCreateWorkspaceOpen(true)}
+              />
+            </div>
+          </>
+        )}
       </NavigationButton>
 
       {/* Mobile Menu Overlay */}
@@ -178,6 +205,25 @@ export function Header() {
         open={authModalOpen}
         onOpenChange={setauthModalOpen}
         isMobile={isMobile}
+      />
+
+      {/* Settings Modal */}
+      <SettingsModal
+        open={settingsModalOpen}
+        onOpenChange={setSettingsModalOpen}
+      />
+
+      {/* Create Workspace Modal */}
+      <CreateWorkspace
+        open={createWorkspaceOpen}
+        onOpenChange={setCreateWorkspaceOpen}
+        onCreate={(workspaceName) => {
+          notify?.success("Workspace created successfully", {
+            variant: "solid",
+          });
+          console.log("Creating workspace:", workspaceName);
+          // TODO: Implement actual workspace creation logic
+        }}
       />
     </CustomHeader>
   );
