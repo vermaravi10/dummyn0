@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Stack_Sans_Notch } from "next/font/google";
 import "./globals.css";
 import StyledComponentsRegistry from "@/lib/registry";
+import { NotificationProvider } from "@/components/Notification/NotificationProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -129,7 +130,10 @@ export default function RootLayout({
       <body
         className={`${StackSansNotch.variable} ${geistSans.variable}  antialiased  `}
       >
-        <StyledComponentsRegistry>{children}</StyledComponentsRegistry>
+        <StyledComponentsRegistry>
+          <NotificationProvider />
+          {children}
+        </StyledComponentsRegistry>
       </body>
     </html>
   );
