@@ -9,10 +9,9 @@
   --font-mono: var(--font-geist-mono);
 }
 
-
-
 @layer base {
   :root {
+    --Text-Black: #192028;
     --background: 0 0% 100%;
     --foreground: 240 10% 3.9%;
     --card: 0 0% 100%;
@@ -67,13 +66,134 @@
   }
 }
 
-
-
 @layer base {
   * {
     @apply border-border;
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/* =========================================================
+   Toast semantic tokens (temporary – will map to Figma later)
+   ========================================================= */
+
+:root {
+  /* Success */
+  --toast-success-bg: #e1f3e7;
+  --toast-success-fg: #38b261;
+
+  /* Warning */
+  --toast-warning-bg: #fff7e5;
+  --toast-warning-fg: #b37700;
+
+  /* Error */
+  --toast-error-bg: #f8dfde;
+  --toast-error-fg: #d32822;
+}
+
+/* =========================================================
+     Base toast styles (shared by all types & variants)
+     ========================================================= */
+
+[data-sonner-toast] {
+  border-radius: 8px;
+  padding: 12px;
+  min-width: 300px;
+  max-width: 400px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+/* =========================================================
+     Map semantic type → generic variables (once)
+     ========================================================= */
+
+[data-sonner-toast][data-type="success"] {
+  --toast-bg: var(--toast-success-bg);
+  --toast-fg: var(--toast-success-fg);
+}
+
+[data-sonner-toast][data-type="warning"] {
+  --toast-bg: var(--toast-warning-bg);
+  --toast-fg: var(--toast-warning-fg);
+}
+
+[data-sonner-toast][data-type="error"] {
+  --toast-bg: var(--toast-error-bg);
+  --toast-fg: var(--toast-error-fg);
+}
+
+/* =========================================================
+     Variants (presentation only)
+     ========================================================= */
+
+/* Solid – background */
+[data-sonner-toast][data-variant="solid"] {
+  background: var(--toast-bg);
+  color: var(--toast-fg);
+  border: none;
+}
+
+[data-sonner-toast][data-variant="solid"] [data-icon],
+[data-sonner-toast][data-variant="solid"] [data-close-button] {
+  color: var(--toast-fg);
+}
+
+/* Ghost – border only */
+[data-sonner-toast][data-variant="ghost"] {
+  background: transparent;
+  color: var(--toast-fg);
+  box-shadow: none;
+}
+
+[data-sonner-toast][data-variant="ghost"] [data-icon],
+[data-sonner-toast][data-variant="ghost"] [data-close-button] {
+  color: var(--toast-fg);
+}
+
+/* =========================================================
+     Mobile adjustments
+     ========================================================= */
+
+@media (max-width: 640px) {
+  [data-sonner-toast] {
+    min-width: calc(100vw - 10rem);
+    max-width: calc(100vw - 10rem);
+    margin: 0 auto;
+  }
+}
+
+/* =========================================================
+     Toaster positioning (global)
+     ========================================================= */
+
+[data-sonner-toaster] {
+  position: fixed;
+  z-index: 9999;
+}
+
+[data-sonner-toaster][data-position="bottom-right"] {
+  bottom: 24px;
+  right: 24px;
+}
+
+@media (max-width: 640px) {
+  [data-sonner-toaster][data-position="bottom-right"] {
+    bottom: 0.5rem;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
   }
 }
