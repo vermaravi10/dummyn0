@@ -11,7 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown, Search, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { createPortal } from "react-dom";
 
 interface WorkspaceMember {
@@ -27,6 +27,8 @@ interface LeaveWorkspaceDialogProps {
   onOpenChange: (open: boolean) => void;
   workspaceName: string;
   onConfirm: () => void;
+  memberCount?: number;
+  workspaceMembers?: WorkspaceMember[];
 }
 
 // Dummy users data
@@ -112,6 +114,8 @@ export function LeaveWorkspaceDialog({
   onOpenChange,
   workspaceName,
   onConfirm,
+  memberCount,
+  workspaceMembers,
 }: LeaveWorkspaceDialogProps) {
   const [currentStep, setCurrentStep] = useState<Step>("considerations");
   const [selectedOwner, setSelectedOwner] = useState<WorkspaceMember | null>(
@@ -127,6 +131,28 @@ export function LeaveWorkspaceDialog({
     maxHeight: 0,
   });
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Determine if user is solo owner
+  // Check memberCount first, then fallback to workspaceMembers length
+  const isSoloOwner = useMemo(() => {
+    if (memberCount !== undefined) {
+      return memberCount === 1;
+    }
+    if (workspaceMembers && Array.isArray(workspaceMembers)) {
+      return workspaceMembers.length === 1;
+    }
+    // Fallback to dummy data check (for development)
+    return dummyWorkspaceMembers.length === 1;
+  }, [memberCount, workspaceMembers]);
+
+  // Use provided members or fallback to dummy data
+  const membersToUse = useMemo(() => {
+    return workspaceMembers &&
+      Array.isArray(workspaceMembers) &&
+      workspaceMembers?.length > 0
+      ? workspaceMembers
+      : dummyWorkspaceMembers;
+  }, [workspaceMembers]);
 
   // Reset state when dialog closes
   useEffect(() => {
@@ -205,9 +231,9 @@ export function LeaveWorkspaceDialog({
 
   const filteredMembers =
     searchQuery?.trim() === ""
-      ? dummyWorkspaceMembers
-      : dummyWorkspaceMembers?.filter(
-          (member: any) =>
+      ? membersToUse
+      : membersToUse?.filter(
+          (member: WorkspaceMember) =>
             member?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
             member?.email?.toLowerCase().includes(searchQuery.toLowerCase())
         );
@@ -235,6 +261,36 @@ export function LeaveWorkspaceDialog({
 
   const handleClose = () => {
     onOpenChange(false);
+  };
+
+  const handleSoloOwnerClose = () => {
+    onOpenChange(false);
+  };
+
+  // Render solo owner modal
+  const renderSoloOwnerModal = () => {
+    return (
+      <div className="px-6 pb-6 space-y-4">
+        <div className="space-y-3">
+          <h3 className="text-sm font-semibold text-[#192028]">
+            As a solo owner
+          </h3>
+          <p className="text-sm text-[#192028]">
+            You can't leave yet because you're the solo owner.
+          </p>
+        </div>
+
+        <div className="flex flex-col-reverse sm:flex-row gap-3 justify-end pt-2">
+          <Button
+            variant="secondary"
+            onClick={handleSoloOwnerClose}
+            className="w-full sm:w-auto border-[#E3ECF5] bg-white hover:bg-[#F4F6F9] text-[#192028]"
+          >
+            Ok, Got it!
+          </Button>
+        </div>
+      </div>
+    );
   };
 
   const renderStep = () => {
@@ -548,7 +604,7 @@ export function LeaveWorkspaceDialog({
         {/* Close button */}
         <div className="absolute top-4 right-4 z-10">
           <button
-            onClick={handleClose}
+            onClick={isSoloOwner ? handleSoloOwnerClose : handleClose}
             className="p-2 hover:bg-[#F4F6F9] rounded-lg transition-colors"
             aria-label="Close"
           >
@@ -556,7 +612,7 @@ export function LeaveWorkspaceDialog({
           </button>
         </div>
 
-        {renderStep()}
+        {isSoloOwner ? renderSoloOwnerModal() : renderStep()}
       </DialogContent>
     </Dialog>
   );
