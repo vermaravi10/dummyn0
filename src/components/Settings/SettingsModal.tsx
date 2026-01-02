@@ -41,7 +41,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
       <DialogContent
         overlayClassName="bg-black/40 z-[1100] "
         showCloseButton={false}
-        className="max-w-2xl lg:max-w-5xl w-full z-[1101] h-[60vh]   lg:h-[80vh] p-0 rounded-lg bg-white border border-[#E3ECF5] shadow-2xl overflow-hidden flex flex-col"
+        className="max-w-2xl lg:max-w-6xl w-full z-[1101] h-[60vh] lg:h-[80vh] p-0 rounded-lg bg-white border border-[#E3ECF5] shadow-2xl overflow-hidden flex flex-col"
       >
         <DialogTitle className="absolute w-px h-px p-0 -m-px overflow-hidden whitespace-nowrap border-0">
           Settings
@@ -64,7 +64,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
             onItemSelect={handleItemSelect}
             onWorkspaceSelect={handleWorkspaceSelect}
           />
-          <div className="flex-1   overflow-y-auto">
+          <div className="flex-1 overflow-hidden">
             <SettingsContent
               selectedItemId={selectedItemId}
               selectedWorkspace={selectedWorkspace}

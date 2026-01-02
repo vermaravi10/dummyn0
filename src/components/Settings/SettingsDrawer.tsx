@@ -15,8 +15,9 @@ import { useState, useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
+import { SettingsContent } from "./SettingsContent";
 
-type DrawerView = "menu" | "workspace-details";
+type DrawerView = "menu" | "workspace-details" | "people";
 
 interface SettingsDrawerProps {
   open: boolean;
@@ -55,7 +56,7 @@ export function SettingsDrawer({
 
   const handleItemClick = (itemId: SettingsMenuItemId) => {
     setSelectedItemId(itemId);
-    // For now, just show placeholder content for menu items
+    setCurrentView("people");
   };
 
   const handleWorkspaceClick = (workspace: Workspace) => {
@@ -67,6 +68,9 @@ export function SettingsDrawer({
     if (currentView === "workspace-details") {
       setCurrentView("menu");
       setSelectedWorkspace(undefined);
+    } else if (currentView === "people") {
+      setCurrentView("menu");
+      setSelectedItemId(undefined);
     } else if (currentView === "menu" && isMobile && onBackToProfile) {
       // In mobile view, when on menu, go back to ProfileDrawer
       onBackToProfile();
@@ -77,10 +81,36 @@ export function SettingsDrawer({
     if (currentView === "workspace-details") {
       return "Workspace";
     }
+    if (currentView === "people" && selectedItemId) {
+      return "Settings";
+    }
     return "Settings";
   };
 
   const renderContent = () => {
+    if (currentView === "people" && selectedItemId) {
+      return (
+        <div className="pb-4 max-h-[70vh] min-h-[70vh] overflow-y-auto">
+          <SettingsContent
+            selectedItemId={selectedItemId}
+            selectedWorkspace={selectedWorkspace}
+            onWorkspaceSelect={(workspace) => {
+              setSelectedWorkspace(workspace);
+              if (workspace) {
+                setCurrentView("workspace-details");
+              }
+            }}
+            onLeave={() => {
+              setCurrentView("menu");
+              setSelectedItemId(undefined);
+              onOpenChange(false);
+              closeProfileDrawer?.();
+            }}
+          />
+        </div>
+      );
+    }
+
     if (currentView === "workspace-details" && selectedWorkspace) {
       return (
         <div className="px-4 pb-4 max-h-[70vh] min-h-[70vh]">
@@ -208,7 +238,7 @@ export function SettingsDrawer({
       <DrawerContent className="max-h-[90vh] bg-white rounded-t-2xl">
         <DrawerHeader className="pb-4">
           <div className="flex items-center gap-3">
-            {currentView === "workspace-details" && (
+            {(currentView !== "menu" || (isMobile && onBackToProfile)) && (
               <button
                 onClick={handleBack}
                 className="p-2 hover:bg-[#F4F6F9] rounded-lg transition-colors -ml-2"
@@ -216,17 +246,6 @@ export function SettingsDrawer({
               >
                 <ArrowLeft className="w-5 h-5 text-[#192028]" />
               </button>
-            )}
-            {currentView === "menu" && (
-              <>
-                <button
-                  onClick={handleBack}
-                  className="p-2 hover:bg-[#F4F6F9] rounded-lg transition-colors -ml-2"
-                  aria-label="Go back"
-                >
-                  <ArrowLeft className="w-5 h-5 text-[#192028]" />
-                </button>
-              </>
             )}
             <DrawerTitle className="text-lg font-semibold text-[#192028]">
               {getTitle()}
