@@ -81,7 +81,7 @@ export function RemoveMemberDialog({
             {member && (
               <p className="text-xs text-[#6A6E72]">
                 Enter member first name{" "}
-                <span className="inline-flex items-center gap-2 rounded-full bg-[#E7EEFF] px-3 py-1 text-xs font-semibold text-[#2F4B8C]">
+                <span className="inline-flex items-center gap-2 rounded-full bg-[#E7EEFF] px-3 py-1 text-xs font-semibold text-[#1D283A]">
                   <span>{firstName}</span>
                   <button
                     type="button"

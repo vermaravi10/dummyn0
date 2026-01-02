@@ -22,7 +22,7 @@ export function SettingsSidebar({
   const workspaces = mockWorkspaces;
 
   return (
-    <div className="w-64 border-r border-[#E5E7EB] bg-white flex-shrink-0">
+    <div className="w-56 border-r border-[#E5E7EB] bg-white flex-shrink-0">
       <div className="p-4 space-y-6">
         {/* WORKSPACES Section */}
         <div className="space-y-2">
