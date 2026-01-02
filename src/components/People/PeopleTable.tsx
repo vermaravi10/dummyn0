@@ -235,6 +235,7 @@ export function PeopleTable({ members, onRoleSelect, onRemove }: Props) {
           columns={columns}
           rows={sortedMembers}
           rowKey="id"
+          emptyText="No Members Found"
           wrapperClassName="border-0 overflow-x-auto md:overflow-x-hidden [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb:hover]:bg-[#BCC8D6]"
           tableClassName="w-full [&_thead_tr]:bg-white [&_thead_tr]:text-sm [&_thead_tr]:text-[#202939] [&_thead_tr_th]:text-[#202939] [&_thead_tr_th]:font-semibold [&_thead_tr_th]:tracking-wide [&_thead_tr_th]:px-4 [&_thead_tr_th]:py-3 [&_thead_tr]:border-b [&_thead_tr]:border-[#EDEFF3] [&_tbody_td]:px-4 [&_tbody_td]:py-3 [&_tbody_td]:align-middle [&_tbody_td]:text-sm [&_tbody_tr]:border-0"
           rowClassName="border-0 hover:bg-[#F8FAFF]"
