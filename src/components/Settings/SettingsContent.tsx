@@ -52,7 +52,10 @@ export function SettingsContent({
     //   </div>
     // );
     return (
-      <div className="p-5 scrollbar-hide"><PeopleDetails /></div>);
+      <div className="p-5 h-full overflow-hidden">
+        <PeopleDetails />
+      </div>
+    );
   }
 
   if (selectedItemId === "account") {

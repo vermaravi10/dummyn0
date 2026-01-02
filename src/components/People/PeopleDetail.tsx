@@ -80,8 +80,8 @@ export function PeopleDetails() {
   };
 
   return (
-    <div className="flex h-full flex-col bg-white md:bg-transparent pb-24 md:pb-6">
-      <div className="mx-auto w-full max-w-[720px] md:max-w-5xl flex flex-col gap-4 md:gap-5">
+    <div className="flex h-full flex-col bg-white md:bg-transparent pb-24 md:pb-6 overflow-hidden">
+      <div className="mx-auto w-full max-w-[720px] md:max-w-5xl flex flex-col gap-4 md:gap-5 h-full">
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -124,7 +124,7 @@ export function PeopleDetails() {
             <button
               key={tab.id}
               className={`p-2 border-b-2 transition-colors ${activeTab === tab.id
-                  ? "border-[#5466FF] text-[#303F7A]"
+                  ? "border-[#005EFF] text-[#005EFF]"
                   : "border-transparent"
                 }`}
               onClick={() => setActiveTab(tab.id as TabType)}
@@ -147,7 +147,7 @@ export function PeopleDetails() {
                 />
                 <Input
                   placeholder="Search Member"
-                  className="pl-9 h-9 rounded-xl border-[#E5E7EB] bg-[#F7F8FB]"
+                  className="pl-9 h-9 rounded-xl border-[#E5E7EB] bg-[#ffffff]"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -172,7 +172,7 @@ export function PeopleDetails() {
                 <button
                   key={tab.id}
                   className={`pb-3 border-b-[1.5px] transition-colors ${activeTab === tab.id
-                      ? "border-[#5466FF] text-[#303F7A]"
+                      ? "border-[#005EFF] text-[#005EFF]"
                       : "border-transparent text-[#9AA0A6]"
                     }`}
                   onClick={() => setActiveTab(tab.id as TabType)}
@@ -186,12 +186,14 @@ export function PeopleDetails() {
         </div>
 
         {/* Desktop Table */}
-        <div className="mt-1">
-          <PeopleTable
-            members={tabFilteredMembers}
-            onRoleSelect={handleRoleSelect}
-            onRemove={handleRemove}
-          />
+        <div className="mt-1 flex-1 overflow-hidden">
+          <div className="h-full max-h-[55vh] md:max-h-[62vh] overflow-y-auto pr-0.5 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC] [&::-webkit-scrollbar-thumb:hover]:bg-[#BCC8D6] [&::-webkit-scrollbar-track]:bg-transparent">
+            <PeopleTable
+              members={tabFilteredMembers}
+              onRoleSelect={handleRoleSelect}
+              onRemove={handleRemove}
+            />
+          </div>
         </div>
       </div>
 
