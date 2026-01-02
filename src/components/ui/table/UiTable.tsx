@@ -38,8 +38,8 @@ export default function UiTable<T>({
                   col.align === 'center'
                     ? 'text-center'
                     : col.align === 'right'
-                    ? 'text-right'
-                    : 'text-left'
+                      ? 'text-right'
+                      : 'text-left'
                 }
               >
                 {col.label}
@@ -63,7 +63,7 @@ export default function UiTable<T>({
           ) : (
             rows.map((row, index) => (
               <TableRow
-                key={rowKey ? String(row[rowKey]) : index}
+                key={rowKey && row[rowKey] != null ? String(row[rowKey]) : index}
                 className={getRowClassName(row)}
               >
                 {columns.map(col => (
@@ -73,8 +73,8 @@ export default function UiTable<T>({
                       col.align === 'center'
                         ? 'text-center'
                         : col.align === 'right'
-                        ? 'text-right'
-                        : 'text-left'
+                          ? 'text-right'
+                          : 'text-left'
                     }
                   >
                     {col.render

@@ -31,7 +31,7 @@ export function RemoveMemberDialog({
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const firstName = useMemo(() => member?.name.split(" ")[0] ?? "", [member]);
+  const firstName = useMemo(() => member?.name?.split(" ")[0] ?? "", [member]);
   const memberLabel = member?.name || "";
 
   useEffect(() => {

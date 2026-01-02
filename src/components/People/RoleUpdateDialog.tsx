@@ -44,10 +44,11 @@ export function RoleUpdateDialog({
         </DialogHeader>
 
         <div className="px-6 pt-4">
-          <div className="rounded-lg border border-[#E5E7EB] bg-[#F8FAFF] px-4 py-3 text-sm text-[#192028]">
+           {member && nextRole ? (
+            <div className="rounded-lg border border-[#E5E7EB] bg-[#F8FAFF] px-4 py-3 text-sm text-[#192028]">
             {currentRole} →{" "}
             <span className="font-semibold">{nextRole}</span>
-          </div>
+          </div>) : null}
           {member && (
             <p className="mt-3 text-xs text-[#6A6E72]">
               {member.name} • {member.email}
