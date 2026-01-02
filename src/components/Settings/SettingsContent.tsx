@@ -4,6 +4,7 @@ import { SettingsMenuItemId } from "./menu-config";
 import { WorkspaceDetails } from "@/components/Workspace/WorkspaceDetails";
 import { Workspace } from "@/components/Workspace/types";
 import { useRouter } from "next/navigation";
+import { PeopleDetails } from "../People/PeopleDetail";
 
 interface SettingsContentProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
@@ -42,12 +43,17 @@ export function SettingsContent({
   }
 
   if (selectedItemId === "people") {
+    // return (
+    //   <div className="flex h-full flex-col  justify-center items-center p-5">
+    //     <h2 className="text-lg  font-semibold text-[#192028] mb-4">People</h2>
+    //     <p className="text-sm text-[#6A6E72]">
+    //       People management coming soon...
+    //     </p>
+    //   </div>
+    // );
     return (
-      <div className="flex h-full flex-col  justify-center items-center p-5">
-        <h2 className="text-lg  font-semibold text-[#192028] mb-4">People</h2>
-        <p className="text-sm text-[#6A6E72]">
-          People management coming soon...
-        </p>
+      <div className="p-5 h-full overflow-hidden">
+        <PeopleDetails />
       </div>
     );
   }
