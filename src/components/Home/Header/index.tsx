@@ -26,7 +26,7 @@ export function Header() {
   const [authModalOpen, setauthModalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">("login");
-  const [userLoggedIn, setUserLoggedIn] = useState(false);
+  const [userLoggedIn, setUserLoggedIn] = useState(true);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
 

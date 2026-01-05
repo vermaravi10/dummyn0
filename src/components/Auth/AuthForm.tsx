@@ -13,6 +13,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { auth } from "@/lib/auth";
+import { ApiError } from "@/lib/api/client";
 
 interface AuthFormProps {
   mode: "login" | "signup";
@@ -34,6 +36,8 @@ export function AuthForm({
   const [emailErrorMessage, setEmailErrorMessage] = useState("");
   const [passwordError, setPasswordError] = useState(false);
   const [passwordErrorMessage, setPasswordErrorMessage] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const isSignup = currentMode === "signup";
 
   // Reset step when mode changes
@@ -44,6 +48,8 @@ export function AuthForm({
     setEmailErrorMessage("");
     setPasswordError(false);
     setPasswordErrorMessage("");
+    setSubmitError("");
+    setIsSubmitting(false);
   }, [currentMode]);
 
   const passwordRequirements = getPasswordRequirements(password);
@@ -53,7 +59,9 @@ export function AuthForm({
     router.push(newMode === "signup" ? "/signup" : "/login");
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
+    if (isSubmitting) return;
+    setSubmitError("");
     // For login: validate both email and password together
     if (!isSignup) {
       // Validate email
@@ -76,7 +84,6 @@ export function AuthForm({
       }
 
       // Handle form submission
-      console.log("Form submitted", { email, password, mode: currentMode });
       setEmailError(false);
       setEmailErrorMessage("");
       setPasswordError(false);
@@ -130,12 +137,33 @@ export function AuthForm({
         return;
       }
 
-      // Handle form submission
-      console.log("Form submitted", { email, password, mode: currentMode });
-      setEmailError(false);
-      setEmailErrorMessage("");
-      setPasswordError(false);
-      setPasswordErrorMessage("");
+      setIsSubmitting(true);
+      try {
+        const signupRes = await auth.signup(email, password);
+        const userId = signupRes.data?.session.userId;
+
+        if (!userId) {
+          throw new Error("Unable to complete signup. Please try again.");
+        }
+
+        await auth.initializeUser(userId, undefined, email);
+
+        setEmailError(false);
+        setEmailErrorMessage("");
+        setPasswordError(false);
+        setPasswordErrorMessage("");
+        router.push("/");
+      } catch (err: unknown) {
+        const message =
+          err instanceof ApiError
+            ? err.message
+            : err instanceof Error
+            ? err.message
+            : "Signup failed. Please try again.";
+        setSubmitError(message);
+      } finally {
+        setIsSubmitting(false);
+      }
     }
   };
 
@@ -331,13 +359,19 @@ export function AuthForm({
                 variant="primary"
                 size="default"
                 className="w-full"
+                disabled={isSubmitting}
               >
-                {!isSignup
+                {isSubmitting
+                  ? "Please wait..."
+                  : !isSignup
                   ? "Continue"
                   : step === "email"
                   ? "Continue"
                   : "Create Account"}
               </Button>
+              {submitError && (
+                <p className="text-sm text-red-500 text-center">{submitError}</p>
+              )}
             </div>
           </>
         )}
