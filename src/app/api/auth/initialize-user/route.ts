@@ -1,0 +1,81 @@
+import { NextResponse } from "next/server";
+import { supabaseServer } from "@/lib/supabase/server";
+
+/**
+ * Initializes a user after signup.
+ *
+ * Expects JSON body:
+ * {
+ *   userId: string,
+ *   fullName?: string,
+ *   email?: string
+ * }
+ *
+ * Creates/updates profile, creates a workspace, and assigns owner role.
+ */
+export async function POST(req: Request) {
+  try {
+    const { userId, fullName, email } = await req.json();
+
+    if (!userId) {
+      return NextResponse.json({ error: "Missing userId" }, { status: 400 });
+    }
+
+    // 1) Upsert profile with minimal columns to avoid schema mismatches.
+    const profilePayload: Record<string, unknown> = { id: userId };
+    // Only include optional fields if they are provided; if your schema lacks these, remove them server-side.
+    if (fullName !== undefined) profilePayload.full_name = fullName;
+    if (email !== undefined) profilePayload.email = email;
+
+    const { error: profileError } = await supabaseServer
+      .from("profile")
+      .upsert(profilePayload, { onConflict: "id" });
+
+    if (profileError) {
+      console.error("[INITIALIZE_USER_PROFILE_ERROR]", profileError);
+      return NextResponse.json(
+        { error: "Failed to create profile", details: profileError?.message },
+        { status: 500 }
+      );
+    }
+
+    // 2) Create workspace
+    const workspaceName = fullName ? `${fullName}'s Workspace` : "My Workspace";
+    const { data: workspace, error: workspaceError } = await supabaseServer
+      .from("workspaces")
+      .insert({
+        name: workspaceName,
+        owner_id: userId,
+      })
+      .select()
+      .single();
+
+    if (workspaceError || !workspace) {
+      console.error("[INITIALIZE_USER_WORKSPACE_ERROR]", workspaceError);
+      return NextResponse.json({ error: "Failed to create workspace" }, { status: 500 });
+    }
+
+    // 3) Add owner membership
+    const { error: memberError } = await supabaseServer.from("workspace_members").insert({
+      workspace_id: workspace.id,
+      user_id: userId,
+      role: "owner",
+      status: "active",
+    });
+
+    if (memberError) {
+      console.error("[INITIALIZE_USER_MEMBER_ERROR]", memberError);
+      return NextResponse.json({ error: "Failed to assign workspace role" }, { status: 500 });
+    }
+
+    return NextResponse.json({
+      data: {
+        initialized: true,
+        workspaceId: workspace.id,
+      },
+    });
+  } catch (err) {
+    console.error("[INITIALIZE_USER_ERROR]", err);
+    return NextResponse.json({ error: "Failed to initialize user" }, { status: 500 });
+  }
+}
