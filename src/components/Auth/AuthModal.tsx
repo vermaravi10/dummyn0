@@ -11,6 +11,10 @@ import { Mail } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
+import { auth } from "@/lib/auth";
+import { Loader2 } from "lucide-react";
+import { notify } from "@/lib/notify";
+import { ApiError } from "@/lib/api/client";
 
 interface AuthModalProps {
   mode: "login" | "signup";
@@ -28,6 +32,7 @@ export function AuthModal({
   const router = useRouter();
   const [currentMode, setCurrentMode] = useState<"login" | "signup">(mode);
   const isSignup = currentMode === "signup";
+  const [oauthLoading, setOauthLoading] = useState<"google" | "github" | null>(null);
 
   // Sync internal state with prop when modal opens
   useEffect(() => {
@@ -38,6 +43,32 @@ export function AuthModal({
 
   const handleModeChange = (newMode: "login" | "signup") => {
     setCurrentMode(newMode);
+  };
+
+  const getReadableError = (err: unknown) => {
+    if (err instanceof ApiError) {
+      const payload = err.payload as any;
+      return payload?.message || payload?.error || err.message;
+    }
+    if (err instanceof Error) return err.message;
+    return "Something went wrong. Please try again.";
+  };
+
+  const handleOAuth = async (provider: "google" | "github") => {
+    if (oauthLoading) return;
+    setOauthLoading(provider);
+    try {
+      const site = typeof window !== "undefined" ? window.location.origin : "";
+      const redirectTo = isSignup ? `${site}/on-boarding` : `${site}/`;
+      const res = await auth.oauthLogin(provider, redirectTo);
+      const url = (res as any)?.data?.url;
+      if (!url) throw new Error("Unable to start OAuth flow.");
+      window.location.href = url;
+    } catch (err) {
+      notify.error(getReadableError(err));
+    } finally {
+      setOauthLoading(null);
+    }
   };
 
   return (
@@ -62,28 +93,46 @@ export function AuthModal({
 
         <div className="flex flex-col gap-2.5 sm:gap-3">
           {/* Google */}
-          <Button variant="outline" className="w-full">
-            <Image
-              src="/assets/Google.png"
-              alt="Google"
-              width={20}
-              height={20}
-              className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0"
-            />
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => handleOAuth("google")}
+            disabled={oauthLoading === "google"}
+          >
+            {oauthLoading === "google" ? (
+              <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 animate-spin" />
+            ) : (
+              <Image
+                src="/assets/Google.png"
+                alt="Google"
+                width={20}
+                height={20}
+                className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0"
+              />
+            )}
             <span className="truncate">
               {isSignup ? "Create with Google" : "Log in with Google"}
             </span>
           </Button>
 
           {/* GitHub */}
-          <Button variant="outline" className="w-full">
-            <Image
-              src="/assets/Github.svg"
-              alt="Github"
-              width={20}
-              height={20}
-              className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0"
-            />
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => handleOAuth("github")}
+            disabled={oauthLoading === "github"}
+          >
+            {oauthLoading === "github" ? (
+              <Loader2 className="h-5 w-5 sm:h-6 sm:w-6 animate-spin" />
+            ) : (
+              <Image
+                src="/assets/Github.svg"
+                alt="Github"
+                width={20}
+                height={20}
+                className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0"
+              />
+            )}
             <span className="truncate">
               {isSignup ? "Create with Github" : "Log in with Github"}
             </span>

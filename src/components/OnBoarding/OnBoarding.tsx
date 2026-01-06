@@ -4,6 +4,12 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useRouter } from "next/navigation";
+import { auth } from "@/lib/auth";
+import { ApiError } from "@/lib/api/client";
+import { notify } from "@/lib/notify";
+import { Loader2 } from "lucide-react";
+import { useEffect } from "react";
 
 interface OnBoardingFormData {
   name: string;
@@ -26,13 +32,80 @@ const PLATFORM_OPTIONS = [
 const PROJECT_TYPE_OPTIONS = ["Personal", "Work", "Just Exploring"];
 
 export function OnBoarding() {
-  const [formData, setFormData] = useState<OnBoardingFormData>({
-    name: "",
-    platformTypes: [],
-    projectTypes: [],
+  const router = useRouter();
+  const [formData, setFormData] = useState<OnBoardingFormData>(() => {
+    if (typeof window !== "undefined") {
+      const storedName = localStorage.getItem("n0_user_name") ?? "";
+      return { name: storedName, platformTypes: [], projectTypes: [] };
+    }
+    return { name: "", platformTypes: [], projectTypes: [] };
   });
   const [nameError, setNameError] = useState(false);
   const [nameErrorMessage, setNameErrorMessage] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const getReadableError = (err: unknown) => {
+    if (err instanceof ApiError) {
+      const payload = err.payload as any;
+      return payload?.message || payload?.error || err.message;
+    }
+    if (err instanceof Error) return err.message;
+    return "Something went wrong. Please try again.";
+  };
+
+  // Capture OAuth hash params on load and persist to localStorage for onboarding.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const hash = window.location.hash?.replace("#", "");
+    if (!hash) return;
+
+    const params = new URLSearchParams(hash);
+    const accessToken = params.get("access_token");
+    const refreshToken = params.get("refresh_token");
+    const expiresIn = params.get("expires_in");
+    const tokenType = params.get("token_type");
+
+    if (accessToken) {
+      localStorage.setItem("n0_access_token", accessToken);
+      localStorage.setItem("n0_refresh_token", refreshToken ?? "");
+      localStorage.setItem("n0_token_type", tokenType ?? "bearer");
+      if (expiresIn) {
+        const expiry = Date.now() + Number(expiresIn) * 1000;
+        localStorage.setItem("n0_token_expiry", String(expiry));
+      }
+
+      // Decode JWT payload to extract user info
+      try {
+        const payload = JSON.parse(
+          atob(accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))
+        );
+        const fullName =
+          payload?.user_metadata?.full_name ||
+          payload?.user_metadata?.name ||
+          payload?.full_name ||
+          payload?.name ||
+          "";
+        const emailFromToken = payload?.email || payload?.user_metadata?.email || "";
+        const userId = payload?.sub || payload?.user_id;
+
+        if (fullName) {
+          setFormData((prev) => ({ ...prev, name: fullName }));
+          localStorage.setItem("n0_user_name", fullName);
+        }
+        if (emailFromToken) {
+          localStorage.setItem("n0_user_email", emailFromToken);
+        }
+        if (userId) {
+          localStorage.setItem("n0_user_id", userId);
+        }
+      } catch (err) {
+        console.warn("Failed to decode OAuth token payload", err);
+      }
+
+      window.dispatchEvent(new Event("n0-auth-changed"));
+    }
+  }, []);
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e?.target?.value;
@@ -65,7 +138,10 @@ export function OnBoarding() {
     });
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
+    if (isSubmitting) return;
+    setSubmitError("");
+
     // Validate name (mandatory field)
     if (!formData.name.trim()) {
       setNameError(true);
@@ -81,10 +157,46 @@ export function OnBoarding() {
       return;
     }
 
-    // All validations passed - submit form
-    console.log("OnBoarding form submitted:", formData);
-    // TODO: Send to API
-    // await submitOnBoardingData(formData);
+    setIsSubmitting(true);
+    try {
+      let userId: string | null = null;
+      let email: string | null = null;
+
+      if (typeof window !== "undefined") {
+        userId = localStorage.getItem("n0_user_id");
+        email = localStorage.getItem("n0_user_email");
+      }
+
+      if (!userId) {
+        const sessionRes = await auth.getSession();
+        userId = sessionRes.data?.session.userId ?? null;
+        email = sessionRes.data?.session.email ?? null;
+      }
+
+      if (!userId) {
+        throw new Error("Session not found. Please login again.");
+      }
+
+      const projectType = formData.projectTypes[0] ?? null;
+
+      await auth.initializeUser(userId, formData.name.trim(), email, formData.platformTypes, projectType);
+
+      if (typeof window !== "undefined") {
+        localStorage.setItem("n0_user_name", formData.name.trim());
+        if (email) localStorage.setItem("n0_user_email", email);
+        const firstName = formData.name.trim().split(" ")[0] || formData.name.trim();
+        const workspaceName = firstName ? `${firstName}'s Workspace` : "My Workspace";
+        localStorage.setItem("n0_workspace_name", workspaceName);
+        window.dispatchEvent(new Event("n0-auth-changed"));
+      }
+
+      notify.success("Profile completed successfully.");
+      router.push("/");
+    } catch (err: unknown) {
+      setSubmitError(getReadableError(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -172,8 +284,16 @@ export function OnBoarding() {
               variant="primary"
               size="default"
               className="md:w-auto min-w-[120px]"
+              disabled={isSubmitting}
             >
-              Continue
+              {isSubmitting ? (
+                <span className="inline-flex items-center justify-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Please wait...
+                </span>
+              ) : (
+                "Continue"
+              )}
             </Button>
           </div>
         </CardContent>
@@ -186,10 +306,21 @@ export function OnBoarding() {
           variant="primary"
           size="default"
           className="w-full min-w-[120px]"
+          disabled={isSubmitting}
         >
-          Continue
+          {isSubmitting ? (
+            <span className="inline-flex items-center justify-center gap-2">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Please wait...
+            </span>
+          ) : (
+            "Continue"
+          )}
         </Button>
       </div>
+      {submitError && (
+        <p className="text-center text-sm text-red-500 mt-2">{submitError}</p>
+      )}
     </div>
   );
 }

@@ -20,13 +20,16 @@ import { mockUserProfile } from "@/components/Workspace/mock-data";
 import { SettingsModal } from "@/components/Settings/SettingsModal";
 import { CreateWorkspace } from "@/components/Workspace/CreateWorkspace";
 import { notify } from "../../../lib/notify";
+import { UserProfile } from "@/components/Profile/types";
+import { auth } from "@/lib/auth";
 
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setauthModalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">("login");
-  const [userLoggedIn, setUserLoggedIn] = useState(true);
+  const [userLoggedIn, setUserLoggedIn] = useState(false);
+  const [profile, setProfile] = useState<UserProfile | undefined>(undefined);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
 
@@ -39,6 +42,92 @@ export function Header() {
     window.addEventListener("resize", checkMobile);
 
     return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
+  useEffect(() => {
+    // Capture OAuth hash params (if landing on / with tokens) and persist.
+    if (typeof window !== "undefined") {
+      const hash = window.location.hash?.replace("#", "");
+      if (hash) {
+        const params = new URLSearchParams(hash);
+        const accessToken = params.get("access_token");
+        const refreshToken = params.get("refresh_token");
+        const expiresIn = params.get("expires_in");
+        const tokenType = params.get("token_type");
+
+        if (accessToken) {
+          localStorage.setItem("n0_access_token", accessToken);
+          localStorage.setItem("n0_refresh_token", refreshToken ?? "");
+          if (tokenType) localStorage.setItem("n0_token_type", tokenType);
+          if (expiresIn) {
+            const expiry = Date.now() + Number(expiresIn) * 1000;
+            localStorage.setItem("n0_token_expiry", String(expiry));
+          }
+
+          try {
+            const payload = JSON.parse(
+              atob(accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))
+            );
+            const fullName =
+              payload?.user_metadata?.full_name ||
+              payload?.user_metadata?.name ||
+              payload?.full_name ||
+              payload?.name ||
+              "";
+            const emailFromToken = payload?.email || payload?.user_metadata?.email || "";
+            const userId = payload?.sub || payload?.user_id;
+
+            if (fullName) localStorage.setItem("n0_user_name", fullName);
+            if (emailFromToken) localStorage.setItem("n0_user_email", emailFromToken);
+            if (userId) localStorage.setItem("n0_user_id", userId);
+          } catch (err) {
+            console.warn("Failed to decode OAuth token payload", err);
+          }
+
+          window.dispatchEvent(new Event("n0-auth-changed"));
+          // Remove hash for cleanliness
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+      }
+    }
+
+    const syncAuthState = () => {
+      if (typeof window === "undefined") return;
+      const token = localStorage.getItem("n0_access_token");
+      const uid = localStorage.getItem("n0_user_id");
+      const email = localStorage.getItem("n0_user_email") ?? "";
+      const name = localStorage.getItem("n0_user_name") ?? "";
+      const firstName = name.split(" ")[0] || name;
+      const workspaceNameStored = localStorage.getItem("n0_workspace_name");
+      const loggedIn = Boolean(token && uid);
+      setUserLoggedIn(loggedIn);
+      if (loggedIn) {
+        const displayName = name || email || "User";
+        const initials =
+          displayName
+            .split(" ")
+            .map((p) => p[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase() || "U";
+        setProfile({
+          name: displayName,
+          email: email || "user@n0.com",
+          initials,
+          workspaceName: workspaceNameStored || (firstName ? `${firstName}'s Workspace` : null),
+        });
+      } else {
+        setProfile(undefined);
+      }
+    };
+    syncAuthState();
+    const handleAuthChanged = () => syncAuthState();
+    window.addEventListener("storage", handleAuthChanged);
+    window.addEventListener("n0-auth-changed", handleAuthChanged as EventListener);
+    return () => {
+      window.removeEventListener("storage", handleAuthChanged);
+      window.removeEventListener("n0-auth-changed", handleAuthChanged as EventListener);
+    };
   }, []);
 
   return (
@@ -85,6 +174,34 @@ export function Header() {
       <NavigationButton>
         {userLoggedIn ? (
           <>
+            <div className="flex items-center gap-2 justify-center">
+              <Gift />
+              <Bell />
+              <ProfileMenu
+                user={profile ?? mockUserProfile}
+                onSettingsClick={() => setSettingsModalOpen(true)}
+                onSignOut={async () => {
+                  try {
+                    await auth.logout();
+                  } catch (err) {
+                    console.warn("Logout error", err);
+                  } finally {
+                    localStorage.removeItem("n0_access_token");
+                    localStorage.removeItem("n0_refresh_token");
+                    localStorage.removeItem("n0_user_id");
+                    localStorage.removeItem("n0_user_email");
+                    localStorage.removeItem("n0_user_name");
+                    localStorage.removeItem("n0_workspace_name");
+                    window.dispatchEvent(new Event("n0-auth-changed"));
+                    setUserLoggedIn(false);
+                  }
+                }}
+                onCreateWorkspace={() => setCreateWorkspaceOpen(true)}
+              />
+            </div>
+          </>
+        ) : (
+          <>
             <Button
               variant="outline"
               size="md"
@@ -103,21 +220,6 @@ export function Header() {
             >
               Get Started
             </Button>
-          </>
-        ) : (
-          <>
-            <div className="flex items-center gap-2 justify-center">
-              <Gift />
-              <Bell />
-              <ProfileMenu
-                user={mockUserProfile}
-                onSettingsClick={() => setSettingsModalOpen(true)}
-                onSignOut={() => {
-                  console.log("Sign out");
-                }}
-                onCreateWorkspace={() => setCreateWorkspaceOpen(true)}
-              />
-            </div>
           </>
         )}
       </NavigationButton>
@@ -181,19 +283,62 @@ export function Header() {
               </Link>
             </nav>
             <div className="pt-4 border-t border-[#E5E7EB] space-y-3">
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => {
-                  setauthModalOpen(true);
-                  setMobileMenuOpen(false);
-                }}
-              >
-                Log In
-              </Button>
-              <Button variant="primary" className="w-full">
-                Get Started
-              </Button>
+              {!userLoggedIn ? (
+                <>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => {
+                      setauthModalOpen(true);
+                      setMode("login");
+                      setMobileMenuOpen(false);
+                    }}
+                  >
+                    Log In
+                  </Button>
+                  <Button
+                    variant="primary"
+                    className="w-full"
+                    onClick={() => {
+                      setauthModalOpen(true);
+                      setMode("signup");
+                      setMobileMenuOpen(false);
+                    }}
+                  >
+                    Get Started
+                  </Button>
+                </>
+              ) : (
+                <div className="flex items-center gap-2 justify-center">
+                  <Gift />
+                  <Bell />
+                  <ProfileMenu
+                    user={profile ?? mockUserProfile}
+                    onSettingsClick={() => {
+                      setSettingsModalOpen(true);
+                      setMobileMenuOpen(false);
+                    }}
+                    onSignOut={() => {
+                      auth.logout().finally(() => {
+                        localStorage.removeItem("n0_access_token");
+                        localStorage.removeItem("n0_refresh_token");
+                        localStorage.removeItem("n0_user_id");
+                        localStorage.removeItem("n0_user_email");
+                        localStorage.removeItem("n0_user_name");
+                        localStorage.removeItem("n0_workspace_name");
+                        window.dispatchEvent(new Event("n0-auth-changed"));
+                        setUserLoggedIn(false);
+                        setMobileMenuOpen(false);
+                      });
+                      setMobileMenuOpen(false);
+                    }}
+                    onCreateWorkspace={() => {
+                      setCreateWorkspaceOpen(true);
+                      setMobileMenuOpen(false);
+                    }}
+                  />
+                </div>
+              )}
             </div>
           </MobileMenuContainer>
         </>
@@ -221,7 +366,7 @@ export function Header() {
           notify?.success("Workspace created successfully", {
             variant: "solid",
           });
-          console.log("Creating workspace:", workspaceName);
+          // console.log("Creating workspace:", workspaceName);
           // TODO: Implement actual workspace creation logic
         }}
       />

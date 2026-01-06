@@ -12,14 +12,33 @@ export async function POST(req: Request) {
     const { data, error } = await supabaseServer.auth.signInWithPassword({ email, password });
 
     if (error || !data.session?.user) {
-      return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
+      return NextResponse.json(
+        { error: error?.message ?? "Invalid credentials" },
+        { status: 401 }
+      );
     }
+
+    const session = data.session;
+
+    // Fetch profile for display purposes
+    const { data: profile } = await supabaseServer
+      .from("profile")
+      .select("*")
+      .eq("id", session.user.id)
+      .single();
+
+    const fullName = profile?.full_name || (session.user.user_metadata as any)?.full_name || null;
+    const workspaceName = fullName ? `${fullName.split(" ")?.[0] ?? fullName}'s Workspace` : null;
 
     return NextResponse.json({
       data: {
         session: {
-          userId: data.session.user.id,
-          email: data.session.user.email ?? null,
+          userId: session.user.id,
+          email: session.user.email ?? null,
+          accessToken: session.access_token,
+          refreshToken: session.refresh_token ?? null,
+          profile: profile ?? { id: session.user.id, full_name: fullName, email: session.user.email },
+          workspaceName,
         },
       },
     });
