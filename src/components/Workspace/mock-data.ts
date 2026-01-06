@@ -37,5 +37,6 @@ export const mockUserProfile = {
   name: "Hubert Wolfstern",
   email: "hubertwolfstern@email.com",
   initials: "HW",
+  workspaceName: "Hubert's Workspace",
 };
 

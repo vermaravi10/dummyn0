@@ -20,5 +20,6 @@ export interface UserProfile {
   email: string;
   avatar?: string;
   initials: string;
+  workspaceName?: string | null;
 }
 

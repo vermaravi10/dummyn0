@@ -15,7 +15,7 @@ import { supabaseServer } from "@/lib/supabase/server";
  */
 export async function POST(req: Request) {
   try {
-    const { userId, fullName, email } = await req.json();
+    const { userId, fullName, email, platformPreferences, projectType } = await req.json();
 
     if (!userId) {
       return NextResponse.json({ error: "Missing userId" }, { status: 400 });
@@ -26,6 +26,9 @@ export async function POST(req: Request) {
     // Only include optional fields if they are provided; if your schema lacks these, remove them server-side.
     if (fullName !== undefined) profilePayload.full_name = fullName;
     if (email !== undefined) profilePayload.email = email;
+    if (Array.isArray(platformPreferences)) profilePayload.platform_preferences = platformPreferences;
+    if (projectType !== undefined) profilePayload.project_type = projectType;
+    profilePayload.updated_at = new Date().toISOString();
 
     const { error: profileError } = await supabaseServer
       .from("profile")
@@ -39,8 +42,9 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2) Create workspace
-    const workspaceName = fullName ? `${fullName}'s Workspace` : "My Workspace";
+    // 2) Create workspace using first name if available
+    const firstName = fullName?.trim()?.split(" ")?.[0];
+    const workspaceName = firstName ? `${firstName}'s Workspace` : "My Workspace";
     const { data: workspace, error: workspaceError } = await supabaseServer
       .from("workspaces")
       .insert({
@@ -68,10 +72,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Failed to assign workspace role" }, { status: 500 });
     }
 
+    // 4) Fetch full profile row to return to client
+    const { data: profileRow } = await supabaseServer
+      .from("profile")
+      .select("*")
+      .eq("id", userId)
+      .single();
+
     return NextResponse.json({
       data: {
         initialized: true,
         workspaceId: workspace.id,
+        workspaceName,
+        profile: profileRow ?? null,
       },
     });
   } catch (err) {
