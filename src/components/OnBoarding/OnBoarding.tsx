@@ -64,12 +64,11 @@ export function OnBoarding() {
     const accessToken = params.get("access_token");
     const refreshToken = params.get("refresh_token");
     const expiresIn = params.get("expires_in");
-    const tokenType = params.get("token_type");
 
     if (accessToken) {
       localStorage.setItem("n0_access_token", accessToken);
       localStorage.setItem("n0_refresh_token", refreshToken ?? "");
-      localStorage.setItem("n0_token_type", tokenType ?? "bearer");
+      localStorage.setItem("n0_token_type", "oauth");
       if (expiresIn) {
         const expiry = Date.now() + Number(expiresIn) * 1000;
         localStorage.setItem("n0_token_expiry", String(expiry));
@@ -190,7 +189,12 @@ export function OnBoarding() {
         window.dispatchEvent(new Event("n0-auth-changed"));
       }
 
-      notify.success("Profile completed. Please verify your email to continue.");
+      const tokenType = typeof window !== "undefined" ? localStorage.getItem("n0_token_type") : null;
+      const message =
+        tokenType && tokenType.toLowerCase() === "oauth"
+          ? "Profile completed."
+          : "Profile completed. Please verify your email to continue.";
+      notify.success(message);
       router.push("/");
     } catch (err: unknown) {
       setSubmitError(getReadableError(err));
