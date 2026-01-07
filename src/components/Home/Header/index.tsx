@@ -53,12 +53,11 @@ export function Header() {
         const accessToken = params.get("access_token");
         const refreshToken = params.get("refresh_token");
         const expiresIn = params.get("expires_in");
-        const tokenType = params.get("token_type");
 
         if (accessToken) {
           localStorage.setItem("n0_access_token", accessToken);
           localStorage.setItem("n0_refresh_token", refreshToken ?? "");
-          if (tokenType) localStorage.setItem("n0_token_type", tokenType);
+          localStorage.setItem("n0_token_type", "oauth");
           if (expiresIn) {
             const expiry = Date.now() + Number(expiresIn) * 1000;
             localStorage.setItem("n0_token_expiry", String(expiry));
@@ -192,6 +191,7 @@ export function Header() {
                     localStorage.removeItem("n0_user_email");
                     localStorage.removeItem("n0_user_name");
                     localStorage.removeItem("n0_workspace_name");
+                    localStorage.removeItem("n0_token_type");
                     window.dispatchEvent(new Event("n0-auth-changed"));
                     setUserLoggedIn(false);
                     notify.success("Logged out successfully.");
@@ -327,6 +327,7 @@ export function Header() {
                         localStorage.removeItem("n0_user_email");
                         localStorage.removeItem("n0_user_name");
                         localStorage.removeItem("n0_workspace_name");
+                        localStorage.removeItem("n0_token_type");
                         window.dispatchEvent(new Event("n0-auth-changed"));
                         setUserLoggedIn(false);
                         setMobileMenuOpen(false);
