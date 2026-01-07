@@ -66,7 +66,7 @@ export async function POST(req: Request) {
       role: "owner",
       status: "active",
     });
-
+    // To-Do : Role and Status assignment will be dynamic.
     if (memberError) {
       console.error("[INITIALIZE_USER_MEMBER_ERROR]", memberError);
       return NextResponse.json({ error: "Failed to assign workspace role" }, { status: 500 });
