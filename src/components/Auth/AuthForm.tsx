@@ -153,6 +153,7 @@ export function AuthForm({
           if (email) localStorage.setItem("n0_user_email", email ?? "");
           if (accessToken) localStorage.setItem("n0_access_token", accessToken);
           if (refreshToken) localStorage.setItem("n0_refresh_token", refreshToken ?? "");
+          localStorage.setItem("n0_token_type", "email");
           if (session?.profile?.full_name) {
             localStorage.setItem("n0_user_name", session.profile.full_name);
           } else {
@@ -211,6 +212,7 @@ export function AuthForm({
         const refreshToken = signupRes.data?.session.refreshToken;
         if (accessToken) localStorage.setItem("n0_access_token", accessToken);
         if (refreshToken) localStorage.setItem("n0_refresh_token", refreshToken ?? "");
+        localStorage.setItem("n0_token_type", "email");
         window.dispatchEvent(new Event("n0-auth-changed"));
       }
       router.push("/on-boarding");
