@@ -190,7 +190,7 @@ export function OnBoarding() {
         window.dispatchEvent(new Event("n0-auth-changed"));
       }
 
-      notify.success("Profile completed successfully.");
+      notify.success("Profile completed. Please verify your email to continue.");
       router.push("/");
     } catch (err: unknown) {
       setSubmitError(getReadableError(err));
