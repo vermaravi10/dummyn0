@@ -194,6 +194,7 @@ export function Header() {
                     localStorage.removeItem("n0_workspace_name");
                     window.dispatchEvent(new Event("n0-auth-changed"));
                     setUserLoggedIn(false);
+                    notify.success("Logged out successfully.");
                   }
                 }}
                 onCreateWorkspace={() => setCreateWorkspaceOpen(true)}
@@ -329,6 +330,7 @@ export function Header() {
                         window.dispatchEvent(new Event("n0-auth-changed"));
                         setUserLoggedIn(false);
                         setMobileMenuOpen(false);
+                        notify.success("Logged out successfully.");
                       });
                       setMobileMenuOpen(false);
                     }}
