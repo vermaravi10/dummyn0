@@ -87,16 +87,12 @@ export function ProfileDropdown({
           <div className="space-y-1 gap-2 mt-2">
             <button className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[#F4F6F9] transition-colors text-left">
               <div className="w-6 h-6 rounded bg-[#F2F7FF] flex items-center justify-center text-[#48566A] text-xs font-medium">
-                Y
+                {(user?.workspaceName || user?.name || "W").charAt(0).toUpperCase()}
               </div>
-              <span className="text-sm text-[#48566A]">Yotta</span>
+              <span className="text-sm text-[#48566A]">
+                {user?.workspaceName || `${user?.name?.split(" ")[0] ?? "My"}'s Workspace`}
+              </span>
               <Check className="w-4 h-4 text-[blue] ml-auto" />
-            </button>
-            <button className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[#F4F6F9] transition-colors text-left">
-              <div className="w-6 h-6 rounded bg-[#F2F7FF] flex items-center justify-center text-[#48566A] text-xs font-medium">
-                Z
-              </div>
-              <span className="text-sm text-[#48566A]">Zeta</span>
             </button>
             <button
               onClick={handleCreateWorkspace}

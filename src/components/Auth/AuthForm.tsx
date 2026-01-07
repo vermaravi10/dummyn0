@@ -13,6 +13,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { auth } from "@/lib/auth";
+import { ApiError } from "@/lib/api/client";
+import { notify } from "@/lib/notify";
+import { Loader2 } from "lucide-react";
 
 interface AuthFormProps {
   mode: "login" | "signup";
@@ -34,6 +38,9 @@ export function AuthForm({
   const [emailErrorMessage, setEmailErrorMessage] = useState("");
   const [passwordError, setPasswordError] = useState(false);
   const [passwordErrorMessage, setPasswordErrorMessage] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState<"google" | "github" | null>(null);
   const isSignup = currentMode === "signup";
 
   // Reset step when mode changes
@@ -44,6 +51,8 @@ export function AuthForm({
     setEmailErrorMessage("");
     setPasswordError(false);
     setPasswordErrorMessage("");
+    setSubmitError("");
+    setIsSubmitting(false);
   }, [currentMode]);
 
   const passwordRequirements = getPasswordRequirements(password);
@@ -53,89 +62,184 @@ export function AuthForm({
     router.push(newMode === "signup" ? "/signup" : "/login");
   };
 
-  const handleContinue = () => {
-    // For login: validate both email and password together
-    if (!isSignup) {
-      // Validate email
-      if (!email.trim()) {
-        setEmailError(true);
-        setEmailErrorMessage("Please enter an email ID");
-        return;
-      }
-      if (!validateEmail(email)) {
-        setEmailError(true);
-        setEmailErrorMessage("Please enter a valid email ID");
-        return;
-      }
+  const validateEmailField = () => {
+    if (!email.trim()) {
+      setEmailError(true);
+      setEmailErrorMessage("Please enter an email ID");
+      return false;
+    }
+    if (!validateEmail(email)) {
+      setEmailError(true);
+      setEmailErrorMessage("Please enter a valid email ID");
+      return false;
+    }
+    setEmailError(false);
+    setEmailErrorMessage("");
+    return true;
+  };
 
-      // Validate password
-      if (!password) {
-        setPasswordError(true);
-        setPasswordErrorMessage("Please enter a password");
-        return;
-      }
-
-      // Handle form submission
-      console.log("Form submitted", { email, password, mode: currentMode });
-      setEmailError(false);
-      setEmailErrorMessage("");
-      setPasswordError(false);
+  const validatePasswordField = (isLoginFlow: boolean) => {
+    if (!password) {
+      setPasswordError(true);
+      setPasswordErrorMessage("Please enter a password");
+      return false;
+    }
+    if (!isLoginFlow && !validatePassword(password)) {
+      setPasswordError(true);
       setPasswordErrorMessage("");
+      return false;
+    }
+    setPasswordError(false);
+    setPasswordErrorMessage("");
+    return true;
+  };
+
+  const getReadableError = (err: unknown) => {
+    if (err instanceof ApiError) {
+      const payload = err.payload as any;
+      if (payload?.code === "email_not_confirmed") {
+        return "Please verify your email before logging in.";
+      }
+      const candidate = payload?.message || payload?.error || err.message;
+      return typeof candidate === "string" ? candidate : "Something went wrong. Please try again.";
+    }
+    if (err instanceof Error) return err.message;
+    return "Something went wrong. Please try again.";
+  };
+
+  const handleOAuth = async (provider: "google" | "github") => {
+    if (oauthLoading) return;
+    setSubmitError("");
+    setOauthLoading(provider);
+    try {
+      const site = typeof window !== "undefined" ? window.location.origin : "";
+      const redirectTo = isSignup ? `${site}/on-boarding` : `${site}/`;
+      const res = await auth.oauthLogin(provider, redirectTo);
+      const url = (res as any)?.data?.url;
+      if (!url) {
+        throw new Error("Unable to start OAuth flow.");
+      }
+      window.location.href = url;
+    } catch (err) {
+      setSubmitError(getReadableError(err));
+    } finally {
+      setOauthLoading(null);
+    }
+  };
+
+  const handleContinue = async () => {
+    if (isSubmitting) return;
+    setSubmitError("");
+
+    if (!isSignup) {
+      const validEmail = validateEmailField();
+      const validPassword = validatePasswordField(true);
+      if (!validEmail || !validPassword) return;
+
+      setIsSubmitting(true);
+      try {
+        const loginRes = await auth.login(email, password);
+        const session = loginRes.data?.session;
+        const userId = session?.userId;
+        const accessToken = session?.accessToken;
+        const refreshToken = session?.refreshToken;
+
+        if (!userId) {
+          throw new Error("Unable to login. Please try again.");
+        }
+
+        if (typeof window !== "undefined") {
+          localStorage.setItem("n0_user_id", userId);
+          if (email) localStorage.setItem("n0_user_email", email ?? "");
+          if (accessToken) localStorage.setItem("n0_access_token", accessToken);
+          if (refreshToken) localStorage.setItem("n0_refresh_token", refreshToken ?? "");
+          if (session?.profile?.full_name) {
+            localStorage.setItem("n0_user_name", session.profile.full_name);
+          } else {
+            localStorage.removeItem("n0_user_name");
+          }
+          if (session?.workspaceName) {
+            localStorage.setItem("n0_workspace_name", session.workspaceName);
+          }
+          window.dispatchEvent(new Event("n0-auth-changed"));
+        }
+
+        notify.success("Logged in successfully.");
+        const needsOnboarding = !session?.profile?.full_name;
+        router.push(needsOnboarding ? "/on-boarding" : "/");
+      } catch (err: unknown) {
+        setSubmitError(getReadableError(err));
+      } finally {
+        setIsSubmitting(false);
+      }
       return;
     }
 
-    // For signup: step-based flow
     if (step === "email") {
-      // Check if email is empty
-      if (!email.trim()) {
-        setEmailError(true);
-        setEmailErrorMessage("Please enter an email ID");
-        return;
+      if (validateEmailField()) {
+        setStep("password");
       }
-      // Validate email format
-      if (!validateEmail(email)) {
-        setEmailError(true);
-        setEmailErrorMessage("Please enter a valid email ID");
-        return;
-      }
-      setStep("password");
-      setEmailError(false);
-      setEmailErrorMessage("");
-      setPasswordError(false);
-      setPasswordErrorMessage("");
-    } else if (step === "password") {
-      // Always validate email first (in case user modified it on password step)
-      if (!email.trim()) {
-        setEmailError(true);
-        setEmailErrorMessage("Please enter an email ID");
-        return;
-      }
-      if (!validateEmail(email)) {
-        setEmailError(true);
-        setEmailErrorMessage("Please enter a valid email ID");
-        return;
+      return;
+    }
+
+    if (!validateEmailField()) return;
+    if (!validatePasswordField(false)) return;
+
+    setIsSubmitting(true);
+    try {
+      const signupRes = await auth.signup(email, password);
+      const userId = signupRes.data?.session.userId;
+
+      if (!userId) {
+        throw new Error("Unable to complete signup. Please try again.");
       }
 
-      // Check if password is empty
-      if (!password) {
-        setPasswordError(true);
-        setPasswordErrorMessage("Please enter a password");
-        return;
+      // Persist session details locally for onboarding; initialization happens on onboarding submit.
+      if (typeof window !== "undefined") {
+        localStorage.setItem("n0_user_id", userId);
+        if (email) localStorage.setItem("n0_user_email", email ?? "");
+        const accessToken = signupRes.data?.session.accessToken;
+        const refreshToken = signupRes.data?.session.refreshToken;
+        if (accessToken) localStorage.setItem("n0_access_token", accessToken);
+        if (refreshToken) localStorage.setItem("n0_refresh_token", refreshToken ?? "");
       }
 
-      // For signup, validate password requirements
-      if (!validatePassword(password)) {
-        setPasswordError(true);
-        setPasswordErrorMessage("");
-        return;
+      notify.success("Signup successful. Please complete your profile.");
+      // Defer initialization to onboarding submit.
+      if (typeof window !== "undefined") {
+        const accessToken = signupRes.data?.session.accessToken;
+        const refreshToken = signupRes.data?.session.refreshToken;
+        if (accessToken) localStorage.setItem("n0_access_token", accessToken);
+        if (refreshToken) localStorage.setItem("n0_refresh_token", refreshToken ?? "");
+        window.dispatchEvent(new Event("n0-auth-changed"));
+      }
+      router.push("/on-boarding");
+    } catch (err: unknown) {
+      // Handle existing user flows
+      if (err instanceof ApiError) {
+        const payload = err.payload as any;
+        if (payload?.code === "profile_incomplete" && payload?.userId) {
+          if (typeof window !== "undefined") {
+            localStorage.setItem("n0_user_id", payload.userId);
+            if (payload.email) localStorage.setItem("n0_user_email", payload.email);
+          }
+          notify.success("Account already exists. Please complete your profile.");
+          router.push("/on-boarding");
+          setIsSubmitting(false);
+          return;
+        }
+        if (payload?.code === "user_exists") {
+          notify.error("Account already exists. Please log in.");
+          router.push("/login");
+          setIsSubmitting(false);
+          return;
+        }
       }
 
-      // Handle form submission
-      console.log("Form submitted", { email, password, mode: currentMode });
-      setEmailError(false);
-      setEmailErrorMessage("");
-      setPasswordError(false);
-      setPasswordErrorMessage("");
+      const message = getReadableError(err);
+      setSubmitError(message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -167,7 +271,15 @@ export function AuthForm({
 
       <div className="flex flex-col gap-[clamp(0.75rem,2.5vh,1rem)]">
         {/* Google */}
-        <Button variant="outline" className="w-full">
+        <Button
+          variant="outline"
+          className="w-full"
+          onClick={() => handleOAuth("google")}
+          disabled={oauthLoading === "google" || isSubmitting}
+        >
+          {oauthLoading === "google" ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
           <Image
             src="/assets/Google.png"
             alt="Google"
@@ -175,13 +287,22 @@ export function AuthForm({
             height={20}
             className="w-[clamp(1rem,4vw,1.25rem)] h-[clamp(1rem,4vw,1.25rem)] flex-shrink-0"
           />
+          )}
           <span className="truncate">
             {isSignup ? "Create with Google" : "Log in with Google"}
           </span>
         </Button>
 
         {/* GitHub */}
-        <Button variant="outline" className="w-full">
+        <Button
+          variant="outline"
+          className="w-full"
+          onClick={() => handleOAuth("github")}
+          disabled={oauthLoading === "github" || isSubmitting}
+        >
+          {oauthLoading === "github" ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
           <Image
             src="/assets/Github.svg"
             alt="Github"
@@ -189,6 +310,7 @@ export function AuthForm({
             height={20}
             className="w-[clamp(1.125rem,4.5vw,1.5rem)] h-[clamp(1.125rem,4.5vw,1.5rem)] flex-shrink-0"
           />
+          )}
           <span className="truncate">
             {isSignup ? "Create with Github" : "Log in with Github"}
           </span>
@@ -331,13 +453,24 @@ export function AuthForm({
                 variant="primary"
                 size="default"
                 className="w-full"
+                disabled={isSubmitting}
               >
-                {!isSignup
-                  ? "Continue"
-                  : step === "email"
-                  ? "Continue"
-                  : "Create Account"}
-              </Button>
+              {isSubmitting ? (
+                <span className="inline-flex items-center justify-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Please wait...
+                </span>
+              ) : !isSignup ? (
+                "Continue"
+              ) : step === "email" ? (
+                "Continue"
+              ) : (
+                "Create Account"
+              )}
+            </Button>
+              {submitError && (
+                <p className="text-sm text-red-500 text-center">{submitError}</p>
+              )}
             </div>
           </>
         )}
