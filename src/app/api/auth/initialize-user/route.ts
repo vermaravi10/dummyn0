@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
-
+import { WORKSPACE_MEMBER_ROLES, WORKSPACE_MEMBER_STATUSES } from "@/lib/constants/api-constants";
 /**
  * Initializes a user after signup.
  *
@@ -63,8 +63,8 @@ export async function POST(req: Request) {
     const { error: memberError } = await supabaseServer.from("workspace_members").insert({
       workspace_id: workspace.id,
       user_id: userId,
-      role: "owner",
-      status: "active",
+      role: WORKSPACE_MEMBER_ROLES.owner,
+      status: WORKSPACE_MEMBER_STATUSES.active,
     });
     // To-Do : Role and Status assignment will be dynamic.
     if (memberError) {
