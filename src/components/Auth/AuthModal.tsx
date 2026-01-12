@@ -11,7 +11,7 @@ import { Mail } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/auth/auth-service";
 import { Loader2 } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { ApiError } from "@/lib/api/client";

@@ -27,9 +27,15 @@ type RequestOptions = {
 };
 
 export async function apiFetch<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+  const token =
+    typeof window !== "undefined" ? localStorage.getItem("n0_access_token") : null;
+  const hasAuthHeader =
+    Boolean(opts.headers?.Authorization) ||
+    Boolean((opts.headers as Record<string, string> | undefined)?.authorization);
+  const authHeader = token && !hasAuthHeader ? { Authorization: `Bearer ${token}` } : {};
   const res = await fetch(`${getBaseUrl()}${path}`, {
     method: opts.method ?? "GET",
-    headers: { ...DEFAULT_HEADERS, ...opts.headers },
+    headers: { ...DEFAULT_HEADERS, ...authHeader, ...opts.headers },
     body: opts.body ? JSON.stringify(opts.body) : undefined,
     signal: opts.signal,
     credentials: opts.credentials ?? "include",

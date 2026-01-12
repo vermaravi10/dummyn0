@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRouter } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/auth/auth-service";
 import { ApiError } from "@/lib/api/client";
 import { notify } from "@/lib/notify";
 import { Loader2 } from "lucide-react";
@@ -70,7 +70,7 @@ export function OnBoarding() {
       localStorage.setItem("n0_refresh_token", refreshToken ?? "");
       localStorage.setItem("n0_token_type", "oauth");
       if (expiresIn) {
-        const expiry = Date.now() + Number(expiresIn) * 1000;
+        const expiry = Math.floor(Date.now() / 1000) + Number(expiresIn);
         localStorage.setItem("n0_token_expiry", String(expiry));
       }
 
