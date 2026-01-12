@@ -21,7 +21,7 @@ import { SettingsModal } from "@/components/Settings/SettingsModal";
 import { CreateWorkspace } from "@/components/Workspace/CreateWorkspace";
 import { notify } from "../../../lib/notify";
 import { UserProfile } from "@/components/Profile/types";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/auth/auth-service";
 
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -59,7 +59,7 @@ export function Header() {
           localStorage.setItem("n0_refresh_token", refreshToken ?? "");
           localStorage.setItem("n0_token_type", "oauth");
           if (expiresIn) {
-            const expiry = Date.now() + Number(expiresIn) * 1000;
+            const expiry = Math.floor(Date.now() / 1000) + Number(expiresIn);
             localStorage.setItem("n0_token_expiry", String(expiry));
           }
 
