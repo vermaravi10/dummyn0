@@ -10,6 +10,7 @@ import { ApiError } from "@/lib/api/client";
 import { notify } from "@/lib/notify";
 import { Loader2 } from "lucide-react";
 import { useEffect } from "react";
+import { AUTH_ENDPOINTS } from "@/lib/api/endpoint";
 
 interface OnBoardingFormData {
   name: string;
@@ -36,7 +37,13 @@ export function OnBoarding() {
   const [formData, setFormData] = useState<OnBoardingFormData>(() => {
     if (typeof window !== "undefined") {
       const storedName = localStorage.getItem("n0_user_name") ?? "";
-      return { name: storedName, platformTypes: [], projectTypes: [] };
+      const draftRaw = localStorage.getItem("n0_onboarding_draft");
+      const draft = draftRaw ? (JSON.parse(draftRaw) as Partial<OnBoardingFormData>) : {};
+      return {
+        name: draft?.name ?? storedName,
+        platformTypes: draft?.platformTypes ?? [],
+        projectTypes: draft?.projectTypes ?? [],
+      };
     }
     return { name: "", platformTypes: [], projectTypes: [] };
   });
@@ -44,6 +51,8 @@ export function OnBoarding() {
   const [nameErrorMessage, setNameErrorMessage] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [emailVerified, setEmailVerified] = useState<boolean | null>(null);
+  const [showVerificationNotice, setShowVerificationNotice] = useState(false);
 
   const getReadableError = (err: unknown) => {
     if (err instanceof ApiError) {
@@ -106,6 +115,73 @@ export function OnBoarding() {
     }
   }, []);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    localStorage.setItem("n0_onboarding_draft", JSON.stringify(formData));
+  }, [formData]);
+
+  // useEffect(() => {
+  //   if (typeof window === "undefined") return;
+  //   // const checkCompletion = () => {
+  //   //   const completed = localStorage.getItem("n0_onboarding_completed") === "true";
+  //   //   if (completed) {
+  //   //     router.push("/");
+  //   //   }
+  //   // };
+
+  //   checkCompletion();
+  //   window.addEventListener("n0-auth-changed", checkCompletion as EventListener);
+  //   window.addEventListener("storage", checkCompletion);
+  //   return () => {
+  //     window.removeEventListener("n0-auth-changed", checkCompletion as EventListener);
+  //     window.removeEventListener("storage", checkCompletion);
+  //   };
+  // }, [router]);
+
+  useEffect(() => {
+    let isActive = true;
+    const checkEmailVerification = async () => {
+      if (typeof window === "undefined") return;
+      const token = localStorage.getItem("n0_access_token");
+      if (!token) {
+        if (isActive) setEmailVerified(false);
+        return;
+      }
+      try {
+        const res = await fetch(AUTH_ENDPOINTS.user, {
+          headers: {
+            apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const payload = await res.json();
+        if (!res.ok) {
+          if (isActive) setEmailVerified(false);
+          return;
+        }
+        const verified = Boolean(
+          payload?.email_confirmed_at || payload?.user_metadata?.email_verified
+        );
+        if (isActive) setEmailVerified(verified);
+      } catch {
+        if (isActive) setEmailVerified(false);
+      }
+    };
+
+    const handleAuthChanged = () => {
+      checkEmailVerification();
+    };
+
+    checkEmailVerification();
+    window.addEventListener("n0-auth-changed", handleAuthChanged as EventListener);
+    window.addEventListener("storage", handleAuthChanged);
+    return () => {
+      isActive = false;
+      window.removeEventListener("n0-auth-changed", handleAuthChanged as EventListener);
+      window.removeEventListener("storage", handleAuthChanged);
+    };
+  }, []);
+
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e?.target?.value;
     setFormData((prev) => ({ ...prev, name: value }));
@@ -140,6 +216,12 @@ export function OnBoarding() {
   const handleContinue = async () => {
     if (isSubmitting) return;
     setSubmitError("");
+    setShowVerificationNotice(false);
+
+    if (emailVerified === false) {
+      setShowVerificationNotice(true);
+      return;
+    }
 
     // Validate name (mandatory field)
     if (!formData.name.trim()) {
@@ -181,6 +263,8 @@ export function OnBoarding() {
       await auth.initializeUser(userId, formData.name.trim(), email, formData.platformTypes, projectType);
 
       if (typeof window !== "undefined") {
+        localStorage.removeItem("n0_onboarding_draft");
+        localStorage.setItem("n0_onboarding_completed", "true");
         localStorage.setItem("n0_user_name", formData.name.trim());
         if (email) localStorage.setItem("n0_user_email", email);
         const firstName = formData.name.trim().split(" ")[0] || formData.name.trim();
@@ -301,6 +385,16 @@ export function OnBoarding() {
             </Button>
             </div>
 
+          {showVerificationNotice && emailVerified === false && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
+              Please verify your email to continue.
+            </div>
+          )}
+          {emailVerified === true && (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+              Email verified ✓
+            </div>
+          )}
           {submitError && (
             <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">
               {submitError}
@@ -310,7 +404,7 @@ export function OnBoarding() {
       </Card>
 
       {/* Continue Button - Mobile */}
-      <div className="w-full max-w-[min(80vw,600px)] pt-4 flex-shrink-0 md:hidden">
+      <div className="w-full max-w-[min(80vw,600px)] pt-4 flex-shrink-0 md:hidden xl:hidden">
         <Button
           onClick={handleContinue}
           variant="primary"
@@ -327,10 +421,19 @@ export function OnBoarding() {
             "Continue"
           )}
         </Button>
-      </div>
+         {showVerificationNotice && emailVerified === false && (
+        <p className="text-center text-sm text-amber-700 mt-2">
+          Please verify your email to continue.
+        </p>
+      )}
+      {emailVerified === true && (
+        <p className="text-center text-sm text-emerald-700 mt-2">Email verified ✓</p>
+      )}
       {submitError && (
         <p className="text-center text-sm text-red-500 mt-2">{submitError}</p>
       )}
+      </div>
+     
     </div>
   );
 }

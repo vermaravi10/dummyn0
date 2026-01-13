@@ -227,6 +227,9 @@ export const authApi = {
 
   async signup(email: string, password: string, name?: string) {
     initAuthListener();
+    console.log(typeof window, 'window');
+    const emailRedirectTo =
+      typeof window !== "undefined" ? `${window.location.origin}/on-boarding` : undefined;
     const res = await fetch(AUTH_ENDPOINTS.signup, {
       method: "POST",
       headers: {
@@ -237,6 +240,9 @@ export const authApi = {
         email,
         password,
         data: name ? { full_name: name } : undefined,
+        options: emailRedirectTo ? { emailRedirectTo } : undefined,
+        email_redirect_to: emailRedirectTo,
+        redirect_to: emailRedirectTo,
       }),
     });
     const raw = (await safeJson(res)) as

@@ -5,9 +5,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { ArrowUp, AudioLines, Paperclip, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CustomHeroSection } from "./style";
+import { api } from "@/lib/api";
+import { ApiError } from "@/lib/api/client";
+import { notify } from "@/lib/notify";
+import { useProjectStore } from "@/lib/store/project.store";
+import { auth } from "@/lib/auth/auth-service";
+import { useRouter } from "next/navigation";
 
 const HeroSection = () => {
   const [placeholder, setPlaceholder] = useState("");
+  const [prompt, setPrompt] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const setCurrentProjectId = useProjectStore((state) => state.setCurrentProjectId);
+  const router = useRouter();
   const fullText = "Build a grocery app that delivers grocery in 10 minutes...";
 
   useEffect(() => {
@@ -43,6 +53,61 @@ const HeroSection = () => {
     return () => clearTimeout(timeoutId);
   }, []);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const searchParams = new URLSearchParams(window.location.search);
+    const type = searchParams.get("type");
+    const hashParams = new URLSearchParams(window.location.hash.replace("#", ""));
+    const hashToken = hashParams.get("access_token");
+    const token = hashToken || localStorage.getItem("n0_access_token");
+    if (!token && type !== "signup") return;
+
+    const checkOnboarding = async () => {
+      try {
+        const sessionRes = await auth.getSession();
+        const fullName = sessionRes.data?.session.profile?.full_name;
+        if (!fullName) {
+          router.push("/on-boarding");
+        }
+      } catch {
+        if (type === "signup") {
+          router.push("/on-boarding");
+        }
+      }
+    };
+
+    checkOnboarding();
+  }, [router]);
+
+  const getReadableError = (err: unknown) => {
+    if (err instanceof ApiError) {
+      const payload = err.payload as any;
+      return payload?.message || payload?.error || err.message;
+    }
+    if (err instanceof Error) return err.message;
+    return "Something went wrong. Please try again.";
+  };
+
+  const handleSend = async () => {
+    if (isSubmitting) return;
+    const trimmed = prompt.trim();
+    if (!trimmed) return;
+    setIsSubmitting(true);
+    try {
+      const project = await api.projects.createProjectFromPrompt(trimmed);
+      // console.log(project, 'project');
+      setCurrentProjectId(project.id);
+      setPrompt("");
+      notify.success("Project created.");
+      const state = useProjectStore.getState();
+      // console.log("Stored project id:", state.currentProjectId);
+    } catch (err) {
+      notify.error(getReadableError(err));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <CustomHeroSection>
       <div className="flex flex-col items-center gap-6 md:gap-6">
@@ -61,6 +126,8 @@ const HeroSection = () => {
             <div className="relative bg-white m-2 rounded-[20px] p-4 md:p-6">
               <Textarea
                 placeholder={placeholder}
+                value={prompt}
+                onChange={(event) => setPrompt(event.target.value)}
                 className="min-h-[100px] md:min-h-[120px] border-none resize-none text-sm md:text-base placeholder:text-[#6A6E7299-60%]/40 focus-visible:ring-0 shadow-none p-0 mb-1"
               />
 
@@ -85,7 +152,12 @@ const HeroSection = () => {
                   <Button variant="icon-secondary" size="icon">
                     <AudioLines className="h-4 w-4 md:h-5 md:w-5" />
                   </Button>
-                  <Button variant={"icon-primary"} size="icon">
+                  <Button
+                    variant={"icon-primary"}
+                    size="icon"
+                    onClick={handleSend}
+                    disabled={isSubmitting || prompt.trim().length === 0}
+                  >
                     <ArrowUp className="h-4 w-4 md:h-5 md:w-5" />
                   </Button>
                 </div>
