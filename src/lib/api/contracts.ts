@@ -22,6 +22,7 @@ export type AuthApi = {
 };
 
 export type ProjectApi = {
+  createProjectFromPrompt: (prompt: string) => Promise<CreateProjectResult>;
   createProject: (input: CreateProjectInput) => Promise<CreateProjectResult>;
   createProjectVersion: (input: CreateProjectVersionInput) => Promise<CreateProjectVersionResult>;
 };

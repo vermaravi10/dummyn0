@@ -1,6 +1,6 @@
 import { ApiError } from "./client";
 import { PROJECT_STATUSES } from "@/lib/constants/api-constants";
-import { REST_ENDPOINTS, STORAGE_ENDPOINTS, SUPABASE_TABLES } from "@/lib/api/endpoint";
+import { AUTH_ENDPOINTS, REST_ENDPOINTS, STORAGE_ENDPOINTS, SUPABASE_TABLES } from "@/lib/api/endpoint";
 import { getValidAccessToken, supabaseAnonKey } from "@/lib/api/supabase-session";
 import {
   handleSupabaseRestError,
@@ -21,9 +21,15 @@ type ProjectVersionRow = {
   entry_point: string | null;
 };
 
+type SupabaseUser = {
+  id: string;
+  email?: string | null;
+};
+
 export type CreateProjectInput = {
   workspaceId: string;
   prompt: string;
+  createdBy?: string;
 };
 
 export type CreateProjectVersionInput = {
@@ -110,12 +116,60 @@ const safeJson = async (res: Response) => {
   }
 };
 
+const getUserId = async () => {
+  if (typeof window !== "undefined") {
+    const stored = localStorage.getItem("n0_user_id");
+    if (stored) return stored;
+  }
+
+  const token = await getAccessToken();
+  const res = await fetch(AUTH_ENDPOINTS.user, {
+    headers: {
+      apikey: supabaseAnonKey,
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  const payload = (await safeJson(res)) as SupabaseUser | null;
+  if (!res.ok || !payload?.id) {
+    throw new ApiError(res.status, "No active session", payload);
+  }
+  if (typeof window !== "undefined") {
+    localStorage.setItem("n0_user_id", payload.id);
+    if (payload.email) {
+      localStorage.setItem("n0_user_email", payload.email);
+    }
+  }
+  return payload.id;
+};
+
+const getWorkspaceIdForOwner = async (userId: string) => {
+  const rows = await restFetch<{ id: string }[]>(
+    `${REST_ENDPOINTS.table(SUPABASE_TABLES.workspaces)}?select=id&owner_id=eq.${userId}&limit=1`,
+    { method: "GET" }
+  );
+  return rows[0]?.id ?? null;
+};
+
 export const projectApi = {
+  async createProjectFromPrompt(prompt: string): Promise<CreateProjectResult> {
+    const trimmed = prompt.trim();
+    if (!trimmed) {
+      throw new ApiError(400, "Prompt is required");
+    }
+    const userId = await getUserId();
+    const workspaceId = await getWorkspaceIdForOwner(userId);
+    if (!workspaceId) {
+      throw new ApiError(404, "Workspace not found");
+    }
+    return projectApi.createProject({ workspaceId, prompt: trimmed });
+  },
+
   async createProject(input: CreateProjectInput): Promise<CreateProjectResult> {
-    const { workspaceId, prompt } = input;
+    const { workspaceId, prompt, createdBy } = input;
     if (!workspaceId || !prompt) {
       throw new ApiError(400, "Missing required fields", { workspaceId, prompt });
     }
+    const creatorId = createdBy ?? (await getUserId());
 
     const completed: string[] = [];
     const runStep = async <T>(stage: string, fn: () => Promise<T>): Promise<T> => {
@@ -137,6 +191,7 @@ export const projectApi = {
           workspace_id: workspaceId,
           name: "Untitled Project",
           status: PROJECT_STATUSES.generating,
+          created_by: creatorId,
         },
       })
     );
@@ -167,7 +222,7 @@ export const projectApi = {
           body: {
             project_id: project.id,
             version_number: versionNumber,
-            git_commit_sha: null,
+            git_commit_sha: "test_commit",
             storage_path: basePath,
             entry_point: "src/index.tsx",
           },
