@@ -183,18 +183,24 @@ export const projectApi = {
       }
     };
 
-    const [project] = await runStep("create_project", () =>
+    const projectRows = await runStep("create_project", () =>
       restFetch<ProjectRow[]>(`${REST_ENDPOINTS.table(SUPABASE_TABLES.projects)}?select=*`, {
         method: "POST",
         headers: { Prefer: "return=representation" },
         body: {
           workspace_id: workspaceId,
-          name: "Untitled Project",
+          name: "Default",
           status: PROJECT_STATUSES.generating,
           created_by: creatorId,
         },
       })
     );
+
+    if (!Array.isArray(projectRows) || projectRows.length === 0) {
+      throw new ApiError(500, "Failed to create project", projectRows);
+    }
+
+    const [project] = projectRows;
 
     await runStep("insert_prompt", () =>
       restFetch(REST_ENDPOINTS.table(SUPABASE_TABLES.projectPrompts), {
