@@ -242,13 +242,7 @@ export function OnBoarding() {
 
       const projectType = formData.projectTypes[0] ?? null;
 
-      await auth.initializeUser(
-        userId,
-        formData.name.trim(),
-        email ?? undefined,
-        formData.platformTypes,
-        projectType,
-      );
+      await auth.initializeUser(userId, formData.name.trim(), email ?? undefined, formData.platformTypes, projectType);
 
       if (typeof window !== "undefined") {
         localStorage.removeItem("n0_onboarding_draft");

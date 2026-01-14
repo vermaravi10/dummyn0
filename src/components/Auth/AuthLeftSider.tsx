@@ -2,16 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { assetPath } from "@/lib/assetPath";
 
 const cards = [
-  { id: 1, image: "/assets/card1.png" },
-  { id: 2, image: "/assets/card2.png" },
-  { id: 3, image: "/assets/card3.png" },
-  { id: 4, image: "/assets/card4.png" },
-  { id: 5, image: "/assets/card5.png" },
-  { id: 6, image: "/assets/card6.png" },
-  { id: 7, image: "/assets/card1.png" },
-  { id: 8, image: "/assets/card2.png" },
+  { id: 1, image: assetPath("/assets/card1.png") },
+  { id: 2, image: assetPath("/assets/card2.png") },
+  { id: 3, image: assetPath("/assets/card3.png") },
+  { id: 4, image: assetPath("/assets/card4.png") },
+  { id: 5, image: assetPath("/assets/card5.png") },
+  { id: 6, image: assetPath("/assets/card6.png") },
+  { id: 7, image: assetPath("/assets/card1.png") },
+  { id: 8, image: assetPath("/assets/card2.png") },
 ];
 
 export function AuthLeftSider() {
@@ -21,7 +22,7 @@ export function AuthLeftSider() {
         <div className="flex justify-start items-center w-full mb-[clamp(1rem,3vh,2rem)] pl-2">
           <Link href={"/"} aria-label="Go to home page">
             <Image
-              src="/assets/YottaLogo.svg"
+              src={assetPath("/assets/YottaLogo.svg")}
               alt="Yotta logo"
               width={53.619}
               height={34.869}
