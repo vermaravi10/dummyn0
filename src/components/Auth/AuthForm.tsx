@@ -13,7 +13,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/auth/auth-service";
 import { ApiError } from "@/lib/api/client";
 import { notify } from "@/lib/notify";
 import { Loader2 } from "lucide-react";
