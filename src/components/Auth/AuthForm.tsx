@@ -76,7 +76,7 @@ export function AuthForm({
       }
 
       // Handle form submission
-      console.log("Form submitted", { email, password, mode: currentMode });
+
       setEmailError(false);
       setEmailErrorMessage("");
       setPasswordError(false);
@@ -131,7 +131,7 @@ export function AuthForm({
       }
 
       // Handle form submission
-      console.log("Form submitted", { email, password, mode: currentMode });
+
       setEmailError(false);
       setEmailErrorMessage("");
       setPasswordError(false);

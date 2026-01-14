@@ -1,0 +1,148 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { usePlaygroundStore } from "@/stores/playground-store";
+import { ProgressStepStatus } from "./sse-types";
+import { ChevronDown, ChevronUp, Check, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "../ui/button";
+
+interface ProgressPanelProps {
+  mode: "modal" | "inline";
+}
+
+export function ProgressPanel({ mode }: ProgressPanelProps) {
+  const { progressSteps, currentStepId, progressMode, inlineProgressSteps } =
+    usePlaygroundStore();
+  console.log("🚀 ~ ProgressPanel ~ progressSteps:", progressSteps);
+  const [isCollapsed, setIsCollapsed] = useState(false);
+
+  // Use inline progress steps when in inline mode, otherwise use modal progress steps
+  const steps = mode === "inline" ? inlineProgressSteps : progressSteps;
+
+  // Debug: Log when steps change
+  useEffect(() => {
+    console.log(`ProgressPanel [${mode}] steps updated:`, steps);
+  }, [steps, mode]);
+
+  // For inline mode, show if progressMode is inline AND steps exist
+  // For modal mode, show if progressMode is modal AND steps exist
+  if (mode === "inline") {
+    if (progressMode !== "inline" || steps.length === 0) return null;
+  } else {
+    if (progressMode !== "modal" || steps.length === 0) return null;
+  }
+
+  // Find the current active step (in_progress) or first pending step
+  const activeStep = steps.find(
+    (s) => s.id === currentStepId || s.status === "in_progress"
+  );
+  const completedCount = steps.filter((s) => s.status === "completed").length;
+  const totalCount = steps.length;
+
+  const renderStep = (step: (typeof steps)[0]) => {
+    const isDone = step.status === "completed";
+    const isInProgress = step.status === "in_progress";
+    const isPending = step.status === "pending";
+    const isFailed = step.status === "failed";
+
+    return (
+      <div key={step.id} className="flex items-center gap-3 py-2 text-sm">
+        {/* Status Icon */}
+        <div className="flex-shrink-0 w-5 h-5 flex items-center justify-center relative">
+          {isDone ? (
+            <div className="w-5 h-5 rounded-full border border-green-600 flex items-center justify-center">
+              <Check className="w-3 h-3 text-green-600 " />
+            </div>
+          ) : isInProgress ? (
+            <div className="w-5 h-5 rounded-full border border-green-600 border-t-transparent animate-spin" />
+          ) : isFailed ? (
+            <div className="w-5 h-5 rounded-full border-2 border-red-600 flex items-center justify-center">
+              <span className="text-red-600 text-xs font-bold">×</span>
+            </div>
+          ) : (
+            <div className="w-5 h-5 rounded-full border border-[#E3ECF5] " />
+          )}
+        </div>
+        {/* Step Label */}
+        <span
+          className={cn(
+            "flex-1",
+            isDone && "text-[#192028] font-medium",
+            isInProgress && "text-[#192028] font-medium",
+            isPending && "text-[#6A6E72]",
+            isFailed && "text-red-600"
+          )}
+        >
+          {step.label}
+        </span>
+      </div>
+    );
+  };
+
+  // Modal mode: Collapsible panel above chat input
+  if (mode === "modal") {
+    return (
+      <div className="rounded-t-lg border border-[#E3ECF5] border-b-0 bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] text-white overflow-hidden">
+        {/* Header - Button fills the entire header div */}
+        <button
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          className="w-full h-full flex items-center justify-between p-3 bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] hover:bg-[linear-gradient(180deg,#536372_0%,#1F2D3A_100%)] transition-colors"
+        >
+          <div className="flex items-center gap-2">
+            <ChevronDown
+              className={cn(
+                "w-4 h-4 text-white transition-transform duration-200",
+                isCollapsed ? "rotate-[-90deg]" : "rotate-0"
+              )}
+            />
+            <span className="text-sm font-medium text-white">
+              {activeStep ? `Working: ${activeStep.label}` : "Progress"}
+            </span>
+          </div>
+          <span className="text-xs text-white">
+            {completedCount}/{totalCount}
+          </span>
+        </button>
+
+        {/* Steps List */}
+        {!isCollapsed && (
+          <div className="bg-[#F8F8F8] p-3 space-y-1 border-b border-[#E3ECF5]">
+            {steps?.map(renderStep)}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Inline mode: Normal chat response
+  return (
+    <div className="mb-4">
+      {/* Header */}
+      <button
+        onClick={() => setIsCollapsed(!isCollapsed)}
+        className={cn(
+          "w-full flex items-center justify-between p-3 hover:bg-[#F4F6F9] transition-colors",
+          !isCollapsed && "border-b border-[#E3ECF5]"
+        )}
+      >
+        <div className="flex items-center gap-2">
+          <ChevronDown
+            className={cn(
+              "w-4 h-4 text-[#6A6E72] transition-transform duration-200",
+              isCollapsed ? "rotate-[-90deg]" : "rotate-0"
+            )}
+          />
+          <span className="text-sm font-medium text-[#192028]">
+            {activeStep ? `Plan: ${activeStep.label}` : "Progress"}
+          </span>
+        </div>
+      </button>
+
+      {/* Steps List */}
+      {!isCollapsed && (
+        <div className="p-3 space-y-1">{steps.map(renderStep)}</div>
+      )}
+    </div>
+  );
+}
