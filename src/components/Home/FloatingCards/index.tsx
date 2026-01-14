@@ -7,6 +7,7 @@ import {
   MobileFloatingCard,
 } from "./style";
 import Image from "next/image";
+import { assetPath } from "@/lib/assetPath";
 
 interface CardData {
   id: number;
@@ -231,7 +232,7 @@ export const FloatingCards: React.FC = () => {
           >
             <div className="card-content">
               <Image
-                src={"/assets/card3.png"}
+                src={assetPath("/assets/card3.png")}
                 alt="card1"
                 width={105}
                 height={115}

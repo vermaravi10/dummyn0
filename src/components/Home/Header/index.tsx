@@ -15,6 +15,7 @@ import {
   MobileMenuContainer,
 } from "./style";
 import Image from "next/image";
+import { assetPath } from "@/lib/assetPath";
 import { ProfileMenu } from "@/components/Profile/ProfileMenu";
 import { mockUserProfile } from "@/components/Workspace/mock-data";
 import { SettingsModal } from "@/components/Settings/SettingsModal";
@@ -142,7 +143,7 @@ export function Header() {
 
       {/* Logo */}
       <Image
-        src={"/assets/YottaLogo.svg"}
+        src={assetPath("/assets/YottaLogo.svg")}
         width={53.619}
         height={34.869}
         alt="Yotta logo"
@@ -152,19 +153,19 @@ export function Header() {
 
       {/* Desktop Navigation */}
       <NavigationContainer>
-        <Link href={"/Solutions"}>
+        <Link href={"/"}>
           <NavigationItemContainer>Solutions</NavigationItemContainer>
         </Link>
 
-        <Link href={"/Solutions"}>
+        <Link href={"/"}>
           <NavigationItemContainer>Pricing</NavigationItemContainer>
         </Link>
 
-        <Link href={"/Solutions"}>
+        <Link href={"/"}>
           <NavigationItemContainer>Enterprise</NavigationItemContainer>
         </Link>
 
-        <Link href={"/Solutions"}>
+        <Link href={"/"}>
           <NavigationItemContainer>Community</NavigationItemContainer>
         </Link>
       </NavigationContainer>
@@ -232,7 +233,7 @@ export function Header() {
           <MobileMenuContainer>
             <div className="flex justify-between items-center pb-4 border-b border-[#E5E7EB]">
               <Image
-                src={"/assets/YottaLogo.svg"}
+                src={assetPath("/assets/YottaLogo.svg")}
                 width={53.619}
                 height={34.869}
                 alt="Yotta logo"
@@ -247,7 +248,7 @@ export function Header() {
             </div>
             <nav className="flex flex-col gap-2 flex-1">
               <Link
-                href={"/Solutions"}
+                href={"/"}
                 onClick={() => setMobileMenuOpen(false)}
               >
                 <div className="py-3 px-4 text-[#192028] hover:bg-[#F3F4F6] rounded-lg transition-colors">
@@ -256,7 +257,7 @@ export function Header() {
               </Link>
 
               <Link
-                href={"/Solutions"}
+                href={"/"}
                 onClick={() => setMobileMenuOpen(false)}
               >
                 <div className="py-3 px-4 text-[#192028] hover:bg-[#F3F4F6] rounded-lg transition-colors">
@@ -265,7 +266,7 @@ export function Header() {
               </Link>
 
               <Link
-                href={"/Solutions"}
+                href={"/"}
                 onClick={() => setMobileMenuOpen(false)}
               >
                 <div className="py-3 px-4 text-[#192028] hover:bg-[#F3F4F6] rounded-lg transition-colors">
@@ -274,7 +275,7 @@ export function Header() {
               </Link>
 
               <Link
-                href={"/Solutions"}
+                href={"/"}
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Go to solutions page"
               >

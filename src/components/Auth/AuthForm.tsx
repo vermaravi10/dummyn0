@@ -10,6 +10,7 @@ import {
   validatePassword,
 } from "@/lib/validation";
 import Image from "next/image";
+import { assetPath } from "@/lib/assetPath";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -283,7 +284,7 @@ export function AuthForm({
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
           <Image
-            src="/assets/Google.png"
+            src={assetPath("/assets/Google.png")}
             alt="Google"
             width={20}
             height={20}
@@ -306,7 +307,7 @@ export function AuthForm({
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
           <Image
-            src="/assets/Github.svg"
+            src={assetPath("/assets/Github.svg")}
             alt="Github"
             width={20}
             height={20}
@@ -322,7 +323,7 @@ export function AuthForm({
         <div className="grid grid-cols-2 gap-[clamp(0.75rem,2.5vw,1rem)]">
           <Button variant="outline" className="w-full">
             <Image
-              src="/assets/Apple.svg"
+              src={assetPath("/assets/Apple.svg")}
               alt="Apple"
               width={20}
               height={20}
@@ -343,7 +344,7 @@ export function AuthForm({
 
           <Button variant="outline" className="w-full">
             <Image
-              src="/assets/zoho_logo.svg"
+              src={assetPath("/assets/zoho_logo.svg")}
               alt="Zoho"
               width={20}
               height={20}
