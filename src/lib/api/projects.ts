@@ -143,11 +143,14 @@ const getUserId = async () => {
 };
 
 const getWorkspaceIdForOwner = async (userId: string) => {
-  const rows = await restFetch<{ id: string }[]>(
+  const rows = await restFetch<{ id: string }[] | null>(
     `${REST_ENDPOINTS.table(SUPABASE_TABLES.workspaces)}?select=id&owner_id=eq.${userId}&limit=1`,
     { method: "GET" }
   );
-  return rows[0]?.id ?? null;
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return null;
+  }
+  return rows[0].id ?? null;
 };
 
 export const projectApi = {
@@ -219,7 +222,7 @@ export const projectApi = {
       storageUpload("project-code", `${basePath}/README.md`, "# Placeholder Project\n")
     );
 
-    const [version] = await runStep("insert_version", () =>
+    const versionRows = await runStep("insert_version", () =>
       restFetch<ProjectVersionRow[]>(
         `${REST_ENDPOINTS.table(SUPABASE_TABLES.projectVersions)}?select=*`,
         {
@@ -235,6 +238,10 @@ export const projectApi = {
         }
       )
     );
+    if (!Array.isArray(versionRows) || versionRows.length === 0) {
+      throw new ApiError(500, "Failed to create project version", versionRows);
+    }
+    const [version] = versionRows;
 
     await runStep("update_project", () =>
       restFetch(`${REST_ENDPOINTS.table(SUPABASE_TABLES.projects)}?id=eq.${project.id}`, {
@@ -297,7 +304,7 @@ export const projectApi = {
       )
     );
 
-    const [version] = await runStep("insert_version", () =>
+    const versionRows = await runStep("insert_version", () =>
       restFetch<ProjectVersionRow[]>(
         `${REST_ENDPOINTS.table(SUPABASE_TABLES.projectVersions)}?select=*`,
         {
@@ -313,6 +320,10 @@ export const projectApi = {
         }
       )
     );
+    if (!Array.isArray(versionRows) || versionRows.length === 0) {
+      throw new ApiError(500, "Failed to create project version", versionRows);
+    }
+    const [version] = versionRows;
 
     await runStep("update_project", () =>
       restFetch(`${REST_ENDPOINTS.table(SUPABASE_TABLES.projects)}?id=eq.${projectId}`, {

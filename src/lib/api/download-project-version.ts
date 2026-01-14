@@ -26,7 +26,7 @@ const safeJson = async (res: Response) => {
 };
 
 const isFile = (item: StorageListItem) =>
-  Boolean(item?.name && item.metadata && (item.metadata.size ?? 0) > 0);
+  Boolean(item?.name && item.metadata && (item.metadata.size ?? 0) >= 0);
 
 export async function downloadProjectVersionZip({
   projectId,
@@ -107,6 +107,7 @@ export async function downloadProjectVersionZip({
 
   const zipBlob = await zip.generateAsync({ type: "blob" });
   const fileName = `project-${projectId}-v${versionNumber}.zip`;
+   if (typeof document !== "undefined" && typeof URL !== "undefined") {
   const url = URL.createObjectURL(zipBlob);
   const link = document.createElement("a");
   link.href = url;
@@ -115,6 +116,7 @@ export async function downloadProjectVersionZip({
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+   }
 
   return zipBlob;
 }

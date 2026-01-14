@@ -236,13 +236,8 @@ export const authApi = {
 
   async signup(email: string, password: string, name?: string) {
     initAuthListener();
-    const baseUrl =
-      typeof window !== "undefined"
-        ? window.location.origin
-        : process.env.NEXT_PUBLIC_SITE_URL;
     const emailRedirectTo =
       typeof window !== "undefined" ? `${window.location.origin}/on-boarding` : undefined;
-    const redirectOptions = emailRedirectTo ? { redirect_to: emailRedirectTo } : undefined;
     const signupUrl = AUTH_ENDPOINTS.signup;
     const res = await fetch(signupUrl, {
       method: "POST",

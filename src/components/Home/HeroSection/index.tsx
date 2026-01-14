@@ -57,6 +57,7 @@ const HeroSection = () => {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    let isMounted = true;
     const searchParams = new URLSearchParams(window.location.search);
     const type = searchParams.get("type");
     const hashParams = new URLSearchParams(window.location.hash.replace("#", ""));
@@ -82,6 +83,9 @@ const HeroSection = () => {
     };
 
     checkOnboarding();
+     return () => {
+      isMounted = false;
+    };
   }, [router]);
 
   const isSubmittingRef = useRef(false);
@@ -121,7 +125,6 @@ const HeroSection = () => {
       setCurrentProjectId(project.id);
       setPrompt("");
       notify.success("Project created.");
-      const state = useProjectStore.getState();
     } catch (err) {
       notify.error(getReadableError(err));
     } finally {

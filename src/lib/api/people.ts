@@ -14,8 +14,14 @@ export type Member = {
   role: PeopleRole;
   status: PeopleStatus;
 };
-
-type WorkspaceRow = { id: string };
+const safeJson = async (res: Response) => {
+  try {
+    return await res.json();
+  } catch {
+    return null;
+  }
+};
+type WorkspaceRow = { workspace_id: string };
 type WorkspaceMemberRow = {
   id: string;
   role: PeopleRole;
@@ -24,19 +30,18 @@ type WorkspaceMemberRow = {
   profile?: { full_name?: string | null; email?: string | null } | null;
 };
 
-const safeJson = async (res: Response) => {
-  try {
-    return await res.json();
-  } catch {
-    return null;
-  }
-};
-
 const restFetch = async <T>(
   url: string,
-  opts: { method: string; body?: unknown; headers?: Record<string, string> }
+  opts: { method: string; body?: unknown; headers?: Record<string, string> },
 ) => {
-  const token = await getValidAccessToken();
+  let token: string;
+  try {
+    token = await getValidAccessToken();
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    throw new ApiError(401, "No active session", err);
+  }
+
   const res = await fetch(url, {
     method: opts.method,
     headers: {
@@ -47,13 +52,24 @@ const restFetch = async <T>(
     },
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
   });
-  const payload = await safeJson(res);
+
+  let payload: any | null = null;
+  try {
+    payload = await safeJson(res);
+  } catch (err) {
+    // If JSON parsing fails, still route through the standard error handler for non-OK responses
+    if (!res.ok) {
+      handleSupabaseRestError(res.status, null, url);
+    }
+    // For successful responses with invalid JSON, surface a structured ApiError
+    throw new ApiError(res.status || 500, "Invalid JSON response", err);
+  }
+
   if (!res.ok) {
     handleSupabaseRestError(res.status, payload, url);
   }
   return payload as T;
 };
-
 const getWorkspaceId = async () => {
   const userId =
     typeof window !== "undefined" ? localStorage.getItem("n0_user_id") : null;
@@ -61,11 +77,10 @@ const getWorkspaceId = async () => {
     throw new ApiError(401, "No active session");
   }
   const rows = await restFetch<WorkspaceRow[]>(
-    `${REST_ENDPOINTS.table(SUPABASE_TABLES.workspaces)}?select=id&owner_id=eq.${userId}&limit=1`,
+    `${REST_ENDPOINTS.table(SUPABASE_TABLES.workspaceMembers)}?select=workspace_id&user_id=eq.${userId}&limit=1`,
     { method: "GET" }
   );
-  return rows[0]?.id ?? null;
-};
+  return rows[0]?.workspace_id ?? null;}
 
 export const peopleApi = {
   async list() {
