@@ -73,7 +73,10 @@ export const uploadGeneratedFilesToStorage = async ({
       throw new ApiError(400, `Missing content for file ${filePath}`);
     }
 
-    const normalizedFilePath = filePath.replace(/^\/+/, "").replace(/\.\//g, "").replace(/\.\.+/g, "");
+    const normalizedFilePath = filePath
+      .replace(/^\/+/, "")
+      .replace(/\.\//g, "")
+      .replace(/\.\.\//g, "");
     const storagePath = `projects/${encodeURIComponent(String(projectId))}/v${encodeURIComponent(String(versionNumber))}/${normalizedFilePath}`;
 
     const res = await fetch(STORAGE_ENDPOINTS.object("project-code", storagePath), {

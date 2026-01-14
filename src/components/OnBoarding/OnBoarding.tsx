@@ -200,7 +200,7 @@ export function OnBoarding() {
     setSubmitError("");
     setShowVerificationNotice(false);
 
-    if (emailVerified === false) {
+    if (!emailVerified) {
       setShowVerificationNotice(true);
       return;
     }

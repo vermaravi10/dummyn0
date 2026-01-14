@@ -64,13 +64,16 @@ export const storeTokens = (payload: TokenResponse | null) => {
     storage.setItem(REFRESH_TOKEN_KEY, payload.refresh_token);
   }
   const expiresAt = resolveExpiresAt(payload);
-  if (expiresAt) {
+  if (expiresAt !== null) {
     storage.setItem(EXPIRES_AT_KEY, String(expiresAt));
+  } else {
+    storage.removeItem(EXPIRES_AT_KEY);
   }
 };
 
 export const clearStoredTokens = () => storeTokens(null);
 
+let refreshPromise: Promise<TokenResponse> | null = null;
 const refreshAccessToken = async (refreshToken: string): Promise<TokenResponse> => {
   const res = await fetch(AUTH_ENDPOINTS.refresh, {
     method: "POST",
@@ -80,13 +83,11 @@ const refreshAccessToken = async (refreshToken: string): Promise<TokenResponse> 
     },
     body: JSON.stringify({ refresh_token: refreshToken }),
   });
-
   const payload = (await safeJson(res)) as TokenResponse | { error?: string; message?: string };
   if (!res.ok || !payload || !("access_token" in payload)) {
     const message = (payload as any)?.error || (payload as any)?.message || "Token refresh failed";
     throw new ApiError(res.status, message, payload);
   }
-
   return payload as TokenResponse;
 };
 
@@ -105,7 +106,12 @@ export const getValidAccessToken = async () => {
   if (!refreshToken) {
     throw new ApiError(401, "Session expired");
   }
-  const refreshed = await refreshAccessToken(refreshToken);
+  if (!refreshPromise) {
+    refreshPromise = refreshAccessToken(refreshToken).finally(() => {
+      refreshPromise = null;
+    });
+  }
+  const refreshed = await refreshPromise;
   storeTokens(refreshed);
   return refreshed.access_token;
 };

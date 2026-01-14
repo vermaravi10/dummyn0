@@ -1,5 +1,8 @@
-export const SUPABASE_BASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-
+const rawSupabaseBaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+if (!rawSupabaseBaseUrl) {
+  throw new Error("Environment variable NEXT_PUBLIC_SUPABASE_URL is not set");
+}
+export const SUPABASE_BASE_URL = rawSupabaseBaseUrl;
 const authBase = `${SUPABASE_BASE_URL}/auth/v1`;
 const restBase = `${SUPABASE_BASE_URL}/rest/v1`;
 const storageBase = `${SUPABASE_BASE_URL}/storage/v1`;
