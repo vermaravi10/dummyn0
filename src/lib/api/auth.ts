@@ -169,20 +169,19 @@ const buildSessionPayload = async (
 ): Promise<Session> => {
   const userId = user?.id ?? session?.user?.id ?? null;
   const email = user?.email ?? session?.user?.email ?? null;
-
-  if (!userId) {
+  const resolvedUserId =
+    userId ??
     toApiError(400, "Missing user identifier", {
       message: "Missing user identifier",
       code: "missing_user_id",
     });
-  }
 
   let profile: Profile | null = null;
   const accessToken = session?.access_token ?? null;
 
   if (accessToken) {
     const data = await restFetch<Profile[]>(
-      `${REST_ENDPOINTS.table(SUPABASE_TABLES.profile)}?select=*&id=eq.${userId}`,
+      `${REST_ENDPOINTS.table(SUPABASE_TABLES.profile)}?select=*&id=eq.${resolvedUserId}`,
       { method: "GET", token: accessToken }
     );
     profile = data[0] ?? null;
@@ -197,15 +196,15 @@ const buildSessionPayload = async (
   const workspaceName = fullName ? `${fullName.split(" ")?.[0] ?? fullName}'s Workspace` : null;
 
   return {
-    userId,
+    userId: resolvedUserId,
     email,
     accessToken: accessToken,
     refreshToken: session?.refresh_token ?? null,
     profile:
       profile ??
-      (userId
+      (resolvedUserId
         ? {
-            id: userId,
+            id: resolvedUserId,
             full_name: fullName ?? undefined,
             email: email ?? undefined,
           }
