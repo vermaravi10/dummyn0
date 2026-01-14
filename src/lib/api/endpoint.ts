@@ -25,12 +25,15 @@ export const REST_ENDPOINTS = {
     projects: "projects",
     projectPrompts: "project_prompts",
     projectVersions: "project_versions",
+    projectChats: "project_chats",
+    chatMessages: "chat_messages",
   },
 };
 
 export const STORAGE_ENDPOINTS = {
   base: storageBase,
   object: (bucket: string, path: string) => `${storageBase}/object/${bucket}/${path}`,
+  list: (bucket: string) => `${storageBase}/object/list/${bucket}`,
 };
 
 export const SUPABASE_TABLES = REST_ENDPOINTS.tables;

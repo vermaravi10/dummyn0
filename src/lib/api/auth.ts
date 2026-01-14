@@ -167,14 +167,23 @@ const buildSessionPayload = async (
   session: SupabaseSession | null,
   user: SupabaseUser | null
 ): Promise<Session> => {
-  const userId = user?.id ?? session?.user?.id ?? "";
+  const userId = user?.id ?? session?.user?.id ?? null;
   const email = user?.email ?? session?.user?.email ?? null;
 
+  if (!userId) {
+    toApiError(400, "Missing user identifier", {
+      message: "Missing user identifier",
+      code: "missing_user_id",
+    });
+  }
+
   let profile: Profile | null = null;
-  if (userId && session?.access_token) {
+  const accessToken = session?.access_token ?? null;
+
+  if (accessToken) {
     const data = await restFetch<Profile[]>(
       `${REST_ENDPOINTS.table(SUPABASE_TABLES.profile)}?select=*&id=eq.${userId}`,
-      { method: "GET", token: session?.access_token }
+      { method: "GET", token: accessToken }
     );
     profile = data[0] ?? null;
   }
@@ -190,7 +199,7 @@ const buildSessionPayload = async (
   return {
     userId,
     email,
-    accessToken: session?.access_token ?? null,
+    accessToken: accessToken,
     refreshToken: session?.refresh_token ?? null,
     profile:
       profile ??
@@ -227,10 +236,15 @@ export const authApi = {
 
   async signup(email: string, password: string, name?: string) {
     initAuthListener();
-    console.log(typeof window, 'window');
+    const baseUrl =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : process.env.NEXT_PUBLIC_SITE_URL;
     const emailRedirectTo =
       typeof window !== "undefined" ? `${window.location.origin}/on-boarding` : undefined;
-    const res = await fetch(AUTH_ENDPOINTS.signup, {
+    const redirectOptions = emailRedirectTo ? { redirect_to: emailRedirectTo } : undefined;
+    const signupUrl = AUTH_ENDPOINTS.signup;
+    const res = await fetch(signupUrl, {
       method: "POST",
       headers: {
         apikey: supabaseAnonKey,

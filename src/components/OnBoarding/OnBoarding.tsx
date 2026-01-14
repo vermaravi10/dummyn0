@@ -120,24 +120,6 @@ export function OnBoarding() {
     localStorage.setItem("n0_onboarding_draft", JSON.stringify(formData));
   }, [formData]);
 
-  // useEffect(() => {
-  //   if (typeof window === "undefined") return;
-  //   // const checkCompletion = () => {
-  //   //   const completed = localStorage.getItem("n0_onboarding_completed") === "true";
-  //   //   if (completed) {
-  //   //     router.push("/");
-  //   //   }
-  //   // };
-
-  //   checkCompletion();
-  //   window.addEventListener("n0-auth-changed", checkCompletion as EventListener);
-  //   window.addEventListener("storage", checkCompletion);
-  //   return () => {
-  //     window.removeEventListener("n0-auth-changed", checkCompletion as EventListener);
-  //     window.removeEventListener("storage", checkCompletion);
-  //   };
-  // }, [router]);
-
   useEffect(() => {
     let isActive = true;
     const checkEmailVerification = async () => {
@@ -260,7 +242,13 @@ export function OnBoarding() {
 
       const projectType = formData.projectTypes[0] ?? null;
 
-      await auth.initializeUser(userId, formData.name.trim(), email, formData.platformTypes, projectType);
+      await auth.initializeUser(
+        userId,
+        formData.name.trim(),
+        email ?? undefined,
+        formData.platformTypes,
+        projectType,
+      );
 
       if (typeof window !== "undefined") {
         localStorage.removeItem("n0_onboarding_draft");
