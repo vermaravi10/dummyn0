@@ -1,8 +1,9 @@
 import { ApiError } from "./client";
 import { ApiResult } from "./types";
-import { REST_ENDPOINTS, SUPABASE_TABLES } from "./endpoint";
+import { AUTH_ENDPOINTS, REST_ENDPOINTS, SUPABASE_TABLES } from "./endpoint";
 import { getValidAccessToken, supabaseAnonKey } from "./supabase-session";
 import { handleSupabaseRestError } from "./supabase-errors";
+import { useUserStore } from "@/lib/store/user.store";
 
 export type PeopleRole = "Owner" | "Admin" | "Editor" | "Viewer";
 export type PeopleStatus = "Active" | "Pending" | "Cancelled";
@@ -28,6 +29,27 @@ type WorkspaceMemberRow = {
   status: PeopleStatus;
   user_id: string;
   profile?: { full_name?: string | null; email?: string | null } | null;
+};
+
+const getUserId = async () => {
+  const stored = useUserStore.getState().userId;
+  if (stored) return stored;
+  const token = await getValidAccessToken();
+  const res = await fetch(AUTH_ENDPOINTS.user, {
+    headers: {
+      apikey: supabaseAnonKey,
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  const payload = (await safeJson(res)) as { id?: string; email?: string | null } | null;
+  if (!res.ok || !payload?.id) {
+    throw new ApiError(res.status, "No active session", payload);
+  }
+  useUserStore.getState().setUser({
+    userId: payload.id,
+    email: payload.email ?? null,
+  });
+  return payload.id;
 };
 
 const restFetch = async <T>(
@@ -71,11 +93,7 @@ const restFetch = async <T>(
   return payload as T;
 };
 const getWorkspaceId = async () => {
-  const userId =
-    typeof window !== "undefined" ? localStorage.getItem("n0_user_id") : null;
-  if (!userId) {
-    throw new ApiError(401, "No active session");
-  }
+  const userId = await getUserId();
   const rows = await restFetch<WorkspaceRow[]>(
     `${REST_ENDPOINTS.table(SUPABASE_TABLES.workspaceMembers)}?select=workspace_id&user_id=eq.${userId}&limit=1`,
     { method: "GET" }
