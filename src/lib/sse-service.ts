@@ -128,6 +128,7 @@ export class SSEService {
           "stream.complete",
           "stream.await_input",
           "stream.failed",
+          "stream.error",
         ];
 
         eventTypes.forEach((eventType) => {

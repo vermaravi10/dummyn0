@@ -11,16 +11,19 @@ import { mockUserProfile } from "@/components/Workspace/mock-data";
 import { cn } from "@/lib/utils";
 import { useCodeStore } from "@/stores/code-store";
 import { usePlaygroundStore } from "@/stores/playground-store";
+import { usePreviewStore } from "@/stores/preview-store";
 import {
   ChevronDown,
   Code2,
   ExternalLink,
   Eye,
   History,
-  MonitorSmartphone,
   PanelLeft,
   RefreshCw,
   Share2,
+  Monitor,
+  Tablet,
+  Smartphone,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -39,8 +42,14 @@ export function DesktopPlaygroundHeader({
     setDesktopContentView,
     isChatSidebarOpen,
     toggleChatSidebar,
+    deviceView,
+    toggleDeviceView,
   } = usePlaygroundStore();
   const { filesystem } = useCodeStore();
+  const { previewUrl, status } = usePreviewStore();
+
+  // Device toggle is only active when preview is ready
+  const isPreviewReady = previewUrl && status === "ready";
 
   // Check if filesystem is empty
   const isFilesystemEmpty =
@@ -48,13 +57,13 @@ export function DesktopPlaygroundHeader({
 
   return (
     <header
-      className="h-14 flex-shrink-0 border-b border-[#E3ECF5] px-4 grid grid-cols-[1fr_auto_1fr] items-center"
+      className="h-14 flex-shrink-0 border-b border-[#E3ECF5] px-4 grid grid-cols-[380px_1fr_auto] items-center gap-4"
       style={{ backgroundColor: "#F7F9FF" }}
     >
-      {/* Left Section */}
-      <div className="flex items-center gap-2 justify-self-start">
+      {/* Left Section - Matches chat panel width (380px) */}
+      <div className="flex items-center gap-2 justify-self-start w-[380px] min-w-[380px]">
         {/* Logo */}
-        <Link href="/" className="flex items-center">
+        <Link href="/" className="flex items-center flex-shrink-0">
           <Image
             src="/assets/YottaLogo.svg"
             width={40}
@@ -65,21 +74,25 @@ export function DesktopPlaygroundHeader({
         </Link>
 
         {/* Slash Separator */}
-        <span className="text-[#E3ECF5] text-lg font-light select-none">/</span>
+        <span className="text-[#E3ECF5] text-lg font-light select-none flex-shrink-0">
+          /
+        </span>
 
         {/* User Avatar */}
-        <div className="w-6 h-6 rounded-md bg-[#D4A574] flex items-center justify-center text-white text-xs font-medium">
+        <div className="w-6 h-6 rounded-md bg-[#D4A574] flex items-center justify-center text-white text-xs font-medium flex-shrink-0">
           J
         </div>
 
         {/* Slash Separator */}
-        <span className="text-[#E3ECF5] text-lg font-light select-none">/</span>
+        <span className="text-[#E3ECF5] text-lg font-light select-none flex-shrink-0">
+          /
+        </span>
 
         {/* Project Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[#F4F6F9] transition-colors text-sm font-medium text-[#192028] max-w-[200px]">
-              <span className="truncate">{project.name}</span>
+            <button className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[#F4F6F9] transition-colors text-sm font-medium text-[#192028] min-w-0 flex-1 max-w-full">
+              <span className="truncate block">{project.name}</span>
               <ChevronDown className="w-4 h-4 flex-shrink-0 text-[#6A6E72]" />
             </button>
           </DropdownMenuTrigger>
@@ -91,14 +104,14 @@ export function DesktopPlaygroundHeader({
         </DropdownMenu>
 
         {/* History Button */}
-        <button className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors">
+        <button className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors flex-shrink-0">
           <History className="w-4 h-4" />
         </button>
 
         {/* Panel Toggle */}
         <button
           onClick={toggleChatSidebar}
-          className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors"
+          className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors flex-shrink-0"
           aria-label={isChatSidebarOpen ? "Close sidebar" : "Open sidebar"}
         >
           <PanelLeft
@@ -178,10 +191,42 @@ export function DesktopPlaygroundHeader({
             <ExternalLink className="w-3.5 h-3.5 flex-shrink-0 text-[#6A6E72] hover:text-[#192028] transition-colors cursor-pointer" />
           </div>
 
-          {/* Desktop/Mobile Toggle */}
+          {/* Device View Toggle (Desktop/Tablet/Mobile) */}
           <div className="flex items-center border-l border-[#E3ECF5] pl-2 ml-1">
-            <button className="w-7 h-7 flex items-center justify-center rounded-md text-[#192028] hover:bg-white/50 transition-colors">
-              <MonitorSmartphone className="w-4 h-4 text-[#6A6E72]" />
+            <button
+              onClick={toggleDeviceView}
+              disabled={!isPreviewReady}
+              className={cn(
+                "w-7 h-7 flex items-center justify-center rounded-md transition-colors relative",
+                isPreviewReady
+                  ? "text-[#192028] hover:bg-white/50 cursor-pointer"
+                  : "text-[#9CA3AF] cursor-not-allowed opacity-50"
+              )}
+              title={
+                isPreviewReady
+                  ? `Current: ${deviceView}. Click to switch to ${
+                      deviceView === "desktop"
+                        ? "tablet"
+                        : deviceView === "tablet"
+                        ? "mobile"
+                        : "desktop"
+                    } view`
+                  : "Preview not ready"
+              }
+            >
+              {deviceView === "desktop" && (
+                <Monitor className="w-4 h-4 text-[#435260]" />
+              )}
+              {deviceView === "tablet" && (
+                <Tablet className="w-4 h-4 text-[#435260]" />
+              )}
+              {deviceView === "mobile" && (
+                <Smartphone className="w-4 h-4 text-[#435260]" />
+              )}
+              {/* Active indicator */}
+              {isPreviewReady && (
+                <div className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#435260]" />
+              )}
             </button>
           </div>
         </div>

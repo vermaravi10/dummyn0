@@ -30,6 +30,7 @@ export interface ChatMessage {
 // Playground view modes
 export type PlaygroundView = "chat" | "preview" | "code";
 export type DesktopContentView = "preview" | "code";
+export type DeviceView = "desktop" | "tablet" | "mobile";
 
 // Project data
 export interface Project {

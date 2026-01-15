@@ -12,6 +12,7 @@ import { ProgressPanel } from "./ProgressPanel";
 import { EditTimeline } from "./EditTimeline";
 import { SuggestionChips } from "./SuggestionChips";
 import { MultiselectModal } from "./MultiselectModal";
+import { ErrorCard } from "./ErrorCard";
 import { cn } from "@/lib/utils";
 import {
   Ellipsis,
@@ -37,6 +38,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     editTimeline,
     editTimelineInitTimestamp,
     suggestions,
+    errors,
   } = usePlaygroundStore();
 
   // Set projectId in store when available
@@ -46,6 +48,8 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     }
   }, [projectId, setProjectId]);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollAreaRef = useRef<React.ElementRef<typeof ScrollArea>>(null);
+  const bottomMarkerRef = useRef<HTMLDivElement>(null);
 
   // Create unified timeline sorted by timestamp
   type TimelineItem =
@@ -57,7 +61,14 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       }
     | { type: "progress"; id: string; timestamp: number }
     | { type: "editTimeline"; id: string; timestamp: number }
-    | { type: "suggestion"; id: string; timestamp: number; suggestion: any };
+    | { type: "suggestion"; id: string; timestamp: number; suggestion: any }
+    | {
+        type: "error";
+        id: string;
+        timestamp: number;
+        message: string;
+        details?: string;
+      };
 
   const timelineItems: TimelineItem[] = [];
 
@@ -81,7 +92,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   }
 
   // Add edit timeline
-  if (editTimeline.length > 0 && editTimelineInitTimestamp) {
+  if (editTimeline?.length > 0 && editTimelineInitTimestamp) {
     timelineItems.push({
       type: "editTimeline",
       id: "edit_timeline",
@@ -90,12 +101,23 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   }
 
   // Add suggestions
-  suggestions.forEach((suggestion) => {
-    timelineItems.push({
+  suggestions?.forEach((suggestion) => {
+    timelineItems?.push({
       type: "suggestion",
-      id: suggestion.id,
-      timestamp: suggestion.timestamp,
+      id: suggestion?.id,
+      timestamp: suggestion?.timestamp,
       suggestion,
+    });
+  });
+
+  // Add errors
+  errors.forEach((error) => {
+    timelineItems?.push({
+      type: "error",
+      id: error?.id,
+      timestamp: error?.timestamp,
+      message: error?.message,
+      details: error?.details,
     });
   });
 
@@ -104,10 +126,18 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages, progressMode, editTimeline, suggestions]);
+    // Use setTimeout to ensure DOM is updated
+    const timeoutId = setTimeout(() => {
+      if (bottomMarkerRef.current) {
+        bottomMarkerRef.current.scrollIntoView({
+          behavior: "smooth",
+          block: "end",
+        });
+      }
+    }, 50); // Small delay to ensure content is rendered
+
+    return () => clearTimeout(timeoutId);
+  }, [messages, progressMode, editTimeline, suggestions, errors, isThinking]);
 
   return (
     <div
@@ -124,33 +154,45 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       }
     >
       {/* Messages Area */}
-      <ScrollArea className="flex-1">
+      <ScrollArea ref={scrollAreaRef} className="flex-1">
         <div
           ref={scrollRef}
-          className={cn("flex flex-col gap-4 p-4", isMobile ? "pb-0" : "")}
+          className={cn("flex flex-col  p-2", isMobile ? "pb-0" : "")}
         >
-          {messages.length === 0 &&
+          {messages?.length === 0 &&
           progressMode !== "inline" &&
-          editTimeline.length === 0 &&
-          suggestions.length === 0 ? (
+          editTimeline?.length === 0 &&
+          suggestions?.length === 0 &&
+          errors?.length === 0 ? (
             <div className="flex-1 flex items-center justify-center text-[#9CA3AF] text-sm py-8">
               Start a conversation to begin building...
             </div>
           ) : (
             <>
-              {timelineItems.map((item) => {
-                switch (item.type) {
+              {timelineItems?.map((item) => {
+                switch (item?.type) {
                   case "message":
-                    return <ChatMessage key={item.id} message={item.message} />;
+                    return (
+                      <ChatMessage key={item?.id} message={item?.message} />
+                    );
                   case "progress":
-                    return <ProgressPanel key={item.id} mode="inline" />;
+                    return <ProgressPanel key={item?.id} mode="inline" />;
                   case "editTimeline":
-                    return <EditTimeline key={item.id} />;
+                    return <EditTimeline key={item?.id} />;
                   case "suggestion":
                     return (
                       <SuggestionChips
-                        key={item.id}
-                        suggestionId={item.suggestion.id}
+                        key={item?.id}
+                        suggestionId={item?.suggestion?.id}
+                      />
+                    );
+                  case "error":
+                    return (
+                      <ErrorCard
+                        key={item?.id}
+                        message={item?.message}
+                        details={item?.details}
+                        isMobile={isMobile}
                       />
                     );
                   default:
@@ -158,10 +200,12 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                 }
               })}
 
-              {/* Thinking Indicator - always show at end if thinking */}
+              {/* Thinking Indicator - show when thinking or after thinking ends */}
               {isThinking && (
                 <div className="flex items-center gap-2 text-[#6A6E72] text-sm">
-                  <div className="w-4 h-4 border-2 border-[#435260] border-t-transparent rounded-full animate-spin" />
+                  {!thinkingDuration && (
+                    <div className="w-4 h-4 border-2 border-[#435260] border-t-transparent rounded-full animate-spin" />
+                  )}
                   <span>
                     {thinkingDuration
                       ? `Thought for ${Math.floor(thinkingDuration / 1000)}s`
@@ -169,6 +213,9 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                   </span>
                 </div>
               )}
+
+              {/* Bottom marker for auto-scroll */}
+              <div ref={bottomMarkerRef} className="h-0" />
             </>
           )}
         </div>

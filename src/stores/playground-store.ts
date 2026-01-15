@@ -4,6 +4,7 @@ import {
   ChatMessage,
   DesktopContentView,
   PlaygroundView,
+  DeviceView,
 } from "@/components/Playground/types";
 import {
   ProgressStep,
@@ -56,6 +57,11 @@ interface PlaygroundState {
   setPreviewUrl: (url: string | null) => void;
   isPreviewLoading: boolean;
   setIsPreviewLoading: (loading: boolean) => void;
+
+  // Device view state (desktop/tablet/mobile)
+  deviceView: DeviceView;
+  setDeviceView: (view: DeviceView) => void;
+  toggleDeviceView: () => void;
 
   // Sidebar state
   isChatSidebarOpen: boolean;
@@ -174,6 +180,17 @@ export const usePlaygroundStore = create<PlaygroundState>()(
       isPreviewLoading: false,
       setIsPreviewLoading: (loading) => set({ isPreviewLoading: loading }),
 
+      // Device view - defaults to desktop
+      deviceView: "desktop",
+      setDeviceView: (view) => set({ deviceView: view }),
+      toggleDeviceView: () =>
+        set((state) => {
+          // Cycle: desktop → tablet → mobile → desktop
+          if (state.deviceView === "desktop") return { deviceView: "tablet" };
+          if (state.deviceView === "tablet") return { deviceView: "mobile" };
+          return { deviceView: "desktop" };
+        }),
+
       // Sidebar
       isChatSidebarOpen: true,
       toggleChatSidebar: () =>
@@ -226,7 +243,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           if (status === "in_progress") {
             newCurrentStepId = stepId;
           } else if (
-            (status === "done" || status === "failed") &&
+            (status === "completed" || status === "failed") &&
             state.currentStepId === stepId
           ) {
             // Current step is done/failed, clear currentStepId
@@ -295,10 +312,11 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         set((state) => ({
           editTimeline: [...state.editTimeline, entry],
           // Set timestamp only if not already set (first time edit appears)
-          editTimelineInitTimestamp: state.editTimelineInitTimestamp || entry.timestamp,
+          editTimelineInitTimestamp:
+            state.editTimelineInitTimestamp || entry.timestamp,
         })),
       clearEditTimeline: () => set({ editTimeline: [] }),
-      isEditTimelineOpen: false,
+      isEditTimelineOpen: true, // Default to open so users see edits immediately
       toggleEditTimeline: () =>
         set((state) => ({ isEditTimelineOpen: !state.isEditTimelineOpen })),
       setEditTimelineOpen: (open) => set({ isEditTimelineOpen: open }),
@@ -330,7 +348,9 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             ...state.errors,
             {
               ...error,
-              id: `err_${Date.now()}`,
+              id: `err_${Date.now()}_${Math.random()
+                .toString(36)
+                .substr(2, 9)}`,
               timestamp: Date.now(),
             },
           ],

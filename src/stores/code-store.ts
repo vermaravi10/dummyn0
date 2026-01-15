@@ -268,8 +268,19 @@ export const useCodeStore = create<CodeState>()(
             });
 
             // Auto-open and activate this file
-            if (!openTabs?.includes(path)) {
-              openTabs?.push(path);
+            // During streaming (auto mode): replace tab with currently typing file
+            // Check if we're starting streaming (this is the first file) or continuing
+            const isStreamingMode =
+              typingQueue.length > 0 || streamingFiles.size > 0;
+
+            if (isStreamingMode) {
+              // Auto mode: replace tab with currently typing file
+              openTabs = [path];
+            } else {
+              // Manual mode: add to tabs if not already there
+              if (!openTabs?.includes(path)) {
+                openTabs?.push(path);
+              }
             }
             activeTab = path;
 
@@ -534,9 +545,19 @@ export const useCodeStore = create<CodeState>()(
                 startedAt: Date.now(),
               });
 
-              // Open and activate next file
-              if (!openTabs.includes(nextPath)) {
-                openTabs.push(nextPath);
+              // During streaming (auto mode): replace tab with currently typing file
+              // When streaming moves to next file, replace the tab instead of adding
+              // This ensures only the currently editing file is shown during streaming
+              const hasMoreFilesToStream = typingQueue.length > 0;
+
+              if (hasMoreFilesToStream || currentlyTyping) {
+                // Auto mode: replace tab with currently typing file
+                openTabs = [nextPath];
+              } else {
+                // Manual mode: add to tabs if not already there
+                if (!openTabs.includes(nextPath)) {
+                  openTabs.push(nextPath);
+                }
               }
               activeTab = nextPath;
 

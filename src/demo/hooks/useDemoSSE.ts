@@ -178,7 +178,7 @@ export function useDemoSSE(): UseDemoSSEReturn {
 
       // Add user message to chat
       addMessage({
-        id: `msg_user_${Date.now()}`,
+        id: `msg_user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         role: "user",
         content: prompt,
         events: [
@@ -197,7 +197,9 @@ export function useDemoSSE(): UseDemoSSEReturn {
 
       // Create assistant message for streaming updates (no initial connecting message)
 
-      const statusMessageId = `msg_status_${Date.now()}`;
+      const statusMessageId = `msg_status_${Date.now()}_${Math.random()
+        .toString(36)
+        .substr(2, 9)}`;
       statusMessageIdRef.current = statusMessageId;
 
       // Get LLM selection from store
@@ -254,7 +256,7 @@ export function useDemoSSE(): UseDemoSSEReturn {
           });
         },
 
-        onChunk: (chunk, accumulated) => {
+        onChunk: (chunk: any, accumulated: any) => {
           // Track raw content
           appendStreamingContent(chunk);
           console.log(
@@ -278,7 +280,7 @@ export function useDemoSSE(): UseDemoSSEReturn {
           });
         },
 
-        onThinkingChunk: (chunk, full) => {
+        onThinkingChunk: (chunk: any, full: any) => {
           thinkingContent += chunk;
           appendThinking(chunk);
 
@@ -344,7 +346,9 @@ export function useDemoSSE(): UseDemoSSEReturn {
 
           // Add edit timeline entry
           addEditEntry({
-            id: `edit_${Date.now()}`,
+            id: `edit_start_${Date.now()}_${Math.random()
+              .toString(36)
+              .substr(2, 9)}`,
             type: "start",
             path,
             timestamp: Date.now(),
@@ -417,7 +421,9 @@ export function useDemoSSE(): UseDemoSSEReturn {
 
           // Add completion entry
           addEditEntry({
-            id: `edit_end_${Date.now()}`,
+            id: `edit_end_${Date.now()}_${Math.random()
+              .toString(36)
+              .substr(2, 9)}`,
             type: "end",
             path,
             timestamp: Date.now(),
@@ -436,7 +442,9 @@ export function useDemoSSE(): UseDemoSSEReturn {
         onChatMessage: (content) => {
           // Add chat.message events as separate messages in chat panel
           addMessage({
-            id: `msg_chat_${Date.now()}`,
+            id: `msg_chat_${Date.now()}_${Math.random()
+              .toString(36)
+              .substr(2, 9)}`,
             role: "assistant",
             content: content,
             events: [
@@ -473,7 +481,9 @@ export function useDemoSSE(): UseDemoSSEReturn {
           // Add final assistant message with summary if content is substantial
           if (content && content.length > 20) {
             addMessage({
-              id: `msg_complete_${Date.now()}`,
+              id: `msg_complete_${Date.now()}_${Math.random()
+                .toString(36)
+                .substr(2, 9)}`,
               role: "assistant",
               content: content,
               events: [
@@ -495,9 +505,12 @@ export function useDemoSSE(): UseDemoSSEReturn {
           // Add suggestions to playground store
           suggestions.forEach((suggestion, index) => {
             addSuggestion({
-              id: `suggestion_${Date.now()}_${index}`,
+              id: `suggestion_${Date.now()}_${index}_${Math.random()
+                .toString(36)
+                .substr(2, 9)}`,
               label: suggestion,
               options: [suggestion],
+              timestamp: Date.now(),
             });
           });
         },
@@ -614,7 +627,9 @@ export function useDemoSSE(): UseDemoSSEReturn {
           });
 
           addMessage({
-            id: `msg_error_${Date.now()}`,
+            id: `msg_error_${Date.now()}_${Math.random()
+              .toString(36)
+              .substr(2, 9)}`,
             role: "assistant",
             content: `Failed to generate code: ${error.message}`,
             events: [
