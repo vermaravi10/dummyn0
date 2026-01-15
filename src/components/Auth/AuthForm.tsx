@@ -152,7 +152,11 @@ export function AuthForm({
           localStorage.setItem("n0_user_id", userId);
           if (email) localStorage.setItem("n0_user_email", email ?? "");
           if (accessToken) localStorage.setItem("n0_access_token", accessToken);
-          if (refreshToken) localStorage.setItem("n0_refresh_token", refreshToken ?? "");
+          if (refreshToken) {
+            localStorage.setItem("n0_refresh_token", refreshToken);
+          } else {
+            localStorage.removeItem("n0_refresh_token");
+          }
           localStorage.setItem("n0_token_type", "email");
           if (session?.profile?.full_name) {
             localStorage.setItem("n0_user_name", session.profile.full_name);
@@ -202,7 +206,11 @@ export function AuthForm({
         const accessToken = signupRes.data?.session.accessToken;
         const refreshToken = signupRes.data?.session.refreshToken;
         if (accessToken) localStorage.setItem("n0_access_token", accessToken);
-        if (refreshToken) localStorage.setItem("n0_refresh_token", refreshToken ?? "");
+        if (refreshToken) {
+          localStorage.setItem("n0_refresh_token", refreshToken);
+        } else {
+          localStorage.removeItem("n0_refresh_token");
+        }
       }
 
       notify.success("Signup successful. Please complete your profile.");
@@ -211,7 +219,11 @@ export function AuthForm({
         const accessToken = signupRes.data?.session.accessToken;
         const refreshToken = signupRes.data?.session.refreshToken;
         if (accessToken) localStorage.setItem("n0_access_token", accessToken);
-        if (refreshToken) localStorage.setItem("n0_refresh_token", refreshToken ?? "");
+        if (refreshToken) {
+          localStorage.setItem("n0_refresh_token", refreshToken);
+        } else {
+          localStorage.removeItem("n0_refresh_token");
+        }
         localStorage.setItem("n0_token_type", "email");
         window.dispatchEvent(new Event("n0-auth-changed"));
       }
