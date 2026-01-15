@@ -8,10 +8,12 @@ import { CustomHeroSection } from "./style";
 import { api } from "@/lib/api";
 import { ApiError } from "@/lib/api/client";
 import { notify } from "@/lib/notify";
-import { useProjectStore } from "@/lib/store/project.store";
+import { useProjectStore } from "@/stores/project.store";
 import { auth } from "@/lib/auth/auth-service";
 import { useRouter } from "next/navigation";
 import { AuthResolverLoader } from "@/components/Auth/AuthResolverLoader";
+import { downloadProjectVersionZip } from "@/lib/api/download-project-version";
+import { uploadGeneratedFilesToStorage } from "@/lib/api/storage-upload";
 const HeroSection = () => {
   const [placeholder, setPlaceholder] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -122,6 +124,7 @@ const HeroSection = () => {
     setIsSubmitting(true);
     try {
       const project = await api.projects.createProjectFromPrompt(trimmed);
+      console.log(project);
       setCurrentProjectId(project.id);
       setPrompt("");
       notify.success("Project created.");
@@ -136,7 +139,7 @@ const HeroSection = () => {
   // const testUpload = async () => {
   //   const result = await uploadGeneratedFilesToStorage({
   //     projectId: "0a6d1df3-d51f-417a-99da-83f73aae7765",
-  //     versionNumber: 3,
+  //     versionNumber: 4,
   //     "files": {
   //       "index.html": {
   //         "content": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>Generated App</title>\n  </head>\n  <body>\n    <div id=\"root\"></div>\n    <script type=\"module\" src=\"/src/main.tsx\"></script>\n  </body>\n</html>\n",
@@ -175,6 +178,12 @@ const HeroSection = () => {
 
   return (
     <CustomHeroSection>
+      {isSubmitting && (
+        <AuthResolverLoader
+          title="Initializing your project"
+          subtitle="Configuring essentials for you..."
+        />
+      )}
       <div className="flex flex-col items-center gap-6 md:gap-6">
         <div className="flex flex-col items-center gap-2">
           <h1 className="text-[var(--Text-Black,#192028)] text-center font-stackSans text-[28px] md:text-[36px] font-light leading-normal tracking-[-0.72px] px-4 md:px-0">
@@ -187,11 +196,17 @@ const HeroSection = () => {
 
         {/* Textarea Container */}
         <div className="flex flex-col w-full max-w-[800px] mx-auto px-4 md:px-0">
-          <div className="rounded-[20px] bg-[#e8e5e54d]">
+          <div className="prompt-wrapper rounded-[20px] bg-[#e8e5e54d]">
             <div className="relative bg-white m-2 rounded-[20px] p-4 md:p-6">
               <Textarea
                 placeholder={placeholder}
                 value={prompt}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    handleSend();
+                  }
+                }}
                 onChange={(event) => setPrompt(event.target.value)}
                 className="min-h-[100px] md:min-h-[120px] border-none resize-none text-sm md:text-base placeholder:text-[#6A6E7299-60%]/40 focus-visible:ring-0 shadow-none p-0 mb-1"
               />
@@ -235,17 +250,34 @@ const HeroSection = () => {
 
         <div className="flex h-auto md:h-8 flex-wrap items-center justify-center gap-2 px-4 md:px-0">
           {[
-            "Fitness Track Application",
-            "Grocery Delivery Application",
-            "Report Dashboard",
-            "Portfolio Website",
+            {
+              label: "Fitness Track Application",
+              prompt:
+                "Build a fitness tracking app that lets users log workouts, set fitness goals, and view progress on a dashboard.",
+            },
+            {
+              label: "Grocery Delivery Application",
+              prompt:
+                "Build a grocery delivery app that lets users browse items, schedule deliveries, and track orders in real time.",
+            },
+            {
+              label: "Report Dashboard",
+              prompt:
+                "Build a report dashboard that highlights key metrics, trends, and alerts with customizable filters.",
+            },
+            {
+              label: "Portfolio Website",
+              prompt:
+                "Build a portfolio website that showcases projects, skills, and a contact section with a clean layout.",
+            },
           ]?.map((suggestion) => (
             <Button
               variant="outline"
-              key={suggestion}
+              key={suggestion.label}
+              onClick={() => setPrompt(suggestion.prompt)}
               className="px-3 md:px-4 py-1.5 md:py-2 bg-white rounded-full text-xs md:text-sm text-[#192028] hover:bg-[#F3F4F6] transition-colors shadow-sm border border-[#E5E7EB]"
             >
-              {suggestion}
+              {suggestion.label}
             </Button>
           ))}
         </div>
