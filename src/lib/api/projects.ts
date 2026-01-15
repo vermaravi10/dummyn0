@@ -2,6 +2,7 @@ import { ApiError } from "./client";
 import { PROJECT_STATUSES } from "@/lib/constants/api-constants";
 import { AUTH_ENDPOINTS, REST_ENDPOINTS, STORAGE_ENDPOINTS, SUPABASE_TABLES } from "@/lib/api/endpoint";
 import { getValidAccessToken, supabaseAnonKey } from "@/lib/api/supabase-session";
+import { useUserStore } from "@/lib/store/user.store";
 import {
   handleSupabaseRestError,
   handleSupabaseStorageError,
@@ -120,7 +121,7 @@ const safeJson = async (res: Response) => {
 
 const getUserId = async () => {
   if (typeof window !== "undefined") {
-    const stored = localStorage.getItem("n0_user_id");
+    const stored = useUserStore.getState().userId;
     if (stored) return stored;
   }
 
@@ -136,10 +137,10 @@ const getUserId = async () => {
     throw new ApiError(res.status, "No active session", payload);
   }
   if (typeof window !== "undefined") {
-    localStorage.setItem("n0_user_id", payload.id);
-    if (payload.email) {
-      localStorage.setItem("n0_user_email", payload.email);
-    }
+    useUserStore.getState().setUser({
+      userId: payload.id,
+      email: payload.email ?? null,
+    });
   }
   return payload.id;
 };
