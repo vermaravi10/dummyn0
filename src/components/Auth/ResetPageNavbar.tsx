@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { assetPath } from "@/lib/assetPath";
 
 export function ResetPageNavbar() {
   const router = useRouter();
@@ -24,7 +25,7 @@ export function ResetPageNavbar() {
 
       <Link href={"/"} aria-label="Go to home page">
         <Image
-          src="/assets/YottaLogo.svg"
+          src={assetPath("/assets/YottaLogo.svg")}
           alt="Yotta logo"
           width={53.619}
           height={34.869}
