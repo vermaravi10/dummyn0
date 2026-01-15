@@ -32,8 +32,13 @@ type WorkspaceMemberRow = {
 };
 
 const getUserId = async () => {
-  const stored = useUserStore.getState().userId;
-  if (stored) return stored;
+  if (typeof window !== "undefined") {
+    const { useUserStore } = await import("@/stores/user.store");
+    const stored = useUserStore.getState().userId;
+    if (stored) {
+      return stored;
+    }
+  }
   const token = await getValidAccessToken();
   const res = await fetch(AUTH_ENDPOINTS.user, {
     headers: {
@@ -45,10 +50,13 @@ const getUserId = async () => {
   if (!res.ok || !payload?.id) {
     throw new ApiError(res.status, "No active session", payload);
   }
-  useUserStore.getState().setUser({
-    userId: payload.id,
-    email: payload.email ?? null,
-  });
+  if (typeof window !== "undefined") {
+    const { useUserStore } = await import("@/stores/user.store");
+    useUserStore.getState().setUser({
+      userId: payload.id,
+      email: payload.email ?? null,
+    });
+  }
   return payload.id;
 };
 
