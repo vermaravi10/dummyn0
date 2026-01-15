@@ -110,7 +110,7 @@ function SafeIframe({
         </div>
       )}
       <iframe
-        key={`${url}-${retryKeyRef.current}`}
+        key={`${url}-${retryKeyRef?.current}`}
         ref={iframeRef}
         src={url}
         className={cn("w-full h-full border-0", className)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, KeyboardEvent, useEffect } from "react";
+import { useState, useRef, KeyboardEvent, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { useSSE } from "@/hooks/useSSE";
@@ -24,7 +24,11 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
   }, [isStreaming, isGenerating]);
 
   // Use projectId from props or generate one
-  const effectiveProjectId = projectId || `prj_${Date.now()}`;
+  // Line 27 - Move to useMemo or useState
+  const effectiveProjectId = useMemo(
+    () => projectId || `prj_${Date.now()}`,
+    [projectId]
+  );
   const { startStream, stopStreaming } = useSSE(effectiveProjectId);
 
   const handleSubmit = async () => {

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useRef, KeyboardEvent } from "react";
-import { usePlaygroundStore } from "@/stores/playground-store";
 import { useSSE } from "@/hooks/useSSE";
-import { Plus, Mic, Square } from "lucide-react";
+import { usePlaygroundStore } from "@/stores/playground-store";
+import { Mic, Plus } from "lucide-react";
+import { KeyboardEvent, useMemo, useRef, useState } from "react";
 import { Button } from "../ui/button";
 interface MobileChatInputProps {
   projectId?: string;
@@ -16,7 +16,10 @@ export function MobileChatInput({ projectId }: MobileChatInputProps) {
     usePlaygroundStore();
 
   // Use projectId from props or generate one
-  const effectiveProjectId = projectId || `prj_${Date.now()}`;
+  const effectiveProjectId = useMemo(
+    () => projectId || `prj_${Date.now()}`,
+    [projectId]
+  );
   const { startStream, stopStreaming } = useSSE(effectiveProjectId);
 
   const handleSubmit = async () => {

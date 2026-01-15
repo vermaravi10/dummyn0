@@ -1,19 +1,10 @@
 "use client";
 
-import { useRef, useEffect } from "react";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { usePlaygroundStore } from "@/stores/playground-store";
-import { useCodeStore } from "@/stores/code-store";
 import { ChatMessage as ChatMessageType } from "@/components/Playground/types";
-import { ChatMessage } from "./ChatMessage";
-import { ChatInput } from "./ChatInput";
-import { MobileChatInput } from "./MobileChatInput";
-import { ProgressPanel } from "./ProgressPanel";
-import { EditTimeline } from "./EditTimeline";
-import { SuggestionChips } from "./SuggestionChips";
-import { MultiselectModal } from "./MultiselectModal";
-import { ErrorCard } from "./ErrorCard";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import { useCodeStore } from "@/stores/code-store";
+import { SuggestionEntry, usePlaygroundStore } from "@/stores/playground-store";
 import {
   Ellipsis,
   Eye,
@@ -21,6 +12,15 @@ import {
   MessageSquare,
   SquareCode,
 } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { ChatInput } from "./ChatInput";
+import { ChatMessage } from "./ChatMessage";
+import { EditTimeline } from "./EditTimeline";
+import { ErrorCard } from "./ErrorCard";
+import { MobileChatInput } from "./MobileChatInput";
+import { MultiselectModal } from "./MultiselectModal";
+import { ProgressPanel } from "./ProgressPanel";
+import { SuggestionChips } from "./SuggestionChips";
 
 interface ChatPanelProps {
   isMobile?: boolean;
@@ -61,7 +61,12 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       }
     | { type: "progress"; id: string; timestamp: number }
     | { type: "editTimeline"; id: string; timestamp: number }
-    | { type: "suggestion"; id: string; timestamp: number; suggestion: any }
+    | {
+        type: "suggestion";
+        id: string;
+        timestamp: number;
+        suggestion: SuggestionEntry;
+      }
     | {
         type: "error";
         id: string;

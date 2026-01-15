@@ -143,7 +143,7 @@ function TreeNode({ node, level, searchQuery }: TreeNodeProps) {
   }
 
   // File node
-  const FileIcon = getFileIcon(node.path);
+  const FileIcon = useMemo(() => getFileIcon(node.path), [node.path]);
 
   return (
     <div
@@ -243,8 +243,8 @@ export function FileExplorer({ className }: FileExplorerProps) {
               <>
                 {Array.from(filteredTree?.children?.entries() || [])
                   ?.sort(([a], [b]) => {
-                    const aNode = filteredTree?.children!.get(a)!;
-                    const bNode = filteredTree?.children!.get(b)!;
+                    const aNode = filteredTree.children!.get(a)!;
+                    const bNode = filteredTree.children!.get(b)!;
                     if (aNode.kind !== bNode.kind) {
                       return aNode.kind === "folder" ? -1 : 1;
                     }

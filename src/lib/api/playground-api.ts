@@ -24,7 +24,8 @@ export async function submitPrompt(
   request: SubmitPromptRequest
 ): Promise<SubmitPromptResponse> {
   try {
-    const conversationId = request.conversation_id || `conv_${Date.now()}`;
+    const conversationId =
+      request.conversation_id || `conversation_${Date.now()}`;
 
     return {
       conversation_id: conversationId,
@@ -46,7 +47,7 @@ export async function submitSuggestion(
   option: string
 ): Promise<void> {
   try {
-    await fetch(`${API_BASE_URL}/playground/suggestion`, {
+    await fetch(`${STREAM_API_URL}/playground/suggestion`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -74,7 +75,7 @@ export async function submitMultiselect(
   selectedIds: string[]
 ): Promise<void> {
   try {
-    await fetch(`${API_BASE_URL}/playground/multiselect`, {
+    await fetch(`${STREAM_API_URL}/playground/multiselect`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -100,7 +101,7 @@ export async function stopStream(
   conversationId: string
 ): Promise<void> {
   try {
-    await fetch(`${API_BASE_URL}/playground/stream/stop`, {
+    await fetch(`${STREAM_API_URL}/playground/stream/stop`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
