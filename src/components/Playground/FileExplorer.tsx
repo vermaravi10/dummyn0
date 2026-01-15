@@ -262,7 +262,7 @@ export function FileExplorer({ className }: FileExplorerProps) {
             ) : (
               <div className="flex items-center justify-center h-full">
                 <div className="text-sm text-[#6a6e72] text-center px-4">
-                  No files yet
+                  {searchQuery ? "No files match your search" : "No files yet"}
                 </div>
               </div>
             )}

@@ -103,12 +103,22 @@ export function usePreview() {
         .then(() => {
           console.log("[usePreview] Early boot completed successfully");
 
+          // Re-read latest snapshot and streaming state to avoid using stale closure values
+          const freshSnapshot = getFilesystemSnapshot();
+          const freshPackageJsonContent = freshSnapshot
+            ? freshSnapshot.get("package.json")
+            : undefined;
+          const freshIsStreaming =
+            typeof usePlaygroundStore !== "undefined"
+              ? usePlaygroundStore.getState().isStreaming
+              : isStreaming;
+
           // OPTIMIZATION: Start installing dependencies early (in parallel with file generation)
           // This can save 10-30 seconds by installing while other files are still being created
           if (
-            packageJsonContent &&
+            freshPackageJsonContent &&
             !hasStartedEarlyInstallRef.current &&
-            isStreaming
+            freshIsStreaming
           ) {
             hasStartedEarlyInstallRef.current = true;
             console.log(
@@ -117,7 +127,7 @@ export function usePreview() {
 
             // Start early install in background (fire and forget)
             webContainerService
-              .installDependenciesEarly(packageJsonContent)
+              .installDependenciesEarly(freshPackageJsonContent)
               .then(() => {
                 console.log(
                   "[usePreview] Early dependency installation completed"
