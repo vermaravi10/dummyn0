@@ -4,6 +4,9 @@ import "./globals.css";
 import StyledComponentsRegistry from "@/lib/registry";
 import { NotificationProvider } from "@/components/Notification/NotificationProvider";
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const withBasePath = (path: string) => `${basePath}${path}`;
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -110,14 +113,14 @@ export const metadata: Metadata = {
   // Favicons — served from public/
   icons: {
     icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: withBasePath("/favicon.svg"), type: "image/svg+xml" },
+      { url: withBasePath("/favicon-32.png"), sizes: "32x32", type: "image/png" },
     ],
-    apple: [{ url: "/favicon-32.png", sizes: "32x32", type: "image/png" }],
-    shortcut: ["/favicon.svg"],
+    apple: [{ url: withBasePath("/favicon-32.png"), sizes: "32x32", type: "image/png" }],
+    shortcut: [withBasePath("/favicon.svg")],
   },
 
-  manifest: "/site.webmanifest",
+  manifest: withBasePath("/site.webmanifest"),
 };
 
 export default function RootLayout({

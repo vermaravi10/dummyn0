@@ -5,6 +5,7 @@ import { AuthLeftSider } from "@/components/Auth/AuthLeftSider";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
+import { assetPath } from "@/lib/assetPath";
 import { ArrowLeft, Check } from "lucide-react";
 import Link from "next/link";
 import { validateEmail } from "@/lib/validation";
@@ -74,7 +75,7 @@ export default function ForgotPasswordPage() {
         </button>
 
         <Image
-          src="/assets/YottaLogo.svg"
+          src={assetPath("/assets/YottaLogo.svg")}
           alt="Yotta logo"
           width={53.619}
           height={34.869}
@@ -150,7 +151,7 @@ export default function ForgotPasswordPage() {
                   <div className="relative">
                     <div className="w-[clamp(100px,25vw,140px)] h-[clamp(100px,25vw,140px)] flex items-center justify-center">
                       <Image
-                        src="/assets/EnvelopeSimple.svg"
+                        src={assetPath("/assets/EnvelopeSimple.svg")}
                         alt="Email sent"
                         width={120}
                         height={120}
