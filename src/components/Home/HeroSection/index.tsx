@@ -187,7 +187,7 @@ const HeroSection = () => {
   // const testUpload = async () => {
   //   const result = await uploadGeneratedFilesToStorage({
   //     projectId: "0a6d1df3-d51f-417a-99da-83f73aae7765",
-  //     versionNumber: 3,
+  //     versionNumber: 4,
   //     "files": {
   //       "index.html": {
   //         "content": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>Generated App</title>\n  </head>\n  <body>\n    <div id=\"root\"></div>\n    <script type=\"module\" src=\"/src/main.tsx\"></script>\n  </body>\n</html>\n",
@@ -226,6 +226,12 @@ const HeroSection = () => {
 
   return (
     <CustomHeroSection>
+      {isSubmitting && (
+        <AuthResolverLoader
+          title="Initializing your project"
+          subtitle="Configuring essentials for you..."
+        />
+      )}
       <div className="flex flex-col items-center gap-6 md:gap-6">
         <div className="flex flex-col items-center gap-2">
           <h1 className="text-[var(--Text-Black,#192028)] text-center font-stackSans text-[28px] md:text-[36px] font-light leading-normal tracking-[-0.72px] px-4 md:px-0">
@@ -238,11 +244,17 @@ const HeroSection = () => {
 
         {/* Textarea Container */}
         <div className="flex flex-col w-full max-w-[800px] mx-auto px-4 md:px-0">
-          <div className="rounded-[20px] bg-[#e8e5e54d]">
+          <div className="prompt-wrapper rounded-[20px] bg-[#e8e5e54d]">
             <div className="relative bg-white m-2 rounded-[20px] p-4 md:p-6">
               <Textarea
                 placeholder={placeholder}
                 value={prompt}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    handleSend();
+                  }
+                }}
                 onChange={(event) => setPrompt(event.target.value)}
                 className="min-h-[100px] md:min-h-[120px] border-none resize-none text-sm md:text-base placeholder:text-[#6A6E7299-60%]/40 focus-visible:ring-0 shadow-none p-0 mb-1"
               />
