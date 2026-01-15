@@ -3,7 +3,7 @@ import { ApiResult } from "./types";
 import { AUTH_ENDPOINTS, REST_ENDPOINTS, SUPABASE_TABLES } from "./endpoint";
 import { getValidAccessToken, supabaseAnonKey } from "./supabase-session";
 import { handleSupabaseRestError } from "./supabase-errors";
-import { useUserStore } from "@/lib/store/user.store";
+import { useUserStore } from "@/stores/user.store";
 
 export type PeopleRole = "Owner" | "Admin" | "Editor" | "Viewer";
 export type PeopleStatus = "Active" | "Pending" | "Cancelled";

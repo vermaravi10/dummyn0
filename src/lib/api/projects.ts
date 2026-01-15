@@ -2,7 +2,7 @@ import { ApiError } from "./client";
 import { PROJECT_STATUSES } from "@/lib/constants/api-constants";
 import { AUTH_ENDPOINTS, REST_ENDPOINTS, STORAGE_ENDPOINTS, SUPABASE_TABLES } from "@/lib/api/endpoint";
 import { getValidAccessToken, supabaseAnonKey } from "@/lib/api/supabase-session";
-import { useUserStore } from "@/lib/store/user.store";
+import { useUserStore } from "@/stores/user.store";
 import {
   handleSupabaseRestError,
   handleSupabaseStorageError,

@@ -11,7 +11,7 @@ import { notify } from "@/lib/notify";
 import { Loader2 } from "lucide-react";
 import { useEffect } from "react";
 import { AUTH_ENDPOINTS } from "@/lib/api/endpoint";
-import { useUserStore } from "@/lib/store/user.store";
+import { useUserStore } from "@/stores/user.store";
 
 interface OnBoardingFormData {
   name: string;

@@ -22,7 +22,7 @@ import { CreateWorkspace } from "@/components/Workspace/CreateWorkspace";
 import { notify } from "../../../lib/notify";
 import { UserProfile } from "@/components/Profile/types";
 import { auth } from "@/lib/auth/auth-service";
-import { useUserStore } from "@/lib/store/user.store";
+import { useUserStore } from "@/stores/user.store";
 
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

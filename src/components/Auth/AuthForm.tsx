@@ -17,7 +17,7 @@ import { auth } from "@/lib/auth/auth-service";
 import { ApiError } from "@/lib/api/client";
 import { notify } from "@/lib/notify";
 import { Loader2 } from "lucide-react";
-import { useUserStore } from "@/lib/store/user.store";
+import { useUserStore } from "@/stores/user.store";
 
 interface AuthFormProps {
   mode: "login" | "signup";
