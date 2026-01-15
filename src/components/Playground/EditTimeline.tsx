@@ -496,17 +496,17 @@ function TypingCode({
   content: string;
   filePath: string;
 }) {
-  // 🔒 HARD GUARD — prevents Monaco crashes with Haiku
-  if (!filePath || typeof content !== "string") {
-    return null;
-  }
-
   const [displayedContent, setDisplayedContent] = useState("");
   const editorRef = useRef<any>(null);
 
   useEffect(() => {
     setDisplayedContent(content);
   }, [content]);
+
+  // 🔒 HARD GUARD — prevents Monaco crashes with Haiku
+  if (!filePath || typeof content !== "string") {
+    return null;
+  }
 
   const codeToDisplay = displayedContent || content;
 

@@ -629,7 +629,7 @@ export function useSSE(projectId: string): {
         setIsStreaming(true);
 
         // Get conversation ID or generate one
-        const convId = conversationId || `conv_${Date.now()}`;
+        const convId = conversationId || `conversation_${Date.now()}`;
         setConversationId(convId);
 
         // Connect directly to SSE endpoint - API call is made in SSE service

@@ -131,7 +131,7 @@ export const usePreviewStore = create<PreviewState>()(
         }
 
         // Check for critical files
-        const { hasPackageJson, hasEntryFile, entryFile } =
+        const { hasPackageJson, hasEntryFile } =
           hasCriticalFiles(filesystemSnapshot);
 
         if (!hasPackageJson) {

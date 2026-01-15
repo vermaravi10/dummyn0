@@ -10,7 +10,7 @@ export interface SSEEventEnvelope {
 }
 
 // Chat Events
-export interface ChatMessageEvent {
+export interface ChatMessageSSEEvent {
   event_type: "chat.message";
   payload: {
     content: string;
@@ -239,7 +239,7 @@ export interface StreamErrorEvent {
 
 // Union type for all events
 export type SSEEvent =
-  | ChatMessageEvent
+  | ChatMessageSSEEvent
   | ThinkingStartEvent
   | ThinkingEndEvent
   | ProgressInitEvent

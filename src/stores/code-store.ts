@@ -58,12 +58,6 @@ function getParentPath(path: string): string {
   return segments?.slice(0, -1).join("/");
 }
 
-// Helper to get name from path
-function getNameFromPath(path: string): string {
-  const segments = splitPath(path);
-  return segments?.[segments.length - 1] || "";
-}
-
 // Common entry points that should auto-open
 const AUTO_OPEN_PATTERNS = [
   /^src\/(main|index|App)\.(tsx?|jsx?)$/i,
@@ -126,7 +120,7 @@ export const useCodeStore = create<CodeState>()(
 
             if (newNode?.children!.has(segment)) {
               // Node exists - recurse deeper or update kind
-              const child = newNode?.children!.get(segment)!;
+              const child = newNode.children!.get(segment)!;
               if (isLast) {
                 // Update kind
                 newNode?.children!.set(segment, {
@@ -217,7 +211,7 @@ export const useCodeStore = create<CodeState>()(
 
             if (newNode?.children!.has(segment)) {
               // Node exists - recurse deeper
-              const child = newNode?.children!.get(segment)!;
+              const child = newNode.children!.get(segment)!;
               newNode?.children!.set(
                 segment,
                 updateTreeWithFile(
@@ -252,7 +246,7 @@ export const useCodeStore = create<CodeState>()(
           const now = Date.now();
 
           // Sequential typing queue logic
-          let typingQueue = [...state.typingQueue];
+          const typingQueue = [...state.typingQueue];
           let currentlyTyping = state.currentlyTyping;
           let openTabs = [...state.openTabs];
           let activeTab = state.activeTab;
@@ -377,7 +371,7 @@ export const useCodeStore = create<CodeState>()(
             if (!current?.children?.has(segment)) {
               return state; // Path doesn't exist
             }
-            current = current?.children?.get(segment)!;
+            current = current.children.get(segment)!;
           }
 
           // Remove the node
@@ -526,7 +520,7 @@ export const useCodeStore = create<CodeState>()(
           let typingQueue = [...state.typingQueue];
           let openTabs = [...state.openTabs];
           let activeTab = state.activeTab;
-          let expandedFolders = new Set(state.expandedFolders);
+          const expandedFolders = new Set(state.expandedFolders);
 
           if (currentlyTyping === path) {
             // Move to next file in queue
