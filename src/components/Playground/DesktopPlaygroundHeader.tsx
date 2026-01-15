@@ -27,7 +27,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { Project } from "./types";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { auth } from "@/lib/auth/auth-service";
 
 interface DesktopPlaygroundHeaderProps {
@@ -48,57 +48,95 @@ export function DesktopPlaygroundHeader({
   const { filesystem } = useCodeStore();
   const { previewUrl, status } = usePreviewStore();
   const [userInitials, setUserInitials] = useState<string>("U");
+  const isFetchingRef = useRef(false);
+  const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Helper function to calculate initials from name/email
+  const calculateInitials = (name: string, email: string): string => {
+    const displayName = name || email || "User";
+    return (
+      displayName
+        .split(" ")
+        .map((p: string) => p[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase() || "U"
+    );
+  };
 
   // Fetch user data and calculate initials
   useEffect(() => {
-    const fetchUserData = async () => {
+    const fetchUserData = async (skipApiCall = false) => {
+      // Prevent concurrent fetches
+      if (isFetchingRef.current) return;
+
+      // If skipping API call, just use localStorage
+      if (skipApiCall) {
+        const name = localStorage.getItem("n0_user_name") || "";
+        const email = localStorage.getItem("n0_user_email") || "";
+        const initials = calculateInitials(name, email);
+        setUserInitials(initials);
+        return;
+      }
+
+      isFetchingRef.current = true;
+
       try {
         const sessionRes = await auth.getSession();
         const fullName = sessionRes.data?.session?.profile?.full_name || "";
 
         if (fullName) {
-          const initials =
-            fullName
-              .split(" ")
-              .map((p: string) => p[0])
-              .join("")
-              .slice(0, 2)
-              .toUpperCase() || "U";
+          const initials = calculateInitials(fullName, "");
           setUserInitials(initials);
         } else {
           // Fallback to localStorage if session doesn't have name
           const name = localStorage.getItem("n0_user_name") || "";
           const email = localStorage.getItem("n0_user_email") || "";
-          const displayName = name || email || "User";
-          const initials =
-            displayName
-              .split(" ")
-              .map((p: string) => p[0])
-              .join("")
-              .slice(0, 2)
-              .toUpperCase() || "U";
+          const initials = calculateInitials(name, email);
           setUserInitials(initials);
         }
       } catch (error) {
         // Fallback to localStorage on error
         const name = localStorage.getItem("n0_user_name") || "";
         const email = localStorage.getItem("n0_user_email") || "";
-        const displayName = name || email || "User";
-        const initials =
-          displayName
-            .split(" ")
-            .map((p: string) => p[0])
-            .join("")
-            .slice(0, 2)
-            .toUpperCase() || "U";
+        const initials = calculateInitials(name, email);
         setUserInitials(initials);
+      } finally {
+        isFetchingRef.current = false;
       }
     };
 
+    // Initial fetch on mount
     fetchUserData();
 
-    // Listen for auth changes
-    const handleAuthChanged = () => fetchUserData();
+    // Listen for auth changes with debouncing
+    const handleAuthChanged = () => {
+      // Clear any pending debounce
+      if (debounceTimeoutRef.current) {
+        clearTimeout(debounceTimeoutRef.current);
+      }
+
+      // Debounce to prevent rapid re-fetches
+      debounceTimeoutRef.current = setTimeout(() => {
+        // For event-triggered updates, prefer localStorage first to avoid API calls
+        // Only fetch from API if we're not already fetching
+        if (!isFetchingRef.current) {
+          // Try localStorage first (faster, no API call)
+          const name = localStorage.getItem("n0_user_name") || "";
+          const email = localStorage.getItem("n0_user_email") || "";
+
+          // If we have data in localStorage, use it without API call
+          if (name || email) {
+            const initials = calculateInitials(name, email);
+            setUserInitials(initials);
+          } else {
+            // Only fetch from API if localStorage is empty
+            fetchUserData();
+          }
+        }
+      }, 150); // 150ms debounce
+    };
+
     window.addEventListener("storage", handleAuthChanged);
     window.addEventListener(
       "n0-auth-changed",
@@ -106,6 +144,10 @@ export function DesktopPlaygroundHeader({
     );
 
     return () => {
+      // Cleanup
+      if (debounceTimeoutRef.current) {
+        clearTimeout(debounceTimeoutRef.current);
+      }
       window.removeEventListener("storage", handleAuthChanged);
       window.removeEventListener(
         "n0-auth-changed",
