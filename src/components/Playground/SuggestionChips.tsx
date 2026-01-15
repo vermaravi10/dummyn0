@@ -53,9 +53,10 @@ export function SuggestionChips({ suggestionId }: SuggestionChipsProps = {}) {
             {suggestion.label}
           </p>
           <div className="flex flex-wrap gap-2">
-            {suggestion.options.map((option, index) => (
+            {suggestion?.options?.map((option, index) => (
               <button
-                key={index}
+                type="button"
+                key={option}
                 onClick={() => handleSuggestionClick(suggestion.id, option)}
                 className={cn(
                   "px-4 py-2 rounded-full text-sm font-medium",

@@ -9,7 +9,7 @@ interface ChatMessageProps {
 }
 
 function ThinkingIndicator({ event }: { event: ChatMessageEvent }) {
-  const isActive = event.metadata?.isActive;
+  const isActive = event?.metadata?.isActive;
 
   return (
     <div className="flex items-center gap-2 text-[#6A6E72] text-sm">
@@ -18,7 +18,7 @@ function ThinkingIndicator({ event }: { event: ChatMessageEvent }) {
       ) : (
         <Lightbulb className="w-4 h-4" />
       )}
-      <span>{event.content}</span>
+      <span>{event?.content}</span>
     </div>
   );
 }
@@ -49,11 +49,11 @@ export function ChatMessage({ message }: ChatMessageProps) {
         ) : (
           // Assistant messages: Event-based rendering
           <div className="space-y-1">
-            {message?.events?.map((event, index) => {
+            {message?.events?.map((event) => {
               const key = `${message?.id ?? "message"}-event-${
                 event?.type ?? "unknown"
-              }-${String(event?.content ?? "").slice(0, 36)}-${index}-${
-                event?.timestamp ?? Date.now()
+              }-${String(event?.content ?? "").slice(0, 36)}-${
+                event?.timestamp ?? "no-timestamp"
               }`;
               switch (event?.type) {
                 case "thinking":

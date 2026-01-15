@@ -82,7 +82,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   const timelineItems: TimelineItem[] = [];
 
   // Add messages
-  messages.forEach((message) => {
+  messages?.forEach((message) => {
     timelineItems.push({
       type: "message",
       id: message.id,
@@ -120,7 +120,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   });
 
   // Add errors
-  errors.forEach((error) => {
+  errors?.forEach((error) => {
     timelineItems?.push({
       type: "error",
       id: error?.id,
@@ -131,7 +131,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   });
 
   // Sort by timestamp
-  timelineItems.sort((a, b) => a.timestamp - b.timestamp);
+  timelineItems?.sort((a, b) => a.timestamp - b.timestamp);
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -178,36 +178,47 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
             </div>
           ) : (
             <>
-              {timelineItems?.map((item) => {
-                switch (item?.type) {
-                  case "message":
-                    return (
-                      <ChatMessage key={item?.id} message={item?.message} />
-                    );
-                  case "progress":
-                    return <ProgressPanel key={item?.id} mode="inline" />;
-                  case "editTimeline":
-                    return <EditTimeline key={item?.id} />;
-                  case "suggestion":
-                    return (
-                      <SuggestionChips
-                        key={item?.id}
-                        suggestionId={item?.suggestion?.id}
-                      />
-                    );
-                  case "error":
-                    return (
-                      <ErrorCard
-                        key={item?.id}
-                        message={item?.message}
-                        details={item?.details}
-                        isMobile={isMobile}
-                      />
-                    );
-                  default:
-                    return null;
-                }
-              })}
+              {(timelineItems ?? [])
+                ?.slice()
+                ?.sort((a, b) => {
+                  const ta = Number.isFinite(a?.timestamp)
+                    ? a.timestamp
+                    : Infinity;
+                  const tb = Number.isFinite(b?.timestamp)
+                    ? b.timestamp
+                    : Infinity;
+                  return ta - tb;
+                })
+                .map((item) => {
+                  switch (item?.type) {
+                    case "message":
+                      return (
+                        <ChatMessage key={item?.id} message={item?.message} />
+                      );
+                    case "progress":
+                      return <ProgressPanel key={item?.id} mode="inline" />;
+                    case "editTimeline":
+                      return <EditTimeline key={item?.id} />;
+                    case "suggestion":
+                      return (
+                        <SuggestionChips
+                          key={item?.id}
+                          suggestionId={item?.suggestion?.id}
+                        />
+                      );
+                    case "error":
+                      return (
+                        <ErrorCard
+                          key={item?.id}
+                          message={item?.message}
+                          details={item?.details}
+                          isMobile={isMobile}
+                        />
+                      );
+                    default:
+                      return null;
+                  }
+                })}
 
               {/* Thinking Indicator - show when thinking or after thinking ends */}
               {isThinking && (
@@ -254,16 +265,15 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
 }
 
 export function MobileProjectFooter() {
-  const { mobileView, setMobileView, deviceView, setDeviceView, previewUrl } = usePlaygroundStore();
+  const { mobileView, setMobileView, deviceView, setDeviceView, previewUrl } =
+    usePlaygroundStore();
   const { filesystem } = useCodeStore();
   const { status } = usePreviewStore();
 
   // Check if filesystem is empty
+
   const isFilesystemEmpty =
-    !filesystem || (filesystem?.children && filesystem.children.size === 0);
-  
-  // Check if preview is ready
-  const isPreviewReady = previewUrl && status === "ready";
+    !filesystem || !filesystem.children || filesystem.children.size === 0;
 
   return (
     <div
@@ -273,6 +283,7 @@ export function MobileProjectFooter() {
       <div className="flex items-center justify-between">
         {/* Left - History Icon */}
         <button
+          type="button"
           className="w-10 h-10 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors"
           aria-label="History"
         >
@@ -282,6 +293,7 @@ export function MobileProjectFooter() {
         {/* Center - View Switch (Chat, Preview, Code) */}
         <div className="flex items-center gap-1 bg-[#F4F6F9] rounded-2xl p-1 flex-shrink-0">
           <button
+            type="button"
             onClick={() => setMobileView("chat")}
             className={cn(
               "w-10 h-10 flex items-center justify-center rounded-2xl transition-all duration-200",
@@ -299,6 +311,7 @@ export function MobileProjectFooter() {
             />
           </button>
           <button
+            type="button"
             onClick={() => setMobileView("preview")}
             className={cn(
               "w-10 h-10 flex items-center justify-center rounded-2xl transition-all duration-200",
@@ -316,6 +329,7 @@ export function MobileProjectFooter() {
             />
           </button>
           <button
+            type="button"
             onClick={() => !isFilesystemEmpty && setMobileView("code")}
             disabled={isFilesystemEmpty}
             title={
@@ -345,6 +359,7 @@ export function MobileProjectFooter() {
         <button
           className="w-10 h-10 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors"
           aria-label="More options"
+          type="button"
         >
           <Ellipsis className="w-5 h-5" />
         </button>

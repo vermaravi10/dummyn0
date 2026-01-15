@@ -508,7 +508,13 @@ function TypingCode({
 
   // Initialize monacoPath once using ref
   if (!monacoPathRef.current) {
-    monacoPathRef.current = `edit-timeline://${crypto.randomUUID()}`;
+    const uuid =
+      typeof globalThis !== "undefined" &&
+      globalThis.crypto &&
+      typeof globalThis.crypto.randomUUID === "function"
+        ? globalThis.crypto.randomUUID()
+        : `fallback-${Math.random().toString(16).slice(2)}-${Date.now()}`;
+    monacoPathRef.current = `edit-timeline://${uuid}`;
   }
   const monacoPath = monacoPathRef.current;
 

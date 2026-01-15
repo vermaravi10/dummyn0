@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { submitMultiselect } from "@/lib/api/playground-api";
 import {
@@ -15,8 +15,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
 export function MultiselectModal() {
-  const { multiselect, setMultiselect, conversationId, projectId } = usePlaygroundStore();
+  const { multiselect, setMultiselect, conversationId, projectId } =
+    usePlaygroundStore();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [multiselect?.id]);
 
   if (!multiselect) return null;
 

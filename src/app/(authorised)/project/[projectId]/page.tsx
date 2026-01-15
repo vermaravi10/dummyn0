@@ -1,19 +1,19 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { DesktopPlaygroundHeader } from "@/components/Playground/DesktopPlaygroundHeader";
-import { MobilePlaygroundHeader } from "@/components/Playground/MobilePlaygroundHeader";
 import {
   ChatPanel,
   MobileProjectFooter,
 } from "@/components/Playground/ChatPanel";
-import { PlaygroundContentArea } from "@/components/Playground/PlaygroundContentArea";
-import { usePlaygroundStore } from "@/stores/playground-store";
+import { DesktopPlaygroundHeader } from "@/components/Playground/DesktopPlaygroundHeader";
+import { MobilePlaygroundHeader } from "@/components/Playground/MobilePlaygroundHeader";
 import { createProjectFromId } from "@/components/Playground/mock-data";
-import { cn } from "@/lib/utils";
+import { PlaygroundContentArea } from "@/components/Playground/PlaygroundContentArea";
 import { useSSE } from "@/hooks/useSSE";
-import { Monitor, Tablet, Smartphone } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { usePlaygroundStore } from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
+import { Monitor, Smartphone, Tablet } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 interface ProjectPageProps {
   params: Promise<{ projectId: string }>;
@@ -99,11 +99,11 @@ export default function ProjectPage({ params }: ProjectPageProps) {
 
   // Resolve params and set project ID
   useEffect(() => {
-    params.then((p) => {
-      setProjectId(p.projectId);
-      setProject(createProjectFromId(p.projectId));
+    Promise.resolve(params).then((p) => {
+      setProjectId(p?.projectId);
+      setProject(createProjectFromId(p?.projectId));
       // Also set in store
-      setStoreProjectId(p.projectId);
+      setStoreProjectId(p?.projectId);
     });
   }, [params, setStoreProjectId]);
 
@@ -195,13 +195,21 @@ export default function ProjectPage({ params }: ProjectPageProps) {
               }}
             >
               <div className="w-1/3 flex-shrink-0 h-full">
-                <ChatPanel isMobile projectId={projectId} />
+                <ChatPanel projectId={projectId || storeProjectId || ""} />
               </div>
               <div className="w-1/3 flex-shrink-0 h-full">
-                <PlaygroundContentArea view="preview" isMobile />
+                {mobileView === "preview" ? (
+                  <PlaygroundContentArea view="preview" isMobile />
+                ) : (
+                  <div className="h-full" />
+                )}
               </div>
               <div className="w-1/3 flex-shrink-0 h-full">
-                <PlaygroundContentArea view="code" isMobile />
+                {mobileView === "code" ? (
+                  <PlaygroundContentArea view="code" isMobile />
+                ) : (
+                  <div className="h-full" />
+                )}
               </div>
             </div>
           </main>
@@ -224,7 +232,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
             )}
           >
             <div className="w-[380px] h-full">
-              <ChatPanel projectId={projectId} />
+              <ChatPanel projectId={projectId || storeProjectId || ""} />
             </div>
           </aside>
 

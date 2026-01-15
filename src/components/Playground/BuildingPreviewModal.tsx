@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Loader2, AlertCircle, RefreshCw } from "lucide-react";
+import { CircleAlert, LoaderCircle, RefreshCw } from "lucide-react";
+
+import { useEffect, useState } from "react";
 
 interface BuildingPreviewModalProps {
   status: "idle" | "booting" | "installing" | "starting" | "ready" | "error";
@@ -92,18 +93,20 @@ export function BuildingPreviewModal({
               {error ? (
                 <div className="space-y-3">
                   <div className="flex items-start gap-3 px-3 py-2.5 rounded-lg bg-red-50 border border-red-200 transition-all duration-500">
-                    <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+                    <CircleAlert className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
                     <div className="flex-1">
                       <p className="text-sm font-medium text-red-800 mb-1">
                         {currentMessage}
                       </p>
                       <p className="text-xs text-red-600 whitespace-pre-wrap">
-                        {error}
+                        {typeof error === "string" ? error : String(error)}
                       </p>
                     </div>
                   </div>
+
                   {onRetry && (
                     <button
+                      type="button"
                       onClick={onRetry}
                       className="w-full px-4 py-2.5 text-sm bg-[#435260] text-white rounded-lg hover:bg-[#2B3947] transition-colors flex items-center justify-center gap-2"
                     >
@@ -114,7 +117,7 @@ export function BuildingPreviewModal({
                 </div>
               ) : (
                 <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-[#D4E4FF] border border-[#435260] transition-all duration-500">
-                  <Loader2 className="w-5 h-5 text-[#435260] flex-shrink-0 animate-spin" />
+                  <LoaderCircle className="w-5 h-5 text-[#435260] flex-shrink-0 animate-spin" />
                   <span className="text-sm font-medium text-[#192028]">
                     {currentMessage}
                   </span>

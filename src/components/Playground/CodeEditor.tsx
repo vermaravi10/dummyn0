@@ -142,6 +142,12 @@ function useTypingEffect(
   const lastContentRef = useRef("");
 
   useEffect(() => {
+    // Clear any in-flight timeout when effect runs (starting new animation or stopping)
+    if (animationRef.current !== null) {
+      clearTimeout(animationRef.current);
+      animationRef.current = null;
+    }
+
     if (!enabled || !isStreaming) {
       // If not streaming or disabled, show full content immediately
       setDisplayedContent(targetContent);
@@ -150,8 +156,8 @@ function useTypingEffect(
     }
 
     // If content changed, animate the difference
-    if (targetContent !== lastContentRef.current) {
-      const previousContent = lastContentRef.current;
+    if (targetContent !== displayedContent) {
+      const previousContent = displayedContent;
       const newContent = targetContent;
 
       // If new content is longer, animate the new part
@@ -176,6 +182,7 @@ function useTypingEffect(
           } else {
             setDisplayedContent(newContent);
             lastContentRef.current = newContent;
+            animationRef.current = null;
           }
         };
 
@@ -660,7 +667,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                       }
                       // Double-check: ensure the model URI has correct extension
                       // Monaco uses URI path for language detection
-                      const uri = model.uri;
+                      const uri = model.uri || null;
                       if (uri) {
                         const uriPath = uri.path || uri.toString();
                         // If URI doesn't end with .tsx or .ts, recreate model with correct URI

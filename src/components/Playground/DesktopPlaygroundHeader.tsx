@@ -29,6 +29,7 @@ import Link from "next/link";
 import { Project } from "./types";
 import { useState, useEffect, useRef } from "react";
 import { auth } from "@/lib/auth/auth-service";
+import { assetPath } from "@/lib/assetPath";
 
 interface DesktopPlaygroundHeaderProps {
   project: Project;
@@ -173,7 +174,7 @@ export function DesktopPlaygroundHeader({
         {/* Logo */}
         <Link href="/" className="flex items-center flex-shrink-0">
           <Image
-            src="/assets/YottaLogo.svg"
+            src={assetPath("/assets/YottaLogo.svg")}
             width={40}
             height={26}
             alt="N0 Logo"
@@ -199,7 +200,10 @@ export function DesktopPlaygroundHeader({
         {/* Project Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[#F4F6F9] transition-colors text-sm font-medium text-[#192028] min-w-0 flex-1 max-w-full">
+            <button
+              type="button"
+              className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[#F4F6F9] transition-colors text-sm font-medium text-[#192028] min-w-0 flex-1 max-w-full"
+            >
               <span className="truncate block">{project.name}</span>
               <ChevronDown className="w-4 h-4 flex-shrink-0 text-[#6A6E72]" />
             </button>
@@ -212,12 +216,16 @@ export function DesktopPlaygroundHeader({
         </DropdownMenu>
 
         {/* History Button */}
-        <button className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors flex-shrink-0">
+        <button
+          type="button"
+          className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors flex-shrink-0"
+        >
           <History className="w-4 h-4" />
         </button>
 
         {/* Panel Toggle */}
         <button
+          type="button"
           onClick={toggleChatSidebar}
           className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors flex-shrink-0"
           aria-label={isChatSidebarOpen ? "Close sidebar" : "Open sidebar"}
@@ -233,6 +241,7 @@ export function DesktopPlaygroundHeader({
         {/* Preview/Code Switch Toggle */}
         <div className="flex items-center h-9 bg-[#F4F6F9] ml-6 rounded-lg p-1">
           <button
+            type="button"
             onClick={() => setDesktopContentView("preview")}
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all",
@@ -244,6 +253,7 @@ export function DesktopPlaygroundHeader({
             <Eye className="w-4 h-4" />
           </button>
           <button
+            type="button"
             onClick={() => !isFilesystemEmpty && setDesktopContentView("code")}
             disabled={isFilesystemEmpty}
             title={
@@ -267,7 +277,10 @@ export function DesktopPlaygroundHeader({
           {/* Page Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-1.5 px-2 py-1 rounded-md text-sm font-medium text-[#192028] hover:bg-white/50 transition-colors">
+              <button
+                type="button"
+                className="flex items-center gap-1.5 px-2 py-1 rounded-md text-sm font-medium text-[#192028] hover:bg-white/50 transition-colors"
+              >
                 <span>Home</span>
                 <ChevronDown className="w-3.5 h-3.5 text-[#6A6E72]" />
               </button>
@@ -289,7 +302,10 @@ export function DesktopPlaygroundHeader({
           <div className="h-5 w-px bg-[#E3ECF5]" />
 
           {/* Refresh Button */}
-          <button className="w-7 h-7 flex items-center justify-center rounded-md text-[#6A6E72] hover:bg-white/50 hover:text-[#192028] transition-colors">
+          <button
+            type="button"
+            className="w-7 h-7 flex items-center justify-center rounded-md text-[#6A6E72] hover:bg-white/50 hover:text-[#192028] transition-colors"
+          >
             <RefreshCw className="w-4 h-4" />
           </button>
 
@@ -302,6 +318,7 @@ export function DesktopPlaygroundHeader({
           {/* Device View Toggle (Desktop/Tablet/Mobile) */}
           <div className="flex items-center border-l border-[#E3ECF5] pl-2 ml-1">
             <button
+              type="button"
               onClick={toggleDeviceView}
               disabled={!isPreviewReady}
               className={cn(

@@ -4,7 +4,7 @@ import "./globals.css";
 import StyledComponentsRegistry from "@/lib/registry";
 import { NotificationProvider } from "@/components/Notification/NotificationProvider";
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "/n0/ui";
 const withBasePath = (path: string) => `${basePath}${path}`;
 
 const geistSans = Geist({
@@ -114,9 +114,19 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: withBasePath("/favicon.svg"), type: "image/svg+xml" },
-      { url: withBasePath("/favicon-32.png"), sizes: "32x32", type: "image/png" },
+      {
+        url: withBasePath("/favicon-32.png"),
+        sizes: "32x32",
+        type: "image/png",
+      },
     ],
-    apple: [{ url: withBasePath("/favicon-32.png"), sizes: "32x32", type: "image/png" }],
+    apple: [
+      {
+        url: withBasePath("/favicon-32.png"),
+        sizes: "32x32",
+        type: "image/png",
+      },
+    ],
     shortcut: [withBasePath("/favicon.svg")],
   },
 

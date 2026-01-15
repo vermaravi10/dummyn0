@@ -119,14 +119,23 @@ export const useCodeStore = create<CodeState>()(
             };
 
             if (newNode?.children!.has(segment)) {
-              // Node exists - recurse deeper or update kind
               const child = newNode.children!.get(segment)!;
               if (isLast) {
-                // Update kind
-                newNode?.children!.set(segment, {
-                  ...child,
-                  kind: targetKind,
-                });
+                let updatedChild: FileNode = { ...child, kind: targetKind };
+                if (targetKind === "file") {
+                  if (child.kind !== "file") {
+                    delete (updatedChild as any).content;
+                    delete (updatedChild as any).language;
+                  }
+                  delete (updatedChild as any).children;
+                } else {
+                  updatedChild.children = child.children
+                    ? new Map(child.children)
+                    : new Map();
+                  delete (updatedChild as any).content;
+                  delete (updatedChild as any).language;
+                }
+                newNode.children!.set(segment, updatedChild);
               } else {
                 newNode?.children!.set(
                   segment,
@@ -134,7 +143,6 @@ export const useCodeStore = create<CodeState>()(
                 );
               }
             } else {
-              // Create new node
               newNode?.children!.set(segment, {
                 path: segmentPath,
                 kind: isLast ? targetKind : "folder",
