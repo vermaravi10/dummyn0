@@ -10,7 +10,7 @@ import {
   storeTokens,
   supabaseAnonKey,
 } from "@/lib/api/supabase-session";
-import { useUserStore } from "@/lib/store/user.store";
+import { useUserStore } from "@/stores/user.store";
 
 export type Profile = {
   id: string;
