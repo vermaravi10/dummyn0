@@ -255,8 +255,10 @@ export function FileExplorer({ className }: FileExplorerProps) {
           <div className="py-1">
             {filteredTree?.children && filteredTree?.children?.size > 0 ? (
               <>
-                {Array.from(filteredTree?.children?.entries() || [])
-                  ?.sort(([a], [b]) => {
+                {Array.from(
+                  filteredTree.children.entries() as [string, FileNode][]
+                )
+                  .sort(([a], [b]) => {
                     const aNode = filteredTree.children!.get(a)!;
                     const bNode = filteredTree.children!.get(b)!;
                     if (aNode.kind !== bNode.kind) {
@@ -264,7 +266,7 @@ export function FileExplorer({ className }: FileExplorerProps) {
                     }
                     return a.localeCompare(b);
                   })
-                  ?.map(([name, child]) => (
+                  .map(([name, child]) => (
                     <TreeNode
                       key={child.path}
                       node={child}
