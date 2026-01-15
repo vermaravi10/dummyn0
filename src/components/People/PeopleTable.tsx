@@ -137,7 +137,7 @@ export function PeopleTable({ members, onRoleSelect, onRemove }: Props) {
         >
           <span className="font-semibold">Role</span>
           <img
-            src={assetPath("/n0/ui/assets/sort-icon.svg")}
+            src={assetPath("/assets/sort-icon.svg")}
             alt="Sort"
             className={`h-3 w-3 text-[#9AA0A6] ${
               roleSort === "desc" ? "rotate-180" : ""

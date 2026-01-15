@@ -185,7 +185,7 @@ export function Header() {
 
       {/* Logo */}
       <Image
-        src={assetPath("/n0/ui/assets/YottaLogo.svg")}
+        src={assetPath("/assets/YottaLogo.svg")}
         width={53.619}
         height={34.869}
         alt="Yotta logo"
@@ -272,7 +272,7 @@ export function Header() {
           <MobileMenuContainer>
             <div className="flex justify-between items-center pb-4 border-b border-[#E5E7EB]">
               <Image
-                src={assetPath("/n0/ui/assets/YottaLogo.svg")}
+                src={assetPath("/assets/YottaLogo.svg")}
                 width={53.619}
                 height={34.869}
                 alt="Yotta logo"

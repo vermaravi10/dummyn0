@@ -145,7 +145,7 @@ export default function ResetPasswordPage() {
             <div className="relative">
               <div className="w-[clamp(100px,25vw,140px)] h-[clamp(100px,25vw,140px)] flex items-center justify-center">
                 <Image
-                  src="/n0/ui/assets/Password.svg"
+                  src="/assets/Password.svg"
                   alt="Password reset"
                   width={120}
                   height={120}

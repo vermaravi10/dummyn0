@@ -173,7 +173,7 @@ export function DesktopPlaygroundHeader({
         {/* Logo */}
         <Link href="/" className="flex items-center flex-shrink-0">
           <Image
-            src="/n0/ui/assets/YottaLogo.svg"
+            src="/assets/YottaLogo.svg"
             width={40}
             height={26}
             alt="N0 Logo"
