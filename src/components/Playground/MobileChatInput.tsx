@@ -27,7 +27,7 @@ export function MobileChatInput({ projectId }: MobileChatInputProps) {
 
     // Add user message
     usePlaygroundStore.getState().addMessage({
-      id: `msg_${Date.now()}`,
+      id: `msg_user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       role: "user",
       content: prompt,
       events: [

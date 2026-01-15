@@ -117,7 +117,7 @@ export function ProgressPanel({ mode }: ProgressPanelProps) {
 
   // Inline mode: Normal chat response
   return (
-    <div className="mb-4">
+    <div className="mb-2">
       {/* Header */}
       <button
         onClick={() => setIsCollapsed(!isCollapsed)}

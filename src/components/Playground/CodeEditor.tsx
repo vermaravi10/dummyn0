@@ -3,6 +3,7 @@
 import { useRef, useEffect, useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useCodeStore } from "@/stores/code-store";
+import { usePlaygroundStore } from "@/stores/playground-store";
 import { X, FileCode, Loader2, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -210,6 +211,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     markStreamingComplete,
     currentlyTyping,
   } = useCodeStore();
+  const { isStreaming: isGlobalStreaming } = usePlaygroundStore();
 
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
@@ -438,29 +440,39 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
       )}
     >
       {/* Tabs - Hidden on mobile */}
-      {!isMobile && openTabs?.length > 0 && (
-        <div className="flex rounded-r-2xl rounded-b-none bg-white border-b border-[#E3ECF5] overflow-x-auto">
-          {openTabs?.map((path) => {
-            // Only show streaming indicator for currently typing file
-            const tabStreaming =
-              path === currentlyTyping &&
-              streamingFiles.get(path)?.isComplete === false;
-            return (
-              <FileTab
-                key={path}
-                path={path}
-                isActive={path === activeTab}
-                isStreaming={tabStreaming}
-                onSelect={() => {
-                  const { openFile } = useCodeStore.getState();
-                  openFile(path);
-                }}
-                onClose={() => handleTabClose(path)}
-              />
-            );
-          })}
-        </div>
-      )}
+      {!isMobile &&
+        (() => {
+          // During streaming: only show the currently typing file
+          // When not streaming: show all open tabs (user-opened files)
+          const tabsToShow =
+            isGlobalStreaming && currentlyTyping
+              ? [currentlyTyping]
+              : openTabs || [];
+
+          return tabsToShow.length > 0 ? (
+            <div className="flex rounded-r-2xl rounded-b-none bg-white border-b border-[#E3ECF5] overflow-x-auto">
+              {tabsToShow.map((path) => {
+                // Only show streaming indicator for currently typing file
+                const tabStreaming =
+                  path === currentlyTyping &&
+                  streamingFiles.get(path)?.isComplete === false;
+                return (
+                  <FileTab
+                    key={path}
+                    path={path}
+                    isActive={path === activeTab}
+                    isStreaming={tabStreaming}
+                    onSelect={() => {
+                      const { openFile } = useCodeStore.getState();
+                      openFile(path);
+                    }}
+                    onClose={() => handleTabClose(path)}
+                  />
+                );
+              })}
+            </div>
+          ) : null;
+        })()}
 
       {/* Editor */}
       <div

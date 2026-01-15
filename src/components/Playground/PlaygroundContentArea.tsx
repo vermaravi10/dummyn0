@@ -3,10 +3,18 @@
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { DesktopContentView } from "./types";
 import { cn } from "@/lib/utils";
-import { Loader2 } from "lucide-react";
+import { AlertCircle, RefreshCw } from "lucide-react";
 import { FileExplorer } from "./FileExplorer";
 import { CodeEditor } from "./CodeEditor";
 import { MobileCodeView } from "./MobileCodeView";
+import { usePreview } from "@/hooks/usePreview";
+import { usePreviewStore } from "@/stores/preview-store";
+import { useCodeStore } from "@/stores/code-store";
+import { useEffect, useState, useCallback, useRef } from "react";
+import { MobileFrame, TabletFrame, DesktopFrame } from "./DeviceFrames";
+import { BuildingPreviewModal } from "./BuildingPreviewModal";
+
+// Horizontal slide transition for device view changes (similar to mobile footer)
 
 interface PlaygroundContentAreaProps {
   view?: DesktopContentView;
@@ -17,11 +25,56 @@ export function PlaygroundContentArea({
   view,
   isMobile = false,
 }: PlaygroundContentAreaProps) {
-  const { desktopContentView, previewUrl, isPreviewLoading } =
+  const { desktopContentView, deviceView, setDesktopContentView } =
     usePlaygroundStore();
+  const { previewUrl, status, error } = usePreview();
 
   // Use provided view or fall back to store state
   const activeView = view || desktopContentView;
+
+  // Track if we've already auto-switched to preview (to allow manual switching after)
+  const hasAutoSwitchedRef = useRef(false);
+  const { isStreaming } = usePlaygroundStore();
+
+  // Sync preview URL to playground store for compatibility
+  const { setPreviewUrl, setIsPreviewLoading } = usePlaygroundStore();
+  useEffect(() => {
+    setPreviewUrl(previewUrl);
+    setIsPreviewLoading(
+      status === "booting" || status === "installing" || status === "starting"
+    );
+  }, [previewUrl, status, setPreviewUrl, setIsPreviewLoading]);
+
+  // Reset auto-switch flag when streaming starts (new generation)
+  useEffect(() => {
+    if (isStreaming) {
+      hasAutoSwitchedRef.current = false;
+    }
+  }, [isStreaming]);
+
+  // Auto-switch to preview when URL is ready (only once, after stream completes)
+  // This allows manual switching after the initial auto-switch
+  useEffect(() => {
+    // Only check current view inside the effect, don't include it in dependencies
+    // This prevents the effect from running when user manually switches views
+    const currentView = usePlaygroundStore.getState().desktopContentView;
+
+    if (
+      previewUrl &&
+      status === "ready" &&
+      !error &&
+      currentView !== "preview" &&
+      !isMobile &&
+      !hasAutoSwitchedRef.current &&
+      !isStreaming // Only auto-switch after streaming is complete
+    ) {
+      console.log(
+        "[PlaygroundContentArea] Preview URL ready - auto-switching to preview view (one-time)"
+      );
+      hasAutoSwitchedRef.current = true;
+      setDesktopContentView("preview");
+    }
+  }, [previewUrl, status, error, setDesktopContentView, isMobile, isStreaming]);
 
   return (
     <div
@@ -33,8 +86,10 @@ export function PlaygroundContentArea({
       {activeView === "preview" ? (
         <PreviewArea
           url={previewUrl}
-          isLoading={isPreviewLoading}
+          status={status}
+          error={error}
           isMobile={isMobile}
+          deviceView={deviceView}
         />
       ) : (
         <CodeEditorArea isMobile={isMobile} />
@@ -45,66 +100,81 @@ export function PlaygroundContentArea({
 
 interface PreviewAreaProps {
   url: string | null;
-  isLoading: boolean;
+  status: "idle" | "booting" | "installing" | "starting" | "ready" | "error";
+  error: string | null;
   isMobile?: boolean;
+  deviceView: "desktop" | "tablet" | "mobile";
 }
 
-function PreviewArea({ url, isLoading, isMobile }: PreviewAreaProps) {
+function PreviewArea({
+  url,
+  status,
+  error,
+  isMobile,
+  deviceView,
+}: PreviewAreaProps) {
+  const { buildPreview } = usePreviewStore();
+  const { getFilesystemSnapshot } = useCodeStore();
+  const { isStreaming } = usePlaygroundStore();
+  const [retryCount, setRetryCount] = useState(0);
+
+  const handleRetry = useCallback(() => {
+    const snapshot = getFilesystemSnapshot();
+    if (snapshot.size > 0) {
+      setRetryCount((prev) => prev + 1);
+      buildPreview(snapshot);
+    }
+  }, [buildPreview, getFilesystemSnapshot]);
+
+  // Only show BuildingPreviewModal while actively building (booting/installing/starting)
+  // Once URL is ready, show the actual preview immediately, not the modal
+  const isLoading =
+    status === "booting" || status === "installing" || status === "starting";
+  const showLoadingModal = isLoading;
+  const showErrorInModal = status === "error" && error;
+
   return (
-    <div className="flex flex-col h-full ">
+    <div className="flex flex-col h-full">
       {/* Preview Content */}
-      <div className="flex-1 flex items-center rounded-2xl justify-center bg-[#F8FAFC] overflow-hidden">
-        {isLoading ? (
-          <div className="flex flex-col items-center gap-3 text-[#6A6E72]">
-            <Loader2 className="w-8 h-8 animate-spin" />
-            <span className="text-sm">Loading preview...</span>
-          </div>
-        ) : url ? (
-          <iframe
-            src={url}
-            className="w-full h-full border-0"
-            title="Preview"
-            sandbox="allow-scripts allow-same-origin"
+      <div className="flex-1 flex items-center rounded-2xl justify-center overflow-hidden bg-[#F8FAFC]">
+        {showErrorInModal || showLoadingModal ? (
+          <BuildingPreviewModal
+            status={status}
+            isStreaming={isStreaming}
+            error={showErrorInModal ? error : null}
+            onRetry={showErrorInModal ? handleRetry : undefined}
           />
-        ) : (
-          <BuildingPreview />
-        )}
-      </div>
-    </div>
-  );
-}
-
-function BuildingPreview() {
-  return (
-    <div className="flex flex-col items-center justify-center gap-6 p-8">
-      <h3 className="text-lg font-semibold text-[#192028]">
-        Building Your Idea
-      </h3>
-
-      {/* Mock preview window */}
-      <div className="w-[280px] bg-white rounded-xl border border-[#E3ECF5] shadow-lg overflow-hidden">
-        {/* Window header */}
-        <div className="flex items-center gap-1.5 px-3 py-2 bg-[#F8FAFC] border-b border-[#E3ECF5]">
-          <div className="w-2.5 h-2.5 rounded-full bg-[#FF5F56]" />
-          <div className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
-          <div className="w-2.5 h-2.5 rounded-full bg-[#27CA40]" />
-        </div>
-
-        {/* Window content - Skeleton UI */}
-        <div className="p-4 space-y-3">
-          {/* Header skeleton */}
-          <div className="h-10 bg-[#F4F6F9] rounded-lg animate-pulse" />
-
-          {/* Two column grid */}
-          <div className="grid grid-cols-2 gap-2">
-            <div className="h-8 bg-[#F4F6F9] rounded-lg animate-pulse" />
-            <div className="h-8 bg-[#F4F6F9] rounded-lg animate-pulse" />
+        ) : url && status === "ready" ? (
+          <div className="w-full h-full overflow-hidden relative">
+            <div
+              className="flex h-full w-[300%] transition-transform duration-300 ease-in-out"
+              style={{
+                transform:
+                  deviceView === "desktop"
+                    ? "translateX(0)"
+                    : deviceView === "tablet"
+                    ? "translateX(-33.333%)"
+                    : "translateX(-66.666%)",
+              }}
+            >
+              {/* Desktop View */}
+              <div className="w-1/3 flex-shrink-0 h-full">
+                <DesktopFrame url={url} className="w-full h-full" />
+              </div>
+              {/* Tablet View */}
+              <div className="w-1/3 flex-shrink-0 h-full">
+                <TabletFrame url={url} className="w-full h-full" />
+              </div>
+              {/* Mobile View */}
+              <div className="w-1/3 flex-shrink-0 h-full">
+                <MobileFrame url={url} className="w-full h-full" />
+              </div>
+            </div>
           </div>
-
-          {/* Full width bars */}
-          <div className="h-4 bg-[#D4E4FF] rounded-full animate-pulse" />
-          <div className="h-4 bg-[#D4E4FF] rounded-full w-2/3 animate-pulse" />
-        </div>
+        ) : (
+          // No URL yet - show building modal
+          <BuildingPreviewModal status="idle" isStreaming={isStreaming} />
+        )}
       </div>
     </div>
   );

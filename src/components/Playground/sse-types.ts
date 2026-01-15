@@ -229,6 +229,14 @@ export interface StreamFailedEvent {
   payload: Record<string, never>;
 }
 
+export interface StreamErrorEvent {
+  event_type: "stream.error";
+  payload: {
+    message: string;
+    details?: string;
+  };
+}
+
 // Union type for all events
 export type SSEEvent =
   | ChatMessageEvent
@@ -255,4 +263,5 @@ export type SSEEvent =
   | ErrorEvent
   | StreamCompleteEvent
   | StreamAwaitInputEvent
-  | StreamFailedEvent;
+  | StreamFailedEvent
+  | StreamErrorEvent;

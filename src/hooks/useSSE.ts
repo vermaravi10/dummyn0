@@ -9,6 +9,7 @@ import {
 } from "@/components/Playground/sse-types";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { useCodeStore } from "@/stores/code-store";
+import { usePreviewStore } from "@/stores/preview-store";
 import { stopStream } from "@/lib/api/playground-api";
 
 export function useSSE(projectId: string): {
@@ -39,9 +40,18 @@ export function useSSE(projectId: string): {
   // Track if we've already switched to code mode for this stream
   const hasSwitchedToCodeRef = useRef(false);
 
+  // Collect events for future POST to backend (on stream.complete)
+  const collectedEventsRef = useRef<SSEEvent[]>([]);
+
   const handleEvent = useCallback(
     (event: SSEEvent) => {
       console.log("Handling event:", event.event_type, event);
+
+      // Collect all events for future POST (except stream.complete itself)
+      if (event.event_type !== "stream.complete") {
+        collectedEventsRef.current.push(event);
+      }
+
       switch (event.event_type) {
         case "chat.message":
           // Append to last assistant message if streaming, otherwise create new
@@ -65,7 +75,9 @@ export function useSSE(projectId: string): {
           } else {
             // Create new message
             addMessage({
-              id: `msg_${Date.now()}`,
+              id: `msg_assistant_${Date.now()}_${Math.random()
+                .toString(36)
+                .substr(2, 9)}`,
               role: "assistant",
               content: event.payload.content as string,
               events: [
@@ -86,7 +98,12 @@ export function useSSE(projectId: string): {
           break;
 
         case "thinking.end":
+          // Keep isThinking true to show "Thought for Xs", then hide after delay
           setThinking(false, event.payload.duration_ms as number);
+          // Hide thinking indicator after 3 seconds
+          setTimeout(() => {
+            setThinking(false);
+          }, 3000);
           break;
 
         case "progress.init":
@@ -152,7 +169,9 @@ export function useSSE(projectId: string): {
 
         case "edit.read":
           addEditEntry({
-            id: `edit_${Date.now()}`,
+            id: `edit_read_${Date.now()}_${Math.random()
+              .toString(36)
+              .substr(2, 9)}`,
             type: "read",
             path: event.payload.path as string,
             timestamp: Date.now(),
@@ -165,12 +184,6 @@ export function useSSE(projectId: string): {
           const editPath = event.payload.path as string;
           const editContent =
             (event.payload as { content?: string }).content || "";
-
-          console.log("edit.start event:", {
-            path: editPath,
-            contentLength: editContent.length,
-            content: editContent.substring(0, 50),
-          });
 
           // Check if there's an existing "start" entry for this path
           const editStoreState = usePlaygroundStore.getState();
@@ -203,7 +216,9 @@ export function useSSE(projectId: string): {
               contentLength: editContent.length,
             });
             const newEntry = {
-              id: `edit_${Date.now()}`,
+              id: `edit_start_${Date.now()}_${Math.random()
+                .toString(36)
+                .substr(2, 9)}`,
               type: "start" as const,
               path: editPath,
               timestamp: Date.now(),
@@ -269,7 +284,9 @@ export function useSSE(projectId: string): {
                 (e) => !(e.path === endPath && e.type === "start")
               );
               const newEntry = {
-                id: `edit_${Date.now()}`,
+                id: `edit_end_${Date.now()}_${Math.random()
+                  .toString(36)
+                  .substr(2, 9)}`,
                 type: "end" as const,
                 path: endPath,
                 timestamp: Date.now(),
@@ -293,7 +310,9 @@ export function useSSE(projectId: string): {
 
         case "edit.security_check":
           addEditEntry({
-            id: `edit_${Date.now()}`,
+            id: `edit_security_${Date.now()}_${Math.random()
+              .toString(36)
+              .substr(2, 9)}`,
             type: "security_check",
             path: event.payload.path as string,
             timestamp: Date.now(),
@@ -306,6 +325,7 @@ export function useSSE(projectId: string): {
             id: event.payload.id as string,
             label: event.payload.label as string,
             options: event.payload.options as string[],
+            timestamp: Date.now(),
           });
           break;
 
@@ -398,7 +418,9 @@ export function useSSE(projectId: string): {
         case "build.start":
           // Build started - could show in chat or build panel
           addMessage({
-            id: `msg_${Date.now()}`,
+            id: `msg_build_start_${Date.now()}_${Math.random()
+              .toString(36)
+              .substr(2, 9)}`,
             role: "assistant",
             content: "Build started...",
             events: [
@@ -417,7 +439,9 @@ export function useSSE(projectId: string): {
           const logLevel = (event.payload as { level: string }).level;
           const logMessage = (event.payload as { message: string }).message;
           addMessage({
-            id: `msg_${Date.now()}`,
+            id: `msg_build_log_${Date.now()}_${Math.random()
+              .toString(36)
+              .substr(2, 9)}`,
             role: "assistant",
             content: `[${logLevel}] ${logMessage}`,
             events: [
@@ -449,7 +473,7 @@ export function useSSE(projectId: string): {
           console.log("Version deployed:", event.payload);
           break;
 
-        case "stream.complete":
+        case "stream.complete": {
           // Mark last streaming message as complete
           const { messages: allMessages } = usePlaygroundStore.getState();
           const lastStreamingMessage = allMessages
@@ -463,7 +487,56 @@ export function useSSE(projectId: string): {
           }
           setIsStreaming(false);
           setIsGenerating(false);
+
+          // Auto-switch to preview view when stream completes (if currently in code editor)
+          const currentView = usePlaygroundStore.getState().desktopContentView;
+          if (currentView === "code") {
+            console.log("[useSSE] Stream complete - switching to preview view");
+            setDesktopContentView("preview");
+          }
+
+          // Snapshot everything for future POST to backend
+          const {
+            projectId: currentProjectId,
+            conversationId: currentConversationId,
+          } = usePlaygroundStore.getState();
+          const filesystemSnapshot = useCodeStore
+            .getState()
+            .getFilesystemSnapshot();
+          const { previewUrl: currentPreviewUrl } = usePreviewStore.getState();
+
+          // Convert Map to Record for JSON serialization
+          const filesystemSnapshotRecord: Record<string, string> = {};
+          for (const [path, content] of filesystemSnapshot.entries()) {
+            filesystemSnapshotRecord[path] = content;
+          }
+
+          // Prepare data structure for future POST (not implementing POST yet)
+          const snapshotData = {
+            project_id: currentProjectId,
+            prompt_id: currentConversationId,
+            input_prompt: "", // TODO: Store input prompt when stream starts
+            output: {
+              events: collectedEventsRef.current,
+              filesystem_snapshot: filesystemSnapshotRecord,
+              preview_url: currentPreviewUrl || null,
+            },
+          };
+
+          console.log("[useSSE] Stream complete, snapshot prepared:", {
+            eventsCount: collectedEventsRef.current.length,
+            filesCount: filesystemSnapshot.size,
+            previewUrl: currentPreviewUrl,
+            // Don't log full snapshot to avoid console spam
+          });
+
+          // TODO: POST snapshotData to backend (Supabase) when ready
+          // await postStreamSnapshot(snapshotData);
+
+          // Reset collected events for next stream
+          collectedEventsRef.current = [];
           break;
+        }
 
         case "stream.await_input":
           // Stream is waiting for user input (suggestion or multiselect)
@@ -489,6 +562,28 @@ export function useSSE(projectId: string): {
           addError({
             scope: "runtime",
             message: "Stream failed",
+          });
+          break;
+
+        case "stream.error":
+          // Mark last streaming message as failed
+          const { messages: errorMessages } = usePlaygroundStore.getState();
+          const lastErrorMessage = errorMessages
+            .slice()
+            .reverse()
+            .find((m) => m.role === "assistant" && m.isStreaming);
+          if (lastErrorMessage) {
+            usePlaygroundStore
+              .getState()
+              .updateMessage(lastErrorMessage.id, { isStreaming: false });
+          }
+          setIsStreaming(false);
+          setIsGenerating(false);
+          addError({
+            scope: "runtime",
+            message:
+              (event.payload as { message: string }).message || "Stream error",
+            details: (event.payload as { details?: string }).details,
           });
           break;
 
@@ -520,6 +615,16 @@ export function useSSE(projectId: string): {
       try {
         // Reset the code mode switch flag for new stream
         hasSwitchedToCodeRef.current = false;
+        // Reset collected events for new stream
+        collectedEventsRef.current = [];
+
+        // Clear preview URL and reset preview state for new stream
+        // New code will be generated, so old preview URL is invalid
+        const { reset: resetPreview } = usePreviewStore.getState();
+        resetPreview();
+        console.log(
+          "[useSSE] New stream started - cleared preview URL and reset preview state"
+        );
         setIsGenerating(true);
         setIsStreaming(true);
 
@@ -533,7 +638,6 @@ export function useSSE(projectId: string): {
           {
             onEvent: handleEvent,
             onError: (error) => {
-              ``;
               console.error("SSE error:", error);
               setIsStreaming(false);
               setIsGenerating(false);
