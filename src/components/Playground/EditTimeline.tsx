@@ -496,22 +496,29 @@ function TypingCode({
   content: string;
   filePath: string;
 }) {
+  // All hooks must be at the top before any early returns
   const [displayedContent, setDisplayedContent] = useState("");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const editorRef = useRef<any>(null);
+  const monacoPathRef = useRef<string | null>(null);
 
   useEffect(() => {
     setDisplayedContent(content);
   }, [content]);
 
+  // Initialize monacoPath once using ref
+  if (!monacoPathRef.current) {
+    monacoPathRef.current = `edit-timeline://${crypto.randomUUID()}`;
+  }
+  const monacoPath = monacoPathRef.current;
+
   // 🔒 HARD GUARD — prevents Monaco crashes with Haiku
+  // Early return AFTER hooks
   if (!filePath || typeof content !== "string") {
     return null;
   }
 
   const codeToDisplay = displayedContent || content;
-
-  // 🔑 CRITICAL FIX — unique model per render
-  const monacoPath = `edit-timeline://${crypto.randomUUID()}`;
 
   return (
     <div
@@ -538,8 +545,9 @@ function TypingCode({
         height="120px"
         language={getMonacoLanguage(filePath)}
         value={codeToDisplay}
-        path={monacoPath} // ✅ REQUIRED
+        path={monacoPath}
         theme="vs"
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         beforeMount={(monaco: any) => {
           monaco.editor.defineTheme("custom-light", {
             base: "vs",
@@ -556,6 +564,7 @@ function TypingCode({
             },
           });
         }}
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         onMount={(editor: any, monaco: any) => {
           editorRef.current = editor;
           monaco.editor.setTheme("custom-light");

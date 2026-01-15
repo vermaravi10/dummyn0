@@ -55,6 +55,11 @@ export function PlaygroundContentArea({
   // Auto-switch to preview when URL is ready (only once, after stream completes)
   // This allows manual switching after the initial auto-switch
   useEffect(() => {
+    // If parent is controlling the view via the view prop, do not mutate the global store.
+    if (typeof view !== "undefined") {
+      return;
+    }
+
     // Only check current view inside the effect, don't include it in dependencies
     // This prevents the effect from running when user manually switches views
     const currentView = usePlaygroundStore.getState().desktopContentView;
@@ -74,7 +79,15 @@ export function PlaygroundContentArea({
       hasAutoSwitchedRef.current = true;
       setDesktopContentView("preview");
     }
-  }, [previewUrl, status, error, setDesktopContentView, isMobile, isStreaming]);
+  }, [
+    previewUrl,
+    status,
+    error,
+    setDesktopContentView,
+    isMobile,
+    isStreaming,
+    view,
+  ]);
 
   return (
     <div

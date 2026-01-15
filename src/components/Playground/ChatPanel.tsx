@@ -164,11 +164,11 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
           ref={scrollRef}
           className={cn("flex flex-col  p-2", isMobile ? "pb-0" : "")}
         >
-          {messages?.length === 0 &&
+          {(messages?.length ?? 0) === 0 &&
           progressMode !== "inline" &&
-          editTimeline?.length === 0 &&
-          suggestions?.length === 0 &&
-          errors?.length === 0 ? (
+          (editTimeline?.length ?? 0) === 0 &&
+          (suggestions?.length ?? 0) === 0 &&
+          (errors?.length ?? 0) === 0 ? (
             <div className="flex-1 flex items-center justify-center text-[#9CA3AF] text-sm py-8">
               Start a conversation to begin building...
             </div>

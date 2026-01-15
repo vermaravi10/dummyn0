@@ -50,18 +50,18 @@ export function ChatMessage({ message }: ChatMessageProps) {
           // Assistant messages: Event-based rendering
           <div className="space-y-1">
             {message?.events?.map((event, index) => {
+              const key = `${message?.id ?? "message"}-event-${
+                event?.type ?? "unknown"
+              }-${String(event?.content ?? "").slice(0, 36)}-${index}-${
+                event?.timestamp ?? Date.now()
+              }`;
               switch (event?.type) {
                 case "thinking":
-                  return (
-                    <ThinkingIndicator
-                      key={`${message?.id}-event-${index}`}
-                      event={event}
-                    />
-                  );
+                  return <ThinkingIndicator key={key} event={event} />;
                 case "text":
                   return (
                     <p
-                      key={`${message?.id}-event-${index}`}
+                      key={key}
                       className="text-sm leading-relaxed whitespace-pre-wrap"
                     >
                       {event?.content}
@@ -70,7 +70,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
                 case "code":
                   return (
                     <pre
-                      key={`${message?.id}-event-${index}`}
+                      key={key}
                       className="bg-[#1E1E1E] text-[#D4D4D4] text-xs p-3 rounded-lg overflow-x-auto font-mono"
                     >
                       {event?.content}
@@ -80,7 +80,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
                 case "file_update":
                   return (
                     <div
-                      key={`${message?.id}-event-${index}`}
+                      key={key}
                       className="flex items-center gap-2 px-3 py-2 bg-[#F4F6F9] rounded-lg text-sm"
                     >
                       <span className="text-[#6A6E72]">
@@ -97,7 +97,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
                 case "error":
                   return (
                     <div
-                      key={`${message?.id}-event-${index}`}
+                      key={key}
                       className="flex items-center gap-2 px-3 py-2 bg-[#FEE2E2] text-[#DC2626] rounded-lg text-sm"
                     >
                       <span>⚠️ {event?.content}</span>
