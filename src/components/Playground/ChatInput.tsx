@@ -83,7 +83,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
         hasModalProgress
           ? "rounded-b-2xl rounded-t-none border-t-0"
           : "rounded-2xl",
-        isFocused ? "border-[#435260]" : "border-[#E3ECF5]",
+
         isMobile ? "mx-4 mb-2" : ""
       )}
     >
