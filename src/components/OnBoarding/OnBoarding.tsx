@@ -76,7 +76,11 @@ export function OnBoarding() {
 
     if (accessToken) {
       localStorage.setItem("n0_access_token", accessToken);
-      localStorage.setItem("n0_refresh_token", refreshToken ?? "");
+      if (refreshToken) {
+        localStorage.setItem("n0_refresh_token", refreshToken);
+      } else {
+        localStorage.removeItem("n0_refresh_token");
+      }
       localStorage.setItem("n0_token_type", "oauth");
       if (expiresIn) {
         const expiry = Math.floor(Date.now() / 1000) + Number(expiresIn);
