@@ -4,6 +4,7 @@ import { AuthForm } from "@/components/Auth/AuthForm";
 import { AuthLeftSider } from "@/components/Auth/AuthLeftSider";
 import { useState, useEffect } from "react";
 import Image from "next/image";
+import { assetPath } from "@/lib/assetPath";
 import { ArrowLeft } from "lucide-react";
 
 import Link from "next/link";
@@ -36,7 +37,7 @@ export default function LoginPage() {
           </button>
         </Link>
         <Image
-          src="/assets/YottaLogo.svg"
+          src={assetPath("/assets/YottaLogo.svg")}
           alt="Yotta logo"
           width={53.619}
           height={34.869}

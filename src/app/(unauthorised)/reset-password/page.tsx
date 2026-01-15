@@ -7,9 +7,10 @@ import { getPasswordRequirements, validatePassword } from "@/lib/validation";
 import { Check } from "lucide-react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { assetPath } from "@/lib/assetPath";
 
-export default function ResetPasswordPage() {
+function ResetPasswordClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -145,7 +146,7 @@ export default function ResetPasswordPage() {
             <div className="relative">
               <div className="w-[clamp(100px,25vw,140px)] h-[clamp(100px,25vw,140px)] flex items-center justify-center">
                 <Image
-                  src="/assets/Password.svg"
+                  src={assetPath("/assets/Password.svg")}
                   alt="Password reset"
                   width={120}
                   height={120}
@@ -255,5 +256,19 @@ export default function ResetPasswordPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-[#E8ECF0]">
+          <div className="animate-pulse text-[#192028]">Loading...</div>
+        </div>
+      }
+    >
+      <ResetPasswordClient />
+    </Suspense>
   );
 }

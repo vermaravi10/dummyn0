@@ -32,7 +32,8 @@ export async function apiFetch<T>(path: string, opts: RequestOptions = {}): Prom
   const hasAuthHeader =
     Boolean(opts.headers?.Authorization) ||
     Boolean((opts.headers as Record<string, string> | undefined)?.authorization);
-  const authHeader = token && !hasAuthHeader ? { Authorization: `Bearer ${token}` } : {};
+  const authHeader: Record<string, string> =
+    token && !hasAuthHeader ? { Authorization: `Bearer ${token}` } : {};
   const res = await fetch(`${getBaseUrl()}${path}`, {
     method: opts.method ?? "GET",
     headers: { ...DEFAULT_HEADERS, ...authHeader, ...opts.headers },
