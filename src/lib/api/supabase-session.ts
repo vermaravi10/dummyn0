@@ -31,7 +31,8 @@ export const getStoredTokens = () => {
     return { accessToken: null, refreshToken: null, expiresAt: null };
   }
   const accessToken = storage.getItem(ACCESS_TOKEN_KEY);
-  const refreshToken = storage.getItem(REFRESH_TOKEN_KEY);
+  const refreshTokenRaw = storage.getItem(REFRESH_TOKEN_KEY);
+  const refreshToken = refreshTokenRaw && refreshTokenRaw.trim().length > 0 ? refreshTokenRaw : null;
   const expiresAtRaw = storage.getItem(EXPIRES_AT_KEY);
   let expiresAt = expiresAtRaw ? Number(expiresAtRaw) : null;
   if (expiresAt && expiresAt > 1_000_000_000_000) {
@@ -75,13 +76,17 @@ export const clearStoredTokens = () => storeTokens(null);
 
 let refreshPromise: Promise<TokenResponse> | null = null;
 const refreshAccessToken = async (refreshToken: string): Promise<TokenResponse> => {
+  const trimmed = refreshToken.trim();
+  if (!trimmed) {
+    throw new ApiError(401, "Missing refresh token");
+  }
   const res = await fetch(AUTH_ENDPOINTS.refresh, {
     method: "POST",
     headers: {
       apikey: SUPABASE_ANON_KEY,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ refresh_token: refreshToken }),
+    body: JSON.stringify({ refresh_token: trimmed }),
   });
   const payload = (await safeJson(res)) as TokenResponse | { error?: string; message?: string };
   if (!res.ok || !payload || !("access_token" in payload)) {
@@ -111,9 +116,14 @@ export const getValidAccessToken = async () => {
       refreshPromise = null;
     });
   }
-  const refreshed = await refreshPromise;
-  storeTokens(refreshed);
-  return refreshed.access_token;
+  try {
+    const refreshed = await refreshPromise;
+    storeTokens(refreshed);
+    return refreshed.access_token;
+  } catch (err) {
+    clearStoredTokens();
+    throw err;
+  }
 };
 
 export const buildSupabaseHeaders = (token: string) => ({

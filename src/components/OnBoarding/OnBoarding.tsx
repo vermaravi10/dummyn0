@@ -11,6 +11,7 @@ import { notify } from "@/lib/notify";
 import { Loader2 } from "lucide-react";
 import { useEffect } from "react";
 import { AUTH_ENDPOINTS } from "@/lib/api/endpoint";
+import { useUserStore } from "@/stores/user.store";
 
 interface OnBoardingFormData {
   name: string;
@@ -34,13 +35,16 @@ const PROJECT_TYPE_OPTIONS = ["Personal", "Work", "Just Exploring"];
 
 export function OnBoarding() {
   const router = useRouter();
+  const userName = useUserStore((state) => state.name);
+  const userIdFromStore = useUserStore((state) => state.userId);
+  const userEmailFromStore = useUserStore((state) => state.email);
+  const setUser = useUserStore((state) => state.setUser);
   const [formData, setFormData] = useState<OnBoardingFormData>(() => {
     if (typeof window !== "undefined") {
-      const storedName = localStorage.getItem("n0_user_name") ?? "";
       const draftRaw = localStorage.getItem("n0_onboarding_draft");
       const draft = draftRaw ? (JSON.parse(draftRaw) as Partial<OnBoardingFormData>) : {};
       return {
-        name: draft?.name ?? storedName,
+        name: draft?.name ?? userName ?? "",
         platformTypes: draft?.platformTypes ?? [],
         projectTypes: draft?.projectTypes ?? [],
       };
@@ -76,7 +80,11 @@ export function OnBoarding() {
 
     if (accessToken) {
       localStorage.setItem("n0_access_token", accessToken);
-      localStorage.setItem("n0_refresh_token", refreshToken ?? "");
+      if (refreshToken) {
+        localStorage.setItem("n0_refresh_token", refreshToken);
+      } else {
+        localStorage.removeItem("n0_refresh_token");
+      }
       localStorage.setItem("n0_token_type", "oauth");
       if (expiresIn) {
         const expiry = Math.floor(Date.now() / 1000) + Number(expiresIn);
@@ -99,13 +107,13 @@ export function OnBoarding() {
 
         if (fullName) {
           setFormData((prev) => ({ ...prev, name: fullName }));
-          localStorage.setItem("n0_user_name", fullName);
         }
-        if (emailFromToken) {
-          localStorage.setItem("n0_user_email", emailFromToken);
-        }
-        if (userId) {
-          localStorage.setItem("n0_user_id", userId);
+        if (fullName || emailFromToken || userId) {
+          setUser({
+            name: fullName || null,
+            email: emailFromToken || null,
+            userId: userId || null,
+          });
         }
       } catch (err) {
         console.warn("Failed to decode OAuth token payload", err);
@@ -188,9 +196,7 @@ export function OnBoarding() {
       const isSelected = prev.projectTypes.includes(projectType);
       return {
         ...prev,
-        projectTypes: isSelected
-          ? prev.projectTypes.filter((p) => p !== projectType)
-          : [...prev.projectTypes, projectType],
+        projectTypes: isSelected ? [] : [projectType],
       };
     });
   };
@@ -226,8 +232,8 @@ export function OnBoarding() {
       let email: string | null = null;
 
       if (typeof window !== "undefined") {
-        userId = localStorage.getItem("n0_user_id");
-        email = localStorage.getItem("n0_user_email");
+        userId = userIdFromStore;
+        email = userEmailFromStore;
       }
 
       if (!userId) {
@@ -247,11 +253,13 @@ export function OnBoarding() {
       if (typeof window !== "undefined") {
         localStorage.removeItem("n0_onboarding_draft");
         localStorage.setItem("n0_onboarding_completed", "true");
-        localStorage.setItem("n0_user_name", formData.name.trim());
-        if (email) localStorage.setItem("n0_user_email", email);
+        setUser({
+          name: formData.name.trim(),
+          email: email ?? null,
+        });
         const firstName = formData.name.trim().split(" ")[0] || formData.name.trim();
         const workspaceName = firstName ? `${firstName}'s Workspace` : "My Workspace";
-        localStorage.setItem("n0_workspace_name", workspaceName);
+        setUser({ workspaceName });
         window.dispatchEvent(new Event("n0-auth-changed"));
       }
 
