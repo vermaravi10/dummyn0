@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ChevronDown, CheckCircle2, Info, Clock3 } from "lucide-react";
+import { assetPath } from "@/lib/assetPath";
 
 interface Props {
     members: PeopleMember[];
@@ -120,7 +121,7 @@ export function PeopleTable({ members, onRoleSelect, onRemove }: Props) {
               >
                 <span className="font-semibold">Role</span>
                 <img
-                  src="/assets/sort-icon.svg"
+                  src={assetPath("/assets/sort-icon.svg")}
                   alt="Sort"
                   className={`h-3 w-3 text-[#9AA0A6] ${roleSort === "desc" ? "rotate-180" : ""}`}
                 />
