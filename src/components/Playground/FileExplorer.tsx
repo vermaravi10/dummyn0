@@ -85,7 +85,7 @@ function TreeNode({ node, level, searchQuery }: TreeNodeProps) {
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (isFolder) {
-      toggleFolder(node?.path);
+      toggleFolder(node?.path || "");
     } else {
       openFile(node?.path);
       // On mobile, clicking a file should switch to editor tab
@@ -169,22 +169,36 @@ export function FileExplorer({ className }: FileExplorerProps) {
 
   // Auto-expand root on mount if filesystem exists
   useEffect(() => {
-    if (filesystem && !expandedFolders.has("")) {
+    // Consolidated auto-expand logic: call toggleFolder("") once
+    if (filesystem && expandedFolders.size === 0) {
       toggleFolder("");
     }
   }, [filesystem, expandedFolders, toggleFolder]);
 
-  // Debug: Log filesystem state
-  useEffect(() => {
-    console.log("FileExplorer - filesystem:", filesystem);
-    console.log("FileExplorer - expandedFolders:", Array.from(expandedFolders));
-  }, [filesystem, expandedFolders]);
-
   // Filter tree based on search
   const filteredTree = useMemo(() => {
     if (!filesystem) return null;
-    if (!searchQuery) return filesystem;
-    return filterTree(filesystem, searchQuery);
+    const q = (searchQuery || "").trim().toLowerCase();
+    if (!q) return filesystem;
+    function filterNode(node: any, name: any) {
+      if (!node) return null;
+      if (node.kind === "file") {
+        return name && name.toLowerCase().includes(q) ? node : null;
+      }
+      const children = new Map();
+      for (const [childName, childNode] of node.children?.entries() || []) {
+        const filteredChild = filterNode(childNode, childName);
+        if (filteredChild) children.set(childName, filteredChild);
+      }
+      if (children.size > 0) {
+        return { ...node, children };
+      }
+      if (name && name.toLowerCase().includes(q)) {
+        return node;
+      }
+      return null;
+    }
+    return filterNode(filesystem, "");
   }, [filesystem, searchQuery]);
 
   if (!filesystem) {

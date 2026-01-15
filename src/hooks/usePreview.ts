@@ -195,6 +195,7 @@ export function usePreview() {
         const stillStreaming = usePlaygroundStore.getState().isStreaming;
 
         if (
+          currentSnapshot &&
           currentSnapshot.size > 0 &&
           hasCriticalFiles(currentSnapshot) &&
           !stillStreaming &&

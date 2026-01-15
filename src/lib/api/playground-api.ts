@@ -1,6 +1,6 @@
 // API functions for Playground LLM interactions
 
-const STREAM_API_URL = "http://localhost:8877/api/stream";
+const STREAM_API_URL = process.env.NEXT_PUBLIC_SSE_ENDPOINT || "";
 
 export interface SubmitPromptRequest {
   project_id: string;
@@ -17,7 +17,7 @@ export interface SubmitPromptResponse {
 
 /**
  * Submit a prompt to the LLM and get SSE connection URL
- * API Endpoint: http://localhost:8877/api/stream
+
  * Request Body: {"prompt": "user prompt here", "model_family": "Anthropic", "model_name": "claude-opus-4-5-20251101", "project_id": "..."}
  */
 export async function submitPrompt(

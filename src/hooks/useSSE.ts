@@ -649,8 +649,10 @@ export function useSSE(projectId: string): {
         setConversationId(convId);
 
         // Connect directly to SSE endpoint - API call is made in SSE service
+        const sseEndpoint = process.env.NEXT_PUBLIC_SSE_ENDPOINT || "";
+
         sseService.connect(
-          "http://localhost:8877/api/stream",
+          sseEndpoint,
           {
             onEvent: handleEvent,
             onError: (error) => {
