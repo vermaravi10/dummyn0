@@ -25,7 +25,7 @@ export function ResetPageNavbar() {
 
       <Link href={"/"} aria-label="Go to home page">
         <Image
-          src={assetPath("/n0/ui/assets/YottaLogo.svg")}
+          src={assetPath("/assets/YottaLogo.svg")}
           alt="Yotta logo"
           width={53.619}
           height={34.869}
