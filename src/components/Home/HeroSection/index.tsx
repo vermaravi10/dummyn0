@@ -17,8 +17,10 @@ const HeroSection = () => {
   const [prompt, setPrompt] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(false);
-  const setCurrentProjectId = useProjectStore((state) => state.setCurrentProjectId);
-    const router = useRouter();
+  const setCurrentProjectId = useProjectStore(
+    (state) => state.setCurrentProjectId
+  );
+  const router = useRouter();
 
   const fullText = "Build a grocery app that delivers grocery in 10 minutes...";
 
@@ -60,7 +62,9 @@ const HeroSection = () => {
     let isMounted = true;
     const searchParams = new URLSearchParams(window.location.search);
     const type = searchParams.get("type");
-    const hashParams = new URLSearchParams(window.location.hash.replace("#", ""));
+    const hashParams = new URLSearchParams(
+      window.location.hash.replace("#", "")
+    );
     const hashToken = hashParams.get("access_token");
     const token = hashToken || localStorage.getItem("n0_access_token");
     if (!token && type !== "signup") return;
@@ -83,7 +87,7 @@ const HeroSection = () => {
     };
 
     checkOnboarding();
-     return () => {
+    return () => {
       isMounted = false;
     };
   }, [router]);
@@ -94,19 +98,26 @@ const HeroSection = () => {
     return <AuthResolverLoader />;
   }
 
-
   const getReadableError = (err: unknown) => {
     if (err instanceof ApiError) {
       const payload = err.payload as any;
       const rawMessage = payload?.message || payload?.error || err.message;
-      if (typeof rawMessage === "string" && rawMessage.trim().length > 0 && rawMessage.length <= 200) {
+      if (
+        typeof rawMessage === "string" &&
+        rawMessage.trim().length > 0 &&
+        rawMessage.length <= 200
+      ) {
         return rawMessage;
       }
       return "Something went wrong. Please try again.";
     }
     if (err instanceof Error) {
       const msg = err.message;
-      if (typeof msg === "string" && msg.trim().length > 0 && msg.length <= 200) {
+      if (
+        typeof msg === "string" &&
+        msg.trim().length > 0 &&
+        msg.length <= 200
+      ) {
         return msg;
       }
       return "Something went wrong. Please try again.";
@@ -125,6 +136,7 @@ const HeroSection = () => {
       setCurrentProjectId(project.id);
       setPrompt("");
       notify.success("Project created.");
+      //route to project with projet id in url as pathparam
     } catch (err) {
       notify.error(getReadableError(err));
     } finally {
@@ -256,7 +268,6 @@ const HeroSection = () => {
       Download Project ZIP
     </button>
         </div> */}
-        
       </div>
     </CustomHeroSection>
   );
