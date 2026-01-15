@@ -489,10 +489,26 @@ export function useSSE(projectId: string): {
           setIsGenerating(false);
 
           // Auto-switch to preview view when stream completes (if currently in code editor)
-          const currentView = usePlaygroundStore.getState().desktopContentView;
-          if (currentView === "code") {
-            console.log("[useSSE] Stream complete - switching to preview view");
+          const {
+            desktopContentView: currentDesktopView,
+            mobileView: currentMobileView,
+          } = usePlaygroundStore.getState();
+
+          // Check if we're on mobile (we can infer this from window size or use a flag)
+          // For now, we'll check both and let the component handle the logic
+          if (currentDesktopView === "code") {
+            console.log(
+              "[useSSE] Stream complete - switching desktop to preview view"
+            );
             setDesktopContentView("preview");
+          }
+
+          // Also handle mobile view switching
+          if (currentMobileView === "code") {
+            console.log(
+              "[useSSE] Stream complete - switching mobile to preview view"
+            );
+            usePlaygroundStore.getState().setMobileView("preview");
           }
 
           // Snapshot everything for future POST to backend

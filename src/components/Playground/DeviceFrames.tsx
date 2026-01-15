@@ -10,7 +10,7 @@ interface DeviceFrameProps {
 }
 
 // Shared iframe component with error handling
-function SafeIframe({
+export function SafeIframe({
   url,
   className,
   title,
@@ -236,19 +236,6 @@ export function TabletFrame({ url, className }: DeviceFrameProps) {
           </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-// Desktop Frame - Full width iframe (no frame needed)
-export function DesktopFrame({ url, className }: DeviceFrameProps) {
-  return (
-    <div className={cn("w-full h-full", className)}>
-      <SafeIframe
-        url={url}
-        className="w-full h-full border-0"
-        title="Desktop Preview"
-      />
     </div>
   );
 }

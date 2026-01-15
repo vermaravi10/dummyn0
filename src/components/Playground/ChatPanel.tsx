@@ -5,12 +5,16 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useCodeStore } from "@/stores/code-store";
 import { SuggestionEntry, usePlaygroundStore } from "@/stores/playground-store";
+import { usePreviewStore } from "@/stores/preview-store";
 import {
   Ellipsis,
   Eye,
   History,
   MessageSquare,
   SquareCode,
+  Monitor,
+  Tablet,
+  Smartphone,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { ChatInput } from "./ChatInput";
@@ -250,12 +254,16 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
 }
 
 export function MobileProjectFooter() {
-  const { mobileView, setMobileView } = usePlaygroundStore();
+  const { mobileView, setMobileView, deviceView, setDeviceView, previewUrl } = usePlaygroundStore();
   const { filesystem } = useCodeStore();
+  const { status } = usePreviewStore();
 
   // Check if filesystem is empty
   const isFilesystemEmpty =
     !filesystem || (filesystem?.children && filesystem.children.size === 0);
+  
+  // Check if preview is ready
+  const isPreviewReady = previewUrl && status === "ready";
 
   return (
     <div

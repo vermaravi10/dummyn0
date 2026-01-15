@@ -36,7 +36,7 @@ export default function SignupPage() {
           </button>
         </Link>
         <Image
-          src={assetPath("/assets/YottaLogo.svg")}
+          src={assetPath("/n0/ui/assets/YottaLogo.svg")}
           alt="Yotta logo"
           width={53.619}
           height={34.869}

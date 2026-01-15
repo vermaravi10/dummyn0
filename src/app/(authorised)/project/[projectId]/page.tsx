@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { DesktopPlaygroundHeader } from "@/components/Playground/DesktopPlaygroundHeader";
 import { MobilePlaygroundHeader } from "@/components/Playground/MobilePlaygroundHeader";
 import {
@@ -11,28 +11,148 @@ import { PlaygroundContentArea } from "@/components/Playground/PlaygroundContent
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { createProjectFromId } from "@/components/Playground/mock-data";
 import { cn } from "@/lib/utils";
+import { useSSE } from "@/hooks/useSSE";
+import { Monitor, Tablet, Smartphone } from "lucide-react";
+import { usePreviewStore } from "@/stores/preview-store";
 
 interface ProjectPageProps {
   params: Promise<{ projectId: string }>;
 }
 
+// Floating Device Toggle Component for Mobile
+function FloatingDeviceToggle() {
+  const { mobileView, deviceView, setDeviceView, previewUrl } =
+    usePlaygroundStore();
+  const { status } = usePreviewStore();
+
+  const isPreviewReady = previewUrl && status === "ready";
+
+  // Only show when in preview mode and preview is ready
+  if (mobileView !== "preview" || !isPreviewReady) {
+    return null;
+  }
+
+  return (
+    <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-50">
+      <div className="flex items-center gap-1 bg-white rounded-2xl p-1 shadow-lg border border-[#E3ECF5]">
+        <button
+          onClick={() => setDeviceView("desktop")}
+          className={cn(
+            "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
+            deviceView === "desktop"
+              ? "bg-[#F4F6F9] text-[#435260]"
+              : "text-[#6A6E72] hover:text-[#192028]"
+          )}
+          aria-label="Desktop view"
+          title="Desktop"
+        >
+          <Monitor className="w-4 h-4" />
+        </button>
+        <button
+          onClick={() => setDeviceView("tablet")}
+          className={cn(
+            "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
+            deviceView === "tablet"
+              ? "bg-[#F4F6F9] text-[#435260]"
+              : "text-[#6A6E72] hover:text-[#192028]"
+          )}
+          aria-label="Tablet view"
+          title="Tablet"
+        >
+          <Tablet className="w-4 h-4" />
+        </button>
+        <button
+          onClick={() => setDeviceView("mobile")}
+          className={cn(
+            "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
+            deviceView === "mobile"
+              ? "bg-[#F4F6F9] text-[#435260]"
+              : "text-[#6A6E72] hover:text-[#192028]"
+          )}
+          aria-label="Mobile view"
+          title="Mobile"
+        >
+          <Smartphone className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function ProjectPage({ params }: ProjectPageProps) {
   const [isMobile, setIsMobile] = useState(false);
   const [projectId, setProjectId] = useState<string>("");
-  const [project, setProject] = useState<ReturnType<typeof createProjectFromId> | null>(null);
-  const { 
-    mobileView, 
-    isChatSidebarOpen, 
+  const [project, setProject] = useState<ReturnType<
+    typeof createProjectFromId
+  > | null>(null);
+  const {
+    mobileView,
+    isChatSidebarOpen,
+    initialPrompt,
+    setInitialPrompt,
+    setProjectId: setStoreProjectId,
+    projectId: storeProjectId,
   } = usePlaygroundStore();
 
+  // Track if we've already started the initial stream
+  const hasStartedInitialStream = useRef(false);
 
   // Resolve params and set project ID
   useEffect(() => {
     params.then((p) => {
       setProjectId(p.projectId);
       setProject(createProjectFromId(p.projectId));
+      // Also set in store
+      setStoreProjectId(p.projectId);
     });
-  }, [params]);
+  }, [params, setStoreProjectId]);
+
+  // Get SSE hook - use projectId from state (will be set after params resolve)
+  // Use storeProjectId as fallback in case params haven't resolved yet
+  const effectiveProjectId = projectId || storeProjectId || "";
+  const { startStream } = useSSE(effectiveProjectId);
+
+  // Auto-start SSE with initial prompt when project loads
+  useEffect(() => {
+    // Only start if:
+    // 1. We have a projectId (from URL params)
+    // 2. We have an initialPrompt
+    // 3. The projectId matches the store projectId (ensures it's the same project)
+    // 4. We haven't already started the stream
+    if (
+      projectId &&
+      initialPrompt &&
+      projectId === storeProjectId &&
+      !hasStartedInitialStream.current
+    ) {
+      hasStartedInitialStream.current = true;
+
+      // Add user message to chat
+      usePlaygroundStore.getState().addMessage({
+        id: `msg_user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        role: "user",
+        content: initialPrompt,
+        events: [
+          {
+            type: "text",
+            content: initialPrompt,
+            timestamp: Date.now(),
+          },
+        ],
+        timestamp: Date.now(),
+      });
+
+      // Start the SSE stream
+      startStream(initialPrompt).catch((error) => {
+        console.error("Failed to start initial stream:", error);
+        // Reset the flag on error so user can retry
+        hasStartedInitialStream.current = false;
+      });
+
+      // Clear the initial prompt after starting
+      setInitialPrompt(null);
+    }
+  }, [projectId, initialPrompt, storeProjectId, startStream, setInitialPrompt]);
 
   // Responsive detection
   useEffect(() => {
@@ -63,13 +183,17 @@ export default function ProjectPage({ params }: ProjectPageProps) {
         // Mobile: Single content area with slide animation
         <>
           <main className="flex-1 overflow-hidden relative">
-            <div className="flex h-full w-[300%] transition-transform duration-300 ease-in-out" style={{
-              transform: mobileView === "chat" 
-                ? "translateX(0)" 
-                : mobileView === "preview" 
-                ? "translateX(-33.333%)" 
-                : "translateX(-66.666%)"
-            }}>
+            <div
+              className="flex h-full w-[300%] transition-transform duration-300 ease-in-out"
+              style={{
+                transform:
+                  mobileView === "chat"
+                    ? "translateX(0)"
+                    : mobileView === "preview"
+                    ? "translateX(-33.333%)"
+                    : "translateX(-66.666%)",
+              }}
+            >
               <div className="w-1/3 flex-shrink-0 h-full">
                 <ChatPanel isMobile projectId={projectId} />
               </div>

@@ -146,7 +146,7 @@ function ResetPasswordClient() {
             <div className="relative">
               <div className="w-[clamp(100px,25vw,140px)] h-[clamp(100px,25vw,140px)] flex items-center justify-center">
                 <Image
-                  src={assetPath("/assets/Password.svg")}
+                  src={assetPath("/n0/ui/assets/Password.svg")}
                   alt="Password reset"
                   width={120}
                   height={120}

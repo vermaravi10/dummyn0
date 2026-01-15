@@ -11,8 +11,9 @@ import { usePreview } from "@/hooks/usePreview";
 import { usePreviewStore } from "@/stores/preview-store";
 import { useCodeStore } from "@/stores/code-store";
 import { useEffect, useState, useCallback, useRef } from "react";
-import { MobileFrame, TabletFrame, DesktopFrame } from "./DeviceFrames";
+import { MobileFrame, TabletFrame, SafeIframe } from "./DeviceFrames";
 import { BuildingPreviewModal } from "./BuildingPreviewModal";
+import { Tablet, Smartphone } from "lucide-react";
 
 // Horizontal slide transition for device view changes (similar to mobile footer)
 
@@ -25,9 +26,76 @@ export function PlaygroundContentArea({
   view,
   isMobile = false,
 }: PlaygroundContentAreaProps) {
-  const { desktopContentView, deviceView, setDesktopContentView } =
-    usePlaygroundStore();
+  const { 
+    desktopContentView, 
+    deviceView, 
+    setDesktopContentView, 
+    setDeviceView, 
+    previewUrl: storePreviewUrl,
+    mobileView,
+    setMobileView,
+  } = usePlaygroundStore();
   const { previewUrl, status, error } = usePreview();
+  const { status: previewStatus } = usePreviewStore();
+  
+  // Set default device view to mobile when in mobile mode (only on initial mount)
+  // Also ensure desktop view is not used on mobile screens
+  const hasSetDefaultDeviceView = useRef(false);
+  useEffect(() => {
+    if (isMobile) {
+      const currentDeviceView = usePlaygroundStore.getState().deviceView;
+      // If desktop is selected on mobile, switch to mobile
+      if (currentDeviceView === "desktop") {
+        setDeviceView("mobile");
+      } else if (!hasSetDefaultDeviceView.current && currentDeviceView !== "mobile") {
+        setDeviceView("mobile");
+      }
+      hasSetDefaultDeviceView.current = true;
+    }
+  }, [isMobile, setDeviceView, deviceView]);
+  
+  // Device Toggle Component for Mobile
+  const DeviceToggleBar = () => {
+    const effectivePreviewUrl = previewUrl || storePreviewUrl;
+    const isPreviewReady = effectivePreviewUrl && previewStatus === "ready";
+    
+    if (!isPreviewReady) {
+      return null;
+    }
+    
+    return (
+      <div className="flex items-center justify-center py-2 px-4 bg-white border-b border-[#E3ECF5]">
+        <div className="flex items-center gap-1 bg-[#F4F6F9] rounded-2xl p-1">
+          <button
+            onClick={() => setDeviceView("tablet")}
+            className={cn(
+              "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
+              deviceView === "tablet"
+                ? "bg-white shadow-sm text-[#435260]"
+                : "text-[#6A6E72] hover:text-[#192028]"
+            )}
+            aria-label="Tablet view"
+            title="Tablet"
+          >
+            <Tablet className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => setDeviceView("mobile")}
+            className={cn(
+              "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
+              deviceView === "mobile"
+                ? "bg-white shadow-sm text-[#435260]"
+                : "text-[#6A6E72] hover:text-[#192028]"
+            )}
+            aria-label="Mobile view"
+            title="Mobile"
+          >
+            <Smartphone className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   // Use provided view or fall back to store state
   const activeView = view || desktopContentView;
@@ -62,28 +130,42 @@ export function PlaygroundContentArea({
 
     // Only check current view inside the effect, don't include it in dependencies
     // This prevents the effect from running when user manually switches views
-    const currentView = usePlaygroundStore.getState().desktopContentView;
+    const currentDesktopView = usePlaygroundStore.getState().desktopContentView;
+    const currentMobileView = usePlaygroundStore.getState().mobileView;
 
     if (
       previewUrl &&
       status === "ready" &&
       !error &&
-      currentView !== "preview" &&
-      !isMobile &&
       !hasAutoSwitchedRef.current &&
       !isStreaming // Only auto-switch after streaming is complete
     ) {
-      console.log(
-        "[PlaygroundContentArea] Preview URL ready - auto-switching to preview view (one-time)"
-      );
-      hasAutoSwitchedRef.current = true;
-      setDesktopContentView("preview");
+      if (isMobile) {
+        // Mobile: switch to preview if currently in code view
+        if (currentMobileView === "code") {
+          console.log(
+            "[PlaygroundContentArea] Preview URL ready - auto-switching mobile to preview view (one-time)"
+          );
+          hasAutoSwitchedRef.current = true;
+          setMobileView("preview");
+        }
+      } else {
+        // Desktop: switch to preview if currently in code view
+        if (currentDesktopView !== "preview") {
+          console.log(
+            "[PlaygroundContentArea] Preview URL ready - auto-switching desktop to preview view (one-time)"
+          );
+          hasAutoSwitchedRef.current = true;
+          setDesktopContentView("preview");
+        }
+      }
     }
   }, [
     previewUrl,
     status,
     error,
     setDesktopContentView,
+    setMobileView,
     isMobile,
     isStreaming,
     view,
@@ -97,13 +179,19 @@ export function PlaygroundContentArea({
       )}
     >
       {activeView === "preview" ? (
-        <PreviewArea
-          url={previewUrl}
-          status={status}
-          error={error}
-          isMobile={isMobile}
-          deviceView={deviceView}
-        />
+        <>
+          {/* Device Toggle Bar - Only visible in preview mode on mobile */}
+          {isMobile && <DeviceToggleBar />}
+          <div className={cn("flex-1 overflow-hidden", isMobile && "flex flex-col")}>
+            <PreviewArea
+              url={previewUrl}
+              status={status}
+              error={error}
+              isMobile={isMobile}
+              deviceView={deviceView}
+            />
+          </div>
+        </>
       ) : (
         <CodeEditorArea isMobile={isMobile} />
       )}
@@ -147,9 +235,12 @@ function PreviewArea({
   const showErrorInModal = status === "error" && error;
 
   return (
-    <div className="flex flex-col h-full">
+    <div className={cn("flex flex-col h-full", isMobile ? "" : "")}>
       {/* Preview Content */}
-      <div className="flex-1 flex items-center rounded-2xl justify-center overflow-hidden bg-[#F8FAFC]">
+      <div className={cn(
+        "flex-1 flex items-center justify-center overflow-hidden bg-[#F8FAFC]",
+        isMobile ? "rounded-2xl mx-4 mb-4" : "rounded-2xl"
+      )}>
         {showErrorInModal || showLoadingModal ? (
           <BuildingPreviewModal
             status={status}
@@ -159,30 +250,63 @@ function PreviewArea({
           />
         ) : url && status === "ready" ? (
           <div className="w-full h-full overflow-hidden relative">
-            <div
-              className="flex h-full w-[300%] transition-transform duration-300 ease-in-out"
-              style={{
-                transform:
-                  deviceView === "desktop"
-                    ? "translateX(0)"
-                    : deviceView === "tablet"
-                    ? "translateX(-33.333%)"
-                    : "translateX(-66.666%)",
-              }}
-            >
-              {/* Desktop View */}
-              <div className="w-1/3 flex-shrink-0 h-full">
-                <DesktopFrame url={url} className="w-full h-full" />
+            {isMobile ? (
+              // Mobile mode: Show tablet and mobile views with slide animation
+              <div
+                className="flex h-full w-[200%] transition-transform duration-300 ease-in-out"
+                style={{
+                  transform:
+                    deviceView === "tablet"
+                      ? "translateX(0)"
+                      : "translateX(-50%)",
+                }}
+              >
+                {/* Tablet View */}
+                <div className="w-1/2 flex-shrink-0 h-full">
+                  <TabletFrame url={url} className="w-full h-full" />
+                </div>
+                {/* Mobile View */}
+                <div className="w-1/2 flex-shrink-0 h-full">
+                  <SafeIframe
+                    url={url}
+                    className="w-full h-full border-0"
+                    title="Mobile Preview"
+                  />
+                </div>
               </div>
-              {/* Tablet View */}
-              <div className="w-1/3 flex-shrink-0 h-full">
-                <TabletFrame url={url} className="w-full h-full" />
+            ) : (
+              // Desktop mode: Show all three views with slide animation
+              <div
+                className="flex h-full w-[300%] transition-transform duration-300 ease-in-out"
+                style={{
+                  transform:
+                    deviceView === "desktop"
+                      ? "translateX(0)"
+                      : deviceView === "tablet"
+                      ? "translateX(-33.333%)"
+                      : "translateX(-66.666%)",
+                }}
+              >
+                {/* Desktop View */}
+                <div className="w-1/3 flex-shrink-0 h-full">
+                  <div className="w-full h-full">
+                    <SafeIframe
+                      url={url}
+                      className="w-full h-full border-0"
+                      title="Desktop Preview"
+                    />
+                  </div>
+                </div>
+                {/* Tablet View */}
+                <div className="w-1/3 flex-shrink-0 h-full">
+                  <TabletFrame url={url} className="w-full h-full" />
+                </div>
+                {/* Mobile View */}
+                <div className="w-1/3 flex-shrink-0 h-full">
+                  <MobileFrame url={url} className="w-full h-full" />
+                </div>
               </div>
-              {/* Mobile View */}
-              <div className="w-1/3 flex-shrink-0 h-full">
-                <MobileFrame url={url} className="w-full h-full" />
-              </div>
-            </div>
+            )}
           </div>
         ) : (
           // No URL yet - show building modal
