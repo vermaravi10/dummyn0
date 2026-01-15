@@ -18,7 +18,7 @@ export function WorkspaceList({
 }: WorkspaceListProps) {
   return (
     <div className="space-y-1">
-      {workspaces?.map((workspace: any) => (
+      {workspaces?.map((workspace: Workspace) => (
         <WorkspaceItem
           key={workspace?.id}
           workspace={workspace}
