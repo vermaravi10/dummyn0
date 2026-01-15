@@ -131,7 +131,7 @@ export function MobileFrame({ url, className }: DeviceFrameProps) {
   return (
     <div
       className={cn(
-        "flex items-center justify-center p-4 md:p-8 w-full h-full overflow-hidden",
+        "flex items-center justify-center   w-full h-full overflow-hidden",
         className
       )}
       style={{
