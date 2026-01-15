@@ -23,6 +23,7 @@ import { CreateWorkspace } from "@/components/Workspace/CreateWorkspace";
 import { notify } from "../../../lib/notify";
 import { UserProfile } from "@/components/Profile/types";
 import { auth } from "@/lib/auth/auth-service";
+import { useUserStore } from "@/stores/user.store";
 
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -33,6 +34,8 @@ export function Header() {
   const [profile, setProfile] = useState<UserProfile | undefined>(undefined);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
+  const setUser = useUserStore((state) => state.setUser);
+  const clearUser = useUserStore((state) => state.clearUser);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -57,7 +60,11 @@ export function Header() {
 
         if (accessToken) {
           localStorage.setItem("n0_access_token", accessToken);
-          localStorage.setItem("n0_refresh_token", refreshToken ?? "");
+          if (refreshToken) {
+            localStorage.setItem("n0_refresh_token", refreshToken);
+          } else {
+            localStorage.removeItem("n0_refresh_token");
+          }
           localStorage.setItem("n0_token_type", "oauth");
           if (expiresIn) {
             const expiry = Math.floor(Date.now() / 1000) + Number(expiresIn);
@@ -75,11 +82,13 @@ export function Header() {
               payload?.name ||
               "";
             const emailFromToken = payload?.email || payload?.user_metadata?.email || "";
-            const userId = payload?.sub || payload?.user_id;
+            const userIdFromToken = payload?.sub || payload?.user_id;
 
-            if (fullName) localStorage.setItem("n0_user_name", fullName);
-            if (emailFromToken) localStorage.setItem("n0_user_email", emailFromToken);
-            if (userId) localStorage.setItem("n0_user_id", userId);
+            setUser({
+              name: fullName || null,
+              email: emailFromToken || null,
+              userId: userIdFromToken || null,
+            });
           } catch (err) {
             console.warn("Failed to decode OAuth token payload", err);
           }
@@ -91,14 +100,30 @@ export function Header() {
       }
     }
 
-    const syncAuthState = () => {
+    const syncAuthState = async () => {
       if (typeof window === "undefined") return;
       const token = localStorage.getItem("n0_access_token");
-      const uid = localStorage.getItem("n0_user_id");
-      const email = localStorage.getItem("n0_user_email") ?? "";
-      const name = localStorage.getItem("n0_user_name") ?? "";
+      const storeSnapshot = useUserStore.getState();
+      const uid = storeSnapshot.userId;
+      const email = storeSnapshot.email ?? "";
+      const name = storeSnapshot.name ?? "";
       const firstName = name.split(" ")[0] || name;
-      const workspaceNameStored = localStorage.getItem("n0_workspace_name");
+      const workspaceNameStored = storeSnapshot.workspaceName;
+
+      if (token && !uid) {
+        try {
+          const sessionRes = await auth.getSession();
+          setUser({
+            userId: sessionRes.data?.session.userId ?? null,
+            email: sessionRes.data?.session.email ?? null,
+            name: sessionRes.data?.session.profile?.full_name ?? null,
+            workspaceName: sessionRes.data?.session.workspaceName ?? null,
+          });
+        } catch {
+          // ignore, user may be logged out
+        }
+      }
+
       const loggedIn = Boolean(token && uid);
       setUserLoggedIn(loggedIn);
       if (loggedIn) {
@@ -121,7 +146,9 @@ export function Header() {
       }
     };
     syncAuthState();
-    const handleAuthChanged = () => syncAuthState();
+    const handleAuthChanged = () => {
+      void syncAuthState();
+    };
     window.addEventListener("storage", handleAuthChanged);
     window.addEventListener("n0-auth-changed", handleAuthChanged as EventListener);
     return () => {
@@ -188,11 +215,8 @@ export function Header() {
                   } finally {
                     localStorage.removeItem("n0_access_token");
                     localStorage.removeItem("n0_refresh_token");
-                    localStorage.removeItem("n0_user_id");
-                    localStorage.removeItem("n0_user_email");
-                    localStorage.removeItem("n0_user_name");
-                    localStorage.removeItem("n0_workspace_name");
                     localStorage.removeItem("n0_token_type");
+                    clearUser();
                     window.dispatchEvent(new Event("n0-auth-changed"));
                     setUserLoggedIn(false);
                     notify.success("Logged out successfully.");
@@ -324,11 +348,8 @@ export function Header() {
                       auth.logout().finally(() => {
                         localStorage.removeItem("n0_access_token");
                         localStorage.removeItem("n0_refresh_token");
-                        localStorage.removeItem("n0_user_id");
-                        localStorage.removeItem("n0_user_email");
-                        localStorage.removeItem("n0_user_name");
-                        localStorage.removeItem("n0_workspace_name");
                         localStorage.removeItem("n0_token_type");
+                        clearUser();
                         window.dispatchEvent(new Event("n0-auth-changed"));
                         setUserLoggedIn(false);
                         setMobileMenuOpen(false);

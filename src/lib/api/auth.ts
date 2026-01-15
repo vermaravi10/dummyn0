@@ -10,6 +10,7 @@ import {
   storeTokens,
   supabaseAnonKey,
 } from "@/lib/api/supabase-session";
+import { useUserStore } from "@/stores/user.store";
 
 export type Profile = {
   id: string;
@@ -52,16 +53,15 @@ type SupabaseSession = {
 
 const persistSupabaseSession = (session: SupabaseSession | null, payload?: Session | null) => {
   if (typeof window === "undefined") return;
+  const { setUser, clearUser } = useUserStore.getState();
   if (!session || !session.user) {
     if (payload?.userId) {
-      localStorage.setItem("n0_user_id", payload.userId);
-      if (payload.email) localStorage.setItem("n0_user_email", payload.email);
-      if (payload.profile?.full_name) {
-        localStorage.setItem("n0_user_name", payload.profile.full_name);
-      }
-      if (payload.workspaceName) {
-        localStorage.setItem("n0_workspace_name", payload.workspaceName);
-      }
+      setUser({
+        userId: payload.userId,
+        email: payload.email ?? null,
+        name: payload.profile?.full_name ?? null,
+        workspaceName: payload.workspaceName ?? null,
+      });
       window.dispatchEvent(new Event("n0-auth-changed"));
       return;
     }
@@ -81,16 +81,14 @@ const persistSupabaseSession = (session: SupabaseSession | null, payload?: Sessi
   const tokenType = provider && provider !== "email" ? "oauth" : "email";
 
   storeTokens(session);
-  localStorage.setItem("n0_user_id", userId);
-  if (email) localStorage.setItem("n0_user_email", email);
-  if (fullName) {
-    localStorage.setItem("n0_user_name", fullName);
-  } else {
-    localStorage.removeItem("n0_user_name");
-  }
+  setUser({
+    userId,
+    email: email || null,
+    name: fullName || null,
+  });
   localStorage.setItem("n0_token_type", tokenType);
   if (payload?.workspaceName) {
-    localStorage.setItem("n0_workspace_name", payload.workspaceName);
+    setUser({ workspaceName: payload.workspaceName });
   }
   window.dispatchEvent(new Event("n0-auth-changed"));
 };
@@ -98,10 +96,7 @@ const persistSupabaseSession = (session: SupabaseSession | null, payload?: Sessi
 const clearStoredSession = () => {
   if (typeof window === "undefined") return;
   clearStoredTokens();
-  localStorage.removeItem("n0_user_id");
-  localStorage.removeItem("n0_user_email");
-  localStorage.removeItem("n0_user_name");
-  localStorage.removeItem("n0_workspace_name");
+  useUserStore.getState().clearUser();
   localStorage.removeItem("n0_token_type");
   localStorage.removeItem("n0_token_expiry");
   window.dispatchEvent(new Event("n0-auth-changed"));
@@ -362,10 +357,10 @@ export const authApi = {
       }
       userId = payload.id;
       if (typeof window !== "undefined") {
-        localStorage.setItem("n0_user_id", userId);
-        if (payload.email) {
-          localStorage.setItem("n0_user_email", payload.email);
-        }
+        useUserStore.getState().setUser({
+          userId,
+          email: payload.email ?? null,
+        });
       }
     }
 

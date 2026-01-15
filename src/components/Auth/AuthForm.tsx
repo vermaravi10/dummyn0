@@ -18,6 +18,7 @@ import { auth } from "@/lib/auth/auth-service";
 import { ApiError } from "@/lib/api/client";
 import { notify } from "@/lib/notify";
 import { Loader2 } from "lucide-react";
+import { useUserStore } from "@/stores/user.store";
 
 interface AuthFormProps {
   mode: "login" | "signup";
@@ -43,6 +44,7 @@ export function AuthForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<"google" | "github" | null>(null);
   const isSignup = currentMode === "signup";
+  const setUser = useUserStore((state) => state.setUser);
 
   // Reset step when mode changes
   useEffect(() => {
@@ -150,19 +152,19 @@ export function AuthForm({
         }
 
         if (typeof window !== "undefined") {
-          localStorage.setItem("n0_user_id", userId);
-          if (email) localStorage.setItem("n0_user_email", email ?? "");
           if (accessToken) localStorage.setItem("n0_access_token", accessToken);
-          if (refreshToken) localStorage.setItem("n0_refresh_token", refreshToken ?? "");
-          localStorage.setItem("n0_token_type", "email");
-          if (session?.profile?.full_name) {
-            localStorage.setItem("n0_user_name", session.profile.full_name);
+          if (refreshToken) {
+            localStorage.setItem("n0_refresh_token", refreshToken);
           } else {
-            localStorage.removeItem("n0_user_name");
+            localStorage.removeItem("n0_refresh_token");
           }
-          if (session?.workspaceName) {
-            localStorage.setItem("n0_workspace_name", session.workspaceName);
-          }
+          localStorage.setItem("n0_token_type", "email");
+          setUser({
+            userId,
+            email: email ?? null,
+            name: session?.profile?.full_name ?? null,
+            workspaceName: session?.workspaceName ?? null,
+          });
           window.dispatchEvent(new Event("n0-auth-changed"));
         }
 
@@ -196,24 +198,19 @@ export function AuthForm({
         throw new Error("Unable to complete signup. Please try again.");
       }
 
-      // Persist session details locally for onboarding; initialization happens on onboarding submit.
-      if (typeof window !== "undefined") {
-        localStorage.setItem("n0_user_id", userId);
-        if (email) localStorage.setItem("n0_user_email", email ?? "");
-        const accessToken = signupRes.data?.session.accessToken;
-        const refreshToken = signupRes.data?.session.refreshToken;
-        if (accessToken) localStorage.setItem("n0_access_token", accessToken);
-        if (refreshToken) localStorage.setItem("n0_refresh_token", refreshToken ?? "");
-      }
-
       notify.success("Signup successful. Please complete your profile.");
       // Defer initialization to onboarding submit.
       if (typeof window !== "undefined") {
         const accessToken = signupRes.data?.session.accessToken;
         const refreshToken = signupRes.data?.session.refreshToken;
         if (accessToken) localStorage.setItem("n0_access_token", accessToken);
-        if (refreshToken) localStorage.setItem("n0_refresh_token", refreshToken ?? "");
+        if (refreshToken) {
+          localStorage.setItem("n0_refresh_token", refreshToken);
+        } else {
+          localStorage.removeItem("n0_refresh_token");
+        }
         localStorage.setItem("n0_token_type", "email");
+        setUser({ userId, email: email ?? null });
         window.dispatchEvent(new Event("n0-auth-changed"));
       }
       router.push("/on-boarding");
@@ -223,8 +220,7 @@ export function AuthForm({
         const payload = err.payload as any;
         if (payload?.code === "profile_incomplete" && payload?.userId) {
           if (typeof window !== "undefined") {
-            localStorage.setItem("n0_user_id", payload.userId);
-            if (payload.email) localStorage.setItem("n0_user_email", payload.email);
+            setUser({ userId: payload.userId, email: payload.email ?? null });
           }
           notify.success("Account already exists. Please complete your profile.");
           router.push("/on-boarding");
