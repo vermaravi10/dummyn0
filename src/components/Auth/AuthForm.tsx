@@ -294,7 +294,7 @@ export function AuthForm({
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <Image
-              src={assetPath("/assets/Google.png")}
+              src={assetPath("/n0/ui/assets/Google.png")}
               alt="Google"
               width={20}
               height={20}
@@ -317,7 +317,7 @@ export function AuthForm({
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <Image
-              src={assetPath("/assets/Github.svg")}
+              src={assetPath("/n0/ui/assets/Github.svg")}
               alt="Github"
               width={20}
               height={20}
@@ -333,7 +333,7 @@ export function AuthForm({
         <div className="grid grid-cols-2 gap-[clamp(0.75rem,2.5vw,1rem)]">
           <Button variant="outline" className="w-full">
             <Image
-              src={assetPath("/assets/Apple.svg")}
+              src={assetPath("/n0/ui/assets/Apple.svg")}
               alt="Apple"
               width={20}
               height={20}
@@ -354,7 +354,7 @@ export function AuthForm({
 
           <Button variant="outline" className="w-full">
             <Image
-              src={assetPath("/assets/zoho_logo.svg")}
+              src={assetPath("/n0/ui/assets/zoho_logo.svg")}
               alt="Zoho"
               width={20}
               height={20}

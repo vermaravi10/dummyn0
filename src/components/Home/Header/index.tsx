@@ -66,7 +66,9 @@ export function Header() {
 
           try {
             const payload = JSON.parse(
-              atob(accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))
+              atob(
+                accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")
+              )
             );
             const fullName =
               payload?.user_metadata?.full_name ||
@@ -74,11 +76,13 @@ export function Header() {
               payload?.full_name ||
               payload?.name ||
               "";
-            const emailFromToken = payload?.email || payload?.user_metadata?.email || "";
+            const emailFromToken =
+              payload?.email || payload?.user_metadata?.email || "";
             const userId = payload?.sub || payload?.user_id;
 
             if (fullName) localStorage.setItem("n0_user_name", fullName);
-            if (emailFromToken) localStorage.setItem("n0_user_email", emailFromToken);
+            if (emailFromToken)
+              localStorage.setItem("n0_user_email", emailFromToken);
             if (userId) localStorage.setItem("n0_user_id", userId);
           } catch (err) {
             console.warn("Failed to decode OAuth token payload", err);
@@ -86,7 +90,11 @@ export function Header() {
 
           window.dispatchEvent(new Event("n0-auth-changed"));
           // Remove hash for cleanliness
-          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+          window.history.replaceState(
+            null,
+            "",
+            window.location.pathname + window.location.search
+          );
         }
       }
     }
@@ -114,7 +122,9 @@ export function Header() {
           name: displayName,
           email: email || "user@n0.com",
           initials,
-          workspaceName: workspaceNameStored || (firstName ? `${firstName}'s Workspace` : null),
+          workspaceName:
+            workspaceNameStored ||
+            (firstName ? `${firstName}'s Workspace` : null),
         });
       } else {
         setProfile(undefined);
@@ -123,10 +133,16 @@ export function Header() {
     syncAuthState();
     const handleAuthChanged = () => syncAuthState();
     window.addEventListener("storage", handleAuthChanged);
-    window.addEventListener("n0-auth-changed", handleAuthChanged as EventListener);
+    window.addEventListener(
+      "n0-auth-changed",
+      handleAuthChanged as EventListener
+    );
     return () => {
       window.removeEventListener("storage", handleAuthChanged);
-      window.removeEventListener("n0-auth-changed", handleAuthChanged as EventListener);
+      window.removeEventListener(
+        "n0-auth-changed",
+        handleAuthChanged as EventListener
+      );
     };
   }, []);
 
@@ -143,7 +159,7 @@ export function Header() {
 
       {/* Logo */}
       <Image
-        src={assetPath("/assets/YottaLogo.svg")}
+        src={assetPath("/n0/ui/assets/YottaLogo.svg")}
         width={53.619}
         height={34.869}
         alt="Yotta logo"
@@ -233,7 +249,7 @@ export function Header() {
           <MobileMenuContainer>
             <div className="flex justify-between items-center pb-4 border-b border-[#E5E7EB]">
               <Image
-                src={assetPath("/assets/YottaLogo.svg")}
+                src={assetPath("/n0/ui/assets/YottaLogo.svg")}
                 width={53.619}
                 height={34.869}
                 alt="Yotta logo"
@@ -247,28 +263,19 @@ export function Header() {
               </button>
             </div>
             <nav className="flex flex-col gap-2 flex-1">
-              <Link
-                href={"/"}
-                onClick={() => setMobileMenuOpen(false)}
-              >
+              <Link href={"/"} onClick={() => setMobileMenuOpen(false)}>
                 <div className="py-3 px-4 text-[#192028] hover:bg-[#F3F4F6] rounded-lg transition-colors">
                   Solutions
                 </div>
               </Link>
 
-              <Link
-                href={"/"}
-                onClick={() => setMobileMenuOpen(false)}
-              >
+              <Link href={"/"} onClick={() => setMobileMenuOpen(false)}>
                 <div className="py-3 px-4 text-[#192028] hover:bg-[#F3F4F6] rounded-lg transition-colors">
                   Pricing
                 </div>
               </Link>
 
-              <Link
-                href={"/"}
-                onClick={() => setMobileMenuOpen(false)}
-              >
+              <Link href={"/"} onClick={() => setMobileMenuOpen(false)}>
                 <div className="py-3 px-4 text-[#192028] hover:bg-[#F3F4F6] rounded-lg transition-colors">
                   Enterprise
                 </div>

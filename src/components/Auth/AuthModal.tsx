@@ -33,7 +33,9 @@ export function AuthModal({
   const router = useRouter();
   const [currentMode, setCurrentMode] = useState<"login" | "signup">(mode);
   const isSignup = currentMode === "signup";
-  const [oauthLoading, setOauthLoading] = useState<"google" | "github" | null>(null);
+  const [oauthLoading, setOauthLoading] = useState<"google" | "github" | null>(
+    null
+  );
 
   // Sync internal state with prop when modal opens
   useEffect(() => {
@@ -104,7 +106,7 @@ export function AuthModal({
               <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 animate-spin" />
             ) : (
               <Image
-                src={assetPath("/assets/Google.png")}
+                src={assetPath("/n0/ui/assets/Google.png")}
                 alt="Google"
                 width={20}
                 height={20}
@@ -127,7 +129,7 @@ export function AuthModal({
               <Loader2 className="h-5 w-5 sm:h-6 sm:w-6 animate-spin" />
             ) : (
               <Image
-                src={assetPath("/assets/Github.svg")}
+                src={assetPath("/n0/ui/assets/Github.svg")}
                 alt="Github"
                 width={20}
                 height={20}
@@ -143,7 +145,7 @@ export function AuthModal({
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
             <Button variant="outline" className="w-full">
               <Image
-                src={assetPath("/assets/Apple.svg")}
+                src={assetPath("/n0/ui/assets/Apple.svg")}
                 alt="Apple"
                 width={20}
                 height={20}
@@ -160,7 +162,7 @@ export function AuthModal({
 
             <Button variant="outline" className="w-full">
               <Image
-                src={assetPath("/assets/zoho_logo.svg")}
+                src={assetPath("/n0/ui/assets/zoho_logo.svg")}
                 alt="Zoho"
                 width={20}
                 height={20}

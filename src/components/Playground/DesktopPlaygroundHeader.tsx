@@ -7,7 +7,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { mockUserProfile } from "@/components/Workspace/mock-data";
 import { cn } from "@/lib/utils";
 import { useCodeStore } from "@/stores/code-store";
 import { usePlaygroundStore } from "@/stores/playground-store";
@@ -28,11 +27,12 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { Project } from "./types";
+import { useState, useEffect } from "react";
+import { auth } from "@/lib/auth/auth-service";
 
 interface DesktopPlaygroundHeaderProps {
   project: Project;
 }
-const user = mockUserProfile;
 
 export function DesktopPlaygroundHeader({
   project,
@@ -47,6 +47,72 @@ export function DesktopPlaygroundHeader({
   } = usePlaygroundStore();
   const { filesystem } = useCodeStore();
   const { previewUrl, status } = usePreviewStore();
+  const [userInitials, setUserInitials] = useState<string>("U");
+
+  // Fetch user data and calculate initials
+  useEffect(() => {
+    const fetchUserData = async () => {
+      try {
+        const sessionRes = await auth.getSession();
+        const fullName = sessionRes.data?.session?.profile?.full_name || "";
+
+        if (fullName) {
+          const initials =
+            fullName
+              .split(" ")
+              .map((p: string) => p[0])
+              .join("")
+              .slice(0, 2)
+              .toUpperCase() || "U";
+          setUserInitials(initials);
+        } else {
+          // Fallback to localStorage if session doesn't have name
+          const name = localStorage.getItem("n0_user_name") || "";
+          const email = localStorage.getItem("n0_user_email") || "";
+          const displayName = name || email || "User";
+          const initials =
+            displayName
+              .split(" ")
+              .map((p: string) => p[0])
+              .join("")
+              .slice(0, 2)
+              .toUpperCase() || "U";
+          setUserInitials(initials);
+        }
+      } catch (error) {
+        // Fallback to localStorage on error
+        const name = localStorage.getItem("n0_user_name") || "";
+        const email = localStorage.getItem("n0_user_email") || "";
+        const displayName = name || email || "User";
+        const initials =
+          displayName
+            .split(" ")
+            .map((p: string) => p[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase() || "U";
+        setUserInitials(initials);
+      }
+    };
+
+    fetchUserData();
+
+    // Listen for auth changes
+    const handleAuthChanged = () => fetchUserData();
+    window.addEventListener("storage", handleAuthChanged);
+    window.addEventListener(
+      "n0-auth-changed",
+      handleAuthChanged as EventListener
+    );
+
+    return () => {
+      window.removeEventListener("storage", handleAuthChanged);
+      window.removeEventListener(
+        "n0-auth-changed",
+        handleAuthChanged as EventListener
+      );
+    };
+  }, []);
 
   // Device toggle is only active when preview is ready
   const isPreviewReady = previewUrl && status === "ready";
@@ -65,7 +131,7 @@ export function DesktopPlaygroundHeader({
         {/* Logo */}
         <Link href="/" className="flex items-center flex-shrink-0">
           <Image
-            src="/assets/YottaLogo.svg"
+            src="/n0/ui/assets/YottaLogo.svg"
             width={40}
             height={26}
             alt="N0 Logo"
@@ -250,7 +316,7 @@ export function DesktopPlaygroundHeader({
 
         {/* Profile Menu */}
         <div className="w-8 h-8 rounded-[8px] bg-[#435260] flex items-center justify-center text-white text-sm font-medium">
-          {user?.initials || "U"}
+          {userInitials}
         </div>
       </div>
     </header>

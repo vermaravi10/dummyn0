@@ -232,7 +232,7 @@ export const FloatingCards: React.FC = () => {
           >
             <div className="card-content">
               <Image
-                src={assetPath("/assets/card3.png")}
+                src={assetPath("/n0/ui/assets/card3.png")}
                 alt="card1"
                 width={105}
                 height={115}

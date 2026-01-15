@@ -8,10 +8,39 @@ import { CustomHeroSection } from "./style";
 import { api } from "@/lib/api";
 import { ApiError } from "@/lib/api/client";
 import { notify } from "@/lib/notify";
-import { useProjectStore } from "@/lib/store/project.store";
+import { useProjectStore } from "@/stores/project.store";
 import { auth } from "@/lib/auth/auth-service";
 import { useRouter } from "next/navigation";
 import { AuthResolverLoader } from "@/components/Auth/AuthResolverLoader";
+import { usePlaygroundStore } from "@/stores/playground-store";
+
+const quickPrompts = [
+  {
+    label: "Fitness Track Application",
+    content: `Generate a multi-page fitness tracking web application.
+Include a navbar that allows navigation between pages like Dashboard, Workouts, Progress, and Profile, with real page routing.
+Add features such as workout logging, daily activity stats, calorie tracking, and progress charts, using a clean and energetic UI.`,
+  },
+  {
+    label: "Stock Report Dashboard",
+    content: `Create a multi-page stock market analytics dashboard.
+Implement a persistent navbar with navigation between pages such as Overview, Stocks, Reports, and Insights, using proper client-side routing.
+Display real-time stock prices, performance charts, and top gainers/losers with a professional, data-focused design.`,
+  },
+  {
+    label: "Portfolio Website",
+    content: `Build a multi-page personal portfolio website for a software developer.
+Include a navbar that navigates between pages like Home, About, Projects, Experience, and Contact, with functional page transitions.
+Use a modern, minimal design with responsive layout, smooth animations, and well-structured content.`,
+  },
+  {
+    label: "Coffee Shop Website",
+    content: `Generate a multi-page coffee shop website with a red and white color theme.
+Add a navbar with working navigation between pages such as Home, Menu, About Us, and Contact.
+Ensure clicking on navbar items performs real navigation and presents a warm, welcoming design with elegant typography.`,
+  },
+];
+
 const HeroSection = () => {
   const [placeholder, setPlaceholder] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -20,6 +49,7 @@ const HeroSection = () => {
   const setCurrentProjectId = useProjectStore(
     (state) => state.setCurrentProjectId
   );
+  const { setInitialPrompt, setProjectId } = usePlaygroundStore();
   const router = useRouter();
 
   const fullText = "Build a grocery app that delivers grocery in 10 minutes...";
@@ -133,10 +163,19 @@ const HeroSection = () => {
     setIsSubmitting(true);
     try {
       const project = await api.projects.createProjectFromPrompt(trimmed);
+
+      // Store project ID and initial prompt in stores
       setCurrentProjectId(project.id);
+      setProjectId(project.id);
+      setInitialPrompt(trimmed);
+
+      // Clear input
       setPrompt("");
+
       notify.success("Project created.");
-      //route to project with projet id in url as pathparam
+
+      // Redirect to project page
+      router.push(`/project/${project?.id}`);
     } catch (err) {
       notify.error(getReadableError(err));
     } finally {
@@ -246,20 +285,18 @@ const HeroSection = () => {
         </div>
 
         <div className="flex h-auto md:h-8 flex-wrap items-center justify-center gap-2 px-4 md:px-0">
-          {[
-            "Fitness Track Application",
-            "Grocery Delivery Application",
-            "Report Dashboard",
-            "Portfolio Website",
-          ]?.map((suggestion) => (
-            <Button
-              variant="outline"
-              key={suggestion}
-              className="px-3 md:px-4 py-1.5 md:py-2 bg-white rounded-full text-xs md:text-sm text-[#192028] hover:bg-[#F3F4F6] transition-colors shadow-sm border border-[#E5E7EB]"
-            >
-              {suggestion}
-            </Button>
-          ))}
+          {quickPrompts.map(
+            (quickPrompt: { label: string; content: string }) => (
+              <Button
+                variant="outline"
+                key={quickPrompt.label}
+                onClick={() => setPrompt(quickPrompt.content)}
+                className="px-3 md:px-4 py-1.5 md:py-2 bg-white rounded-full text-xs md:text-sm text-[#192028] hover:bg-[#F3F4F6] transition-colors shadow-sm border border-[#E5E7EB]"
+              >
+                {quickPrompt.label}
+              </Button>
+            )
+          )}
         </div>
         {/* <div className="flex h-auto md:h-8 flex-wrap items-center justify-center gap-2 px-4 md:px-0 font-sm">
           <button onClick={testUpload}>Test Storage Upload</button>

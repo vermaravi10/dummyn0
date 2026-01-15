@@ -10,7 +10,7 @@ export default function Home() {
       style={{ backgroundColor: "#E3E8ED" }}
     >
       <Header />
-      <FloatingCards />
+      {/* <FloatingCards /> */}
       <HeroSection />
     </main>
   );

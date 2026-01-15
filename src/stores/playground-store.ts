@@ -75,6 +75,10 @@ interface PlaygroundState {
   projectId: string | null;
   setProjectId: (id: string | null) => void;
 
+  // Initial prompt for new projects (temporary, cleared after use)
+  initialPrompt: string | null;
+  setInitialPrompt: (prompt: string | null) => void;
+
   // Thinking state
   isThinking: boolean;
   thinkingDuration: number | null;
@@ -203,6 +207,10 @@ export const usePlaygroundStore = create<PlaygroundState>()(
       setConversationId: (id) => set({ conversationId: id }),
       projectId: null,
       setProjectId: (id) => set({ projectId: id }),
+
+      // Initial prompt
+      initialPrompt: null,
+      setInitialPrompt: (prompt) => set({ initialPrompt: prompt }),
 
       // Thinking
       isThinking: false,
