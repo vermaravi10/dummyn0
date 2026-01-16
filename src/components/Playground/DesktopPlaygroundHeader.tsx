@@ -38,6 +38,7 @@ interface DesktopPlaygroundHeaderProps {
 export function DesktopPlaygroundHeader({
   project,
 }: DesktopPlaygroundHeaderProps) {
+  console.log("hey deployed v1 ❌X");
   const {
     desktopContentView,
     setDesktopContentView,
