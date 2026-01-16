@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactCompiler: true,
-  basePath: "/n0/ui",
+  basePath: "",
   images: {
     unoptimized: true,
   },
