@@ -1,7 +1,15 @@
 import { ApiError } from "./client";
 import { PROJECT_STATUSES } from "@/lib/constants/api-constants";
-import { AUTH_ENDPOINTS, REST_ENDPOINTS, STORAGE_ENDPOINTS, SUPABASE_TABLES } from "@/lib/api/endpoint";
-import { getValidAccessToken, supabaseAnonKey } from "@/lib/api/supabase-session";
+import {
+  AUTH_ENDPOINTS,
+  REST_ENDPOINTS,
+  STORAGE_ENDPOINTS,
+  SUPABASE_TABLES,
+} from "@/lib/api/endpoint";
+import {
+  getValidAccessToken,
+  supabaseAnonKey,
+} from "@/lib/api/supabase-session";
 import { useUserStore } from "@/stores/user.store";
 import {
   handleSupabaseRestError,
@@ -92,7 +100,11 @@ const restFetch = async <T>(
   return payload as T;
 };
 
-const storageUpload = async (bucket: string, path: string, contents: string) => {
+const storageUpload = async (
+  bucket: string,
+  path: string,
+  contents: string
+) => {
   const token = await getAccessToken();
   const res = await fetch(STORAGE_ENDPOINTS.object(bucket, path), {
     method: "POST",
@@ -147,7 +159,9 @@ const getUserId = async () => {
 
 const getWorkspaceIdForOwner = async (userId: string) => {
   const rows = await restFetch<{ id: string }[] | null>(
-    `${REST_ENDPOINTS.table(SUPABASE_TABLES.workspaces)}?select=id&owner_id=eq.${userId}&limit=1`,
+    `${REST_ENDPOINTS.table(
+      SUPABASE_TABLES.workspaces
+    )}?select=id&owner_id=eq.${userId}&limit=1`,
     { method: "GET" }
   );
   if (!Array.isArray(rows) || rows.length === 0) {
@@ -158,7 +172,9 @@ const getWorkspaceIdForOwner = async (userId: string) => {
 
 const getProjectChatId = async (projectId: string) => {
   const rows = await restFetch<{ id: string }[] | null>(
-    `${REST_ENDPOINTS.table(SUPABASE_TABLES.projectChats)}?select=id&project_id=eq.${projectId}&limit=1`,
+    `${REST_ENDPOINTS.table(
+      SUPABASE_TABLES.projectChats
+    )}?select=id&project_id=eq.${projectId}&limit=1`,
     { method: "GET" }
   );
   if (!Array.isArray(rows) || rows.length === 0) {
@@ -184,33 +200,47 @@ export const projectApi = {
   async createProject(input: CreateProjectInput): Promise<CreateProjectResult> {
     const { workspaceId, prompt, createdBy } = input;
     if (!workspaceId || !prompt) {
-      throw new ApiError(400, "Missing required fields", { workspaceId, prompt });
+      throw new ApiError(400, "Missing required fields", {
+        workspaceId,
+        prompt,
+      });
     }
     const creatorId = createdBy ?? (await getUserId());
 
     const completed: string[] = [];
-    const runStep = async <T>(stage: string, fn: () => Promise<T>): Promise<T> => {
+    const runStep = async <T>(
+      stage: string,
+      fn: () => Promise<T>
+    ): Promise<T> => {
       try {
         const result = await fn();
         completed.push(stage);
         return result;
       } catch (err) {
-        withPartialFailure(err, stage, completed, "Partial failure while creating project");
+        withPartialFailure(
+          err,
+          stage,
+          completed,
+          "Partial failure while creating project"
+        );
         throw err;
       }
     };
 
     const projectRows = await runStep("create_project", () =>
-      restFetch<ProjectRow[]>(`${REST_ENDPOINTS.table(SUPABASE_TABLES.projects)}?select=*`, {
-        method: "POST",
-        headers: { Prefer: "return=representation" },
-        body: {
-          workspace_id: workspaceId,
-          name: "Default",
-          status: PROJECT_STATUSES.generating,
-          created_by: creatorId,
-        },
-      })
+      restFetch<ProjectRow[]>(
+        `${REST_ENDPOINTS.table(SUPABASE_TABLES.projects)}?select=*`,
+        {
+          method: "POST",
+          headers: { Prefer: "return=representation" },
+          body: {
+            workspace_id: workspaceId,
+            name: "Default",
+            status: PROJECT_STATUSES.generating,
+            created_by: creatorId,
+          },
+        }
+      )
     );
 
     if (!Array.isArray(projectRows) || projectRows.length === 0) {
@@ -239,22 +269,29 @@ export const projectApi = {
     const [chat] = chatRows;
 
     await runStep("insert_initial_prompt", () =>
-      restFetch(`${REST_ENDPOINTS.table(SUPABASE_TABLES.chatMessages)}?select=*`, {
-        method: "POST",
-        headers: { Prefer: "return=representation" },
-        body: {
-          chat_id: chat.id,
-          role: "user",
-          content: prompt,
-          metadata: { is_initial_prompt: true },
-        },
-      })
+      restFetch(
+        `${REST_ENDPOINTS.table(SUPABASE_TABLES.chatMessages)}?select=*`,
+        {
+          method: "POST",
+          headers: { Prefer: "return=representation" },
+          body: {
+            chat_id: chat.id,
+            role: "user",
+            content: prompt,
+            metadata: { is_initial_prompt: true },
+          },
+        }
+      )
     );
 
     const versionNumber = 1;
     const basePath = `projects/${project.id}/v${versionNumber}`;
     await runStep("upload_snapshot", () =>
-      storageUpload("project-code", `${basePath}/README.md`, "# Placeholder Project\n")
+      storageUpload(
+        "project-code",
+        `${basePath}/README.md`,
+        "# Placeholder Project\n"
+      )
     );
 
     const versionRows = await runStep("insert_version", () =>
@@ -279,13 +316,16 @@ export const projectApi = {
     const [version] = versionRows;
 
     await runStep("update_project", () =>
-      restFetch(`${REST_ENDPOINTS.table(SUPABASE_TABLES.projects)}?id=eq.${project.id}`, {
-        method: "PATCH",
-        body: {
-          current_version_id: version.id,
-          status: PROJECT_STATUSES.ready,
-        },
-      })
+      restFetch(
+        `${REST_ENDPOINTS.table(SUPABASE_TABLES.projects)}?id=eq.${project.id}`,
+        {
+          method: "PATCH",
+          body: {
+            current_version_id: version.id,
+            status: PROJECT_STATUSES.ready,
+          },
+        }
+      )
     );
 
     return {
@@ -304,19 +344,32 @@ export const projectApi = {
   async createProjectVersion(
     input: CreateProjectVersionInput
   ): Promise<CreateProjectVersionResult> {
-    const { projectId, prompt, versionNumber, entryPoint, readmeContents } = input;
+    const { projectId, prompt, versionNumber, entryPoint, readmeContents } =
+      input;
     if (!projectId || !prompt || !Number.isFinite(versionNumber)) {
-      throw new ApiError(400, "Missing required fields", { projectId, prompt, versionNumber });
+      throw new ApiError(400, "Missing required fields", {
+        projectId,
+        prompt,
+        versionNumber,
+      });
     }
 
     const completed: string[] = [];
-    const runStep = async <T>(stage: string, fn: () => Promise<T>): Promise<T> => {
+    const runStep = async <T>(
+      stage: string,
+      fn: () => Promise<T>
+    ): Promise<T> => {
       try {
         const result = await fn();
         completed.push(stage);
         return result;
       } catch (err) {
-        withPartialFailure(err, stage, completed, "Partial failure while creating project version");
+        withPartialFailure(
+          err,
+          stage,
+          completed,
+          "Partial failure while creating project version"
+        );
         throw err;
       }
     };
@@ -330,16 +383,19 @@ export const projectApi = {
     });
 
     await runStep("insert_prompt_message", () =>
-      restFetch(`${REST_ENDPOINTS.table(SUPABASE_TABLES.chatMessages)}?select=*`, {
-        method: "POST",
-        headers: { Prefer: "return=representation" },
-        body: {
-          chat_id: chatId,
-          role: "user",
-          content: prompt,
-          metadata: { version: versionNumber },
-        },
-      })
+      restFetch(
+        `${REST_ENDPOINTS.table(SUPABASE_TABLES.chatMessages)}?select=*`,
+        {
+          method: "POST",
+          headers: { Prefer: "return=representation" },
+          body: {
+            chat_id: chatId,
+            role: "user",
+            content: prompt,
+            metadata: { version: versionNumber },
+          },
+        }
+      )
     );
 
     const basePath = `projects/${projectId}/v${versionNumber}`;
@@ -373,13 +429,16 @@ export const projectApi = {
     const [version] = versionRows;
 
     await runStep("update_project", () =>
-      restFetch(`${REST_ENDPOINTS.table(SUPABASE_TABLES.projects)}?id=eq.${projectId}`, {
-        method: "PATCH",
-        body: {
-          current_version_id: version.id,
-          status: PROJECT_STATUSES.ready,
-        },
-      })
+      restFetch(
+        `${REST_ENDPOINTS.table(SUPABASE_TABLES.projects)}?id=eq.${projectId}`,
+        {
+          method: "PATCH",
+          body: {
+            current_version_id: version.id,
+            status: PROJECT_STATUSES.ready,
+          },
+        }
+      )
     );
 
     return {
