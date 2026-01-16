@@ -1,0 +1,746 @@
+"use client";
+
+import { useRef, useEffect, useCallback, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { useCodeStore } from "@/stores/code-store";
+import { usePlaygroundStore } from "@/stores/playground-store";
+import { X, FileCode, Loader2, FileText } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+// Dynamic import Monaco to avoid SSR issues
+const Editor = dynamic(
+  () => import("@monaco-editor/react").then((mod) => mod.Editor),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex items-center justify-center h-full bg-white">
+        <div className="flex flex-col items-center gap-3 text-[#192028]">
+          <div className="w-6 h-6 border-2 border-[#E3ECF5] border-t-[#192028] rounded-full animate-spin" />
+          <span className="text-sm">Loading editor...</span>
+        </div>
+      </div>
+    ),
+  }
+);
+
+interface CodeEditorProps {
+  className?: string;
+  isMobile?: boolean;
+}
+
+// Get Monaco language from file extension or language prop
+function getMonacoLanguage(path: string, language?: string): string {
+  if (language) {
+    // Map common language names to Monaco language IDs
+    const languageMap: Record<string, string> = {
+      typescript: "typescript",
+      javascript: "javascript",
+      tsx: "typescript",
+      jsx: "javascript",
+      json: "json",
+      css: "css",
+      scss: "scss",
+      less: "less",
+      html: "html",
+      markdown: "markdown",
+      yaml: "yaml",
+      xml: "xml",
+      python: "python",
+      java: "java",
+      cpp: "cpp",
+      c: "c",
+      rust: "rust",
+      go: "go",
+    };
+    return languageMap[language.toLowerCase()] || language.toLowerCase();
+  }
+
+  // Fallback to extension
+  const ext = path.split(".").pop()?.toLowerCase() || "";
+  const extMap: Record<string, string> = {
+    ts: "typescript",
+    tsx: "typescript",
+    js: "javascript",
+    jsx: "javascript",
+    json: "json",
+    css: "css",
+    scss: "scss",
+    less: "less",
+    html: "html",
+    md: "markdown",
+    yaml: "yaml",
+    yml: "yaml",
+    xml: "xml",
+    svg: "xml",
+    py: "python",
+    java: "java",
+    cpp: "cpp",
+    c: "c",
+    rs: "rust",
+    go: "go",
+  };
+  return extMap[ext] || "plaintext";
+}
+
+// Tab component
+interface FileTabProps {
+  path: string;
+  isActive: boolean;
+  isStreaming: boolean;
+  onSelect: () => void;
+  onClose: () => void;
+}
+
+function FileTab({
+  path,
+  isActive,
+  isStreaming,
+  onSelect,
+  onClose,
+}: FileTabProps) {
+  const fileName = path.split("/").pop() || path;
+
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-1.5 px-3 py-2 text-sm cursor-pointer border-r border-[#E3ECF5] transition-colors",
+        "hover:bg-[#F7F9FF]",
+        isActive ? "bg-[#E3ECF5]" : "bg-white ]"
+      )}
+      onClick={onSelect}
+    >
+      {isStreaming ? (
+        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#192028]" />
+      ) : (
+        <FileCode className="w-3.5 h-3.5 text-[#6A6E72]" />
+      )}
+      <span className="truncate max-w-[200px]">{fileName}</span>
+      {isStreaming && (
+        <span className="w-1.5 h-1.5 rounded-full bg-[#192028] animate-pulse" />
+      )}
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          onClose();
+        }}
+        className="ml-1 p-0.5 rounded hover:bg-[#E3ECF5] opacity-60 hover:opacity-100 transition-opacity"
+      >
+        <X className="w-3 h-3 text-[#6A6E72]" />
+      </button>
+    </div>
+  );
+}
+
+// Real-time typing effect hook
+function useTypingEffect(
+  targetContent: string,
+  isStreaming: boolean,
+  enabled: boolean
+): string {
+  const [displayedContent, setDisplayedContent] = useState("");
+  const animationRef = useRef<number | null>(null);
+  const lastContentRef = useRef("");
+
+  useEffect(() => {
+    // Clear any in-flight timeout when effect runs (starting new animation or stopping)
+    if (animationRef.current !== null) {
+      clearTimeout(animationRef.current);
+      animationRef.current = null;
+    }
+
+    if (!enabled || !isStreaming) {
+      // If not streaming or disabled, show full content immediately
+      setDisplayedContent(targetContent);
+      lastContentRef.current = targetContent;
+      return;
+    }
+
+    // If content changed, animate the difference
+    if (targetContent !== displayedContent) {
+      const previousContent = displayedContent;
+      const newContent = targetContent;
+
+      // If new content is longer, animate the new part
+      if (newContent.length > previousContent.length) {
+        const addedContent = newContent.slice(previousContent.length);
+        let currentIndex = previousContent.length;
+        const charsToAdd = addedContent.split("");
+
+        const animate = () => {
+          if (currentIndex < newContent.length) {
+            // Add characters in chunks for performance
+            const chunkSize = Math.max(1, Math.floor(charsToAdd.length / 20));
+            const endIndex = Math.min(
+              currentIndex + chunkSize,
+              newContent.length
+            );
+            setDisplayedContent(newContent.slice(0, endIndex));
+            currentIndex = endIndex;
+
+            // Schedule next chunk
+            animationRef.current = window.setTimeout(animate, 15); // ~60fps
+          } else {
+            setDisplayedContent(newContent);
+            lastContentRef.current = newContent;
+            animationRef.current = null;
+          }
+        };
+
+        // Start animation
+        animate();
+      } else {
+        // Content was replaced, show immediately
+        setDisplayedContent(newContent);
+        lastContentRef.current = newContent;
+      }
+    }
+  }, [targetContent, isStreaming, enabled]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (animationRef.current !== null) {
+        clearTimeout(animationRef.current);
+      }
+    };
+  }, []);
+
+  return displayedContent;
+}
+
+export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
+  const {
+    openTabs,
+    activeTab,
+    closeTab,
+    getNode,
+    streamingFiles,
+    markStreamingComplete,
+    currentlyTyping,
+  } = useCodeStore();
+  const { isStreaming: isGlobalStreaming } = usePlaygroundStore();
+
+  const editorRef = useRef<any>(null);
+  const monacoRef = useRef<any>(null);
+
+  // Get active file node
+  const activeFileNode = useMemo(() => {
+    if (!activeTab) return null;
+    return getNode(activeTab);
+  }, [activeTab, getNode]);
+
+  // Get streaming state for active file
+  const streamingState = useMemo(() => {
+    if (!activeTab) return null;
+    return streamingFiles.get(activeTab) || null;
+  }, [activeTab, streamingFiles]);
+
+  // Only stream if this file is currently being typed
+  const isStreaming =
+    activeTab === currentlyTyping && streamingState
+      ? !streamingState.isComplete
+      : false;
+
+  // Get content - prioritize streaming content
+  // If file is currently typing, always use streaming content (even if empty initially)
+  const fileContent = useMemo(() => {
+    if (!activeFileNode) return "";
+    // If this file is currently typing, always use streaming content
+    if (activeTab === currentlyTyping) {
+      if (streamingState) {
+        return streamingState.content;
+      }
+      // If currently typing but no streaming state yet, start with empty
+      return "";
+    }
+    // For non-typing files, use filesystem content
+    return activeFileNode.content || "";
+  }, [activeFileNode, streamingState, activeTab, currentlyTyping]);
+
+  // Use typing effect for streaming files
+  const displayedContent = useTypingEffect(
+    fileContent,
+    isStreaming,
+    isStreaming && activeTab !== null
+  );
+
+  // Get language for Monaco
+  const language = useMemo(() => {
+    if (!activeTab) return "plaintext";
+    const node = getNode(activeTab);
+    return getMonacoLanguage(activeTab, node?.language);
+  }, [activeTab, getNode]);
+
+  // Handle editor mount
+  const handleEditorMount = useCallback((editor: any, monaco: any) => {
+    editorRef.current = editor;
+    monacoRef.current = monaco;
+
+    // Configure TypeScript compiler options for JSX/React support
+    if (monaco?.languages?.typescript) {
+      // Configure TypeScript defaults - this applies to .ts and .tsx files
+      monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
+        target: monaco.languages.typescript.ScriptTarget.ES2020,
+        allowNonTsExtensions: true,
+        moduleResolution:
+          monaco.languages.typescript.ModuleResolutionKind.NodeJs,
+        module: monaco.languages.typescript.ModuleKind.ESNext,
+        noEmit: true,
+        esModuleInterop: true,
+        jsx: monaco.languages.typescript.JsxEmit.ReactJSX,
+        reactNamespace: "React",
+        allowJs: true,
+        typeRoots: ["node_modules/@types"],
+        lib: ["ES2020", "DOM", "DOM.Iterable"],
+        skipLibCheck: true,
+        allowSyntheticDefaultImports: true,
+        resolveJsonModule: true,
+        strict: false, // Set to false to allow more flexibility for generated code
+      });
+
+      // Configure JavaScript defaults - this applies to .js and .jsx files
+      monaco.languages.typescript.javascriptDefaults.setCompilerOptions({
+        target: monaco.languages.typescript.ScriptTarget.ES2020,
+        allowNonTsExtensions: true,
+        moduleResolution:
+          monaco.languages.typescript.ModuleResolutionKind.NodeJs,
+        module: monaco.languages.typescript.ModuleKind.ESNext,
+        noEmit: true,
+        esModuleInterop: true,
+        jsx: monaco.languages.typescript.JsxEmit.ReactJSX,
+        allowJs: true,
+        lib: ["ES2020", "DOM", "DOM.Iterable"],
+        skipLibCheck: true,
+        allowSyntheticDefaultImports: true,
+        resolveJsonModule: true,
+        checkJs: false, // JavaScript files should NOT allow TypeScript features
+      });
+
+      // Set diagnostics options - disable semantic validation for generated code
+      // This prevents errors for code that doesn't have proper imports/type definitions
+      monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({
+        noSemanticValidation: true, // Disable semantic validation to avoid false errors
+        noSyntaxValidation: false, // Keep syntax validation
+        noSuggestionDiagnostics: true, // Disable suggestion diagnostics
+      });
+
+      monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions({
+        noSemanticValidation: true, // Disable semantic validation
+        noSyntaxValidation: false, // Keep syntax validation
+        noSuggestionDiagnostics: true, // Disable suggestion diagnostics
+      });
+
+      // IMPORTANT: Set file associations to ensure .tsx files use TypeScript language service
+      // This ensures Monaco knows .tsx files are TypeScript, not JavaScript
+      monaco.languages.typescript.typescriptDefaults.setEagerModelSync(true);
+      monaco.languages.typescript.javascriptDefaults.setEagerModelSync(true);
+    }
+
+    // Apply custom light theme - matching platform light theme
+    if (monaco?.editor) {
+      monaco.editor.defineTheme("custom-light", {
+        base: "vs",
+        inherit: true,
+        rules: [
+          { token: "comment", foreground: "9CA3AF", fontStyle: "italic" },
+          { token: "keyword", foreground: "192028", fontStyle: "bold" },
+          { token: "string", foreground: "192028" },
+          { token: "number", foreground: "192028" },
+          { token: "type", foreground: "192028" },
+          { token: "class", foreground: "192028" },
+          { token: "function", foreground: "192028" },
+        ],
+        colors: {
+          "editor.background": "#FFFFFF",
+          "editor.foreground": "#192028",
+          "editorLineNumber.foreground": "#9CA3AF",
+          "editorLineNumber.activeForeground": "#192028",
+          "editor.selectionBackground": "#E3ECF5",
+          "editor.lineHighlightBackground": "#F7F9FF",
+          "editorCursor.foreground": "#192028",
+          "editorWhitespace.foreground": "#E3ECF5",
+          "editorIndentGuide.background": "#E3ECF5",
+          "editorIndentGuide.activeBackground": "#9CA3AF",
+          "editorBracketMatch.background": "#E3ECF5",
+          "editorBracketMatch.border": "#9CA3AF",
+          "editor.findMatchBackground": "#E3ECF5",
+          "editor.findMatchHighlightBackground": "#F7F9FF",
+          "editorWidget.background": "#FFFFFF",
+          "editorWidget.border": "#E3ECF5",
+          "editorHoverWidget.background": "#FFFFFF",
+          "editorHoverWidget.border": "#E3ECF5",
+        },
+      });
+      monaco.editor.setTheme("custom-light");
+    }
+  }, []);
+
+  // Auto-scroll to bottom when streaming
+  useEffect(() => {
+    if (isStreaming && editorRef.current && displayedContent) {
+      const timeoutId = setTimeout(() => {
+        try {
+          const editor = editorRef.current;
+          if (editor && editor.getModel) {
+            const model = editor.getModel();
+            if (model) {
+              const lineCount = model.getLineCount();
+              editor.revealLine(lineCount);
+            }
+          }
+        } catch (error) {
+          // Ignore errors during streaming
+        }
+      }, 50);
+
+      return () => clearTimeout(timeoutId);
+    }
+  }, [displayedContent, isStreaming]);
+
+  // Mark streaming as complete when content stops changing and animation finishes
+  useEffect(() => {
+    if (
+      activeTab &&
+      activeTab === currentlyTyping &&
+      streamingState &&
+      !streamingState.isComplete
+    ) {
+      // Check if content has stabilized and animation has caught up
+      const timeoutId = setTimeout(() => {
+        const currentState = streamingFiles.get(activeTab);
+        if (currentState) {
+          // Check if displayed content matches target content (animation finished)
+          const targetContent = currentState.content;
+          if (
+            displayedContent.length >= targetContent.length &&
+            targetContent.length > 0
+          ) {
+            markStreamingComplete(activeTab);
+          }
+        }
+      }, 800); // Wait for animation to complete
+
+      return () => clearTimeout(timeoutId);
+    }
+  }, [
+    activeTab,
+    currentlyTyping,
+    streamingState,
+    displayedContent,
+    streamingFiles,
+    markStreamingComplete,
+  ]);
+
+  // Handle tab close
+  const handleTabClose = useCallback(
+    (path: string) => {
+      closeTab(path);
+    },
+    [closeTab]
+  );
+
+  return (
+    <div
+      className={cn(
+        "flex rounded-r-2xl flex-col min-w-0",
+        isMobile ? "h-full" : "flex-1"
+      )}
+    >
+      {/* Tabs - Hidden on mobile */}
+      {!isMobile &&
+        (() => {
+          // During streaming: only show the currently typing file
+          // When not streaming: show all open tabs (user-opened files)
+          const tabsToShow =
+            isGlobalStreaming && currentlyTyping
+              ? [currentlyTyping]
+              : openTabs || [];
+
+          return tabsToShow.length > 0 ? (
+            <div className="flex rounded-r-2xl rounded-b-none bg-white border-b border-[#E3ECF5] overflow-x-auto">
+              {tabsToShow.map((path) => {
+                // Only show streaming indicator for currently typing file
+                const tabStreaming =
+                  path === currentlyTyping &&
+                  streamingFiles.get(path)?.isComplete === false;
+                return (
+                  <FileTab
+                    key={path}
+                    path={path}
+                    isActive={path === activeTab}
+                    isStreaming={tabStreaming}
+                    onSelect={() => {
+                      const { openFile } = useCodeStore.getState();
+                      openFile(path);
+                    }}
+                    onClose={() => handleTabClose(path)}
+                  />
+                );
+              })}
+            </div>
+          ) : null;
+        })()}
+
+      {/* Editor */}
+      <div
+        className={cn(
+          "relative flex flex-col bg-white",
+          isMobile
+            ? "h-full flex-1"
+            : "flex-1 min-h-0 p-2 m-2 border rounded-xl"
+        )}
+      >
+        {activeTab && activeFileNode ? (
+          <>
+            {/* File Path Header Bar */}
+            <div className="flex items-center gap-2 px-3 py-2 border-b  bg-white">
+              <FileText className="w-4 h-4 text-[#192028] flex-shrink-0" />
+              <span className="text-sm text-black font-mono truncate">
+                {activeTab}
+              </span>
+            </div>
+            <div className="flex-1 min-h-0 bg-white">
+              <Editor
+                key={`${activeTab}-${language}`} // Force re-mount when file or language changes
+                height="100%"
+                language={language}
+                value={displayedContent}
+                theme="custom-light"
+                path={activeTab} // Explicitly set path to help Monaco detect language correctly
+                beforeMount={(monaco) => {
+                  // Register file extensions with Monaco to ensure correct language detection
+                  if (monaco?.languages) {
+                    // Register .tsx extension as TypeScript
+                    monaco.languages.register({ id: "typescript" });
+                    monaco.languages.register({ id: "javascript" });
+
+                    // Set file associations to ensure .tsx files are treated as TypeScript
+                    if (monaco.languages.typescript) {
+                      // This ensures Monaco knows .tsx files should use TypeScript language service
+                      monaco.languages.typescript.typescriptDefaults.setEagerModelSync(
+                        true
+                      );
+                      monaco.languages.typescript.javascriptDefaults.setEagerModelSync(
+                        true
+                      );
+                    }
+                  }
+
+                  // Configure TypeScript compiler options for JSX/React support
+                  if (monaco?.languages?.typescript) {
+                    // Configure TypeScript defaults - this applies to .ts and .tsx files
+                    monaco.languages.typescript.typescriptDefaults.setCompilerOptions(
+                      {
+                        target: monaco.languages.typescript.ScriptTarget.ES2020,
+                        allowNonTsExtensions: true,
+                        moduleResolution:
+                          monaco.languages.typescript.ModuleResolutionKind
+                            .NodeJs,
+                        module: monaco.languages.typescript.ModuleKind.ESNext,
+                        noEmit: true,
+                        esModuleInterop: true,
+                        jsx: monaco.languages.typescript.JsxEmit.ReactJSX,
+                        reactNamespace: "React",
+                        allowJs: true,
+                        typeRoots: ["node_modules/@types"],
+                        lib: ["ES2020", "DOM", "DOM.Iterable"],
+                        skipLibCheck: true,
+                        allowSyntheticDefaultImports: true,
+                        resolveJsonModule: true,
+                        strict: false, // Set to false to allow more flexibility for generated code
+                      }
+                    );
+
+                    // Configure JavaScript defaults - this applies to .js and .jsx files
+                    monaco.languages.typescript.javascriptDefaults.setCompilerOptions(
+                      {
+                        target: monaco.languages.typescript.ScriptTarget.ES2020,
+                        allowNonTsExtensions: true,
+                        moduleResolution:
+                          monaco.languages.typescript.ModuleResolutionKind
+                            .NodeJs,
+                        module: monaco.languages.typescript.ModuleKind.ESNext,
+                        noEmit: true,
+                        esModuleInterop: true,
+                        jsx: monaco.languages.typescript.JsxEmit.ReactJSX,
+                        allowJs: true,
+                        lib: ["ES2020", "DOM", "DOM.Iterable"],
+                        skipLibCheck: true,
+                        allowSyntheticDefaultImports: true,
+                        resolveJsonModule: true,
+                        checkJs: false, // JavaScript files should NOT allow TypeScript features
+                      }
+                    );
+
+                    // Set diagnostics options - disable semantic validation for generated code
+                    // This prevents errors for code that doesn't have proper imports/type definitions
+                    monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions(
+                      {
+                        noSemanticValidation: true, // Disable semantic validation to avoid false errors
+                        noSyntaxValidation: false, // Keep syntax validation
+                        noSuggestionDiagnostics: true, // Disable suggestion diagnostics
+                      }
+                    );
+
+                    monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions(
+                      {
+                        noSemanticValidation: true, // Disable semantic validation
+                        noSyntaxValidation: false, // Keep syntax validation
+                        noSuggestionDiagnostics: true, // Disable suggestion diagnostics
+                      }
+                    );
+
+                    // IMPORTANT: Set file associations to ensure .tsx files use TypeScript language service
+                    // This ensures Monaco knows .tsx files are TypeScript, not JavaScript
+                    monaco.languages.typescript.typescriptDefaults.setEagerModelSync(
+                      true
+                    );
+                    monaco.languages.typescript.javascriptDefaults.setEagerModelSync(
+                      true
+                    );
+                  }
+
+                  // Define light theme before mount - matching platform light theme
+                  monaco.editor.defineTheme("custom-light", {
+                    base: "vs",
+                    inherit: true,
+                    rules: [
+                      {
+                        token: "comment",
+                        foreground: "9CA3AF",
+                        fontStyle: "italic",
+                      },
+                      {
+                        token: "keyword",
+                        foreground: "192028",
+                        fontStyle: "bold",
+                      },
+                      { token: "string", foreground: "192028" },
+                      { token: "number", foreground: "192028" },
+                      { token: "type", foreground: "192028" },
+                      { token: "class", foreground: "192028" },
+                      { token: "function", foreground: "192028" },
+                    ],
+                    colors: {
+                      "editor.background": "#FFFFFF",
+                      "editor.foreground": "#192028",
+                      "editorLineNumber.foreground": "#9CA3AF",
+                      "editorLineNumber.activeForeground": "#192028",
+                      "editor.selectionBackground": "#E3ECF5",
+                      "editor.lineHighlightBackground": "#F7F9FF",
+                      "editorCursor.foreground": "#192028",
+                      "editorWhitespace.foreground": "#E3ECF5",
+                      "editorIndentGuide.background": "#E3ECF5",
+                      "editorIndentGuide.activeBackground": "#9CA3AF",
+                      "editorBracketMatch.background": "#E3ECF5",
+                      "editorBracketMatch.border": "#9CA3AF",
+                      "editor.findMatchBackground": "#E3ECF5",
+                      "editor.findMatchHighlightBackground": "#F7F9FF",
+                      "editorWidget.background": "#FFFFFF",
+                      "editorWidget.border": "#E3ECF5",
+                      "editorHoverWidget.background": "#FFFFFF",
+                      "editorHoverWidget.border": "#E3ECF5",
+                    },
+                  });
+                }}
+                onMount={(editor, monaco) => {
+                  handleEditorMount(editor, monaco);
+
+                  // CRITICAL: Force correct language detection for .tsx and .ts files
+                  // This must happen immediately to prevent "Non-null assertions" errors
+                  const model = editor.getModel();
+                  if (model && activeTab) {
+                    const isTypeScriptFile =
+                      activeTab.endsWith(".tsx") || activeTab.endsWith(".ts");
+                    const isJavaScriptFile =
+                      activeTab.endsWith(".jsx") || activeTab.endsWith(".js");
+                    const currentLanguage = model.getLanguageId();
+
+                    // Force TypeScript language for .tsx and .ts files
+                    if (isTypeScriptFile) {
+                      if (currentLanguage !== "typescript") {
+                        // Immediately set the correct language
+                        monaco.editor.setModelLanguage(model, "typescript");
+                        console.log(
+                          `[CodeEditor] Fixed language for ${activeTab}: ${currentLanguage} -> typescript`
+                        );
+                      }
+                      // Double-check: ensure the model URI has correct extension
+                      // Monaco uses URI path for language detection
+                      const uri = model.uri || null;
+                      if (uri) {
+                        const uriPath = uri.path || uri.toString();
+                        // If URI doesn't end with .tsx or .ts, recreate model with correct URI
+                        if (
+                          !uriPath.endsWith(".tsx") &&
+                          !uriPath.endsWith(".ts")
+                        ) {
+                          const content = model.getValue();
+                          // Create new URI with correct extension
+                          const newUri = monaco.Uri.parse(
+                            `file:///${activeTab.replace(/^\/+/, "")}`
+                          );
+                          // Dispose old model and create new one with correct language
+                          model.dispose();
+                          const newModel = monaco.editor.createModel(
+                            content,
+                            "typescript",
+                            newUri
+                          );
+                          editor.setModel(newModel);
+                          console.log(
+                            `[CodeEditor] Recreated model with correct URI for ${activeTab}`
+                          );
+                        }
+                      }
+                    } else if (
+                      isJavaScriptFile &&
+                      currentLanguage !== "javascript"
+                    ) {
+                      // Ensure .js and .jsx files use JavaScript language service
+                      monaco.editor.setModelLanguage(model, "javascript");
+                    }
+                  }
+                }}
+                onChange={(value) => {
+                  // Allow editing - update file content when user edits
+                  // Note: This is optional - we can make it read-only if needed
+                  // For now, allow editing but it won't sync back to backend
+                }}
+                options={{
+                  readOnly: isStreaming, // Read-only during streaming
+                  minimap: { enabled: false },
+                  fontSize: 14,
+                  lineNumbers: "on",
+                  scrollBeyondLastLine: false,
+                  automaticLayout: true,
+                  wordWrap: "on",
+                  folding: true,
+                  lineDecorationsWidth: 0,
+                  lineNumbersMinChars: 3,
+                  renderLineHighlight: "line",
+                  scrollbar: {
+                    verticalScrollbarSize: 10,
+                    horizontalScrollbarSize: 10,
+                  },
+                  cursorBlinking: isStreaming ? "smooth" : "blink",
+                  cursorStyle: "line",
+                }}
+              />
+            </div>
+          </>
+        ) : (
+          <div className="flex items-center justify-center h-full text-[#192028] opacity-70 bg-[#F8FAFC]">
+            <div className="text-center">
+              <FileCode className="w-12 h-12 mx-auto mb-4 opacity-40 text-[#9CA3AF]" />
+              <p className="text-sm text-[#192028]">No file selected</p>
+              <p className="text-xs mt-2 text-[#9CA3AF]">
+                Select a file from the explorer to view its contents
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

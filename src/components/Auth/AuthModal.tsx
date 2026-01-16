@@ -33,7 +33,9 @@ export function AuthModal({
   const router = useRouter();
   const [currentMode, setCurrentMode] = useState<"login" | "signup">(mode);
   const isSignup = currentMode === "signup";
-  const [oauthLoading, setOauthLoading] = useState<"google" | "github" | null>(null);
+  const [oauthLoading, setOauthLoading] = useState<"google" | "github" | null>(
+    null
+  );
 
   // Sync internal state with prop when modal opens
   useEffect(() => {

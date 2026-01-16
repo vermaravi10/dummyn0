@@ -42,7 +42,9 @@ export function AuthForm({
   const [passwordErrorMessage, setPasswordErrorMessage] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [oauthLoading, setOauthLoading] = useState<"google" | "github" | null>(null);
+  const [oauthLoading, setOauthLoading] = useState<"google" | "github" | null>(
+    null
+  );
   const isSignup = currentMode === "signup";
   const setUser = useUserStore((state) => state.setUser);
 
@@ -104,7 +106,9 @@ export function AuthForm({
         return "Please verify your email before logging in.";
       }
       const candidate = payload?.message || payload?.error || err.message;
-      return typeof candidate === "string" ? candidate : "Something went wrong. Please try again.";
+      return typeof candidate === "string"
+        ? candidate
+        : "Something went wrong. Please try again.";
     }
     if (err instanceof Error) return err.message;
     return "Something went wrong. Please try again.";
@@ -222,7 +226,9 @@ export function AuthForm({
           if (typeof window !== "undefined") {
             setUser({ userId: payload.userId, email: payload.email ?? null });
           }
-          notify.success("Account already exists. Please complete your profile.");
+          notify.success(
+            "Account already exists. Please complete your profile."
+          );
           router.push("/on-boarding");
           setIsSubmitting(false);
           return;
@@ -279,13 +285,13 @@ export function AuthForm({
           {oauthLoading === "google" ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-          <Image
-            src={assetPath("/assets/Google.png")}
-            alt="Google"
-            width={20}
-            height={20}
-            className="w-[clamp(1rem,4vw,1.25rem)] h-[clamp(1rem,4vw,1.25rem)] flex-shrink-0"
-          />
+            <Image
+              src={assetPath("/assets/Google.png")}
+              alt="Google"
+              width={20}
+              height={20}
+              className="w-[clamp(1rem,4vw,1.25rem)] h-[clamp(1rem,4vw,1.25rem)] flex-shrink-0"
+            />
           )}
           <span className="truncate">
             {isSignup ? "Create with Google" : "Log in with Google"}
@@ -302,13 +308,13 @@ export function AuthForm({
           {oauthLoading === "github" ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-          <Image
-            src={assetPath("/assets/Github.svg")}
-            alt="Github"
-            width={20}
-            height={20}
-            className="w-[clamp(1.125rem,4.5vw,1.5rem)] h-[clamp(1.125rem,4.5vw,1.5rem)] flex-shrink-0"
-          />
+            <Image
+              src={assetPath("/assets/Github.svg")}
+              alt="Github"
+              width={20}
+              height={20}
+              className="w-[clamp(1.125rem,4.5vw,1.5rem)] h-[clamp(1.125rem,4.5vw,1.5rem)] flex-shrink-0"
+            />
           )}
           <span className="truncate">
             {isSignup ? "Create with Github" : "Log in with Github"}
@@ -454,21 +460,23 @@ export function AuthForm({
                 className="w-full"
                 disabled={isSubmitting}
               >
-              {isSubmitting ? (
-                <span className="inline-flex items-center justify-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Please wait...
-                </span>
-              ) : !isSignup ? (
-                "Continue"
-              ) : step === "email" ? (
-                "Continue"
-              ) : (
-                "Create Account"
-              )}
-            </Button>
+                {isSubmitting ? (
+                  <span className="inline-flex items-center justify-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Please wait...
+                  </span>
+                ) : !isSignup ? (
+                  "Continue"
+                ) : step === "email" ? (
+                  "Continue"
+                ) : (
+                  "Create Account"
+                )}
+              </Button>
               {submitError && (
-                <p className="text-sm text-red-500 text-center">{submitError}</p>
+                <p className="text-sm text-red-500 text-center">
+                  {submitError}
+                </p>
               )}
             </div>
           </>

@@ -12,15 +12,45 @@ import { useProjectStore } from "@/stores/project.store";
 import { auth } from "@/lib/auth/auth-service";
 import { useRouter } from "next/navigation";
 import { AuthResolverLoader } from "@/components/Auth/AuthResolverLoader";
-import { downloadProjectVersionZip } from "@/lib/api/download-project-version";
-import { uploadGeneratedFilesToStorage } from "@/lib/api/storage-upload";
+import { usePlaygroundStore } from "@/stores/playground-store";
+
+const quickPrompts = [
+  {
+    label: "Fitness Track Application",
+    content: `Generate a multi-page fitness tracking web application.
+Include a navbar that allows navigation between pages like Dashboard, Workouts, Progress, and Profile, with real page routing.
+Add features such as workout logging, daily activity stats, calorie tracking, and progress charts, using a clean and energetic UI.`,
+  },
+  {
+    label: "Stock Report Dashboard",
+    content: `Create a multi-page stock market analytics dashboard.
+Implement a persistent navbar with navigation between pages such as Overview, Stocks, Reports, and Insights, using proper client-side routing.
+Display real-time stock prices, performance charts, and top gainers/losers with a professional, data-focused design.`,
+  },
+  {
+    label: "Portfolio Website",
+    content: `Build a multi-page personal portfolio website for a software developer.
+Include a navbar that navigates between pages like Home, About, Projects, Experience, and Contact, with functional page transitions.
+Use a modern, minimal design with responsive layout, smooth animations, and well-structured content.`,
+  },
+  {
+    label: "Coffee Shop Website",
+    content: `Generate a multi-page coffee shop website with a red and white color theme.
+Add a navbar with working navigation between pages such as Home, Menu, About Us, and Contact.
+Ensure clicking on navbar items performs real navigation and presents a warm, welcoming design with elegant typography.`,
+  },
+];
+
 const HeroSection = () => {
   const [placeholder, setPlaceholder] = useState("");
   const [prompt, setPrompt] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(false);
-  const setCurrentProjectId = useProjectStore((state) => state.setCurrentProjectId);
-    const router = useRouter();
+  const setCurrentProjectId = useProjectStore(
+    (state) => state.setCurrentProjectId
+  );
+  const { setInitialPrompt, setProjectId } = usePlaygroundStore();
+  const router = useRouter();
 
   const fullText = "Build a grocery app that delivers grocery in 10 minutes...";
 
@@ -62,7 +92,9 @@ const HeroSection = () => {
     let isMounted = true;
     const searchParams = new URLSearchParams(window.location.search);
     const type = searchParams.get("type");
-    const hashParams = new URLSearchParams(window.location.hash.replace("#", ""));
+    const hashParams = new URLSearchParams(
+      window.location.hash.replace("#", "")
+    );
     const hashToken = hashParams.get("access_token");
     const token = hashToken || localStorage.getItem("n0_access_token");
     if (!token && type !== "signup") return;
@@ -85,7 +117,7 @@ const HeroSection = () => {
     };
 
     checkOnboarding();
-     return () => {
+    return () => {
       isMounted = false;
     };
   }, [router]);
@@ -96,19 +128,26 @@ const HeroSection = () => {
     return <AuthResolverLoader />;
   }
 
-
   const getReadableError = (err: unknown) => {
     if (err instanceof ApiError) {
       const payload = err.payload as any;
       const rawMessage = payload?.message || payload?.error || err.message;
-      if (typeof rawMessage === "string" && rawMessage.trim().length > 0 && rawMessage.length <= 200) {
+      if (
+        typeof rawMessage === "string" &&
+        rawMessage.trim().length > 0 &&
+        rawMessage.length <= 200
+      ) {
         return rawMessage;
       }
       return "Something went wrong. Please try again.";
     }
     if (err instanceof Error) {
       const msg = err.message;
-      if (typeof msg === "string" && msg.trim().length > 0 && msg.length <= 200) {
+      if (
+        typeof msg === "string" &&
+        msg.trim().length > 0 &&
+        msg.length <= 200
+      ) {
         return msg;
       }
       return "Something went wrong. Please try again.";
@@ -124,10 +163,19 @@ const HeroSection = () => {
     setIsSubmitting(true);
     try {
       const project = await api.projects.createProjectFromPrompt(trimmed);
-      console.log(project);
+
+      // Store project ID and initial prompt in stores
       setCurrentProjectId(project.id);
+      setProjectId(project.id);
+      setInitialPrompt(trimmed);
+
+      // Clear input
       setPrompt("");
+
       notify.success("Project created.");
+
+      // Redirect to project page
+      router.push(`/project/${project?.id}`);
     } catch (err) {
       notify.error(getReadableError(err));
     } finally {
@@ -249,37 +297,18 @@ const HeroSection = () => {
         </div>
 
         <div className="flex h-auto md:h-8 flex-wrap items-center justify-center gap-2 px-4 md:px-0">
-          {[
-            {
-              label: "Fitness Track Application",
-              prompt:
-                "Build a fitness tracking app that lets users log workouts, set fitness goals, and view progress on a dashboard.",
-            },
-            {
-              label: "Grocery Delivery Application",
-              prompt:
-                "Build a grocery delivery app that lets users browse items, schedule deliveries, and track orders in real time.",
-            },
-            {
-              label: "Report Dashboard",
-              prompt:
-                "Build a report dashboard that highlights key metrics, trends, and alerts with customizable filters.",
-            },
-            {
-              label: "Portfolio Website",
-              prompt:
-                "Build a portfolio website that showcases projects, skills, and a contact section with a clean layout.",
-            },
-          ]?.map((suggestion) => (
-            <Button
-              variant="outline"
-              key={suggestion.label}
-              onClick={() => setPrompt(suggestion.prompt)}
-              className="px-3 md:px-4 py-1.5 md:py-2 bg-white rounded-full text-xs md:text-sm text-[#192028] hover:bg-[#F3F4F6] transition-colors shadow-sm border border-[#E5E7EB]"
-            >
-              {suggestion.label}
-            </Button>
-          ))}
+          {quickPrompts.map(
+            (quickPrompt: { label: string; content: string }) => (
+              <Button
+                variant="outline"
+                key={quickPrompt.label}
+                onClick={() => setPrompt(quickPrompt.content)}
+                className="px-3 md:px-4 py-1.5 md:py-2 bg-white rounded-full text-xs md:text-sm text-[#192028] hover:bg-[#F3F4F6] transition-colors shadow-sm border border-[#E5E7EB]"
+              >
+                {quickPrompt.label}
+              </Button>
+            )
+          )}
         </div>
         {/* <div className="flex h-auto md:h-8 flex-wrap items-center justify-center gap-2 px-4 md:px-0 font-sm">
           <button onClick={testUpload}>Test Storage Upload</button>
@@ -288,7 +317,6 @@ const HeroSection = () => {
       Download Project ZIP
     </button>
         </div> */}
-        
       </div>
     </CustomHeroSection>
   );
