@@ -167,6 +167,7 @@ export class SSEService {
     this.isConnected = true;
 
     try {
+      console.log("hey deployed v1 ❌X");
       // Call API with POST request containing prompt, model info, and project_id
       const response = await fetch(url, {
         method: "POST",
