@@ -46,8 +46,8 @@ export function DesktopPlaygroundHeader({
     deviceView,
     toggleDeviceView,
   } = usePlaygroundStore();
-  const { filesystem } = useCodeStore();
-  const { previewUrl, status } = usePreviewStore();
+  const { filesystem, getFilesystemSnapshot } = useCodeStore();
+  const { previewUrl, status, buildPreview } = usePreviewStore();
   const [userInitials, setUserInitials] = useState<string>("U");
   const isFetchingRef = useRef(false);
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -304,9 +304,60 @@ export function DesktopPlaygroundHeader({
           {/* Refresh Button */}
           <button
             type="button"
-            className="w-7 h-7 flex items-center justify-center rounded-md text-[#6A6E72] hover:bg-white/50 hover:text-[#192028] transition-colors"
+            onClick={async () => {
+              if (!filesystem) {
+                console.warn(
+                  "[DesktopPlaygroundHeader] No filesystem available for rebuild"
+                );
+                return;
+              }
+
+              const snapshot = getFilesystemSnapshot();
+              if (!snapshot || snapshot.size === 0) {
+                console.warn(
+                  "[DesktopPlaygroundHeader] No files in filesystem for rebuild"
+                );
+                return;
+              }
+
+              console.log("[DesktopPlaygroundHeader] Rebuilding preview...");
+              // Force rebuild by passing retryCount > 0 to bypass the "already ready" check
+              await buildPreview(snapshot, 1);
+            }}
+            disabled={
+              status === "booting" ||
+              status === "installing" ||
+              status === "starting" ||
+              !filesystem
+            }
+            className={cn(
+              "w-7 h-7 flex items-center justify-center rounded-md transition-colors",
+              status === "booting" ||
+                status === "installing" ||
+                status === "starting" ||
+                !filesystem
+                ? "text-[#9CA3AF] cursor-not-allowed opacity-50"
+                : "text-[#6A6E72] hover:bg-white/50 hover:text-[#192028]"
+            )}
+            title={
+              !filesystem
+                ? "No filesystem available"
+                : status === "booting" ||
+                  status === "installing" ||
+                  status === "starting"
+                ? "Rebuilding preview..."
+                : "Rebuild preview (restart webcontainer and regenerate)"
+            }
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw
+              className={cn(
+                "w-4 h-4",
+                (status === "booting" ||
+                  status === "installing" ||
+                  status === "starting") &&
+                  "animate-spin"
+              )}
+            />
           </button>
 
           {/* URL Path */}
