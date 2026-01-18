@@ -234,8 +234,7 @@ export function AuthForm({
           return;
         }
         if (payload?.code === "user_exists") {
-          notify.error("Account already exists. Please log in.");
-          router.push("/login");
+          setSubmitError("Account already exists. Please log in.");
           setIsSubmitting(false);
           return;
         }
