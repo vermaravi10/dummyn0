@@ -16,6 +16,8 @@ export type Profile = {
   id: string;
   full_name?: string | null;
   email?: string | null;
+  platform_preferences?: string[] | null;
+  project_type?: string | null;
 };
 
 export type Session = {
@@ -40,6 +42,7 @@ type SupabaseUser = {
   email: string | null;
   user_metadata?: Record<string, unknown>;
   app_metadata?: Record<string, unknown>;
+  identities?: unknown[] | null;
 };
 
 type SupabaseSession = {
@@ -137,6 +140,14 @@ const restFetch = async <T>(
   return payload as T;
 };
 
+const getProfileRow = async (userId: string, token: string) => {
+  const rows = await restFetch<Profile[]>(
+    `${REST_ENDPOINTS.table(SUPABASE_TABLES.profile)}?select=id,full_name,email,platform_preferences,project_type&id=eq.${userId}&limit=1`,
+    { method: "GET", token }
+  );
+  return rows[0] ?? null;
+};
+
 const authFetch = async <T>(
   url: string,
   body?: Record<string, unknown>,
@@ -156,6 +167,34 @@ const authFetch = async <T>(
     toApiError(res.status, (payload as any)?.message ?? "Auth request failed", payload);
   }
   return payload as T;
+};
+
+const publicRestFetch = async <T>(url: string) => {
+  const res = await fetch(url, {
+    method: "GET",
+    headers: {
+      apikey: supabaseAnonKey,
+      "Content-Type": "application/json",
+    },
+  });
+  const payload = await safeJson(res);
+  if (!res.ok) {
+    return { ok: false, payload } as const;
+  }
+  return { ok: true, payload: payload as T } as const;
+};
+
+const checkProfileExistsByEmail = async (email: string) => {
+  if (!email) return false;
+  const url = `${REST_ENDPOINTS.table(SUPABASE_TABLES.profile)}?select=id&email=eq.${encodeURIComponent(
+    email
+  )}&limit=1`;
+  const res = await publicRestFetch<{ id: string }[] | null>(url);
+  if (!res.ok) {
+    return false;
+  }
+  const rows = res.payload;
+  return Array.isArray(rows) && rows.length > 0;
 };
 
 const buildSessionPayload = async (
@@ -230,6 +269,13 @@ export const authApi = {
 
   async signup(email: string, password: string, name?: string) {
     initAuthListener();
+    const exists = await checkProfileExistsByEmail(email);
+    if (exists) {
+      toApiError(409, "Account already exists. Please log in.", {
+        message: "Account already exists. Please log in.",
+        code: "user_exists",
+      });
+    }
     const emailRedirectTo =
       typeof window !== "undefined" ? `${window.location.origin}/on-boarding` : undefined;
     const signupUrl = AUTH_ENDPOINTS.signup;
@@ -260,6 +306,14 @@ export const authApi = {
         : raw && "access_token" in raw
           ? (raw as SupabaseSession)
           : null;
+
+    const identities = user?.identities ?? (raw as any)?.identities ?? null;
+    if (res.ok && user && Array.isArray(identities) && identities.length === 0) {
+      toApiError(409, "Account already exists. Please log in.", {
+        message: "Account already exists. Please log in.",
+        code: "user_exists",
+      });
+    }
 
     if (!res.ok || !user) {
       const message = (raw as any)?.message ?? "Signup failed";
@@ -324,6 +378,34 @@ export const authApi = {
     );
     persistSupabaseSession({ access_token: token }, sessionPayload);
     return { data: { session: sessionPayload } } satisfies AuthResponse;
+  },
+
+  async checkProfileGate(userId?: string) {
+    initAuthListener();
+    const token = await getValidAccessToken();
+    let resolvedUserId = userId;
+    if (!resolvedUserId) {
+      const headers = await buildSupabaseAuthHeaders();
+      const res = await fetch(AUTH_ENDPOINTS.user, { headers });
+      const payload : any = (await safeJson(res)) as SupabaseUser | null;
+      if (!res.ok || !payload?.id) {
+        toApiError(res.status, (payload as any)?.message ?? "Session fetch failed", payload);
+      }
+      resolvedUserId = payload.id;
+    }
+
+    if (!resolvedUserId) {
+      toApiError(400, "Missing user identifier", { message: "Missing user identifier" });
+    }
+
+    const profile = await getProfileRow(resolvedUserId || '', token);
+    if (!profile) {
+      return { status: "missing", profile: null };
+    }
+
+    const platformPreferences = profile.platform_preferences ?? [];
+    const isComplete = Array.isArray(platformPreferences) && platformPreferences.length > 0;
+    return { status: isComplete ? "complete" : "incomplete", profile };
   },
 
   async initializeUser(

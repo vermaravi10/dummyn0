@@ -12,6 +12,9 @@ export type AuthApi = {
   oauthLogin: (provider: "google" | "github", redirectTo?: string) => Promise<{ data: { url: string } }>;
   logout: () => Promise<{ data: null }>;
   getSession: () => Promise<AuthResponse>;
+  checkProfileGate: (
+    userId?: string
+  ) => Promise<{ status: "missing" | "incomplete" | "complete"; profile: Session["profile"] | null }>;
   initializeUser: (
     userId: string,
     fullName?: string,
