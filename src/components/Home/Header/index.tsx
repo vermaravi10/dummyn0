@@ -63,13 +63,13 @@ export function Header() {
         const result = await auth.checkProfileGate();
         const path = window.location.pathname;
         if (result.status === "complete") {
-          if (path !== "/") {
-            notify.warning("User not registered. Complete your profile");
+          if (path === "/on-boarding") {
             router.replace("/");
           }
           return;
         }
         if (path !== "/on-boarding") {
+          notify.warning('please complete your profile.');
           router.replace("/on-boarding");
         }
       } catch (error) {
