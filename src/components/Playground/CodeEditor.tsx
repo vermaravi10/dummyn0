@@ -661,9 +661,6 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                       if (currentLanguage !== "typescript") {
                         // Immediately set the correct language
                         monaco.editor.setModelLanguage(model, "typescript");
-                        console.log(
-                          `[CodeEditor] Fixed language for ${activeTab}: ${currentLanguage} -> typescript`
-                        );
                       }
                       // Double-check: ensure the model URI has correct extension
                       // Monaco uses URI path for language detection
@@ -688,9 +685,6 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                             newUri
                           );
                           editor.setModel(newModel);
-                          console.log(
-                            `[CodeEditor] Recreated model with correct URI for ${activeTab}`
-                          );
                         }
                       }
                     } else if (

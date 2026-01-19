@@ -1,42 +1,53 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { usePlaygroundStore } from "@/stores/playground-store";
-import { ProgressStepStatus } from "./sse-types";
-import { ChevronDown, ChevronUp, Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "../ui/button";
+import { usePlaygroundStore } from "@/stores/playground-store";
+import { Check, ChevronDown } from "lucide-react";
+import { useState } from "react";
+import { ProgressStep } from "./sse-types";
 
 interface ProgressPanelProps {
   mode: "modal" | "inline";
+  instanceId?: string; // Optional: render specific instance instead of current
+  instanceSteps?: ProgressStep[]; // Optional: steps for this instance
+  instanceMode?: "modal" | "inline"; // Optional: mode for this instance
 }
 
-export function ProgressPanel({ mode }: ProgressPanelProps) {
+export function ProgressPanel({
+  mode,
+  instanceId,
+  instanceSteps,
+  instanceMode,
+}: ProgressPanelProps) {
+  const store = usePlaygroundStore();
   const { progressSteps, currentStepId, progressMode, inlineProgressSteps } =
-    usePlaygroundStore();
-  console.log("🚀 ~ ProgressPanel ~ progressSteps:", progressSteps);
+    store;
+
+  // If instance data is provided, use it exclusively; otherwise use current store state
+  const isUsingInstance =
+    instanceSteps !== undefined && instanceMode !== undefined;
+  // Deep copy steps to ensure isolation
+  const steps = isUsingInstance
+    ? (instanceSteps || []).map((s) => ({ ...s })) // Deep copy for isolation
+    : mode === "inline"
+    ? inlineProgressSteps
+    : progressSteps;
+  const effectiveMode = isUsingInstance ? instanceMode : progressMode;
+
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  // Use inline progress steps when in inline mode, otherwise use modal progress steps
-  const steps = mode === "inline" ? inlineProgressSteps : progressSteps;
-
-  // Debug: Log when steps change
-  useEffect(() => {
-    console.log(`ProgressPanel [${mode}] steps updated:`, steps);
-  }, [steps, mode]);
-
-  // For inline mode, show if progressMode is inline AND steps exist
-  // For modal mode, show if progressMode is modal AND steps exist
+  // For instances, check the instance mode; for legacy, check store mode
   if (mode === "inline") {
-    if (progressMode !== "inline" || steps.length === 0) return null;
+    if (effectiveMode !== "inline" || !steps || steps.length === 0) return null;
   } else {
-    if (progressMode !== "modal" || steps.length === 0) return null;
+    if (effectiveMode !== "modal" || !steps || steps.length === 0) return null;
   }
 
   // Find the current active step (in_progress) or first pending step
-  const activeStep = steps.find(
-    (s) => s.id === currentStepId || s.status === "in_progress"
-  );
+  // If using instance data, don't use currentStepId from store (find by status only)
+  const activeStep = instanceSteps
+    ? steps.find((s) => s.status === "in_progress")
+    : steps.find((s) => s.id === currentStepId || s.status === "in_progress");
   const completedCount = steps.filter((s) => s.status === "completed").length;
   const totalCount = steps.length;
 

@@ -43,6 +43,8 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     editTimelineInitTimestamp,
     suggestions,
     errors,
+    progressInstances,
+    editTimelineInstances,
   } = usePlaygroundStore();
 
   // Set projectId in store when available
@@ -63,8 +65,18 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         timestamp: number;
         message: ChatMessageType;
       }
-    | { type: "progress"; id: string; timestamp: number }
-    | { type: "editTimeline"; id: string; timestamp: number }
+    | {
+        type: "progress";
+        id: string;
+        timestamp: number;
+        baselineTimestamp?: number;
+      }
+    | {
+        type: "editTimeline";
+        id: string;
+        timestamp: number;
+        baselineTimestamp?: number;
+      }
     | {
         type: "suggestion";
         id: string;
@@ -91,22 +103,66 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     });
   });
 
-  // Add progress (inline mode only, modal is above input)
+  // Add all progress instances (one per prompt) - both inline and modal
+  // Use initTimestamp for ordering since ProgressStep doesn't have timestamps
+  progressInstances?.forEach((instance) => {
+    // Only show inline progress in chat panel (modal is shown above input)
+    if (instance.mode === "inline" && instance.steps?.length > 0) {
+      timelineItems.push({
+        type: "progress",
+        id: instance.id,
+        timestamp: instance.initTimestamp, // Use initTimestamp for ordering
+        baselineTimestamp: instance.baselineTimestamp,
+      });
+    }
+  });
+
+  // Add all edit timeline instances (one per prompt)
+  // Use the timestamp of the first entry for ordering, not initTimestamp
+  editTimelineInstances?.forEach((instance) => {
+    if (instance.entries?.length > 0) {
+      // Use first entry's timestamp for ordering to maintain arrival order
+      const firstEntryTimestamp =
+        instance.entries[0]?.timestamp || instance.initTimestamp;
+      timelineItems.push({
+        type: "editTimeline",
+        id: instance.id,
+        timestamp: firstEntryTimestamp, // Use actual entry timestamp for ordering
+        baselineTimestamp: instance.baselineTimestamp,
+      });
+    }
+  });
+
+  // Legacy support - also add current progress/edit timeline if they exist
   if (progressMode === "inline" && progressInitTimestamp) {
-    timelineItems.push({
-      type: "progress",
-      id: "progress_inline",
-      timestamp: progressInitTimestamp,
-    });
+    // Check if already added from instances
+    const alreadyAdded = timelineItems.some(
+      (item) =>
+        item.type === "progress" && item.timestamp === progressInitTimestamp
+    );
+    if (!alreadyAdded) {
+      timelineItems.push({
+        type: "progress",
+        id: "progress_inline_legacy",
+        timestamp: progressInitTimestamp,
+      });
+    }
   }
 
-  // Add edit timeline
   if (editTimeline?.length > 0 && editTimelineInitTimestamp) {
-    timelineItems.push({
-      type: "editTimeline",
-      id: "edit_timeline",
-      timestamp: editTimelineInitTimestamp,
-    });
+    // Check if already added from instances
+    const alreadyAdded = timelineItems.some(
+      (item) =>
+        item.type === "editTimeline" &&
+        item.timestamp === editTimelineInitTimestamp
+    );
+    if (!alreadyAdded) {
+      timelineItems.push({
+        type: "editTimeline",
+        id: "edit_timeline_legacy",
+        timestamp: editTimelineInitTimestamp,
+      });
+    }
   }
 
   // Add suggestions
@@ -187,6 +243,27 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                   const tb = Number.isFinite(b?.timestamp)
                     ? b.timestamp
                     : Infinity;
+
+                  // If timestamps are equal (or very close), prioritize order:
+                  // 1. progress (inline) should come before editTimeline
+                  // 2. messages come first
+                  // 3. editTimeline comes after progress
+                  if (Math.abs(ta - tb) < 1000) {
+                    // Timestamps are within 1 second, use type priority
+                    const typePriority: Record<string, number> = {
+                      message: 0,
+                      progress: 1,
+                      editTimeline: 2,
+                      suggestion: 3,
+                      error: 4,
+                    };
+                    const priorityA = typePriority[a?.type || ""] ?? 999;
+                    const priorityB = typePriority[b?.type || ""] ?? 999;
+                    if (priorityA !== priorityB) {
+                      return priorityA - priorityB;
+                    }
+                  }
+
                   return ta - tb;
                 })
                 .map((item) => {
@@ -195,10 +272,45 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                       return (
                         <ChatMessage key={item?.id} message={item?.message} />
                       );
-                    case "progress":
-                      return <ProgressPanel key={item?.id} mode="inline" />;
-                    case "editTimeline":
-                      return <EditTimeline key={item?.id} />;
+                    case "progress": {
+                      // Find the instance for this progress item
+                      const instance = progressInstances?.find(
+                        (inst) => inst.id === item?.id
+                      );
+                      if (!instance || instance.steps.length === 0) return null;
+                      // Deep copy steps to ensure isolation
+                      const isolatedSteps = instance.steps.map((s) => ({
+                        ...s,
+                      }));
+                      return (
+                        <ProgressPanel
+                          key={item?.id}
+                          mode="inline"
+                          instanceId={instance.id}
+                          instanceSteps={isolatedSteps}
+                          instanceMode={instance.mode}
+                        />
+                      );
+                    }
+                    case "editTimeline": {
+                      // Find the instance for this edit timeline item
+                      const instance = editTimelineInstances?.find(
+                        (inst) => inst.id === item?.id
+                      );
+                      if (!instance || instance.entries.length === 0)
+                        return null;
+                      // Deep copy entries to ensure isolation
+                      const isolatedEntries = instance.entries.map((e) => ({
+                        ...e,
+                      }));
+                      return (
+                        <EditTimeline
+                          key={item?.id}
+                          instanceId={instance.id}
+                          instanceEntries={isolatedEntries}
+                        />
+                      );
+                    }
                     case "suggestion":
                       return (
                         <SuggestionChips

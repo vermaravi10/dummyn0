@@ -49,7 +49,8 @@ const HeroSection = () => {
   const setCurrentProjectId = useProjectStore(
     (state) => state.setCurrentProjectId
   );
-  const { setInitialPrompt, setProjectId } = usePlaygroundStore();
+  const { setCurrentPromptValue, setProjectId, setChatId } =
+    usePlaygroundStore();
   const router = useRouter();
 
   const fullText = "Build a grocery app that delivers grocery in 10 minutes...";
@@ -164,10 +165,11 @@ const HeroSection = () => {
     try {
       const project = await api.projects.createProjectFromPrompt(trimmed);
 
-      // Store project ID and initial prompt in stores
-      setCurrentProjectId(project.id);
-      setProjectId(project.id);
-      setInitialPrompt(trimmed);
+      // Store project ID, chat ID, and initial prompt in stores
+      setCurrentProjectId(project?.id);
+      setProjectId(project?.id);
+      setChatId(project?.chatId);
+      setCurrentPromptValue(trimmed);
 
       // Clear input
       setPrompt("");

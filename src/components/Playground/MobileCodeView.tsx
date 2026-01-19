@@ -50,14 +50,14 @@ export function MobileCodeView() {
   const handleExplorerClick = (e: React.MouseEvent | React.TouchEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    console.log("Explorer button clicked");
+
     setActiveTab("explorer");
   };
 
   const handleEditorClick = (e: React.MouseEvent | React.TouchEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    console.log("Editor button clicked");
+
     setActiveTab("editor");
   };
 

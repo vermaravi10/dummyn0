@@ -1,7 +1,7 @@
 "use client";
 
 import { usePlaygroundStore } from "@/stores/playground-store";
-import { DesktopContentView } from "./types";
+import { DesktopContentView, PlaygroundView } from "./types";
 import { cn } from "@/lib/utils";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { FileExplorer } from "./FileExplorer";
@@ -26,18 +26,18 @@ export function PlaygroundContentArea({
   view,
   isMobile = false,
 }: PlaygroundContentAreaProps) {
-  const { 
-    desktopContentView, 
-    deviceView, 
-    setDesktopContentView, 
-    setDeviceView, 
+  const {
+    desktopContentView,
+    deviceView,
+    setDesktopContentView,
+    setDeviceView,
     previewUrl: storePreviewUrl,
     mobileView,
     setMobileView,
   } = usePlaygroundStore();
   const { previewUrl, status, error } = usePreview();
   const { status: previewStatus } = usePreviewStore();
-  
+
   // Set default device view to mobile when in mobile mode (only on initial mount)
   // Also ensure desktop view is not used on mobile screens
   const hasSetDefaultDeviceView = useRef(false);
@@ -47,22 +47,25 @@ export function PlaygroundContentArea({
       // If desktop is selected on mobile, switch to mobile
       if (currentDeviceView === "desktop") {
         setDeviceView("mobile");
-      } else if (!hasSetDefaultDeviceView.current && currentDeviceView !== "mobile") {
+      } else if (
+        !hasSetDefaultDeviceView.current &&
+        currentDeviceView !== "mobile"
+      ) {
         setDeviceView("mobile");
       }
       hasSetDefaultDeviceView.current = true;
     }
   }, [isMobile, setDeviceView, deviceView]);
-  
+
   // Device Toggle Component for Mobile
   const DeviceToggleBar = () => {
     const effectivePreviewUrl = previewUrl || storePreviewUrl;
     const isPreviewReady = effectivePreviewUrl && previewStatus === "ready";
-    
+
     if (!isPreviewReady) {
       return null;
     }
-    
+
     return (
       <div className="flex items-center justify-center py-2 px-4 bg-white border-b border-[#E3ECF5]">
         <div className="flex items-center gap-1 bg-[#F4F6F9] rounded-2xl p-1">
@@ -120,6 +123,64 @@ export function PlaygroundContentArea({
     }
   }, [isStreaming]);
 
+  // Check and rebuild preview when switching to preview view if needed
+  const { buildPreview } = usePreviewStore();
+  const { getFilesystemSnapshot } = useCodeStore();
+  const prevViewRef = useRef<DesktopContentView | undefined>(activeView);
+  const prevMobileViewRef = useRef<PlaygroundView | undefined>(mobileView);
+  
+  useEffect(() => {
+    // Check for desktop view switch
+    const switchedToPreviewDesktop =
+      !isMobile &&
+      activeView === "preview" &&
+      prevViewRef.current !== "preview";
+    
+    // Check for mobile view switch
+    const switchedToPreviewMobile =
+      isMobile &&
+      mobileView === "preview" &&
+      prevMobileViewRef.current !== "preview";
+    
+    const switchedToPreview = switchedToPreviewDesktop || switchedToPreviewMobile;
+    
+    if (switchedToPreview) {
+      const snapshot = getFilesystemSnapshot();
+      const needsRebuild =
+        !previewUrl || // No preview URL
+        (status === "idle" && snapshot.size > 0); // Preview not loaded but code exists
+      
+      if (needsRebuild && snapshot.size > 0) {
+        console.log(
+          "[PlaygroundContentArea] Switching to preview - rebuilding preview",
+          {
+            isMobile,
+            hasPreviewUrl: !!previewUrl,
+            status,
+            filesCount: snapshot.size,
+          }
+        );
+        buildPreview(snapshot).catch((error) => {
+          console.error(
+            "[PlaygroundContentArea] Failed to rebuild preview:",
+            error
+          );
+        });
+      }
+    }
+    
+    prevViewRef.current = activeView;
+    prevMobileViewRef.current = mobileView;
+  }, [
+    activeView,
+    mobileView,
+    isMobile,
+    previewUrl,
+    status,
+    buildPreview,
+    getFilesystemSnapshot,
+  ]);
+
   // Auto-switch to preview when URL is ready (only once, after stream completes)
   // This allows manual switching after the initial auto-switch
   useEffect(() => {
@@ -138,23 +199,15 @@ export function PlaygroundContentArea({
       status === "ready" &&
       !error &&
       !hasAutoSwitchedRef.current &&
-      !isStreaming // Only auto-switch after streaming is complete
+      !isStreaming
     ) {
       if (isMobile) {
-        // Mobile: switch to preview if currently in code view
         if (currentMobileView === "code") {
-          console.log(
-            "[PlaygroundContentArea] Preview URL ready - auto-switching mobile to preview view (one-time)"
-          );
           hasAutoSwitchedRef.current = true;
           setMobileView("preview");
         }
       } else {
-        // Desktop: switch to preview if currently in code view
         if (currentDesktopView !== "preview") {
-          console.log(
-            "[PlaygroundContentArea] Preview URL ready - auto-switching desktop to preview view (one-time)"
-          );
           hasAutoSwitchedRef.current = true;
           setDesktopContentView("preview");
         }
@@ -182,7 +235,12 @@ export function PlaygroundContentArea({
         <>
           {/* Device Toggle Bar - Only visible in preview mode on mobile */}
           {isMobile && <DeviceToggleBar />}
-          <div className={cn("flex-1 overflow-hidden", isMobile && "flex flex-col")}>
+          <div
+            className={cn(
+              "flex-1 overflow-hidden",
+              isMobile && "flex flex-col"
+            )}
+          >
             <PreviewArea
               url={previewUrl}
               status={status}
@@ -237,10 +295,12 @@ function PreviewArea({
   return (
     <div className={cn("flex flex-col h-full", isMobile ? "" : "")}>
       {/* Preview Content */}
-      <div className={cn(
-        "flex-1 flex items-center justify-center overflow-hidden bg-[#F8FAFC]",
-        isMobile ? "rounded-2xl mx-4 mb-4" : "rounded-2xl"
-      )}>
+      <div
+        className={cn(
+          "flex-1 flex items-center justify-center overflow-hidden bg-[#F8FAFC]",
+          isMobile ? "rounded-2xl mx-4 mb-4" : "rounded-2xl"
+        )}
+      >
         {showErrorInModal || showLoadingModal ? (
           <BuildingPreviewModal
             status={status}

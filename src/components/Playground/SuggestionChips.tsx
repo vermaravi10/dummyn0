@@ -3,6 +3,7 @@
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { submitSuggestion } from "@/lib/api/playground-api";
 import { cn } from "@/lib/utils";
+import { notify } from "@/lib/notify";
 
 interface SuggestionChipsProps {
   suggestionId?: string;
@@ -25,7 +26,7 @@ export function SuggestionChips({ suggestionId }: SuggestionChipsProps = {}) {
     option: string
   ) => {
     if (!projectId) {
-      console.error("Project ID not available");
+      notify.error("Project ID not available");
       return;
     }
 
@@ -41,7 +42,7 @@ export function SuggestionChips({ suggestionId }: SuggestionChipsProps = {}) {
       // Remove suggestion from UI
       removeSuggestion(suggestionId);
     } catch (error) {
-      console.error("Failed to submit suggestion:", error);
+      notify.error(`Failed to submit suggestion: ${error}`);
     }
   };
 
