@@ -52,6 +52,19 @@ export function Header() {
   }, []);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleAuthOpen = (event: Event) => {
+      const {detail} = (event as CustomEvent<{ mode?: "login" | "signup" }>);
+      setMode(detail?.mode ?? "login");
+      setauthModalOpen(true);
+    };
+    window.addEventListener("n0-auth-open", handleAuthOpen as EventListener);
+    return () => {
+      window.removeEventListener("n0-auth-open", handleAuthOpen as EventListener);
+    };
+  }, []);
+
+  useEffect(() => {
     const runProfileGate = async (force = false) => {
       if (typeof window === "undefined") return;
       const token = localStorage.getItem("n0_access_token");
@@ -392,6 +405,7 @@ export function Header() {
                         setUserLoggedIn(false);
                         setMobileMenuOpen(false);
                         notify.success("Logged out successfully.");
+                        localStorage.clear();
                       });
                       setMobileMenuOpen(false);
                     }}
