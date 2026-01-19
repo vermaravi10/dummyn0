@@ -11,6 +11,7 @@ import { PlaygroundContentArea } from "@/components/Playground/PlaygroundContent
 import { useSSE } from "@/hooks/useSSE";
 import { notify } from "@/lib/notify";
 import { cn } from "@/lib/utils";
+import { clearPlaygroundStores } from "@/lib/store-cleanup";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { Monitor, Smartphone, Tablet } from "lucide-react";
@@ -97,14 +98,28 @@ export default function ProjectPage({ params }: ProjectPageProps) {
 
   // Track if we've already started the initial stream
   const hasStartedInitialStream = useRef(false);
+  const prevProjectIdRef = useRef<string | null>(null);
 
   // Resolve params and set project ID
   useEffect(() => {
     Promise.resolve(params).then((p) => {
-      setProjectId(p?.projectId);
-      setProject(createProjectFromId(p?.projectId));
+      const currentProjectId = p?.projectId;
+      
+      // Clear stores if projectId changed
+      if (prevProjectIdRef.current !== null && prevProjectIdRef.current !== currentProjectId) {
+        console.log("[ProjectPage] Project changed, clearing previous project stores", {
+          previous: prevProjectIdRef.current,
+          current: currentProjectId,
+        });
+        clearPlaygroundStores(prevProjectIdRef.current);
+      }
+      
+      setProjectId(currentProjectId);
+      setProject(createProjectFromId(currentProjectId));
       // Also set in store
-      setStoreProjectId(p?.projectId);
+      setStoreProjectId(currentProjectId);
+      
+      prevProjectIdRef.current = currentProjectId;
     });
   }, [params, setStoreProjectId]);
 
