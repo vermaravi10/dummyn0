@@ -35,12 +35,18 @@ interface CodeState {
 
   // Actions
   handleFSCreate: (path: string, kind: "folder" | "file") => void;
-  handleFSWrite: (path: string, content: string, language?: string) => void;
+  handleFSWrite: (
+    path: string,
+    content: string,
+    language?: string,
+    skipTyping?: boolean
+  ) => void;
   handleFSDelete: (path: string) => void;
   openFile: (path: string) => void;
   closeTab: (path: string) => void;
   toggleFolder: (path: string) => void;
   clearFilesystem: () => void;
+  clearStreamingState: () => void;
   getFilesystemSnapshot: () => Map<string, string>;
   getNode: (path: string) => FileNode | null;
   markStreamingComplete: (path: string) => void;
@@ -173,7 +179,12 @@ export const useCodeStore = create<CodeState>()(
       },
 
       // Write file content (incremental updates supported)
-      handleFSWrite: (path: string, content: string, language?: string) => {
+      handleFSWrite: (
+        path: string,
+        content: string,
+        language?: string,
+        skipTyping?: boolean
+      ) => {
         set((state) => {
           // Ensure file exists in tree
           const segments = splitPath(path);
@@ -247,6 +258,46 @@ export const useCodeStore = create<CodeState>()(
           // Update tree with new Map instances
           root = updateTreeWithFile(root, segments, 0, content, language);
 
+          // If skipTyping is true (e.g., loading from history), skip all typing animation logic
+          if (skipTyping) {
+            const streamingFiles = new Map(state.streamingFiles);
+            // Mark as complete immediately (no typing animation)
+            streamingFiles?.set(path, {
+              content: content,
+              isComplete: true,
+              startedAt: Date.now(),
+            });
+
+            let openTabs = [...state.openTabs];
+            let activeTab = state.activeTab;
+
+            // Auto-open file if it matches auto-open pattern
+            if (!openTabs?.includes(path) && shouldAutoOpen(path)) {
+              openTabs.push(path);
+              activeTab = path;
+            }
+
+            // Auto-expand parent folders
+            const parentPath = getParentPath(path);
+            const expandedFolders = new Set(state.expandedFolders);
+            if (parentPath) {
+              expandedFolders.add(parentPath);
+            }
+            // Also expand root if it's a top-level file
+            if (segments?.length === 1) {
+              expandedFolders.add("");
+            }
+
+            return {
+              filesystem: root,
+              streamingFiles,
+              openTabs,
+              activeTab,
+              expandedFolders,
+            };
+          }
+
+          // Normal streaming/typing logic (for live streams)
           // Update streaming state
           const streamingFiles = new Map(state.streamingFiles);
           const existing = streamingFiles.get(path);
@@ -483,6 +534,16 @@ export const useCodeStore = create<CodeState>()(
           openTabs: [],
           activeTab: null,
           expandedFolders: new Set(),
+          streamingFiles: new Map(),
+          typingQueue: [],
+          currentlyTyping: null,
+        });
+      },
+
+      // Clear streaming state only (keep filesystem intact)
+      // Used when starting a new stream to ensure files from history don't interfere
+      clearStreamingState: () => {
+        set({
           streamingFiles: new Map(),
           typingQueue: [],
           currentlyTyping: null,

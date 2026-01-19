@@ -167,13 +167,89 @@ export const usePreviewStore = create<PreviewState>()(
         }
 
         try {
-          // CRITICAL: Stop any existing dev server before starting new build
-          // This prevents port conflicts and "command not found" errors
+          // CRITICAL: Comprehensive cleanup before starting new build
+          // This prevents port conflicts, "command not found" errors, and leftover processes
+          console.log("[PreviewStore] Starting comprehensive cleanup...");
+
+          // Step 1: Stop dev server (with retry)
+          let stopAttempts = 0;
+          const MAX_STOP_ATTEMPTS = 3;
+          while (stopAttempts < MAX_STOP_ATTEMPTS) {
+            try {
+              await webContainerService.stopDevServer();
+              console.log(
+                "[PreviewStore] Stopped dev server (attempt",
+                stopAttempts + 1,
+                ")"
+              );
+              // Wait longer for process to fully terminate
+              await new Promise((resolve) => setTimeout(resolve, 1000));
+              break;
+            } catch (error) {
+              stopAttempts++;
+              console.warn(
+                `[PreviewStore] Error stopping dev server (attempt ${stopAttempts}):`,
+                error
+              );
+              if (stopAttempts < MAX_STOP_ATTEMPTS) {
+                await new Promise((resolve) => setTimeout(resolve, 500));
+              }
+            }
+          }
+
+          // Step 2: Clear filesystem to remove any corrupted or leftover files
           try {
-            await webContainerService.stopDevServer();
-            console.log("[PreviewStore] Stopped any existing dev server");
+            await webContainerService.clearFiles();
+            console.log("[PreviewStore] Cleared filesystem");
+            // Wait a bit after clearing
+            await new Promise((resolve) => setTimeout(resolve, 300));
           } catch (error) {
-            console.warn("[PreviewStore] Error stopping dev server:", error);
+            console.warn("[PreviewStore] Error clearing filesystem:", error);
+            // Continue anyway - mount will overwrite
+          }
+
+          // Step 3: Validate critical files before mounting
+          // Check for syntax errors in config files that could cause dev server to fail
+          const packageJsonContent = filesystemSnapshot.get("package.json");
+          if (packageJsonContent) {
+            try {
+              JSON.parse(packageJsonContent);
+            } catch (error) {
+              throw new Error(
+                "package.json contains invalid JSON. Please check the generated package.json file."
+              );
+            }
+          }
+
+          // Check vite.config.ts for syntax errors
+          const viteConfigContent =
+            filesystemSnapshot.get("vite.config.ts") ||
+            filesystemSnapshot.get("vite.config.js") ||
+            filesystemSnapshot.get("vite.config.mjs");
+          if (viteConfigContent) {
+            // Basic validation - check for common syntax errors
+            const lines = viteConfigContent.split("\n");
+            let openParens = 0;
+            let openBraces = 0;
+            let openBrackets = 0;
+
+            for (const line of lines) {
+              for (const char of line) {
+                if (char === "(") openParens++;
+                if (char === ")") openParens--;
+                if (char === "{") openBraces++;
+                if (char === "}") openBraces--;
+                if (char === "[") openBrackets++;
+                if (char === "]") openBrackets--;
+              }
+            }
+
+            if (openParens !== 0 || openBraces !== 0 || openBrackets !== 0) {
+              console.warn(
+                "[PreviewStore] ⚠️ vite.config.ts may have syntax errors (unmatched brackets/parens)"
+              );
+              // Don't throw - let it fail during build and show error
+            }
           }
 
           // Boot WebContainer

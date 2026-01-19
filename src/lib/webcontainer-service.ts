@@ -613,22 +613,59 @@ export class WebContainerService {
 
     // CRITICAL: Kill any existing dev server process before starting new one
     // This prevents "command not found" errors and port conflicts
+    // Use aggressive cleanup with multiple attempts
     if (this.devServerProcess) {
       console.log(
-        "[WebContainerService] Killing existing dev server process before starting new one..."
+        "[WebContainerService] 🔴 Killing existing dev server process before starting new one..."
       );
-      try {
-        this.devServerProcess.kill();
-        this.devServerProcess = null;
-        // Wait a bit for process to fully terminate
-        await new Promise((resolve) => setTimeout(resolve, 500));
-      } catch (error) {
-        console.warn(
-          "[WebContainerService] Error killing existing process:",
-          error
-        );
+      let killAttempts = 0;
+      const MAX_KILL_ATTEMPTS = 3;
+
+      while (killAttempts < MAX_KILL_ATTEMPTS && this.devServerProcess) {
+        try {
+          this.devServerProcess.kill();
+          // Wait longer for process to fully terminate
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+
+          // Verify process is actually killed
+          if (this.devServerProcess) {
+            // Force kill if still exists
+            try {
+              this.devServerProcess.kill("SIGKILL");
+              await new Promise((resolve) => setTimeout(resolve, 500));
+            } catch {
+              // Ignore - process might already be dead
+            }
+          }
+
+          this.devServerProcess = null;
+          this.isStarting = false;
+          console.log(
+            "[WebContainerService] ✅ Dev server process killed successfully"
+          );
+          break;
+        } catch (error) {
+          killAttempts++;
+          console.warn(
+            `[WebContainerService] Error killing process (attempt ${killAttempts}):`,
+            error
+          );
+          if (killAttempts < MAX_KILL_ATTEMPTS) {
+            await new Promise((resolve) => setTimeout(resolve, 500));
+          } else {
+            // Force null even if kill failed
+            this.devServerProcess = null;
+            this.isStarting = false;
+            console.warn(
+              "[WebContainerService] ⚠️ Forced cleanup after max kill attempts"
+            );
+          }
+        }
       }
     }
+
+    // Also reset isStarting flag to ensure clean state
+    this.isStarting = false;
 
     if (this.isStarting) {
       console.log(
@@ -922,61 +959,121 @@ export class WebContainerService {
   async stopDevServer(): Promise<void> {
     if (this.devServerProcess) {
       try {
-        console.log("[WebContainerService] Stopping dev server...");
-        this.devServerProcess.kill();
+        console.log("[WebContainerService] 🔴 Stopping dev server...");
+
+        // Try graceful kill first
+        try {
+          this.devServerProcess.kill();
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        } catch (error) {
+          console.warn(
+            "[WebContainerService] Error with graceful kill:",
+            error
+          );
+        }
+
+        // If process still exists, force kill
+        if (this.devServerProcess) {
+          try {
+            this.devServerProcess.kill("SIGKILL");
+            await new Promise((resolve) => setTimeout(resolve, 500));
+          } catch (error) {
+            console.warn("[WebContainerService] Error with force kill:", error);
+          }
+        }
+
         this.devServerProcess = null;
         this.isStarting = false; // Reset flag when stopping
-        // Wait a bit for process to fully terminate
-        await new Promise((resolve) => setTimeout(resolve, 300));
-        console.log("[WebContainerService] Dev server stopped");
+        console.log("[WebContainerService] ✅ Dev server stopped");
       } catch (error) {
         console.error(
-          "[WebContainerService] Error stopping dev server:",
+          "[WebContainerService] ❌ Error stopping dev server:",
           error
         );
+        // Force cleanup even on error
         this.devServerProcess = null;
         this.isStarting = false; // Reset flag even on error
       }
     } else {
       // No process, but reset flag anyway
       this.isStarting = false;
+      console.log("[WebContainerService] No dev server process to stop");
     }
   }
 
   /**
    * Clear all files from WebContainer filesystem
+   * Comprehensive cleanup to prevent leftover files from causing issues
    */
   async clearFiles(): Promise<void> {
     if (!this.container) {
+      console.log("[WebContainerService] No container to clear");
       return;
     }
 
     try {
+      console.log("[WebContainerService] 🧹 Clearing filesystem...");
+
+      // First, ensure dev server is stopped
+      await this.stopDevServer();
+
+      // Get all entries
       const entries = await this.container.fs.readdir("/", {
         withFileTypes: true,
       });
 
+      // Delete all entries (except system entries)
+      const deletePromises: Promise<void>[] = [];
       for (const entry of entries) {
         if (entry.name === "." || entry.name === "..") continue;
 
         const path = `/${entry.name}`;
-        try {
-          if (entry.isDirectory()) {
-            await this.container.fs.rm(path, { recursive: true, force: true });
-          } else {
-            await this.container.fs.rm(path, { force: true });
-          }
-        } catch (error) {
-          console.warn(
-            `[WebContainerService] Failed to delete ${path}:`,
-            error
-          );
-        }
+        deletePromises.push(
+          (async () => {
+            try {
+              if (entry.isDirectory()) {
+                await this.container!.fs.rm(path, {
+                  recursive: true,
+                  force: true,
+                });
+              } else {
+                await this.container!.fs.rm(path, { force: true });
+              }
+            } catch (error) {
+              console.warn(
+                `[WebContainerService] Failed to delete ${path}:`,
+                error
+              );
+            }
+          })()
+        );
       }
 
-      console.log("[WebContainerService] Filesystem cleared");
+      // Wait for all deletions to complete
+      await Promise.allSettled(deletePromises);
+
+      // Verify cleanup
+      const remainingEntries = await this.container.fs.readdir("/", {
+        withFileTypes: true,
+      });
+      const userEntries = remainingEntries.filter(
+        (e) => e.name !== "." && e.name !== ".."
+      );
+
+      if (userEntries.length > 0) {
+        console.warn(
+          `[WebContainerService] ⚠️ Some files remain after cleanup:`,
+          userEntries.map((e) => e.name)
+        );
+      } else {
+        console.log("[WebContainerService] ✅ Filesystem cleared successfully");
+      }
     } catch (error) {
-      console.error("[WebContainerService] Error clearing filesystem:", error);
+      console.error(
+        "[WebContainerService] ❌ Error clearing filesystem:",
+        error
+      );
+      // Don't throw - continue with mount anyway
     }
   }
 

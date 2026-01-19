@@ -9,6 +9,7 @@ import { MobilePlaygroundHeader } from "@/components/Playground/MobilePlayground
 import { createProjectFromId } from "@/components/Playground/mock-data";
 import { PlaygroundContentArea } from "@/components/Playground/PlaygroundContentArea";
 import { useSSE } from "@/hooks/useSSE";
+import { notify } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
@@ -88,8 +89,8 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   const {
     mobileView,
     isChatSidebarOpen,
-    initialPrompt,
-    setInitialPrompt,
+    currentPromptValue,
+    setCurrentPromptValue,
     setProjectId: setStoreProjectId,
     projectId: storeProjectId,
   } = usePlaygroundStore();
@@ -116,12 +117,12 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   useEffect(() => {
     // Only start if:
     // 1. We have a projectId (from URL params)
-    // 2. We have an initialPrompt
+    // 2. We have a currentPromptValue
     // 3. The projectId matches the store projectId (ensures it's the same project)
     // 4. We haven't already started the stream
     if (
       projectId &&
-      initialPrompt &&
+      currentPromptValue &&
       projectId === storeProjectId &&
       !hasStartedInitialStream.current
     ) {
@@ -131,11 +132,11 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       usePlaygroundStore.getState().addMessage({
         id: `msg_user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         role: "user",
-        content: initialPrompt,
+        content: currentPromptValue,
         events: [
           {
             type: "text",
-            content: initialPrompt,
+            content: currentPromptValue,
             timestamp: Date.now(),
           },
         ],
@@ -143,16 +144,22 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       });
 
       // Start the SSE stream
-      startStream(initialPrompt).catch((error) => {
-        console.error("Failed to start initial stream:", error);
+      startStream(currentPromptValue).catch((error) => {
+        notify.error("Failed to start building your project", error);
         // Reset the flag on error so user can retry
         hasStartedInitialStream.current = false;
       });
 
-      // Clear the initial prompt after starting
-      setInitialPrompt(null);
+      // Clear the current prompt value after starting
+      setCurrentPromptValue(null);
     }
-  }, [projectId, initialPrompt, storeProjectId, startStream, setInitialPrompt]);
+  }, [
+    projectId,
+    currentPromptValue,
+    storeProjectId,
+    startStream,
+    setCurrentPromptValue,
+  ]);
 
   // Responsive detection
   useEffect(() => {

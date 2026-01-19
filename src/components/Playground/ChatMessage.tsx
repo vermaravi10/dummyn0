@@ -25,17 +25,16 @@ function ThinkingIndicator({ event }: { event: ChatMessageEvent }) {
 
 export function ChatMessage({ message }: ChatMessageProps) {
   const isUser = message?.role === "user";
+  const isBuildMessage = message?.id?.startsWith("msg_build_");
 
   return (
     <div
-      className={cn(
-        "flex w-full mb-2",
-        isUser ? "justify-end" : "justify-start"
-      )}
+      className={cn("flex w-full ", isUser ? "justify-end" : "justify-start")}
     >
       <div
         className={cn(
           "max-w-[85%] rounded-2xl px-4 py-3",
+          isBuildMessage ? "py-2" : "py-3",
           isUser
             ? "bg-[#D4E4FF] text-[#192028]"
             : "bg-transparent text-[#192028]"
@@ -48,7 +47,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
           </p>
         ) : (
           // Assistant messages: Event-based rendering
-          <div className="space-y-1">
+          <div className="space-y-4">
             {message?.events?.map((event) => {
               const key = `${message?.id ?? "message"}-event-${
                 event?.type ?? "unknown"
