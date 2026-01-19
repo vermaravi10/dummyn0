@@ -63,7 +63,7 @@ const persistSupabaseSession = (
   payload?: Session | null
 ) => {
   if (typeof window === "undefined") return;
-  const { setUser, clearUser } = useUserStore.getState();
+  const { setUser } = useUserStore.getState();
   if (!session || !session.user) {
     if (payload?.userId) {
       setUser({
