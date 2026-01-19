@@ -380,7 +380,9 @@ export const authApi = {
     return { data: { session: sessionPayload } } satisfies AuthResponse;
   },
 
-  async checkProfileGate(userId?: string) {
+  async checkProfileGate(
+    userId?: string
+  ): Promise<{ status: "missing" | "incomplete" | "complete"; profile: Profile | null }> {
     initAuthListener();
     const token = await getValidAccessToken();
     let resolvedUserId = userId;
