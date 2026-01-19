@@ -467,7 +467,7 @@ export function DesktopPlaygroundHeader({
 
                 return (
                   <DropdownMenuItem
-                    key={prompt.id}
+                    key={prompt?.id}
                     onClick={() => handleHistorySelect(prompt.prompt_id)}
                     disabled={isReplaying}
                     className="cursor-pointer"

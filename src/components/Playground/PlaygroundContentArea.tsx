@@ -128,6 +128,81 @@ export function PlaygroundContentArea({
   const { getFilesystemSnapshot } = useCodeStore();
   const prevViewRef = useRef<DesktopContentView | undefined>(activeView);
   const prevMobileViewRef = useRef<PlaygroundView | undefined>(mobileView);
+  const hasCheckedRestoreRef = useRef(false);
+  
+  // Auto-restore preview on mount if code exists and preview needs rebuilding
+  useEffect(() => {
+    // Only check once on mount (after rehydration)
+    if (hasCheckedRestoreRef.current) return;
+    
+    // Wait for stores to rehydrate and check multiple times if needed
+    let attempts = 0;
+    const maxAttempts = 10;
+    const checkInterval = 100;
+    
+    const checkAndRestore = () => {
+      attempts++;
+      const snapshot = getFilesystemSnapshot();
+      const filesystem = useCodeStore.getState().filesystem;
+      const currentStatus = usePreviewStore.getState().status;
+      const currentPreviewUrl = usePreviewStore.getState().previewUrl;
+      
+      console.log("[PlaygroundContentArea] Checking for restore", {
+        attempt: attempts,
+        filesystemExists: !!filesystem,
+        snapshotSize: snapshot.size,
+        status: currentStatus,
+        hasPreviewUrl: !!currentPreviewUrl,
+      });
+      
+      // If filesystem exists or snapshot has files, we can restore
+      const hasCode = filesystem !== null || snapshot.size > 0;
+      const needsRestore =
+        hasCode && // Code exists
+        (currentStatus === "idle" || !currentPreviewUrl); // Preview not ready
+      
+      if (needsRestore && snapshot.size > 0) {
+        hasCheckedRestoreRef.current = true;
+        console.log(
+          "[PlaygroundContentArea] Restoring preview after refresh",
+          {
+            hasPreviewUrl: !!currentPreviewUrl,
+            status: currentStatus,
+            filesCount: snapshot.size,
+            filesystemExists: !!filesystem,
+          }
+        );
+        buildPreview(snapshot).catch((error) => {
+          console.error(
+            "[PlaygroundContentArea] Failed to restore preview:",
+            error
+          );
+        });
+      } else if (attempts >= maxAttempts) {
+        // Give up after max attempts
+        hasCheckedRestoreRef.current = true;
+        console.log(
+          "[PlaygroundContentArea] Max restore attempts reached, giving up",
+          {
+            hasCode,
+            needsRestore,
+            snapshotSize: snapshot.size,
+          }
+        );
+      } else if (!hasCode) {
+        // Filesystem not ready yet, check again
+        setTimeout(checkAndRestore, checkInterval);
+      } else {
+        // Filesystem ready but no restore needed
+        hasCheckedRestoreRef.current = true;
+      }
+    };
+    
+    // Start checking after initial delay
+    const timeoutId = setTimeout(checkAndRestore, 200);
+    
+    return () => clearTimeout(timeoutId);
+  }, [buildPreview, getFilesystemSnapshot]); // Only run once on mount
   
   useEffect(() => {
     // Check for desktop view switch
