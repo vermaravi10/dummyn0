@@ -1,5 +1,5 @@
 "use client";
-
+import { useUserStore } from "@/stores/user.store";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -30,7 +30,162 @@ import { Project } from "./types";
 import { useState, useEffect, useRef } from "react";
 import { auth } from "@/lib/auth/auth-service";
 import { assetPath } from "@/lib/assetPath";
-import { useUserStore } from "@/stores/user.store";
+import { promptsHistoryApi } from "@/lib/api/prompts-history";
+import type { PromptHistorySnapshot as ApiPromptHistorySnapshot } from "@/lib/api/prompts-history";
+import type {
+  ChatTimelineItem as ApiChatTimelineItem,
+  PreviewEntry as ApiPreviewEntry,
+} from "@/lib/api/prompts-history-types";
+import type {
+  ChatTimelineItem as BuilderChatTimelineItem,
+  PreviewEntry as BuilderPreviewEntry,
+} from "@/lib/snapshot-builder";
+import { ChatMessage } from "@/components/Playground/types";
+import { EditTimelineEntry, SuggestionEntry } from "@/stores/playground-store";
+import { ProgressStep } from "@/components/Playground/sse-types";
+import { replaySnapshot } from "@/lib/replay-service";
+import { notify } from "@/lib/notify";
+
+// Transform API format back to builder format for replay
+function transformApiToBuilderSnapshot(
+  apiSnapshot: ApiPromptHistorySnapshot["storage_data"]
+): {
+  chat: BuilderChatTimelineItem[] | null;
+  code: Array<{ path: string; content: string }> | null;
+  preview: BuilderPreviewEntry[] | null;
+  metadata: {
+    project_id: string;
+    chat_id: string;
+    input_prompt: string;
+  };
+} {
+  // Transform chat items
+  const chat: BuilderChatTimelineItem[] = [];
+  if (apiSnapshot?.chat) {
+    for (const item of apiSnapshot.chat) {
+      if (item.type === "message") {
+        // Use events from API if available, otherwise reconstruct from content
+        const events =
+          item.events && item.events.length > 0
+            ? item.events.map((event) => ({
+                type: event.type as
+                  | "thinking"
+                  | "text"
+                  | "code"
+                  | "file_create"
+                  | "file_update"
+                  | "preview_ready"
+                  | "error"
+                  | "complete",
+                content: event.content,
+                timestamp: event.timestamp,
+                metadata: event.metadata,
+              }))
+            : [
+                {
+                  type: "text" as const,
+                  content: item.content,
+                  timestamp: item.created_at
+                    ? new Date(item.created_at).getTime()
+                    : Date.now(),
+                },
+              ];
+        chat.push({
+          type: "message",
+          id: item.id,
+          timestamp: item.created_at
+            ? new Date(item.created_at).getTime()
+            : Date.now(),
+          message: {
+            id: item.id,
+            role: item.role,
+            content: item.content,
+            events,
+            timestamp: item.created_at
+              ? new Date(item.created_at).getTime()
+              : Date.now(),
+          },
+        });
+      } else if (item.type === "progress") {
+        // Progress items now include full steps array
+        if (item.steps && item.steps.length > 0) {
+          chat.push({
+            type: "progress",
+            id: item.id,
+            timestamp: item.created_at
+              ? new Date(item.created_at).getTime()
+              : Date.now(),
+            steps: item.steps.map((step) => ({
+              id: step.id,
+              label: step.label,
+              status: step.status,
+            })),
+            mode: item.mode || "inline",
+          });
+        }
+      } else if (item.type === "edit_timeline") {
+        // Edit timeline items now include full entries array
+        if (item.entries && item.entries.length > 0) {
+          chat.push({
+            type: "editTimeline",
+            id: item.id,
+            timestamp: item.created_at
+              ? new Date(item.created_at).getTime()
+              : Date.now(),
+            entries: item.entries.map((entry) => ({
+              id: entry.id,
+              type: entry.type,
+              path: entry.path,
+              timestamp: entry.timestamp,
+              duration_ms: entry.duration_ms,
+              status: entry.status,
+              content: entry.content,
+            })),
+          });
+        }
+      } else if (item.type === "suggestion") {
+        chat.push({
+          type: "suggestion",
+          id: item.id,
+          timestamp: item.created_at
+            ? new Date(item.created_at).getTime()
+            : Date.now(),
+          suggestion: {
+            id: item.id,
+            label: item.title,
+            options: item.description?.split(", ") || [],
+            timestamp: item.created_at
+              ? new Date(item.created_at).getTime()
+              : Date.now(),
+          },
+        });
+      } else if (item.type === "error") {
+        chat.push({
+          type: "error",
+          id: item.id,
+          timestamp: item.created_at
+            ? new Date(item.created_at).getTime()
+            : Date.now(),
+          message: item.message,
+          scope: "runtime", // Default scope
+        });
+      }
+    }
+  }
+
+  return {
+    chat: chat.length > 0 ? chat : null,
+    code: apiSnapshot?.code || null,
+    preview: apiSnapshot?.preview
+      ? apiSnapshot.preview.map((p) => ({ url: p.url }))
+      : null,
+    metadata: apiSnapshot?.metadata || {
+      project_id: "",
+      chat_id: "",
+      input_prompt: "",
+    },
+  };
+}
 
 interface DesktopPlaygroundHeaderProps {
   project: Project;
@@ -47,11 +202,21 @@ export function DesktopPlaygroundHeader({
     deviceView,
     toggleDeviceView,
   } = usePlaygroundStore();
-  const { filesystem } = useCodeStore();
-  const { previewUrl, status } = usePreviewStore();
-  const { name: userName, email: userEmail } = useUserStore();
+  const { filesystem, getFilesystemSnapshot } = useCodeStore();
+  const { previewUrl, status, buildPreview } = usePreviewStore();
   const [userInitials, setUserInitials] = useState<string>("U");
   const isFetchingRef = useRef(false);
+
+  // Use store state for prompts, subscribe to changes
+  const promptHistory = usePlaygroundStore((state) => state.promptHistory);
+  const setPromptHistory = usePlaygroundStore(
+    (state) => state.setPromptHistory
+  );
+  const [isLoadingPrompts, setIsLoadingPrompts] = useState(false);
+  const [isReplaying, setIsReplaying] = useState(false);
+
+  const { name: userName, email: userEmail } = useUserStore();
+
   const hasFetchedRef = useRef(false);
 
   // Helper function to calculate initials from name/email
@@ -109,6 +274,56 @@ export function DesktopPlaygroundHeader({
     fetchUserData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Only run once on mount
+
+  // Fetch project prompts on mount and when project changes
+  useEffect(() => {
+    const loadPrompts = async () => {
+      if (!project?.id) return;
+      setIsLoadingPrompts(true);
+      try {
+        const projectPrompts = await promptsHistoryApi.getProjectPrompts(
+          project.id
+        );
+        setPromptHistory(projectPrompts || []);
+      } catch (error) {
+        console.error(
+          "[DesktopPlaygroundHeader] Failed to load prompts:",
+          error
+        );
+        // Don't show error to user, just log it
+      } finally {
+        setIsLoadingPrompts(false);
+      }
+    };
+
+    loadPrompts();
+  }, [project?.id, setPromptHistory]);
+
+  // Handle history item selection
+  const handleHistorySelect = async (promptId: string) => {
+    if (isReplaying) return;
+
+    setIsReplaying(true);
+    try {
+      const apiSnapshot = await promptsHistoryApi.getPromptHistoryByPromptId(
+        promptId
+      );
+      if (apiSnapshot?.storage_data) {
+        // Transform API format to builder format for replay
+        const builderSnapshot = transformApiToBuilderSnapshot(
+          apiSnapshot.storage_data
+        );
+        await replaySnapshot(builderSnapshot);
+        notify.success("History restored");
+      } else {
+        notify.error("Failed to load history snapshot");
+      }
+    } catch (error) {
+      notify.error("Failed to restore history");
+    } finally {
+      setIsReplaying(false);
+    }
+  };
 
   // Device toggle is only active when preview is ready
   const isPreviewReady = previewUrl && status === "ready";
@@ -168,13 +383,57 @@ export function DesktopPlaygroundHeader({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* History Button */}
-        <button
-          type="button"
-          className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors flex-shrink-0"
-        >
-          <History className="w-4 h-4" />
-        </button>
+        {/* History Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors flex-shrink-0"
+              disabled={isLoadingPrompts || isReplaying}
+            >
+              <History className="w-4 h-4" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            className="w-64 max-h-96 overflow-y-auto"
+          >
+            {isLoadingPrompts ? (
+              <DropdownMenuItem disabled>
+                <span className="text-sm text-[#6A6E72]">
+                  Loading history...
+                </span>
+              </DropdownMenuItem>
+            ) : promptHistory.length === 0 ? (
+              <DropdownMenuItem disabled>
+                <span className="text-sm text-[#6A6E72]">
+                  No history available
+                </span>
+              </DropdownMenuItem>
+            ) : (
+              promptHistory?.map((prompt) => {
+                const displayText =
+                  prompt.storage_data?.metadata?.input_prompt ||
+                  `Prompt ${new Date(prompt.created_at).toLocaleDateString()}`;
+                const truncatedText =
+                  displayText.length > 50
+                    ? `${displayText.substring(0, 50)}...`
+                    : displayText;
+
+                return (
+                  <DropdownMenuItem
+                    key={prompt?.id}
+                    onClick={() => handleHistorySelect(prompt.prompt_id)}
+                    disabled={isReplaying}
+                    className="cursor-pointer"
+                  >
+                    <span className="text-sm truncate">{truncatedText}</span>
+                  </DropdownMenuItem>
+                );
+              })
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {/* Panel Toggle */}
         <button
@@ -257,9 +516,60 @@ export function DesktopPlaygroundHeader({
           {/* Refresh Button */}
           <button
             type="button"
-            className="w-7 h-7 flex items-center justify-center rounded-md text-[#6A6E72] hover:bg-white/50 hover:text-[#192028] transition-colors"
+            onClick={async () => {
+              if (!filesystem) {
+                console.warn(
+                  "[DesktopPlaygroundHeader] No filesystem available for rebuild"
+                );
+                return;
+              }
+
+              const snapshot = getFilesystemSnapshot();
+              if (!snapshot || snapshot.size === 0) {
+                console.warn(
+                  "[DesktopPlaygroundHeader] No files in filesystem for rebuild"
+                );
+                return;
+              }
+
+              console.log("[DesktopPlaygroundHeader] Rebuilding preview...");
+              // Force rebuild by passing retryCount > 0 to bypass the "already ready" check
+              await buildPreview(snapshot, 1);
+            }}
+            disabled={
+              status === "booting" ||
+              status === "installing" ||
+              status === "starting" ||
+              !filesystem
+            }
+            className={cn(
+              "w-7 h-7 flex items-center justify-center rounded-md transition-colors",
+              status === "booting" ||
+                status === "installing" ||
+                status === "starting" ||
+                !filesystem
+                ? "text-[#9CA3AF] cursor-not-allowed opacity-50"
+                : "text-[#6A6E72] hover:bg-white/50 hover:text-[#192028]"
+            )}
+            title={
+              !filesystem
+                ? "No filesystem available"
+                : status === "booting" ||
+                  status === "installing" ||
+                  status === "starting"
+                ? "Rebuilding preview..."
+                : "Rebuild preview (restart webcontainer and regenerate)"
+            }
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw
+              className={cn(
+                "w-4 h-4",
+                (status === "booting" ||
+                  status === "installing" ||
+                  status === "starting") &&
+                  "animate-spin"
+              )}
+            />
           </button>
 
           {/* URL Path */}

@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+import { notify } from "@/lib/notify";
 
 export function MultiselectModal() {
   const { multiselect, setMultiselect, conversationId, projectId } =
@@ -33,7 +34,6 @@ export function MultiselectModal() {
 
   const handleSubmit = async () => {
     if (!projectId) {
-      console.error("Project ID not available");
       return;
     }
 
@@ -41,13 +41,13 @@ export function MultiselectModal() {
       await submitMultiselect(
         projectId,
         conversationId || "",
-        multiselect.id,
+        multiselect?.id,
         selectedIds
       );
       setMultiselect(null);
       setSelectedIds([]);
     } catch (error) {
-      console.error("Failed to submit multiselect:", error);
+      notify.error(`Failed to submit options ${error}`);
     }
   };
 

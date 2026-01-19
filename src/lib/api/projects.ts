@@ -164,7 +164,7 @@ const getWorkspaceIdForOwner = async (userId: string) => {
     )}?select=id&owner_id=eq.${userId}&limit=1`,
     { method: "GET" }
   );
-  if (!Array.isArray(rows) || rows.length === 0) {
+  if (!Array.isArray(rows) || rows?.length === 0) {
     return null;
   }
   return rows[0].id ?? null;
