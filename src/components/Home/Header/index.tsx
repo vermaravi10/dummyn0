@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Bell, Gift, Menu, X } from "lucide-react";
 import { AuthModal } from "@/components/Auth/AuthModal";
 
@@ -24,8 +24,10 @@ import { notify } from "../../../lib/notify";
 import { UserProfile } from "@/components/Profile/types";
 import { auth } from "@/lib/auth/auth-service";
 import { useUserStore } from "@/stores/user.store";
+import { useRouter } from "next/navigation";
 
 export function Header() {
+  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setauthModalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -36,6 +38,7 @@ export function Header() {
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
   const setUser = useUserStore((state) => state.setUser);
   const clearUser = useUserStore((state) => state.clearUser);
+  const oauthGateRan = useRef(false);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -49,6 +52,44 @@ export function Header() {
   }, []);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleAuthOpen = (event: Event) => {
+      const {detail} = (event as CustomEvent<{ mode?: "login" | "signup" }>);
+      setMode(detail?.mode ?? "login");
+      setauthModalOpen(true);
+    };
+    window.addEventListener("n0-auth-open", handleAuthOpen as EventListener);
+    return () => {
+      window.removeEventListener("n0-auth-open", handleAuthOpen as EventListener);
+    };
+  }, []);
+
+  useEffect(() => {
+    const runProfileGate = async (force = false) => {
+      if (typeof window === "undefined") return;
+      const token = localStorage.getItem("n0_access_token");
+      const tokenType = localStorage.getItem("n0_token_type");
+      if (!token || tokenType !== "oauth") return;
+      if (oauthGateRan.current && !force) return;
+      oauthGateRan.current = true;
+      try {
+        const result = await auth.checkProfileGate();
+        const path = window.location.pathname;
+        if (result.status === "complete") {
+          if (path === "/on-boarding") {
+            router.replace("/");
+          }
+          return;
+        }
+        if (path !== "/on-boarding") {
+          notify.warning('please complete your profile.');
+          router.replace("/on-boarding");
+        }
+      } catch (error) {
+        console.warn("[Header] OAuth profile gate failed:", error);
+      }
+    };
+
     // Capture OAuth hash params (if landing on / with tokens) and persist.
     if (typeof window !== "undefined") {
       const hash = window.location.hash?.replace("#", "");
@@ -103,6 +144,8 @@ export function Header() {
             "",
             window.location.pathname + window.location.search
           );
+          oauthGateRan.current = false;
+          void runProfileGate(true);
         }
       }
     }
@@ -155,8 +198,10 @@ export function Header() {
       }
     };
     syncAuthState();
+    void runProfileGate();
     const handleAuthChanged = () => {
       void syncAuthState();
+      void runProfileGate();
     };
     window.addEventListener("storage", handleAuthChanged);
     window.addEventListener(
@@ -360,6 +405,7 @@ export function Header() {
                         setUserLoggedIn(false);
                         setMobileMenuOpen(false);
                         notify.success("Logged out successfully.");
+                        localStorage.clear();
                       });
                       setMobileMenuOpen(false);
                     }}
