@@ -1,7 +1,14 @@
 import { ApiError } from "./client";
 import { ApiResult } from "./types";
-import { WORKSPACE_MEMBER_ROLES, WORKSPACE_MEMBER_STATUSES } from "@/lib/constants/api-constants";
-import { AUTH_ENDPOINTS, REST_ENDPOINTS, SUPABASE_TABLES } from "@/lib/api/endpoint";
+import {
+  WORKSPACE_MEMBER_ROLES,
+  WORKSPACE_MEMBER_STATUSES,
+} from "@/lib/constants/api-constants";
+import {
+  AUTH_ENDPOINTS,
+  REST_ENDPOINTS,
+  SUPABASE_TABLES,
+} from "@/lib/api/endpoint";
 import {
   buildSupabaseAuthHeaders,
   clearStoredTokens,
@@ -54,9 +61,12 @@ type SupabaseSession = {
   user?: SupabaseUser;
 };
 
-const persistSupabaseSession = (session: SupabaseSession | null, payload?: Session | null) => {
+const persistSupabaseSession = (
+  session: SupabaseSession | null,
+  payload?: Session | null
+) => {
   if (typeof window === "undefined") return;
-  const { setUser, clearUser } = useUserStore.getState();
+  const { setUser } = useUserStore.getState();
   if (!session || !session.user) {
     if (payload?.userId) {
       setUser({
@@ -105,7 +115,11 @@ const clearStoredSession = () => {
   window.dispatchEvent(new Event("n0-auth-changed"));
 };
 
-const toApiError = (status: number, message: string, payload?: unknown): never => {
+const toApiError = (
+  status: number,
+  message: string,
+  payload?: unknown
+): never => {
   throw new ApiError(status, message, payload);
 };
 
@@ -119,7 +133,12 @@ const safeJson = async (res: Response) => {
 
 const restFetch = async <T>(
   url: string,
-  opts: { method: string; body?: unknown; headers?: Record<string, string>; token?: string }
+  opts: {
+    method: string;
+    body?: unknown;
+    headers?: Record<string, string>;
+    token?: string;
+  }
 ) => {
   const token = opts.token ?? (await getValidAccessToken());
   const res = await fetch(url, {
@@ -135,7 +154,11 @@ const restFetch = async <T>(
 
   const payload = await safeJson(res);
   if (!res.ok) {
-    toApiError(res.status, (payload as any)?.message ?? "Request failed", payload);
+    toApiError(
+      res.status,
+      (payload as any)?.message ?? "Request failed",
+      payload
+    );
   }
   return payload as T;
 };
@@ -164,7 +187,11 @@ const authFetch = async <T>(
   });
   const payload = await safeJson(res);
   if (!res.ok) {
-    toApiError(res.status, (payload as any)?.message ?? "Auth request failed", payload);
+    toApiError(
+      res.status,
+      (payload as any)?.message ?? "Auth request failed",
+      payload
+    );
   }
   return payload as T;
 };
@@ -215,19 +242,25 @@ const buildSessionPayload = async (
 
   if (accessToken) {
     const data = await restFetch<Profile[]>(
-      `${REST_ENDPOINTS.table(SUPABASE_TABLES.profile)}?select=*&id=eq.${resolvedUserId}`,
+      `${REST_ENDPOINTS.table(
+        SUPABASE_TABLES.profile
+      )}?select=*&id=eq.${resolvedUserId}`,
       { method: "GET", token: accessToken }
     );
     profile = data[0] ?? null;
   }
 
-  const metadata = (user?.user_metadata ?? session?.user?.user_metadata ?? {}) as Record<
-    string,
-    unknown
-  >;
+  const metadata = (user?.user_metadata ??
+    session?.user?.user_metadata ??
+    {}) as Record<string, unknown>;
   const fullName =
-    profile?.full_name || (metadata.full_name as string) || (metadata.name as string) || null;
-  const workspaceName = fullName ? `${fullName.split(" ")?.[0] ?? fullName}'s Workspace` : null;
+    profile?.full_name ||
+    (metadata.full_name as string) ||
+    (metadata.name as string) ||
+    null;
+  const workspaceName = fullName
+    ? `${fullName.split(" ")?.[0] ?? fullName}'s Workspace`
+    : null;
 
   return {
     userId: resolvedUserId,
@@ -250,10 +283,13 @@ const buildSessionPayload = async (
 export const authApi = {
   async login(email: string, password: string) {
     initAuthListener();
-    const data = await authFetch<SupabaseSession & { user?: SupabaseUser }>(AUTH_ENDPOINTS.login, {
-      email,
-      password,
-    });
+    const data = await authFetch<SupabaseSession & { user?: SupabaseUser }>(
+      AUTH_ENDPOINTS.login,
+      {
+        email,
+        password,
+      }
+    );
 
     if (!data.user) {
       toApiError(401, "Invalid credentials", {
@@ -277,7 +313,9 @@ export const authApi = {
       });
     }
     const emailRedirectTo =
-      typeof window !== "undefined" ? `${window.location.origin}/on-boarding` : undefined;
+      typeof window !== "undefined"
+        ? `${window.location.origin}/on-boarding`
+        : undefined;
     const signupUrl = AUTH_ENDPOINTS.signup;
     const res = await fetch(signupUrl, {
       method: "POST",
@@ -299,13 +337,17 @@ export const authApi = {
       | SupabaseUser
       | null;
     const user =
-      raw && "user" in raw && raw.user ? raw.user : raw && "id" in raw ? raw : null;
+      raw && "user" in raw && raw.user
+        ? raw.user
+        : raw && "id" in raw
+        ? raw
+        : null;
     const session =
       raw && "session" in raw && raw.session
         ? raw.session
         : raw && "access_token" in raw
-          ? (raw as SupabaseSession)
-          : null;
+        ? (raw as SupabaseSession)
+        : null;
 
     const identities = user?.identities ?? (raw as any)?.identities ?? null;
     if (res.ok && user && Array.isArray(identities) && identities.length === 0) {
@@ -321,7 +363,10 @@ export const authApi = {
       if (lower.includes("already") || lower.includes("exists")) {
         toApiError(409, message, { message, code: "user_exists" });
       }
-      toApiError(res.status || 400, message, { message, code: "signup_failed" });
+      toApiError(res.status || 400, message, {
+        message,
+        code: "signup_failed",
+      });
     }
 
     const sessionPayload = await buildSessionPayload(session, user);
@@ -353,13 +398,24 @@ export const authApi = {
         ...headers,
         "Content-Type": "application/json",
       },
-      body: refreshToken ? JSON.stringify({ refresh_token: refreshToken }) : undefined,
+      body: refreshToken
+        ? JSON.stringify({ refresh_token: refreshToken })
+        : undefined,
     });
     if (!res.ok) {
       const payload = await safeJson(res);
-      toApiError(res.status, (payload as any)?.message ?? "Logout failed", payload);
+      toApiError(
+        res.status,
+        (payload as any)?.message ?? "Logout failed",
+        payload
+      );
     }
     clearStoredSession();
+
+    // Clear playground stores on logout
+    const { clearPlaygroundStores } = await import("@/lib/store-cleanup");
+    clearPlaygroundStores();
+
     return { data: null };
   },
 
@@ -369,7 +425,11 @@ export const authApi = {
     const res = await fetch(AUTH_ENDPOINTS.user, { headers });
     const payload = (await safeJson(res)) as SupabaseUser | null;
     if (!res.ok) {
-      toApiError(res.status, (payload as any)?.message ?? "Session fetch failed", payload);
+      toApiError(
+        res.status,
+        (payload as any)?.message ?? "Session fetch failed",
+        payload
+      );
     }
     const token = await getValidAccessToken();
     const sessionPayload = await buildSessionPayload(
@@ -437,7 +497,10 @@ export const authApi = {
       const res = await fetch(AUTH_ENDPOINTS.user, { headers });
       const payload: any = (await safeJson(res)) as SupabaseUser | null;
       if (!res.ok || !payload?.id) {
-        toApiError(400, "Missing userId", { message: "Missing userId", code: "missing_user_id" });
+        toApiError(400, "Missing userId", {
+          message: "Missing userId",
+          code: "missing_user_id",
+        });
       }
       userId = payload.id;
       if (typeof window !== "undefined") {
@@ -468,7 +531,9 @@ export const authApi = {
     );
 
     const firstName = fullName?.trim()?.split(" ")?.[0];
-    const workspaceName = firstName ? `${firstName}'s Workspace` : "My Workspace";
+    const workspaceName = firstName
+      ? `${firstName}'s Workspace`
+      : "My Workspace";
     const workspaceRows = await restFetch<any[]>(
       `${REST_ENDPOINTS.table(SUPABASE_TABLES.workspaces)}?select=*`,
       {
@@ -490,22 +555,21 @@ export const authApi = {
       });
     }
 
-    await restFetch(
-      REST_ENDPOINTS.table(SUPABASE_TABLES.workspaceMembers),
-      {
-        method: "POST",
-        token: authToken,
-        body: {
-          workspace_id: (workspace as any).id,
-          user_id: userId,
-          role: WORKSPACE_MEMBER_ROLES.owner,
-          status: WORKSPACE_MEMBER_STATUSES.active,
-        },
-      }
-    );
+    await restFetch(REST_ENDPOINTS.table(SUPABASE_TABLES.workspaceMembers), {
+      method: "POST",
+      token: authToken,
+      body: {
+        workspace_id: (workspace as any).id,
+        user_id: userId,
+        role: WORKSPACE_MEMBER_ROLES.owner,
+        status: WORKSPACE_MEMBER_STATUSES.active,
+      },
+    });
 
     const profileRows = await restFetch<Profile[]>(
-      `${REST_ENDPOINTS.table(SUPABASE_TABLES.profile)}?select=*&id=eq.${userId}`,
+      `${REST_ENDPOINTS.table(
+        SUPABASE_TABLES.profile
+      )}?select=*&id=eq.${userId}`,
       { method: "GET", token: authToken }
     );
 

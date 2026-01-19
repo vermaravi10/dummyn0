@@ -30,12 +30,14 @@ export const REST_ENDPOINTS = {
     projectVersions: "project_versions",
     projectChats: "project_chats",
     chatMessages: "chat_messages",
+    promptsHistory: "prompts_history",
   },
 };
 
 export const STORAGE_ENDPOINTS = {
   base: storageBase,
-  object: (bucket: string, path: string) => `${storageBase}/object/${bucket}/${path}`,
+  object: (bucket: string, path: string) =>
+    `${storageBase}/object/${bucket}/${path}`,
   list: (bucket: string) => `${storageBase}/object/list/${bucket}`,
 };
 

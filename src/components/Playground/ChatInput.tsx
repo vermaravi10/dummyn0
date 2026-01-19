@@ -18,11 +18,6 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     usePlaygroundStore();
   const hasModalProgress = progressMode === "modal";
 
-  // Debug: Log streaming state
-  useEffect(() => {
-    console.log("ChatInput streaming state:", { isStreaming, isGenerating });
-  }, [isStreaming, isGenerating]);
-
   // Use projectId from props or generate one
   // Line 27 - Move to useMemo or useState
   const effectiveProjectId = useMemo(
