@@ -1,5 +1,5 @@
 "use client";
-
+import { useUserStore } from "@/stores/user.store";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -206,7 +206,7 @@ export function DesktopPlaygroundHeader({
   const { previewUrl, status, buildPreview } = usePreviewStore();
   const [userInitials, setUserInitials] = useState<string>("U");
   const isFetchingRef = useRef(false);
-  const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   // Use store state for prompts, subscribe to changes
   const promptHistory = usePlaygroundStore((state) => state.promptHistory);
   const setPromptHistory = usePlaygroundStore(
@@ -214,6 +214,10 @@ export function DesktopPlaygroundHeader({
   );
   const [isLoadingPrompts, setIsLoadingPrompts] = useState(false);
   const [isReplaying, setIsReplaying] = useState(false);
+
+  const { name: userName, email: userEmail } = useUserStore();
+
+  const hasFetchedRef = useRef(false);
 
   // Helper function to calculate initials from name/email
   const calculateInitials = (name: string, email: string): string => {
@@ -228,97 +232,48 @@ export function DesktopPlaygroundHeader({
     );
   };
 
-  // Fetch user data and calculate initials
+  // Update initials when store data changes
   useEffect(() => {
-    const fetchUserData = async (skipApiCall = false) => {
+    const name = userName || "";
+    const email = userEmail || "";
+    if (name || email) {
+      const initials = calculateInitials(name, email);
+      setUserInitials(initials);
+    }
+  }, [userName, userEmail]);
+
+  // Fetch user data on mount if store is empty (only once)
+  useEffect(() => {
+    // Only fetch once on mount if we haven't fetched yet and store is empty
+    if (hasFetchedRef.current) return;
+    if (userName || userEmail) {
+      hasFetchedRef.current = true;
+      return;
+    }
+
+    const fetchUserData = async () => {
       // Prevent concurrent fetches
       if (isFetchingRef.current) return;
-
-      // If skipping API call, just use localStorage
-      if (skipApiCall) {
-        const name = localStorage.getItem("n0_user_name") || "";
-        const email = localStorage.getItem("n0_user_email") || "";
-        const initials = calculateInitials(name, email);
-        setUserInitials(initials);
-        return;
-      }
+      if (hasFetchedRef.current) return;
 
       isFetchingRef.current = true;
+      hasFetchedRef.current = true;
 
       try {
-        const sessionRes = await auth.getSession();
-        const fullName = sessionRes.data?.session?.profile?.full_name || "";
-
-        if (fullName) {
-          const initials = calculateInitials(fullName, "");
-          setUserInitials(initials);
-        } else {
-          // Fallback to localStorage if session doesn't have name
-          const name = localStorage.getItem("n0_user_name") || "";
-          const email = localStorage.getItem("n0_user_email") || "";
-          const initials = calculateInitials(name, email);
-          setUserInitials(initials);
-        }
+        // This will update the store via persistSupabaseSession
+        // which will trigger the above useEffect to update initials
+        await auth.getSession();
       } catch (error) {
-        // Fallback to localStorage on error
-        const name = localStorage.getItem("n0_user_name") || "";
-        const email = localStorage.getItem("n0_user_email") || "";
-        const initials = calculateInitials(name, email);
-        setUserInitials(initials);
+        // Silently fail - user might not be logged in
+        console.warn("Failed to fetch session:", error);
       } finally {
         isFetchingRef.current = false;
       }
     };
 
-    // Initial fetch on mount
     fetchUserData();
-
-    // Listen for auth changes with debouncing
-    const handleAuthChanged = () => {
-      // Clear any pending debounce
-      if (debounceTimeoutRef.current) {
-        clearTimeout(debounceTimeoutRef.current);
-      }
-
-      // Debounce to prevent rapid re-fetches
-      debounceTimeoutRef.current = setTimeout(() => {
-        // For event-triggered updates, prefer localStorage first to avoid API calls
-        // Only fetch from API if we're not already fetching
-        if (!isFetchingRef.current) {
-          // Try localStorage first (faster, no API call)
-          const name = localStorage.getItem("n0_user_name") || "";
-          const email = localStorage.getItem("n0_user_email") || "";
-
-          // If we have data in localStorage, use it without API call
-          if (name || email) {
-            const initials = calculateInitials(name, email);
-            setUserInitials(initials);
-          } else {
-            // Only fetch from API if localStorage is empty
-            fetchUserData();
-          }
-        }
-      }, 150); // 150ms debounce
-    };
-
-    window.addEventListener("storage", handleAuthChanged);
-    window.addEventListener(
-      "n0-auth-changed",
-      handleAuthChanged as EventListener
-    );
-
-    return () => {
-      // Cleanup
-      if (debounceTimeoutRef.current) {
-        clearTimeout(debounceTimeoutRef.current);
-      }
-      window.removeEventListener("storage", handleAuthChanged);
-      window.removeEventListener(
-        "n0-auth-changed",
-        handleAuthChanged as EventListener
-      );
-    };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Only run once on mount
 
   // Fetch project prompts on mount and when project changes
   useEffect(() => {

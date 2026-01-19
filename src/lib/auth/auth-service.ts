@@ -19,4 +19,5 @@ export const auth = {
     projectType?: string | null
   ) =>
     api.auth.initializeUser(userId, fullName, email, platformPreferences, projectType),
+  checkProfileGate: (userId?: string) => api.auth.checkProfileGate(userId),
 };

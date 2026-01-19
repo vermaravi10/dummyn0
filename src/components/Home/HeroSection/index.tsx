@@ -90,6 +90,14 @@ const HeroSection = () => {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const storedPrompt = localStorage.getItem("n0_prompt_draft");
+    if (storedPrompt) {
+      setPrompt(storedPrompt);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     let isMounted = true;
     const searchParams = new URLSearchParams(window.location.search);
     const type = searchParams.get("type");
@@ -157,6 +165,22 @@ const HeroSection = () => {
   };
 
   const handleSend = async () => {
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("n0_access_token")
+        : null;
+    if (!token) {
+      if (typeof window !== "undefined") {
+        console.log(prompt, 'prompt')
+        if (prompt.trim().length > 0) {
+          localStorage.setItem("n0_prompt_draft", prompt.trim());
+        }
+        window.dispatchEvent(
+          new CustomEvent("n0-auth-open", { detail: { mode: "signup" } })
+        );
+      }
+      return;
+    }
     if (isSubmittingRef.current) return;
     const trimmed = prompt.trim();
     if (!trimmed) return;
@@ -173,6 +197,9 @@ const HeroSection = () => {
 
       // Clear input
       setPrompt("");
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("n0_prompt_draft");
+      }
 
       notify.success("Project created.");
 
