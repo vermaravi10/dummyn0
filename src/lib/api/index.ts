@@ -5,4 +5,4 @@ import { supabaseApi } from "./providers/supabase";
 const api: ApiLayer = supabaseApi;
 
 export { api };
-export type { ApiLayer, AuthApi, ProjectApi } from "./contracts";
+export type { ApiLayer, AuthApi, ProjectApi, ProjectHistoryApi } from "./contracts";

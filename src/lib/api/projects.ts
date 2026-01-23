@@ -170,7 +170,7 @@ const getWorkspaceIdForOwner = async (userId: string) => {
   return rows[0].id ?? null;
 };
 
-const getProjectChatId = async (projectId: string) => {
+const fetchProjectChatId = async (projectId: string) => {
   const rows = await restFetch<{ id: string }[] | null>(
     `${REST_ENDPOINTS.table(
       SUPABASE_TABLES.projectChats
@@ -184,6 +184,12 @@ const getProjectChatId = async (projectId: string) => {
 };
 
 export const projectApi = {
+  async getProjectChatId(projectId: string): Promise<string | null> {
+    if (!projectId) {
+      throw new ApiError(400, "Missing projectId");
+    }
+    return fetchProjectChatId(projectId);
+  },
   async createProjectFromPrompt(prompt: string): Promise<CreateProjectResult> {
     const trimmed = prompt.trim();
     if (!trimmed) {
@@ -194,7 +200,9 @@ export const projectApi = {
     if (!workspaceId) {
       throw new ApiError(404, "Workspace not found");
     }
-    return projectApi.createProject({ workspaceId, prompt: trimmed });
+    const res = projectApi.createProject({ workspaceId, prompt: trimmed });
+    console.log(res, 'project response');
+    return res;
   },
 
   async createProject(input: CreateProjectInput): Promise<CreateProjectResult> {
@@ -375,7 +383,7 @@ export const projectApi = {
     };
 
     const chatId = await runStep("load_chat", async () => {
-      const existingChatId = await getProjectChatId(projectId);
+      const existingChatId = await fetchProjectChatId(projectId);
       if (!existingChatId) {
         throw new ApiError(404, "Project chat not found");
       }

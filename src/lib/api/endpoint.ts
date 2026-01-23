@@ -26,7 +26,7 @@ export const REST_ENDPOINTS = {
     workspaces: "workspaces",
     workspaceMembers: "workspace_members",
     projects: "projects",
-    projectPrompts: "project_prompts",
+    // projectPrompts: "project_prompts",
     projectVersions: "project_versions",
     projectChats: "project_chats",
     chatMessages: "chat_messages",
