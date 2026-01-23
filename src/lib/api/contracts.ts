@@ -25,12 +25,29 @@ export type AuthApi = {
 };
 
 export type ProjectApi = {
+  getProjectChatId: (projectId: string) => Promise<string | null>;
   createProjectFromPrompt: (prompt: string) => Promise<CreateProjectResult>;
   createProject: (input: CreateProjectInput) => Promise<CreateProjectResult>;
   createProjectVersion: (input: CreateProjectVersionInput) => Promise<CreateProjectVersionResult>;
 };
 
+export type ProjectHistoryApi = {
+  getUserProjects: () => Promise<{ id: string; name: string | null; created_at: string }[]>;
+  getProjectPromptHistory: (
+    projectId: string
+  ) => Promise<
+    {
+      project_id: string;
+      project_chat_id: string;
+      prompt_id: string | null;
+      storage_data: unknown;
+      created_at: string;
+    }[]
+  >;
+};
+
 export type ApiLayer = {
   auth: AuthApi;
   projects: ProjectApi;
+  projectHistory: ProjectHistoryApi;
 };

@@ -28,10 +28,21 @@ export const CustomHeroSection = styled.section`
   opacity: 0;
   animation: ${fadeIn} 0.8s ease-in 1s forwards;
 
+  // &.with-history {
+  //   justify-content: flex-start;
+  //   min-height: 100vh;
+  //   padding-top: 188px;
+  //   padding-bottom: 0px;
+  // }
+
   @media (max-width: 768px) {
     padding-top: 80px;
     padding-left: 16px;
     padding-right: 16px;
     min-height: calc(100vh - 60px);
+
+    &.with-history {
+      padding-top: 100px;
+    }
   }
 `;

@@ -1,6 +1,8 @@
 // API functions for Playground LLM interactions
 
-const STREAM_API_URL = process.env.NEXT_PUBLIC_SSE_ENDPOINT || "";
+const ORCHESTRATOR_BASE_URL =
+  process.env.NEXT_PUBLIC_ORCHESTRATOR_BASE_URL || "/api/ai";
+const STREAM_API_URL = `${ORCHESTRATOR_BASE_URL}/stream`;
 
 export interface SubmitPromptRequest {
   project_id: string;
@@ -47,7 +49,7 @@ export async function submitSuggestion(
   option: string
 ): Promise<void> {
   try {
-    await fetch(`${STREAM_API_URL}/playground/suggestion`, {
+    await fetch(`${ORCHESTRATOR_BASE_URL}/suggestion`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -75,7 +77,7 @@ export async function submitMultiselect(
   selectedIds: string[]
 ): Promise<void> {
   try {
-    await fetch(`${STREAM_API_URL}/playground/multiselect`, {
+    await fetch(`${ORCHESTRATOR_BASE_URL}/multiselect`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -101,7 +103,7 @@ export async function stopStream(
   conversationId: string
 ): Promise<void> {
   try {
-    await fetch(`${STREAM_API_URL}/playground/stream/stop`, {
+    await fetch(`${ORCHESTRATOR_BASE_URL}/stream/stop`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

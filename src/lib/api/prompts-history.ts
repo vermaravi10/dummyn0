@@ -74,105 +74,105 @@ const restFetch = async <T>(
 };
 
 export const promptsHistoryApi = {
-  async saveSnapshot(
-    input: SavePromptHistoryInput
-  ): Promise<SavePromptHistoryResult> {
-    const { projectId, projectChatId, storageData, promptHistoryId } = input;
-    if (!projectId || !projectChatId || !storageData) {
-      throw new ApiError(400, "Missing required fields", {
-        projectId,
-        projectChatId,
-      });
-    }
+  // async saveSnapshot(
+  //   input: SavePromptHistoryInput
+  // ): Promise<SavePromptHistoryResult> {
+  //   const { projectId, projectChatId, storageData, promptHistoryId } = input;
+  //   if (!projectId || !projectChatId || !storageData) {
+  //     throw new ApiError(400, "Missing required fields", {
+  //       projectId,
+  //       projectChatId,
+  //     });
+  //   }
 
-    const mergeStorageData = (
-      existing: PromptHistoryStorage | null,
-      incoming: PromptHistoryStorage
-    ) => {
-      if (!existing) return incoming;
-      return {
-        chat: incoming.chat ?? existing.chat,
-        code: incoming.code ?? existing.code,
-        preview: incoming.preview ?? existing.preview,
-        metadata: incoming.metadata ?? existing.metadata,
-      };
-    };
+  //   const mergeStorageData = (
+  //     existing: PromptHistoryStorage | null,
+  //     incoming: PromptHistoryStorage
+  //   ) => {
+  //     if (!existing) return incoming;
+  //     return {
+  //       chat: incoming.chat ?? existing.chat,
+  //       code: incoming.code ?? existing.code,
+  //       preview: incoming.preview ?? existing.preview,
+  //       metadata: incoming.metadata ?? existing.metadata,
+  //     };
+  //   };
 
-    let resolvedStorageData = storageData;
-    if (promptHistoryId) {
-      const existingRows = await restFetch<
-        { storage_data: PromptHistoryStorage | null }[]
-      >(
-        `${REST_ENDPOINTS.table(
-          SUPABASE_TABLES.promptsHistory
-        )}?id=eq.${promptHistoryId}&select=storage_data&limit=1`,
-        { method: "GET" }
-      );
-      const existing = Array.isArray(existingRows)
-        ? existingRows[0]?.storage_data ?? null
-        : null;
-      resolvedStorageData = mergeStorageData(existing, storageData);
-    }
+  //   let resolvedStorageData = storageData;
+  //   if (promptHistoryId) {
+  //     const existingRows = await restFetch<
+  //       { storage_data: PromptHistoryStorage | null }[]
+  //     >(
+  //       `${REST_ENDPOINTS.table(
+  //         SUPABASE_TABLES.promptsHistory
+  //       )}?id=eq.${promptHistoryId}&select=storage_data&limit=1`,
+  //       { method: "GET" }
+  //     );
+  //     const existing = Array.isArray(existingRows)
+  //       ? existingRows[0]?.storage_data ?? null
+  //       : null;
+  //     resolvedStorageData = mergeStorageData(existing, storageData);
+  //   }
 
-    const body = {
-      project_id: projectId,
-      project_chat_id: projectChatId,
-      storage_data: resolvedStorageData,
-      updated_at: new Date().toISOString(),
-    };
+  //   const body = {
+  //     project_id: projectId,
+  //     project_chat_id: projectChatId,
+  //     storage_data: resolvedStorageData,
+  //     updated_at: new Date().toISOString(),
+  //   };
 
-    const tableUrl = REST_ENDPOINTS.table(SUPABASE_TABLES.promptsHistory);
-    let rows: PromptHistoryRow[];
+  //   const tableUrl = REST_ENDPOINTS.table(SUPABASE_TABLES.promptsHistory);
+  //   let rows: PromptHistoryRow[];
 
-    if (promptHistoryId) {
-      // Update existing record using PATCH
-      rows = await restFetch<PromptHistoryRow[]>(
-        `${tableUrl}?on_conflict=id&select=id,created_at,updated_at`,
-        {
-          method: "POST",
-          headers: {
-            Prefer: "resolution=merge-duplicates,return=representation",
-          },
-          body: {
-            ...body,
-            id: promptHistoryId,
-          },
-        }
-      );
-    } else {
-      // Create new record using POST
-      rows = await restFetch<PromptHistoryRow[]>(tableUrl, {
-        method: "POST",
-        headers: {
-          Prefer: "return=representation",
-        },
-        body,
-      });
-    }
+  //   if (promptHistoryId) {
+  //     // Update existing record using PATCH
+  //     rows = await restFetch<PromptHistoryRow[]>(
+  //       `${tableUrl}?on_conflict=id&select=id,created_at,updated_at`,
+  //       {
+  //         method: "POST",
+  //         headers: {
+  //           Prefer: "resolution=merge-duplicates,return=representation",
+  //         },
+  //         body: {
+  //           ...body,
+  //           id: promptHistoryId,
+  //         },
+  //       }
+  //     );
+  //   } else {
+  //     // Create new record using POST
+  //     rows = await restFetch<PromptHistoryRow[]>(tableUrl, {
+  //       method: "POST",
+  //       headers: {
+  //         Prefer: "return=representation",
+  //       },
+  //       body,
+  //     });
+  //   }
 
-    const row = Array.isArray(rows) ? rows[0] : null;
-    if (!row) {
-      throw new ApiError(500, "Failed to save prompt history");
-    }
+  //   const row = Array.isArray(rows) ? rows[0] : null;
+  //   if (!row) {
+  //     throw new ApiError(500, "Failed to save prompt history");
+  //   }
 
-    return {
-      promptHistoryId: row.id,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
-    };
-  },
+  //   return {
+  //     promptHistoryId: row.id,
+  //     createdAt: row.created_at,
+  //     updatedAt: row.updated_at,
+  //   };
+  // },
 
-  async getProjectPromptIds(projectId: string): Promise<ProjectPromptRow[]> {
-    if (!projectId) {
-      throw new ApiError(400, "Missing projectId");
-    }
-    return restFetch<ProjectPromptRow[]>(
-      `${REST_ENDPOINTS.table(
-        SUPABASE_TABLES.projectPrompts
-      )}?select=id,project_id,created_at&project_id=eq.${projectId}`,
-      { method: "GET" }
-    );
-  },
+  // async getProjectPromptIds(projectId: string): Promise<ProjectPromptRow[]> {
+  //   if (!projectId) {
+  //     throw new ApiError(400, "Missing projectId");
+  //   }
+  //   return restFetch<ProjectPromptRow[]>(
+  //     `${REST_ENDPOINTS.table(
+  //       SUPABASE_TABLES.promptsHistory
+  //     )}?select=id,project_id,created_at&project_id=eq.${projectId}`,
+  //     { method: "GET" }
+  //   );
+  // },
 
   async getProjectPrompts(projectId: string): Promise<PromptHistorySnapshot[]> {
     if (!projectId) {
@@ -194,9 +194,9 @@ export const promptsHistoryApi = {
     }
     const rows = await restFetch<PromptHistorySnapshot[]>(
       `${REST_ENDPOINTS.table(
-        SUPABASE_TABLES.promptsHistory
+        SUPABASE_TABLES.promptsHistory,
       )}?select=*&prompt_id=eq.${promptId}&limit=1`,
-      { method: "GET" }
+      { method: "GET" },
     );
     const row = Array.isArray(rows) ? rows[0] : null;
     if (!row) {
