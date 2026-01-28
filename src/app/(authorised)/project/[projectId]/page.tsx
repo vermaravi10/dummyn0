@@ -10,6 +10,7 @@ import { createProjectFromId } from "@/components/Playground/mock-data";
 import { PlaygroundContentArea } from "@/components/Playground/PlaygroundContentArea";
 import { useSSE } from "@/hooks/useSSE";
 import { notify } from "@/lib/notify";
+import { replaySnapshot } from "@/lib/replay-service";
 import { cn } from "@/lib/utils";
 import { clearPlaygroundStores } from "@/lib/store-cleanup";
 import { usePlaygroundStore } from "@/stores/playground-store";
@@ -94,11 +95,15 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     setCurrentPromptValue,
     setProjectId: setStoreProjectId,
     projectId: storeProjectId,
+    setPromptHistory,
+    isStreaming,
+    promptHistory,
   } = usePlaygroundStore();
 
   // Track if we've already started the initial stream
   const hasStartedInitialStream = useRef(false);
   const prevProjectIdRef = useRef<string | null>(null);
+  const hasReplayedHistoryRef = useRef(false);
 
   // Resolve params and set project ID
   useEffect(() => {
@@ -127,6 +132,25 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   // Use storeProjectId as fallback in case params haven't resolved yet
   const effectiveProjectId = projectId || storeProjectId || "";
   const { startStream } = useSSE(effectiveProjectId);
+
+  useEffect(() => {
+    if (effectiveProjectId) {
+      hasReplayedHistoryRef.current = false;
+    }
+  }, [effectiveProjectId]);
+
+  useEffect(() => {
+    if (!effectiveProjectId || isStreaming || currentPromptValue) return;
+    if (hasReplayedHistoryRef.current) return;
+
+    const latest = promptHistory?.[0];
+    if (!latest?.storage_data) return;
+
+    replaySnapshot(latest.storage_data as any).catch((error) => {
+      console.error("[ProjectPage] Failed to replay history:", error);
+    });
+    hasReplayedHistoryRef.current = true;
+  }, [effectiveProjectId, isStreaming, currentPromptValue, promptHistory]);
 
   // Auto-start SSE with initial prompt when project loads
   useEffect(() => {
