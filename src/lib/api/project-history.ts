@@ -10,11 +10,13 @@ export type ProjectSummary = {
 };
 
 export type PromptHistoryEntry = {
+  id: string;
   project_id: string;
   project_chat_id: string;
   prompt_id: string | null;
   storage_data: unknown;
   created_at: string;
+  updated_at: string;
 };
 
 type SupabaseUser = {
@@ -90,7 +92,7 @@ export const projectHistoryApi = {
       throw new ApiError(400, "Missing projectId");
     }
     return restFetch<PromptHistoryEntry[]>(
-      `${REST_ENDPOINTS.table(SUPABASE_TABLES.promptsHistory)}?select=project_id,project_chat_id,prompt_id,storage_data,created_at&project_id=eq.${projectId}&order=created_at.desc`,
+      `${REST_ENDPOINTS.table(SUPABASE_TABLES.promptsHistory)}?select=id,project_id,project_chat_id,prompt_id,storage_data,created_at,updated_at&project_id=eq.${projectId}&order=created_at.desc`,
       { method: "GET" }
     );
   },

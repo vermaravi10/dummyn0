@@ -15,7 +15,7 @@ const fadeIn = keyframes`
 export const CustomHeroSection = styled.section`
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   width: 100%;
   min-height: 100vh;
   padding-top: 100px;
@@ -23,6 +23,7 @@ export const CustomHeroSection = styled.section`
   box-sizing: border-box;
   position: relative;
   z-index: 10;
+  margin-top: 15vh;
 
   /* Simple fade-in after cards load */
   opacity: 0;

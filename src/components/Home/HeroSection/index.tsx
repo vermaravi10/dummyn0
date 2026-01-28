@@ -15,6 +15,7 @@ import { AuthResolverLoader } from "@/components/Auth/AuthResolverLoader";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
+import { replaySnapshot } from "@/lib/replay-service";
 
 const quickPrompts = [
   {
@@ -232,21 +233,29 @@ const HeroSection = () => {
   const [userProjects, setUserProjects] = useState<
     { id: string; name: string | null; created_at: string }[]
   >([]);
+  const [showAllProjects, setShowAllProjects] = useState(false);
   const setCurrentProjectId = useProjectStore(
     (state) => state.setCurrentProjectId,
   );
   const currentProjectId = useProjectStore((state) => state.currentProjectId);
-const { setCurrentPromptValue, setProjectId, setChatId } =
-    usePlaygroundStore();  const router = useRouter();
+  const { setCurrentPromptValue, setProjectId, setChatId, setPromptHistory } =
+    usePlaygroundStore(); const router = useRouter();
   const recentProject =
     userProjects.find((project) => project.id === currentProjectId) ??
     userProjects[0] ??
     null;
   const handleProjectCardClick = async (projectId: string) => {
     try {
-      const res = await api.projectHistory.getProjectPromptHistory(projectId);
+      const res: any = await api.projectHistory.getProjectPromptHistory(projectId);
       if (res) {
-        console.log(res, 'res');
+        setProjectId(projectId);
+        if (res[0]?.project_chat_id) {
+          setChatId(res[0].project_chat_id);
+        }
+        setPromptHistory(res);
+        if (res[0]?.storage_data) {
+          await replaySnapshot(res[0].storage_data as any);
+        }
         router.push(`/project/${projectId}`);
       } else {
         console.log('Error');
@@ -433,12 +442,12 @@ const { setCurrentPromptValue, setProjectId, setChatId } =
         : null;
     if (!token) {
       if (typeof window !== "undefined") {
-        console.log(prompt, 'prompt')
+        console.log(prompt, 'prompt');
         if (prompt.trim().length > 0) {
           localStorage.setItem("n0_prompt_draft", prompt.trim());
         }
         window.dispatchEvent(
-          new CustomEvent("n0-auth-open", { detail: { mode: "signup" } })
+          new CustomEvent("n0-auth-open", { detail: { mode: "signup" } }),
         );
       }
       return;
@@ -598,18 +607,11 @@ const { setCurrentPromptValue, setProjectId, setChatId } =
               >
                 {quickPrompt.label}
               </Button>
-            )
+            ),
           )}
         </div>
-        {/* <div className="flex h-auto md:h-8 flex-wrap items-center justify-center gap-2 px-4 md:px-0 font-sm">
-          <button onClick={testUpload}>Test Storage Upload</button>
-          <button
-      onClick={handleClick}>
-      Download Project ZIP
-    </button>
-        </div> */}
       </div>
-      {/* {isLoggedIn && (
+      {isLoggedIn && (
         <div
           className="card-container"
           style={{
@@ -651,26 +653,6 @@ const { setCurrentPromptValue, setProjectId, setChatId } =
                 );
               })}
             </div>
-            <button
-              type="button"
-              className="inline-flex items-center gap-2 text-sm font-medium"
-              style={{ color: "#6a6e72" }}
-            >
-              Browse all
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M9 18l6-6-6-6" />
-              </svg>
-            </button>
           </div>
 
           <div style={{ marginTop: "22px" }}>
@@ -692,7 +674,8 @@ const { setCurrentPromptValue, setProjectId, setChatId } =
                       gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
                     }}
                   >
-                    {userProjects.map((project) => (
+                    {(showAllProjects ? userProjects : userProjects.slice(0, 8)).map(
+                      (project) => (
                       <div
                         key={project.id}
                         style={{
@@ -757,6 +740,29 @@ const { setCurrentPromptValue, setProjectId, setChatId } =
                       </div>
                     ))}
                   </div>
+                )}
+                {!projectsLoading && userProjects.length > 8 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllProjects((prev) => !prev)}
+                    className="inline-flex items-center gap-2 text-sm font-medium"
+                    style={{ color: "#6a6e72", marginTop: "18px" }}
+                  >
+                    {showAllProjects ? "Show less" : "Browse all"}
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M9 18l6-6-6-6" />
+                    </svg>
+                  </button>
                 )}
               </div>
             ) : (
@@ -838,10 +844,9 @@ const { setCurrentPromptValue, setProjectId, setChatId } =
           </div>
         </div>
       )}
-      <LandingFooter /> */}
-      {/* <div style={{ width: "100%", marginTop: "auto" }}> */}
-      {/* <LandingFooter /> */}
-      {/* </div> */}
+      <div style={{ width: "100%", marginTop: "5vh" }}>
+        <LandingFooter />
+      </div>
     </CustomHeroSection>
   );
 };
