@@ -46,6 +46,7 @@ export function SettingsContent({
                 notify.success("Workspace deleted successfully", {
                   variant: "solid",
                 });
+             onWorkspaceSelect?.(undefined);
               })
               .catch((error) => {
                 const message =
@@ -53,8 +54,7 @@ export function SettingsContent({
                     ? error.message
                     : "Failed to delete workspace";
                 notify.error(message);
-              })
-              .finally(() => {
+              // .finally(() => {
                 onWorkspaceSelect?.(undefined);
               });
           }}

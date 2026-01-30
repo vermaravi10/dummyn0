@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { SettingsContent } from "./SettingsContent";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useUserStore } from "@/stores/user.store";
+import { useProjectStore } from "@/stores/project.store";
 import { api } from "@/lib/api";
 import { notify } from "@/lib/notify";
 
@@ -45,6 +46,9 @@ export function SettingsDrawer({
   const [isMobile, setIsMobile] = useState(false);
   const { workspaces, currentWorkspaceId, setWorkspaces, setCurrentWorkspaceId } =
     useWorkspaceStore();
+  const clearCurrentProjectId = useProjectStore(
+    (state) => state.clearCurrentProjectId
+  );
   const userId = useUserStore((state) => state.userId);
   const workspaceList = workspaces.map((workspace, index) => {
     const colors = ["#D32822", "#2F80ED", "#7D4AEA", "#0E9F6E", "#B45309"];
@@ -78,6 +82,7 @@ export function SettingsDrawer({
 
   const handleWorkspaceClick = (workspace: Workspace) => {
     setSelectedWorkspace(workspace);
+    clearCurrentProjectId();
     setCurrentWorkspaceId(workspace.id);
     setCurrentView("workspace-details");
   };
@@ -142,19 +147,33 @@ export function SettingsDrawer({
               closeProfileDrawer?.();
             }}
             onDelete={async () => {
+               if (!selectedWorkspace) {
+                return;
+              }
               try {
                 await api.workspaces.deleteWorkspace(selectedWorkspace.id);
-                const refreshed = await api.workspaces.getUserWorkspaces();
-                setWorkspaces(refreshed);
-                notify.success("Workspace deleted successfully", {
-                  variant: "solid",
-                });
               } catch (error) {
                 const message =
                   error instanceof Error
                     ? error.message
                     : "Failed to delete workspace";
                 notify.error(message);
+                setCurrentView("menu");
+                setSelectedWorkspace(undefined);
+                return;
+              }
+              try {
+                const refreshed = await api.workspaces.getUserWorkspaces();
+                setWorkspaces(refreshed);
+                notify.success("Workspace deleted successfully", {
+                  variant: "solid",
+                });
+              } catch (error) {
+                notify.error(
+                  error instanceof Error
+                    ? error.message
+                    : "Workspace deleted, but failed to refresh workspace list"
+                );
               } finally {
                 setCurrentView("menu");
                 setSelectedWorkspace(undefined);
@@ -176,9 +195,7 @@ export function SettingsDrawer({
           <div className="space-y-1">
             {/* Dynamic Workspace Items */}
             {workspaceList?.map((workspace) => {
-              const isSelected =
-                currentView === "workspace-details" &&
-                selectedWorkspace?.id === workspace?.id;
+              const isSelected = currentWorkspaceId === workspace.id;
               return (
                 <button
                   key={workspace?.id}

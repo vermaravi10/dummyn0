@@ -45,7 +45,7 @@ export type ProjectHistoryApi = {
   ) => Promise<
     {
       project_id: string;
-      project_chat_id: string;
+      project_chat_id: string | null;
       prompt_id: string | null;
       storage_data: unknown;
       created_at: string;

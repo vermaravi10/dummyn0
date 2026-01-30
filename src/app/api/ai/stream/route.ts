@@ -15,22 +15,20 @@ export const runtime = "nodejs";
 const parseSseMessage = (message: string): AiEnvelope | null => {
   const lines = message.split("\n");
   let eventType: string | null = null;
-  let dataLine: string | null = null;
-
+ const dataLines: string[] = [];
   for (const line of lines) {
     if (line.startsWith("event:")) {
       eventType = line.slice("event:".length).trim();
     } else if (line.startsWith("data:")) {
-      dataLine = line.slice("data:".length).trim();
+      dataLines.push(line.slice("data:".length).trim());
     }
   }
-
-  if (!dataLine) {
+  if (dataLines.length === 0) {
     return null;
   }
-
+  const data = dataLines.join("\n");
   try {
-    const parsed = JSON.parse(dataLine) as AiEnvelope;
+    const parsed = JSON.parse(data) as AiEnvelope;
     if (eventType && !parsed.event_type) {
       parsed.event_type = eventType;
     }
@@ -174,7 +172,7 @@ const createSnapshotBuilder = (prompt: string, timestamp?: string) => {
         assistantEvents.push({
           type: "text",
           content: chunk,
-          timestamp: Date.now(),
+          timestamp: new Date(eventTimestamp).getTime(),
         });
         break;
       }

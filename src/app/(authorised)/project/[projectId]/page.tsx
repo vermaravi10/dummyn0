@@ -145,7 +145,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
 
     const latest = promptHistory?.[0];
     if (!latest?.storage_data) return;
-
+    if (latest.project_id !== effectiveProjectId) return;
     replaySnapshot(latest.storage_data as any).catch((error) => {
       console.error("[ProjectPage] Failed to replay history:", error);
     });
