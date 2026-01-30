@@ -95,14 +95,11 @@ export function extractStorageData(
   envelope: AiEnvelope
 ): PromptHistoryStorage | null {
   const eventType = envelope.event_type ?? "";
-  const payload = envelope.payload as { storage_data?: PromptHistoryStorage };
-  if (payload?.storage_data) {
-    return payload.storage_data;
-  }
   if (!SNAPSHOT_EVENT_TYPES.has(eventType)) {
     return null;
   }
-  return null;
+  const payload = envelope.payload as { storage_data?: PromptHistoryStorage };
+  return payload?.storage_data ?? null;
 }
 
 export async function persistPromptHistory(

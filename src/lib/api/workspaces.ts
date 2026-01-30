@@ -137,19 +137,32 @@ export const workspaceApi = {
 
     const [workspace] = workspaceRows;
 
-    await restFetch(
-      `${REST_ENDPOINTS.table(SUPABASE_TABLES.workspaceMembers)}?select=*`,
-      {
-        method: "POST",
-        headers: { Prefer: "return=representation" },
-        body: {
-          workspace_id: workspace.id,
-          user_id: userId,
-          role: "owner",
-          status: "active",
-        },
+    try {
+      await restFetch(
+        `${REST_ENDPOINTS.table(SUPABASE_TABLES.workspaceMembers)}?select=*`,
+        {
+          method: "POST",
+          headers: { Prefer: "return=representation" },
+          body: {
+            workspace_id: workspace.id,
+            user_id: userId,
+            role: "owner",
+            status: "active",
+          },
+        }
+      );
+    } catch (err) {
+      // Best-effort rollback of the workspace if membership creation fails
+      try {
+        await restFetch(
+          `${REST_ENDPOINTS.table(SUPABASE_TABLES.workspaces)}?id=eq.${workspace.id}`,
+          { method: "DELETE" }
+        );
+      } catch {
+        // Ignore rollback failures; surface the original error
       }
-    );
+      throw err;
+    }
 
     return workspace;
   },

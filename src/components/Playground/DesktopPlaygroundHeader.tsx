@@ -323,7 +323,7 @@ export function DesktopPlaygroundHeader({
 
   // Handle history item selection
   const handleHistorySelect = async (promptId: string) => {
-    console.log('History Select')
+    // console.log('History Select')
     if (isReplaying) return;
 
     setIsReplaying(true);
@@ -331,7 +331,7 @@ export function DesktopPlaygroundHeader({
       const apiSnapshot = await promptsHistoryApi.getPromptHistoryByPromptId(
         promptId
       );
-      console.log(apiSnapshot, 'API Snapshot');
+      // console.log(apiSnapshot, 'API Snapshot');
       if (apiSnapshot?.storage_data) {
         // Transform API format to builder format for replay
         const builderSnapshot = transformApiToBuilderSnapshot(

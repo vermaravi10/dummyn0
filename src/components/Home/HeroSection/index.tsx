@@ -377,7 +377,8 @@ const HeroSection = () => {
         }
       } catch (err) {
         if (isActive) {
-          notify.error(getReadableError(err));
+          // notify.error(getReadableError(err));
+          notify.error("Something went wrong. Please try again.");
         }
       } finally {
         if (isActive) {
