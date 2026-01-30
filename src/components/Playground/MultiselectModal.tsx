@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { usePlaygroundStore } from "@/stores/playground-store";
-import { submitMultiselect } from "@/lib/api/playground-api";
 import {
   Dialog,
   DialogContent,
@@ -16,8 +15,7 @@ import { cn } from "@/lib/utils";
 import { notify } from "@/lib/notify";
 
 export function MultiselectModal() {
-  const { multiselect, setMultiselect, conversationId, projectId } =
-    usePlaygroundStore();
+  const { multiselect, setMultiselect, projectId } = usePlaygroundStore();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -38,12 +36,7 @@ export function MultiselectModal() {
     }
 
     try {
-      await submitMultiselect(
-        projectId,
-        conversationId || "",
-        multiselect?.id,
-        selectedIds
-      );
+      notify.warning("Multiselect is disabled for now.");
       setMultiselect(null);
       setSelectedIds([]);
     } catch (error) {

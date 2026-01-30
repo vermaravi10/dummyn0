@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useCallback } from "react";
 import { sseService } from "@/lib/sse-service";
@@ -9,131 +9,7 @@ import {
 } from "@/components/Playground/sse-types";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { useCodeStore } from "@/stores/code-store";
-import { usePreviewStore } from "@/stores/preview-store";
-import { stopStream } from "@/lib/api/playground-api";
-import {
-  buildChatSnapshot,
-  buildCodeSnapshot,
-  buildPreviewSnapshot,
-} from "@/lib/snapshot-builder";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
-import type {
-  ChatTimelineItem as ApiChatTimelineItem,
-  PreviewEntry as ApiPreviewEntry,
-} from "@/lib/api/prompts-history-types";
-import type {
-  ChatTimelineItem as BuilderChatTimelineItem,
-  PreviewEntry as BuilderPreviewEntry,
-} from "@/lib/snapshot-builder";
-
-// Transform chat snapshot from builder format to API format
-function transformChatSnapshot(
-  items: BuilderChatTimelineItem[]
-): ApiChatTimelineItem[] {
-  return items.map((item) => {
-    if (item.type === "message") {
-      return {
-        type: "message",
-        id: item.id,
-        role: item.message.role,
-        content: item.message.content,
-        events: item.message.events?.map((event) => ({
-          type: event.type,
-          content: event.content,
-          timestamp: event.timestamp,
-          metadata: event.metadata,
-        })),
-        created_at: new Date(item.timestamp).toISOString(),
-      };
-    } else if (item.type === "progress") {
-      // Find the overall status from steps
-      const allCompleted = item.steps.every(
-        (s) => s.status === "completed" || s.status === "failed"
-      );
-      const anyFailed = item.steps.some((s) => s.status === "failed");
-      const anyInProgress = item.steps.some((s) => s.status === "in_progress");
-      let status: "pending" | "in_progress" | "completed" | "failed";
-      if (anyFailed) {
-        status = "failed";
-      } else if (allCompleted) {
-        status = "completed";
-      } else if (anyInProgress) {
-        status = "in_progress";
-      } else {
-        status = "pending";
-      }
-      return {
-        type: "progress",
-        id: item.id,
-        label: `Progress (${item.mode})`,
-        status,
-        mode: item.mode,
-        steps: item.steps.map((step) => ({
-          id: step.id,
-          label: step.label,
-          status: step.status,
-        })),
-        created_at: new Date(item.timestamp).toISOString(),
-      };
-    } else if (item.type === "editTimeline") {
-      // Store all entries with full details
-      const filePath = item.entries[0]?.path;
-      const uniqueFiles = new Set(item.entries.map((e) => e.path));
-      return {
-        type: "edit_timeline",
-        id: item.id,
-        description: `Edited ${uniqueFiles.size} file(s)`, // Keep for backward compatibility
-        file_path: filePath, // Keep for backward compatibility
-        entries: item.entries.map((entry) => ({
-          id: entry.id,
-          type: entry.type,
-          path: entry.path,
-          timestamp: entry.timestamp,
-          duration_ms: entry.duration_ms,
-          status: entry.status,
-          content: entry.content,
-        })),
-        created_at: new Date(item.timestamp).toISOString(),
-      };
-    } else if (item.type === "suggestion") {
-      return {
-        type: "suggestion",
-        id: item.id,
-        title: item.suggestion.label,
-        description: item.suggestion.options?.join(", "),
-        created_at: new Date(item.timestamp).toISOString(),
-      };
-    } else if (item.type === "error") {
-      return {
-        type: "error",
-        id: item.id,
-        message: item.message,
-        recoverable: item.scope !== "runtime",
-        created_at: new Date(item.timestamp).toISOString(),
-      };
-    }
-    // Fallback (shouldn't happen) - TypeScript exhaustiveness check
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-
-    return {
-      type: "error",
-      id: String(Date.now()),
-      message: "Unknown item type",
-      created_at: new Date().toISOString(),
-    };
-  });
-}
-
-// Transform preview snapshot from builder format to API format
-function transformPreviewSnapshot(
-  items: BuilderPreviewEntry[]
-): ApiPreviewEntry[] {
-  return items.map((item) => ({
-    url: item.url,
-    status: "ready" as const,
-    created_at: new Date().toISOString(),
-  }));
-}
 
 export function useSSE(projectId: string): {
   startStream: (prompt: string) => Promise<void>;
@@ -158,38 +34,65 @@ export function useSSE(projectId: string): {
     setIsGenerating,
     setDesktopContentView,
     setMobileView,
-    currentPromptId,
-    setCurrentPromptId,
-    addPromptHistoryId,
+    chatId,
+    setChatId,
     clearCurrentPrompt,
-    currentPromptValue,
     setCurrentPromptValue,
-    clearEditTimeline,
-    clearSuggestions,
-    clearErrors,
     createNewEditTimelineInstance,
     createNewProgressInstance,
+    setPromptHistory,
   } = usePlaygroundStore();
 
   // Track if we've already switched to code mode for this stream
   const hasSwitchedToCodeRef = useRef(false);
 
-  // Collect events for future POST to backend (on stream.complete)
+  // Collect events for debugging or future use
   const collectedEventsRef = useRef<SSEEvent[]>([]);
-
-  // Track the last preview URL we've updated to avoid duplicate calls
-  const lastUpdatedPreviewUrlRef = useRef<string | null>(null);
 
   // Track baseline timestamp for current prompt - only include data after this timestamp in snapshots
   const currentPromptBaselineRef = useRef<number | null>(null);
 
-  // Track the preview URL that existed before the current prompt started
-  // This helps us identify which preview URL belongs to the new prompt
-  const previewUrlBeforePromptRef = useRef<string | null>(null);
-
   // Track the current prompt value in a ref to ensure it's available when saving snapshots
   // This prevents issues where the store value might be cleared or not updated yet
   const currentPromptValueRef = useRef<string | null>(null);
+
+  const refreshPromptHistory = useCallback(
+    async (delayMs = 1500, maxAttempts = 6) => {
+      if (!projectId) return;
+      for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+        if (attempt > 0) {
+          await new Promise((resolve) =>
+            setTimeout(resolve, delayMs * (attempt + 1))
+          );
+        } else {
+          await new Promise((resolve) => setTimeout(resolve, delayMs));
+        }
+
+        try {
+          const prompts = await promptsHistoryApi.getProjectPrompts(projectId);
+          if (prompts && prompts.length > 0) {
+            const latestPromptId = prompts[0]?.prompt_id;
+            if (latestPromptId) {
+              const latest =
+                await promptsHistoryApi.getPromptHistoryByPromptId(
+                  latestPromptId
+                );
+              setPromptHistory([
+                latest,
+                ...prompts.filter((item) => item.id !== latest.id),
+              ]);
+              continue;
+            }
+          }
+          setPromptHistory(prompts || []);
+        } catch (error) {
+          console.error("[useSSE] Failed to refresh prompt history:", error);
+          return;
+        }
+      }
+    },
+    [projectId, setPromptHistory]
+  );
 
   const handleEvent = useCallback(
     (event: SSEEvent) => {
@@ -730,7 +633,7 @@ export function useSSE(projectId: string): {
           break;
 
         case "stream.complete": {
-          console.log("[useSSE] 🎯 stream.complete event received");
+          console.log("[useSSE] ≡ƒÄ» stream.complete event received");
           // Mark last streaming message as complete
           const { messages: allMessages } = usePlaygroundStore.getState();
           const lastStreamingMessage = allMessages
@@ -767,110 +670,13 @@ export function useSSE(projectId: string): {
             );
             usePlaygroundStore.getState().setMobileView("preview");
           }
-
-          // Persist snapshot to backend
-          const {
-            projectId,
-
-            chatId,
-            currentPromptValue,
-          } = usePlaygroundStore.getState();
-
-          // Use ref value first (most reliable), fallback to store value
-          const promptValueForSnapshot =
-            currentPromptValueRef.current || currentPromptValue || "";
-
-          if (projectId && chatId) {
-            // Build snapshots - only include data from current prompt (after baseline)
-            const baseline = currentPromptBaselineRef.current;
-            const chatSnapshot = buildChatSnapshot(
-              baseline,
-              promptValueForSnapshot
-            );
-            const codeSnapshot = buildCodeSnapshot(baseline);
-            const previewSnapshot = buildPreviewSnapshot();
-
-            console.log("[useSSE] Snapshots built:", {
-              chatItems: chatSnapshot.length,
-              codeFiles: codeSnapshot.length,
-              previewItems: previewSnapshot.length,
-              promptValue: promptValueForSnapshot,
-            });
-
-            // Transform snapshots to API format
-            const transformedChat = transformChatSnapshot(chatSnapshot);
-            const transformedPreview =
-              transformPreviewSnapshot(previewSnapshot);
-
-            console.log(
-              "[useSSE] Calling saveSnapshot (POST) - creating new promptHistoryId",
-              { input_prompt: promptValueForSnapshot }
-            );
-
-            // Persist snapshot (preview may be empty initially)
-            // First call - will generate promptHistoryId in response
-            // TypeScript: We know these are strings due to the if check above
-            promptsHistoryApi
-              .saveSnapshot({
-                projectId: projectId as string,
-                projectChatId: chatId as string,
-                storageData: {
-                  chat: transformedChat.length > 0 ? transformedChat : null,
-                  code: codeSnapshot.length > 0 ? codeSnapshot : null,
-                  preview:
-                    transformedPreview.length > 0 ? transformedPreview : null,
-                  metadata: {
-                    project_id: projectId,
-                    chat_id: chatId,
-                    input_prompt: promptValueForSnapshot,
-                  },
-                },
-              })
-              .then(async (result) => {
-                // Update store with new promptHistoryId
-                const newPromptHistoryId = result.promptHistoryId;
-                addPromptHistoryId(newPromptHistoryId);
-                setCurrentPromptId(newPromptHistoryId);
-                console.log(
-                  "[useSSE] ✅ Snapshot saved successfully (POST), promptHistoryId:",
-                  newPromptHistoryId
-                );
-
-                // Fetch and update prompt history list
-                try {
-                  const prompts = await promptsHistoryApi.getProjectPrompts(
-                    projectId as string
-                  );
-                  usePlaygroundStore.getState().setPromptHistory(prompts || []);
-                  console.log(
-                    "[useSSE] ✅ Prompt history updated:",
-                    prompts?.length || 0
-                  );
-                } catch (error) {
-                  console.error(
-                    "[useSSE] ❌ Failed to fetch prompt history:",
-                    error
-                  );
-                }
-              })
-              .catch((error) => {
-                console.error("[useSSE] ❌ Failed to persist snapshot:", error);
-              });
-          } else {
-            console.warn(
-              "[useSSE] ⚠️ Missing required IDs for snapshot save:",
-              {
-                projectId,
-
-                chatId,
-              }
-            );
-          }
+          // Snapshot persistence is handled server-side by the orchestrator.
 
           // Reset collected events for next stream
           collectedEventsRef.current = [];
           // Clear current prompt value for next stream
           setCurrentPromptValue(null);
+          refreshPromptHistory(1500, 6);
           break;
         }
 
@@ -899,65 +705,6 @@ export function useSSE(projectId: string): {
             scope: "runtime",
             message: "Stream failed",
           });
-
-          // Persist partial snapshot on failure
-          const failedStoreState = usePlaygroundStore.getState();
-          // Use ref value first (most reliable), fallback to store value
-          const promptValueForFailedSnapshot =
-            currentPromptValueRef.current ||
-            failedStoreState.currentPromptValue ||
-            "";
-
-          if (failedStoreState.projectId && failedStoreState.chatId) {
-            // Build snapshots - only include data from current prompt (after baseline)
-            const baseline = currentPromptBaselineRef.current;
-            const promptValueForFailedSnapshot =
-              currentPromptValueRef.current ||
-              failedStoreState.currentPromptValue ||
-              "";
-            const chatSnapshot = buildChatSnapshot(
-              baseline,
-              promptValueForFailedSnapshot
-            );
-            const codeSnapshot = buildCodeSnapshot(baseline);
-
-            // Transform snapshots to API format
-            const transformedChat = transformChatSnapshot(chatSnapshot);
-
-            // Persist snapshot using direct Supabase API
-            // First call - will generate promptHistoryId in response
-            promptsHistoryApi
-              .saveSnapshot({
-                projectId: failedStoreState.projectId as string,
-                projectChatId: failedStoreState.chatId as string,
-                storageData: {
-                  chat: transformedChat.length > 0 ? transformedChat : null,
-                  code: codeSnapshot.length > 0 ? codeSnapshot : null,
-                  preview: null,
-                  metadata: {
-                    project_id: failedStoreState.projectId,
-                    chat_id: failedStoreState.chatId,
-                    input_prompt: promptValueForFailedSnapshot,
-                  },
-                },
-              })
-              .then((result) => {
-                // Update store with new promptHistoryId
-                const newPromptHistoryId = result.promptHistoryId;
-                addPromptHistoryId(newPromptHistoryId);
-                setCurrentPromptId(newPromptHistoryId);
-                console.log(
-                  "[useSSE] Failed snapshot saved, promptHistoryId:",
-                  newPromptHistoryId
-                );
-              })
-              .catch((error) => {
-                console.error(
-                  "[useSSE] Failed to persist failed snapshot:",
-                  error
-                );
-              });
-          }
           setCurrentPromptValue(null);
           break;
 
@@ -981,61 +728,6 @@ export function useSSE(projectId: string): {
               (event.payload as { message: string }).message || "Stream error",
             details: (event.payload as { details?: string }).details,
           });
-
-          // Persist partial snapshot on error
-          const errorStoreState = usePlaygroundStore.getState();
-          // Use ref value first (most reliable), fallback to store value
-          const promptValueForErrorSnapshot =
-            currentPromptValueRef.current ||
-            errorStoreState.currentPromptValue ||
-            "";
-
-          if (errorStoreState.projectId && errorStoreState.chatId) {
-            // Build snapshots - only include data from current prompt (after baseline)
-            const baseline = currentPromptBaselineRef.current;
-            const chatSnapshot = buildChatSnapshot(
-              baseline,
-              promptValueForErrorSnapshot
-            );
-            const codeSnapshot = buildCodeSnapshot(baseline);
-
-            // Transform snapshots to API format
-            const transformedChat = transformChatSnapshot(chatSnapshot);
-
-            // Persist snapshot using direct Supabase API
-            // First call - will generate promptHistoryId in response
-            promptsHistoryApi
-              .saveSnapshot({
-                projectId: errorStoreState.projectId as string,
-                projectChatId: errorStoreState.chatId as string,
-                storageData: {
-                  chat: transformedChat.length > 0 ? transformedChat : null,
-                  code: codeSnapshot.length > 0 ? codeSnapshot : null,
-                  preview: null,
-                  metadata: {
-                    project_id: errorStoreState.projectId,
-                    chat_id: errorStoreState.chatId,
-                    input_prompt: promptValueForErrorSnapshot,
-                  },
-                },
-              })
-              .then((result) => {
-                // Update store with new promptHistoryId
-                const newPromptHistoryId = result.promptHistoryId;
-                addPromptHistoryId(newPromptHistoryId);
-                setCurrentPromptId(newPromptHistoryId);
-                console.log(
-                  "[useSSE] Error snapshot saved, promptHistoryId:",
-                  newPromptHistoryId
-                );
-              })
-              .catch((error) => {
-                console.error(
-                  "[useSSE] Failed to persist error snapshot:",
-                  error
-                );
-              });
-          }
           setCurrentPromptValue(null);
           break;
 
@@ -1059,13 +751,14 @@ export function useSSE(projectId: string): {
       setIsGenerating,
       setDesktopContentView,
       setMobileView,
+      refreshPromptHistory,
     ]
   );
 
   const startStream = useCallback(
     async (prompt: string) => {
       try {
-        console.log("[useSSE] 🚀 Starting new stream for prompt:", prompt);
+        console.log("[useSSE] ≡ƒÜÇ Starting new stream for prompt:", prompt);
 
         // Reset the code mode switch flag for new stream
         hasSwitchedToCodeRef.current = false;
@@ -1076,26 +769,14 @@ export function useSSE(projectId: string): {
 
         // Update current prompt value in store and ref
         setCurrentPromptValue(prompt);
-        currentPromptValueRef.current = prompt; // Store in ref for reliable access during snapshot save
-        // Clear current prompt ID for new stream (will be set when snapshot is saved)
+        currentPromptValueRef.current = prompt; // Keep latest prompt for stream lifecycle
+        // Clear current prompt ID for new stream
         clearCurrentPrompt();
-        // Reset last updated preview URL for new stream
-        // This ensures we track the new preview when it becomes ready
-        lastUpdatedPreviewUrlRef.current = null;
-
-        // Store the current preview URL before new prompt starts
-        // This helps us identify which preview belongs to the new prompt
-        const currentPreviewUrl = usePreviewStore.getState().previewUrl;
-        previewUrlBeforePromptRef.current = currentPreviewUrl;
-        console.log(
-          "[useSSE] 📍 Stored preview URL before new prompt:",
-          currentPreviewUrl
-        );
 
         // Set baseline timestamp for this prompt - snapshots will only include data after this
         currentPromptBaselineRef.current = Date.now();
         console.log(
-          "[useSSE] 📍 Baseline timestamp set:",
+          "[useSSE] ≡ƒôì Baseline timestamp set:",
           currentPromptBaselineRef.current
         );
 
@@ -1106,7 +787,7 @@ export function useSSE(projectId: string): {
           createNewEditTimelineInstance(baseline);
           createNewProgressInstance(baseline);
           console.log(
-            `[useSSE] ✅ Created new edit timeline and progress instances for prompt (baseline: ${baseline})`
+            `[useSSE] Γ£à Created new edit timeline and progress instances for prompt (baseline: ${baseline})`
           );
         }
 
@@ -1114,17 +795,23 @@ export function useSSE(projectId: string): {
         // Only clear the preview snapshot tracking so new preview gets associated with new prompt
         // The preview panel will continue showing the old preview without rerendering
         console.log(
-          "[useSSE] ✅ New stream started - keeping old preview visible, will replace when new preview is ready"
         );
         setIsGenerating(true);
         setIsStreaming(true);
 
         // Get conversation ID or generate one
-        const convId = conversationId || `conversation_${Date.now()}`;
+        const convId =
+          chatId || conversationId || `conversation_${Date.now()}`;
         setConversationId(convId);
+        if (!chatId) {
+          setChatId(convId);
+        }
 
-        // Connect directly to SSE endpoint - API call is made in SSE service
-        const sseEndpoint = process.env.NEXT_PUBLIC_SSE_ENDPOINT || "";
+        // Connect to orchestration API (server handles AI + persistence)
+        const sseEndpoint =
+          process.env.NEXT_PUBLIC_ORCHESTRATOR_BASE_URL
+            ? `${process.env.NEXT_PUBLIC_ORCHESTRATOR_BASE_URL}/stream`
+            : "/api/ai/stream";
 
         sseService.connect(
           sseEndpoint,
@@ -1183,181 +870,16 @@ export function useSSE(projectId: string): {
       updateInlineProgressStep,
       handleEvent,
       addError,
-      currentPromptId,
-      setCurrentPromptId,
-      addPromptHistoryId,
       clearCurrentPrompt,
-      currentPromptValue,
       setCurrentPromptValue,
     ]
   );
 
   const stopStreaming = useCallback(async () => {
-    if (conversationId) {
-      try {
-        await stopStream(projectId, conversationId);
-      } catch (error) {
-        console.error("Failed to stop stream:", error);
-      }
-    }
     sseService.disconnect();
     setIsStreaming(false);
     setIsGenerating(false);
-  }, [projectId, conversationId, setIsStreaming, setIsGenerating]);
-
-  // Watch previewUrl from preview store and update prompt history when ready
-  const previewUrl = usePreviewStore((state) => state.previewUrl);
-  const previewStatus = usePreviewStore((state) => state.status);
-
-  useEffect(() => {
-    // Only update when preview is ready and we have a URL
-    if (previewStatus === "ready" && previewUrl) {
-      // Skip if we've already updated this preview URL
-      if (lastUpdatedPreviewUrlRef.current === previewUrl) {
-        console.log(
-          "[useSSE] Preview URL already updated, skipping:",
-          previewUrl
-        );
-        return;
-      }
-
-      const {
-        projectId,
-
-        chatId,
-        currentPromptValue,
-        currentPromptId,
-      } = usePlaygroundStore.getState();
-
-      // Use ref value first (most reliable), fallback to store value
-      const promptValueForPreview =
-        currentPromptValueRef.current || currentPromptValue || "";
-
-      console.log("[useSSE] Preview ready - Preparing to update:", {
-        previewUrl,
-        previewStatus,
-        projectId,
-
-        chatId,
-        currentPromptId,
-        promptValue: promptValueForPreview,
-      });
-
-      if (projectId && chatId) {
-        // Only include preview URL if it's different from the one before prompt started
-        // This ensures we only send the new preview URL, not the old one
-        const previewUrlBeforePrompt = previewUrlBeforePromptRef.current;
-        const isNewPreview =
-          !previewUrlBeforePrompt || previewUrl !== previewUrlBeforePrompt;
-
-        if (!isNewPreview) {
-          console.log(
-            "[useSSE] Preview URL is from previous prompt, skipping snapshot:",
-            previewUrl
-          );
-          return;
-        }
-
-        // Build preview snapshot - only includes the new preview URL
-        const previewSnapshot = buildPreviewSnapshot();
-        console.log("[useSSE] Preview snapshot (new preview):", {
-          snapshotLength: previewSnapshot?.length,
-          snapshot: previewSnapshot,
-          isNewPreview,
-        });
-
-        if (previewSnapshot?.length > 0) {
-          // Transform preview snapshot to API format
-          const transformedPreview = transformPreviewSnapshot(previewSnapshot);
-
-          // Use currentPromptId from POST response for PATCH, otherwise POST will create new
-          const promptHistoryIdForPreview = currentPromptId;
-          const hasPromptHistoryId = !!promptHistoryIdForPreview;
-          console.log(
-            `[useSSE] Calling saveSnapshot (${
-              hasPromptHistoryId ? "PATCH" : "POST"
-            }) - promptHistoryId: ${promptHistoryIdForPreview || "none"}`
-          );
-
-          // Use promptHistoryId from POST response for PATCH, otherwise POST will create new
-          promptsHistoryApi
-            .saveSnapshot({
-              projectId: projectId,
-              projectChatId: chatId,
-              promptHistoryId: promptHistoryIdForPreview || undefined,
-              storageData: {
-                chat: null, // Don't update chat
-                code: null, // Don't update code
-                preview:
-                  transformedPreview.length > 0 ? transformedPreview : null,
-                metadata: {
-                  project_id: projectId,
-                  chat_id: chatId,
-                  input_prompt: promptValueForPreview,
-                },
-              },
-            })
-            .then(async (result) => {
-              // Update store with promptHistoryId if we didn't have it before
-              const newPromptHistoryId = result.promptHistoryId;
-              if (!promptHistoryIdForPreview) {
-                addPromptHistoryId(newPromptHistoryId);
-                setCurrentPromptId(newPromptHistoryId);
-              }
-              // Mark this preview URL as updated
-              lastUpdatedPreviewUrlRef.current = previewUrl;
-              console.log(
-                `[useSSE] ✅ Preview updated successfully (${
-                  hasPromptHistoryId ? "PATCH" : "POST"
-                }), promptHistoryId:`,
-                newPromptHistoryId
-              );
-
-              // Fetch and update prompt history list
-              try {
-                const prompts = await promptsHistoryApi.getProjectPrompts(
-                  projectId
-                );
-                usePlaygroundStore.getState().setPromptHistory(prompts || []);
-                console.log(
-                  "[useSSE] ✅ Prompt history updated (preview):",
-                  prompts?.length || 0
-                );
-              } catch (error) {
-                console.error(
-                  "[useSSE] ❌ Failed to fetch prompt history (preview):",
-                  error
-                );
-              }
-            })
-            .catch((error) => {
-              console.error(
-                "[useSSE] ❌ Failed to update preview in history:",
-                error
-              );
-            });
-        } else {
-          console.warn(
-            "[useSSE] ⚠️ Preview snapshot is empty, skipping update"
-          );
-        }
-      } else {
-        console.warn("[useSSE] ⚠️ Missing required IDs for preview update:", {
-          projectId,
-
-          chatId,
-        });
-      }
-    }
-  }, [
-    previewUrl,
-    previewStatus,
-    currentPromptId,
-    currentPromptValue,
-    addPromptHistoryId,
-    setCurrentPromptId,
-  ]);
-
+  }, [setIsStreaming, setIsGenerating]);
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -1371,3 +893,10 @@ export function useSSE(projectId: string): {
     isConnected: sseService.getIsConnected(),
   };
 }
+
+
+
+
+
+
+

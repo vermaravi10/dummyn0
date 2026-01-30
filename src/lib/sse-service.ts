@@ -177,13 +177,13 @@ export class SSEService {
         },
         body: JSON.stringify({
           prompt,
-          model_family: "Anthropic",
-          model_name: "claude-opus-4-5-20251101",
+          model_family: "Google",
+          model_name: "gemini-3-pro-preview",
           project_id: projectId,
         }),
         signal: this.abortController.signal,
       });
-
+      console.log(response);
       if (!response.ok) {
         // Get error details if available
         let errorDetails = "";
@@ -282,6 +282,7 @@ export class SSEService {
         }
       }
     } catch (error) {
+      console.log(error);
       if (error instanceof Error && error.name === "AbortError") {
         // User cancelled - this is expected
         this.callbacks.onClose?.();

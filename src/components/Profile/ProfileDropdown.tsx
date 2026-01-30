@@ -17,6 +17,7 @@ import { mockUserProfile } from "@/components/Workspace/mock-data";
 import { Check, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { UserProfile } from "./types";
+import { useWorkspaceStore } from "@/stores/workspace.store";
 
 interface ProfileDropdownProps {
   user?: UserProfile;
@@ -32,6 +33,8 @@ export function ProfileDropdown({
   onCreateWorkspace,
 }: ProfileDropdownProps) {
   const [open, setOpen] = useState(false);
+  const { workspaces, currentWorkspaceId, setCurrentWorkspaceId } =
+    useWorkspaceStore();
 
   const handleSettingsClick = () => {
     setOpen(false);
@@ -85,15 +88,29 @@ export function ProfileDropdown({
             Workspaces
           </DropdownMenuLabel>
           <div className="space-y-1 gap-2 mt-2">
-            <button className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[#F4F6F9] transition-colors text-left">
-              <div className="w-6 h-6 rounded bg-[#F2F7FF] flex items-center justify-center text-[#48566A] text-xs font-medium">
-                {(user?.workspaceName || user?.name || "W").charAt(0).toUpperCase()}
+            {workspaces.length > 0 ? (
+              workspaces.map((workspace) => (
+                <button
+                  key={workspace.id}
+                  onClick={() => setCurrentWorkspaceId(workspace.id)}
+                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[#F4F6F9] transition-colors text-left"
+                >
+                  <div className="w-6 h-6 rounded bg-[#F2F7FF] flex items-center justify-center text-[#48566A] text-xs font-medium">
+                    {workspace.name?.charAt(0).toUpperCase()}
+                  </div>
+                  <span className="text-sm text-[#48566A]">
+                    {workspace.name}
+                  </span>
+                  {workspace.id === currentWorkspaceId && (
+                    <Check className="w-4 h-4 text-[blue] ml-auto" />
+                  )}
+                </button>
+              ))
+            ) : (
+              <div className="px-2 py-1.5 text-sm text-[#6A6E72]">
+                No workspaces yet.
               </div>
-              <span className="text-sm text-[#48566A]">
-                {user?.workspaceName || `${user?.name?.split(" ")[0] ?? "My"}'s Workspace`}
-              </span>
-              <Check className="w-4 h-4 text-[blue] ml-auto" />
-            </button>
+            )}
             <button
               onClick={handleCreateWorkspace}
               className="w-full flex justify-center items-center gap-3 p-2 rounded-[8px] bg-[#F2F7FF] transition-colors text-sm text-[#48566A] hover:bg-[#E8F0FF]"
