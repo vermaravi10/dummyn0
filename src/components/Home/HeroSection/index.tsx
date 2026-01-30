@@ -13,6 +13,7 @@ import { auth } from "@/lib/auth/auth-service";
 import { useRouter } from "next/navigation";
 import { AuthResolverLoader } from "@/components/Auth/AuthResolverLoader";
 import { usePlaygroundStore } from "@/stores/playground-store";
+import { useWorkspaceStore } from "@/stores/workspace.store";
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
 import { replaySnapshot } from "@/lib/replay-service";
@@ -44,37 +45,53 @@ Ensure clicking on navbar items performs real navigation and presents a warm, we
   },
 ];
 
-const defaultProjectImage = assetPath("/assets/card1.png");
+const cardPreviewImages = [
+  assetPath("/assets/card1.png"),
+  assetPath("/assets/card2.png"),
+  assetPath("/assets/card3.png"),
+  assetPath("/assets/card4.png"),
+  assetPath("/assets/card5.png"),
+  assetPath("/assets/card6.png"),
+];
+
+const pickPreviewImage = (projectId?: string | null) => {
+  if (!projectId) return cardPreviewImages[0];
+  let hash = 0;
+  for (let i = 0; i < projectId.length; i += 1) {
+    hash = (hash * 31 + projectId.charCodeAt(i)) >>> 0;
+  }
+  return cardPreviewImages[hash % cardPreviewImages.length];
+};
 
 const dummyCardData = [
   {
     name: "Instant Coffee Crafter",
-    image: defaultProjectImage,
+    image: cardPreviewImages[0],
     remixes: "Viewed 4 days ago",
   },
   {
     name: "Your Daily Brew",
-    image: defaultProjectImage,
+    image: cardPreviewImages[1],
     remixes: "Viewed 5 days ago",
   },
   {
     name: "Starbucks Brew Hub",
-    image: defaultProjectImage,
+    image: cardPreviewImages[2],
     remixes: "Viewed 12 days ago",
   },
   {
     name: "AI Website Studio",
-    image: defaultProjectImage,
+    image: cardPreviewImages[3],
     remixes: "Viewed 1 month ago",
   },
   {
     name: "Bliss-Body-Bloom",
-    image: defaultProjectImage,
+    image: cardPreviewImages[4],
     remixes: "Viewed 2 months ago",
   },
   {
     name: "Cafe Canvas",
-    image: defaultProjectImage,
+    image: cardPreviewImages[5],
     remixes: "Viewed 3 months ago",
   },
 ];
@@ -234,10 +251,16 @@ const HeroSection = () => {
     { id: string; name: string | null; created_at: string }[]
   >([]);
   const [showAllProjects, setShowAllProjects] = useState(false);
+  const [projectPreviews, setProjectPreviews] = useState<Record<string, string>>(
+    {}
+  );
   const setCurrentProjectId = useProjectStore(
     (state) => state.setCurrentProjectId,
   );
   const currentProjectId = useProjectStore((state) => state.currentProjectId);
+  const currentWorkspaceId = useWorkspaceStore(
+    (state) => state.currentWorkspaceId
+  );
   const { setCurrentPromptValue, setProjectId, setChatId, setPromptHistory } =
     usePlaygroundStore(); const router = useRouter();
   const recentProject =
@@ -346,10 +369,11 @@ const HeroSection = () => {
     const loadProjects = async () => {
       setProjectsLoading(true);
       try {
-        const rows = await api.projectHistory.getUserProjects();
+        const rows = await api.projectHistory.getUserProjects(currentWorkspaceId);
         console.log(rows, 'projects');
         if (isActive) {
           setUserProjects(rows);
+          setProjectPreviews({});
         }
       } catch (err) {
         if (isActive) {
@@ -365,7 +389,7 @@ const HeroSection = () => {
     return () => {
       isActive = false;
     };
-  }, [isLoggedIn]);
+  }, [isLoggedIn, currentWorkspaceId]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -620,7 +644,7 @@ const HeroSection = () => {
             border: "1px solid #e5e7eb",
             padding: "26px",
             margin: "60px auto 80px",
-            width: "min(1100px, 100%)",
+            width: "min(1200px, 100%)",
             boxShadow: "0 30px 80px rgba(15, 23, 42, 0.12)",
           }}
         >
@@ -671,7 +695,7 @@ const HeroSection = () => {
                     style={{
                       display: "grid",
                       gap: "16px",
-                      gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+                      gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
                     }}
                   >
                     {(showAllProjects ? userProjects : userProjects.slice(0, 8)).map(
@@ -704,7 +728,7 @@ const HeroSection = () => {
                           }}
                         >
                           <Image
-                            src={dummyCardData[0].image}
+                            src={pickPreviewImage(project.id)}
                             alt={project.name || "Project preview"}
                             width={480}
                             height={220}
@@ -779,7 +803,7 @@ const HeroSection = () => {
                       padding: "12px",
                       border: "1px solid #e5e7eb",
                       boxShadow: "0 10px 24px rgba(15, 23, 42, 0.08)",
-                      maxWidth: "320px",
+                      maxWidth: "360px",
                       cursor: "pointer",
                     }}
                     role="button"
@@ -800,7 +824,7 @@ const HeroSection = () => {
                       }}
                     >
                       <Image
-                        src={dummyCardData[0].image}
+                        src={pickPreviewImage(recentProject.id)}
                         alt={recentProject.name || "Project preview"}
                         width={480}
                         height={220}

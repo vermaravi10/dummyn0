@@ -11,6 +11,7 @@ import {
   supabaseAnonKey,
 } from "@/lib/api/supabase-session";
 import { useUserStore } from "@/stores/user.store";
+import { useWorkspaceStore } from "@/stores/workspace.store";
 import {
   handleSupabaseRestError,
   handleSupabaseStorageError,
@@ -196,7 +197,12 @@ export const projectApi = {
       throw new ApiError(400, "Prompt is required");
     }
     const userId = await getUserId();
-    const workspaceId = await getWorkspaceIdForOwner(userId);
+    const storedWorkspaceId =
+      typeof window !== "undefined"
+        ? useWorkspaceStore.getState().currentWorkspaceId
+        : null;
+    const workspaceId =
+      storedWorkspaceId ?? (await getWorkspaceIdForOwner(userId));
     if (!workspaceId) {
       throw new ApiError(404, "Workspace not found");
     }

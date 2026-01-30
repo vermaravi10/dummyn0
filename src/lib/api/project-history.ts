@@ -79,10 +79,15 @@ const getUserId = async () => {
 };
 
 export const projectHistoryApi = {
-  async getUserProjects(): Promise<ProjectSummary[]> {
+  async getUserProjects(workspaceId?: string | null): Promise<ProjectSummary[]> {
     const userId = await getUserId();
+    const workspaceFilter = workspaceId
+      ? `&workspace_id=eq.${workspaceId}`
+      : "";
     return restFetch<ProjectSummary[]>(
-      `${REST_ENDPOINTS.table(SUPABASE_TABLES.projects)}?select=id,name,created_at&created_by=eq.${userId}&order=created_at.desc`,
+      `${REST_ENDPOINTS.table(
+        SUPABASE_TABLES.projects
+      )}?select=id,name,created_at&created_by=eq.${userId}${workspaceFilter}&order=created_at.desc`,
       { method: "GET" }
     );
   },

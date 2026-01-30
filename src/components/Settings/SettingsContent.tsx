@@ -5,6 +5,9 @@ import { WorkspaceDetails } from "@/components/Workspace/WorkspaceDetails";
 import { Workspace } from "@/components/Workspace/types";
 import { useRouter } from "next/navigation";
 import { PeopleDetails } from "../People/PeopleDetail";
+import { api } from "@/lib/api";
+import { notify } from "@/lib/notify";
+import { useWorkspaceStore } from "@/stores/workspace.store";
 
 interface SettingsContentProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
@@ -20,6 +23,7 @@ export function SettingsContent({
   onLeave,
 }: SettingsContentProps) {
   const router = useRouter();
+  const { setWorkspaces } = useWorkspaceStore();
   // Show workspace details when a workspace is selected
   if (selectedItemId === "workspace" && selectedWorkspace) {
     return (
@@ -34,8 +38,25 @@ export function SettingsContent({
             onLeave?.();
           }}
           onDelete={() => {
-            console.log("Delete workspace");
-            onWorkspaceSelect?.(undefined);
+            api.workspaces
+              .deleteWorkspace(selectedWorkspace.id)
+              .then(async () => {
+                const refreshed = await api.workspaces.getUserWorkspaces();
+                setWorkspaces(refreshed);
+                notify.success("Workspace deleted successfully", {
+                  variant: "solid",
+                });
+              })
+              .catch((error) => {
+                const message =
+                  error instanceof Error
+                    ? error.message
+                    : "Failed to delete workspace";
+                notify.error(message);
+              })
+              .finally(() => {
+                onWorkspaceSelect?.(undefined);
+              });
           }}
         />
       </div>
