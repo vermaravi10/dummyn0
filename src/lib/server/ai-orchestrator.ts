@@ -3,9 +3,6 @@ import type { PromptHistoryStorage } from "@/lib/api/prompts-history-types";
 
 const STREAM_URL = (process.env.NEXT_PUBLIC_SSE_ENDPOINT ?? "").trim();
 const STREAM_PATH = "/stream";
-const STOP_PATH = "/playground/stream/stop";
-const SUGGESTION_PATH = "/playground/suggestion";
-const MULTISELECT_PATH = "/playground/multiselect";
 const ALLOW_INSECURE_TLS = process.env.ALLOW_INSECURE_TLS === "true";
 
 if (ALLOW_INSECURE_TLS) {
@@ -54,9 +51,6 @@ const buildProviderHeaders = () => {
 
 export const aiProviderPaths = {
   stream: STREAM_PATH,
-  stop: STOP_PATH,
-  suggestion: SUGGESTION_PATH,
-  multiselect: MULTISELECT_PATH,
 };
 
 const getProviderBaseUrl = () => {
