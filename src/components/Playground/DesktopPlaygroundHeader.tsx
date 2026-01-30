@@ -59,6 +59,28 @@ function transformApiToBuilderSnapshot(
     input_prompt: string;
   };
 } {
+  const isBuilderSnapshot =
+    Array.isArray(apiSnapshot?.chat) &&
+    apiSnapshot.chat.some(
+      (item: any) =>
+        item &&
+        typeof item === "object" &&
+        item.type === "message" &&
+        "message" in item
+    );
+
+  if (isBuilderSnapshot) {
+    return {
+      chat: (apiSnapshot?.chat as BuilderChatTimelineItem[]) ?? null,
+      code: (apiSnapshot?.code as Array<{ path: string; content: string }>) ?? null,
+      preview: (apiSnapshot?.preview as BuilderPreviewEntry[]) ?? null,
+      metadata: {
+        project_id: apiSnapshot?.metadata?.project_id ?? "",
+        chat_id: apiSnapshot?.metadata?.chat_id ?? "",
+        input_prompt: apiSnapshot?.metadata?.input_prompt ?? "",
+      },
+    };
+  }
   // Transform chat items
   const chat: BuilderChatTimelineItem[] = [];
   if (apiSnapshot?.chat) {
@@ -68,28 +90,28 @@ function transformApiToBuilderSnapshot(
         const events =
           item.events && item.events.length > 0
             ? item.events.map((event) => ({
-                type: event.type as
-                  | "thinking"
-                  | "text"
-                  | "code"
-                  | "file_create"
-                  | "file_update"
-                  | "preview_ready"
-                  | "error"
-                  | "complete",
-                content: event.content,
-                timestamp: event.timestamp,
-                metadata: event.metadata,
-              }))
+              type: event.type as
+                | "thinking"
+                | "text"
+                | "code"
+                | "file_create"
+                | "file_update"
+                | "preview_ready"
+                | "error"
+                | "complete",
+              content: event.content,
+              timestamp: event.timestamp,
+              metadata: event.metadata,
+            }))
             : [
-                {
-                  type: "text" as const,
-                  content: item.content,
-                  timestamp: item.created_at
-                    ? new Date(item.created_at).getTime()
-                    : Date.now(),
-                },
-              ];
+              {
+                type: "text" as const,
+                content: item.content,
+                timestamp: item.created_at
+                  ? new Date(item.created_at).getTime()
+                  : Date.now(),
+              },
+            ];
         chat.push({
           type: "message",
           id: item.id,
@@ -301,6 +323,7 @@ export function DesktopPlaygroundHeader({
 
   // Handle history item selection
   const handleHistorySelect = async (promptId: string) => {
+    // console.log('History Select')
     if (isReplaying) return;
 
     setIsReplaying(true);
@@ -308,6 +331,7 @@ export function DesktopPlaygroundHeader({
       const apiSnapshot = await promptsHistoryApi.getPromptHistoryByPromptId(
         promptId
       );
+      // console.log(apiSnapshot, 'API Snapshot');
       if (apiSnapshot?.storage_data) {
         // Transform API format to builder format for replay
         const builderSnapshot = transformApiToBuilderSnapshot(
@@ -477,7 +501,7 @@ export function DesktopPlaygroundHeader({
                 ? "bg-white shadow-sm text-[#192028]"
                 : "text-[#6A6E72] hover:text-[#192028]",
               isFilesystemEmpty &&
-                "opacity-50 cursor-not-allowed hover:text-[#6A6E72]"
+              "opacity-50 cursor-not-allowed hover:text-[#6A6E72]"
             )}
           >
             <Code2 className="w-4 h-4" />
@@ -557,8 +581,8 @@ export function DesktopPlaygroundHeader({
                 : status === "booting" ||
                   status === "installing" ||
                   status === "starting"
-                ? "Rebuilding preview..."
-                : "Rebuild preview (restart webcontainer and regenerate)"
+                  ? "Rebuilding preview..."
+                  : "Rebuild preview (restart webcontainer and regenerate)"
             }
           >
             <RefreshCw
@@ -567,7 +591,7 @@ export function DesktopPlaygroundHeader({
                 (status === "booting" ||
                   status === "installing" ||
                   status === "starting") &&
-                  "animate-spin"
+                "animate-spin"
               )}
             />
           </button>
@@ -592,13 +616,12 @@ export function DesktopPlaygroundHeader({
               )}
               title={
                 isPreviewReady
-                  ? `Current: ${deviceView}. Click to switch to ${
-                      deviceView === "desktop"
-                        ? "tablet"
-                        : deviceView === "tablet"
-                        ? "mobile"
-                        : "desktop"
-                    } view`
+                  ? `Current: ${deviceView}. Click to switch to ${deviceView === "desktop"
+                    ? "tablet"
+                    : deviceView === "tablet"
+                      ? "mobile"
+                      : "desktop"
+                  } view`
                   : "Preview not ready"
               }
             >
