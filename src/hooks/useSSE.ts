@@ -9,7 +9,6 @@ import {
 } from "@/components/Playground/sse-types";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { useCodeStore } from "@/stores/code-store";
-import { stopStream } from "@/lib/api/playground-api";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
 
 export function useSSE(projectId: string): {
@@ -877,17 +876,10 @@ export function useSSE(projectId: string): {
   );
 
   const stopStreaming = useCallback(async () => {
-    if (conversationId) {
-      try {
-        await stopStream(projectId, conversationId);
-      } catch (error) {
-        console.error("Failed to stop stream:", error);
-      }
-    }
     sseService.disconnect();
     setIsStreaming(false);
     setIsGenerating(false);
-  }, [projectId, conversationId, setIsStreaming, setIsGenerating]);
+  }, [setIsStreaming, setIsGenerating]);
   // Cleanup on unmount
   useEffect(() => {
     return () => {

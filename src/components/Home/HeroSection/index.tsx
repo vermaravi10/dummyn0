@@ -868,7 +868,12 @@ const HeroSection = () => {
           </div>
         </div>
       )}
-      <div style={{ width: "100%", marginTop: "5vh" }}>
+      <div
+        style={{
+          width: "100%",
+          marginTop: isLoggedIn ? "5vh" : "12vh",
+        }}
+      >
         <LandingFooter />
       </div>
     </CustomHeroSection>
