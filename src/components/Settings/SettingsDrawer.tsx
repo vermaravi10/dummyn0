@@ -8,7 +8,6 @@ import {
 } from "@/components/ui/drawer";
 import { SettingsMenuItemId, settingsSidebarConfig } from "./menu-config";
 import { WorkspaceDetails } from "@/components/Workspace/WorkspaceDetails";
-import { mockWorkspaces } from "@/components/Workspace/mock-data";
 import { Workspace } from "@/components/Workspace/types";
 import { Separator } from "@/components/ui/separator";
 import { useState, useEffect } from "react";
@@ -16,6 +15,10 @@ import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { SettingsContent } from "./SettingsContent";
+import { useWorkspaceStore } from "@/stores/workspace.store";
+import { useUserStore } from "@/stores/user.store";
+import { api } from "@/lib/api";
+import { notify } from "@/lib/notify";
 
 type DrawerView = "menu" | "workspace-details" | "people";
 
@@ -40,7 +43,21 @@ export function SettingsDrawer({
     Workspace | undefined
   >();
   const [isMobile, setIsMobile] = useState(false);
-  const workspaces = mockWorkspaces;
+  const { workspaces, currentWorkspaceId, setWorkspaces, setCurrentWorkspaceId } =
+    useWorkspaceStore();
+  const userId = useUserStore((state) => state.userId);
+  const workspaceList = workspaces.map((workspace, index) => {
+    const colors = ["#D32822", "#2F80ED", "#7D4AEA", "#0E9F6E", "#B45309"];
+    return {
+      id: workspace.id,
+      name: workspace.name,
+      description: "",
+      icon: workspace.name?.charAt(0).toUpperCase(),
+      iconColor: colors[index % colors.length],
+      isOwner: workspace.owner_id === userId,
+      createdAt: workspace.created_at,
+    };
+  });
   const router = useRouter();
 
   useEffect(() => {
@@ -61,6 +78,7 @@ export function SettingsDrawer({
 
   const handleWorkspaceClick = (workspace: Workspace) => {
     setSelectedWorkspace(workspace);
+    setCurrentWorkspaceId(workspace.id);
     setCurrentView("workspace-details");
   };
 
@@ -113,7 +131,7 @@ export function SettingsDrawer({
 
     if (currentView === "workspace-details" && selectedWorkspace) {
       return (
-        <div className="px-4 pb-4 max-h-[70vh] min-h-[70vh]">
+            <div className="px-4 pb-4 max-h-[70vh] min-h-[70vh]">
           <WorkspaceDetails
             workspace={selectedWorkspace}
             onSave={(data) => {
@@ -123,10 +141,24 @@ export function SettingsDrawer({
               router.push("/");
               closeProfileDrawer?.();
             }}
-            onDelete={() => {
-              console.log("Delete workspace");
-              setCurrentView("menu");
-              setSelectedWorkspace(undefined);
+            onDelete={async () => {
+              try {
+                await api.workspaces.deleteWorkspace(selectedWorkspace.id);
+                const refreshed = await api.workspaces.getUserWorkspaces();
+                setWorkspaces(refreshed);
+                notify.success("Workspace deleted successfully", {
+                  variant: "solid",
+                });
+              } catch (error) {
+                const message =
+                  error instanceof Error
+                    ? error.message
+                    : "Failed to delete workspace";
+                notify.error(message);
+              } finally {
+                setCurrentView("menu");
+                setSelectedWorkspace(undefined);
+              }
             }}
           />
         </div>
@@ -143,7 +175,7 @@ export function SettingsDrawer({
           </h3>
           <div className="space-y-1">
             {/* Dynamic Workspace Items */}
-            {workspaces?.map((workspace) => {
+            {workspaceList?.map((workspace) => {
               const isSelected =
                 currentView === "workspace-details" &&
                 selectedWorkspace?.id === workspace?.id;

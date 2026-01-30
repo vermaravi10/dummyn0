@@ -177,8 +177,8 @@ export class SSEService {
         },
         body: JSON.stringify({
           prompt,
-          model_family: "Anthropic",
-          model_name: "claude-opus-4-5-20251101",
+          model_family: "Google",
+          model_name: "gemini-3-flash-preview",
           project_id: projectId,
         }),
         signal: this.abortController.signal,
