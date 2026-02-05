@@ -12,6 +12,7 @@ import { mockUserProfile } from "@/components/Workspace/mock-data";
 import { Check, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { UserProfile } from "./types";
+import { useWorkspaceStore } from "@/stores/workspace.store";
 
 interface ProfileDrawerProps {
   open: boolean;
@@ -31,6 +32,8 @@ export function ProfileDrawer({
   onCreateWorkspace,
 }: ProfileDrawerProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const { workspaces, currentWorkspaceId, setCurrentWorkspaceId } =
+    useWorkspaceStore();
 
   const handleSettingsClick = () => {
     onOpenChange(false);
@@ -71,19 +74,29 @@ export function ProfileDrawer({
                 Workspaces
               </h3>
               <div className="space-y-1">
-                <button className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[#F4F6F9] transition-colors text-left">
-                  <div className="w-8 h-8 rounded bg-[#F2F7FF] flex items-center justify-center text-[#48566A] text-xs font-medium">
-                    Y
+                {workspaces.length > 0 ? (
+                  workspaces.map((workspace) => (
+                    <button
+                      key={workspace.id}
+                      onClick={() => setCurrentWorkspaceId(workspace.id)}
+                      className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[#F4F6F9] transition-colors text-left"
+                    >
+                      <div className="w-8 h-8 rounded bg-[#F2F7FF] flex items-center justify-center text-[#48566A] text-xs font-medium">
+                        {workspace.name?.charAt(0).toUpperCase()}
+                      </div>
+                      <span className="text-sm text-[#48566A]">
+                        {workspace.name}
+                      </span>
+                      {workspace.id === currentWorkspaceId && (
+                        <Check className="w-4 h-4 text-[blue] ml-auto" />
+                      )}
+                    </button>
+                  ))
+                ) : (
+                  <div className="px-2 py-1.5 text-sm text-[#6A6E72]">
+                    No workspaces yet.
                   </div>
-                  <span className="text-sm text-[#48566A]">Yotta</span>
-                  <Check className="w-4 h-4 text-[blue] ml-auto" />
-                </button>
-                <button className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[#F4F6F9] transition-colors text-left">
-                  <div className="w-8 h-8 rounded bg-[#F2F7FF] flex items-center justify-center text-[#48566A] text-xs font-medium">
-                    Z
-                  </div>
-                  <span className="text-sm text-[#48566A]">Zeta</span>
-                </button>
+                )}
                 <button
                   onClick={handleCreateWorkspace}
                   className="w-full flex justify-center items-center gap-2 px-2 py-2 rounded-lg bg-[#F2F7FF] hover:bg-[#E8F0FF] transition-colors text-left text-sm text-[#48566A] mt-1"

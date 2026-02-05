@@ -3,8 +3,9 @@
 import { SettingsMenuItemId, settingsSidebarConfig } from "./menu-config";
 import { Workspace } from "@/components/Workspace/types";
 import { cn } from "@/lib/utils";
-import { mockWorkspaces } from "@/components/Workspace/mock-data";
 import { Separator } from "@/components/ui/separator";
+import { useWorkspaceStore } from "@/stores/workspace.store";
+import { useUserStore } from "@/stores/user.store";
 
 interface SettingsSidebarProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
@@ -19,7 +20,21 @@ export function SettingsSidebar({
   onItemSelect,
   onWorkspaceSelect,
 }: SettingsSidebarProps) {
-  const workspaces = mockWorkspaces;
+  const { workspaces, currentWorkspaceId, setCurrentWorkspaceId } =
+    useWorkspaceStore();
+  const userId = useUserStore((state) => state.userId);
+  const workspaceList: Workspace[] = workspaces.map((workspace, index) => {
+    const colors = ["#D32822", "#2F80ED", "#7D4AEA", "#0E9F6E", "#B45309"];
+    return {
+      id: workspace.id,
+      name: workspace.name,
+      description: "",
+      icon: workspace.name?.charAt(0).toUpperCase(),
+      iconColor: colors[index % colors.length],
+      isOwner: workspace.owner_id === userId,
+      createdAt: workspace.created_at,
+    };
+  });
 
   return (
     <div className="w-56 border-r border-[#E5E7EB] bg-white flex-shrink-0">
@@ -31,14 +46,18 @@ export function SettingsSidebar({
           </h3>
           <div className="space-y-1">
             {/* Dynamic Workspace Items */}
-            {workspaces?.map((workspace) => {
+            {workspaceList.length > 0 ? (
+              workspaceList.map((workspace) => {
               const isSelected =
                 selectedItemId === "workspace" &&
                 selectedWorkspace?.id === workspace.id;
               return (
                 <button
                   key={workspace.id}
-                  onClick={() => onWorkspaceSelect(workspace)}
+                  onClick={() => {
+                    setCurrentWorkspaceId(workspace.id);
+                    onWorkspaceSelect(workspace);
+                  }}
                   className={cn(
                     "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                     isSelected
@@ -55,7 +74,12 @@ export function SettingsSidebar({
                   <span className="text-sm font-medium">{workspace.name}</span>
                 </button>
               );
-            })}
+              })
+            ) : (
+              <div className="px-2 py-1.5 text-sm text-[#6A6E72]">
+                No workspaces yet.
+              </div>
+            )}
 
             {/* Menu Items from Config */}
             {settingsSidebarConfig

@@ -180,7 +180,7 @@ export class SSEService {
         },
         body: JSON.stringify(
           bodyOverride ?? {
-            user_input: prompt,
+            prompt: prompt,
             model_family: "Gemini",
             // model_name: "gemini-3-pro-preview",
             project_id: projectId,
@@ -189,7 +189,7 @@ export class SSEService {
         ),
         signal: this.abortController.signal,
       });
-
+      console.log(response);
       if (!response.ok) {
         // Get error details if available
         let errorDetails = "";
@@ -288,6 +288,7 @@ export class SSEService {
         }
       }
     } catch (error) {
+      console.log(error);
       if (error instanceof Error && error.name === "AbortError") {
         // User cancelled - this is expected
         this.callbacks.onClose?.();

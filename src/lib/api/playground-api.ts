@@ -1,6 +1,8 @@
 // API functions for Playground LLM interactions
 
-const STREAM_API_URL = process.env.NEXT_PUBLIC_SSE_ENDPOINT || "";
+const ORCHESTRATOR_BASE_URL =
+  process.env.NEXT_PUBLIC_ORCHESTRATOR_BASE_URL || "/api/ai";
+const STREAM_API_URL = `${ORCHESTRATOR_BASE_URL}/stream`;
 
 export interface SubmitPromptRequest {
   project_id: string;
@@ -135,7 +137,7 @@ export interface SubmitQuestionAnswersRequest {
     };
     skipped: boolean;
   }>;
-  user_input?: string; // Optional text input from chat textarea
+  prompt?: string; // Optional text input from chat textarea
 }
 
 export async function submitQuestionAnswers(

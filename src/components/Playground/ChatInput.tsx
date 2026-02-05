@@ -88,7 +88,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
           project_id: activeProjectId,
           chat_id: chatId,
           responses,
-          user_input: userInput,
+          prompt: userInput,
         });
 
         setInputValue("");
