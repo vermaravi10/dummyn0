@@ -25,6 +25,7 @@ import { MobileChatInput } from "./MobileChatInput";
 import { MultiselectModal } from "./MultiselectModal";
 import { ProgressPanel } from "./ProgressPanel";
 import { SuggestionChips } from "./SuggestionChips";
+import { QuestionComponent } from "./QuestionComponents";
 
 interface ChatPanelProps {
   isMobile?: boolean;
@@ -45,6 +46,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     errors,
     progressInstances,
     editTimelineInstances,
+    questions,
   } = usePlaygroundStore();
 
   // Set projectId in store when available
@@ -83,12 +85,23 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         timestamp: number;
         suggestion: SuggestionEntry;
       }
-    | {
+      | {
         type: "error";
         id: string;
         timestamp: number;
         message: string;
         details?: string;
+      }
+      | {
+        type: "question";
+        id: string;
+        timestamp: number;
+        q_id: string;
+        questionType: string;
+        label: string;
+        isSkippable: boolean;
+        content: any;
+        eventType: "chat.question" | "chat.suggestion";
       };
 
   const timelineItems: TimelineItem[] = [];
@@ -186,6 +199,21 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     });
   });
 
+  // Add each question as its own timeline item in arrival order
+  questions?.forEach((question) => {
+    timelineItems.push({
+      type: "question",
+      id: question.q_id,
+      timestamp: question.timestamp,
+      q_id: question.q_id,
+      questionType: question.type,
+      label: question.label,
+      isSkippable: question.isSkippable,
+      content: question.content,
+      eventType: question.eventType,
+    });
+  });
+
   // Sort by timestamp
   timelineItems?.sort((a, b) => a.timestamp - b.timestamp);
 
@@ -202,7 +230,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     }, 50); // Small delay to ensure content is rendered
 
     return () => clearTimeout(timeoutId);
-  }, [messages, progressMode, editTimeline, suggestions, errors, isThinking]);
+  }, [messages, progressMode, editTimeline, suggestions, errors, questions, isThinking]);
 
   return (
     <div
@@ -228,7 +256,8 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
           progressMode !== "inline" &&
           (editTimeline?.length ?? 0) === 0 &&
           (suggestions?.length ?? 0) === 0 &&
-          (errors?.length ?? 0) === 0 ? (
+          (errors?.length ?? 0) === 0 &&
+          (questions?.length ?? 0) === 0 ? (
             <div className="flex-1 flex items-center justify-center text-[#9CA3AF] text-sm py-8">
               Start a conversation to begin building...
             </div>
@@ -254,8 +283,9 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                       message: 0,
                       progress: 1,
                       editTimeline: 2,
-                      suggestion: 3,
-                      error: 4,
+                      question: 3,
+                      suggestion: 4,
+                      error: 5,
                     };
                     const priorityA = typePriority[a?.type || ""] ?? 999;
                     const priorityB = typePriority[b?.type || ""] ?? 999;
@@ -326,6 +356,19 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                           details={item?.details}
                           isMobile={isMobile}
                         />
+                      );
+                    case "question":
+                      return (
+                        <div key={item?.id} className="mb-4">
+                          <QuestionComponent
+                            q_id={item?.q_id}
+                            type={item?.questionType as any}
+                            label={item?.label}
+                            isSkippable={item?.isSkippable}
+                            content={item?.content}
+                            eventType={item?.eventType}
+                          />
+                        </div>
                       );
                     default:
                       return null;

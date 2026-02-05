@@ -137,6 +137,17 @@ function transformPreviewSnapshot(
 
 export function useSSE(projectId: string): {
   startStream: (prompt: string) => Promise<void>;
+  sendMessage: (input: {
+    project_id: string;
+    chat_id: string;
+    responses: Array<{
+      q_id: string;
+      q_type: string;
+      content: Record<string, unknown>;
+      skipped: boolean;
+    }>;
+    user_input?: string;
+  }) => Promise<void>;
   stopStreaming: () => Promise<void>;
   isConnected: boolean;
 } {
@@ -169,6 +180,8 @@ export function useSSE(projectId: string): {
     clearErrors,
     createNewEditTimelineInstance,
     createNewProgressInstance,
+    addQuestion,
+    setStreamState,
   } = usePlaygroundStore();
 
   // Track if we've already switched to code mode for this stream
@@ -744,6 +757,7 @@ export function useSSE(projectId: string): {
           }
           setIsStreaming(false);
           setIsGenerating(false);
+          setStreamState("completed");
 
           // Auto-switch to preview view when stream completes (if currently in code editor)
           const {
@@ -874,10 +888,24 @@ export function useSSE(projectId: string): {
           break;
         }
 
-        case "stream.await_input":
-          // Stream is waiting for user input (suggestion or multiselect)
+        case "chat.question":
+        case "chat.suggestion": {
+          // Handle LLM question events - add to questions array
+          console.log("[useSSE] Question event received:", event.event_type);
+          addQuestion(event as any); // Type assertion needed due to union type
+          // Set stream state to awaiting_question
+          setStreamState("awaiting_question");
           // Re-enable input but keep stream alive
           setIsGenerating(false);
+          // Don't set isStreaming to false - stream is still active, just waiting
+          break;
+        }
+
+        case "stream.await_input":
+          // Stream is waiting for user input (legacy - now handled by chat.question/chat.suggestion)
+          // Re-enable input but keep stream alive
+          setIsGenerating(false);
+          setStreamState("awaiting_question");
           // Don't set isStreaming to false - stream is still active, just waiting
           break;
 
@@ -1205,6 +1233,104 @@ export function useSSE(projectId: string): {
     setIsGenerating(false);
   }, [projectId, conversationId, setIsStreaming, setIsGenerating]);
 
+  const sendMessage = useCallback(
+    async (input: {
+      project_id: string;
+      chat_id: string;
+      responses: Array<{
+        q_id: string;
+        q_type: string;
+        content: Record<string, unknown>;
+        skipped: boolean;
+      }>;
+      user_input?: string;
+    }) => {
+      try {
+        console.log("[useSSE] 🚀 Starting /message stream", {
+          responses: input.responses.length,
+        });
+
+        // Reset flags for new stream
+        hasSwitchedToCodeRef.current = false;
+        collectedEventsRef.current = [];
+        useCodeStore.getState().clearStreamingState();
+
+        // Baseline timestamp for this turn
+        currentPromptBaselineRef.current = Date.now();
+        const baseline = currentPromptBaselineRef.current;
+        if (baseline) {
+          createNewEditTimelineInstance(baseline);
+          createNewProgressInstance(baseline);
+        }
+
+        setIsGenerating(true);
+        setIsStreaming(true);
+        setStreamState("streaming");
+
+        const convId =
+          conversationId || input.chat_id || `conversation_${Date.now()}`;
+        setConversationId(convId);
+
+        const base = process.env.NEXT_PUBLIC_SSE_ENDPOINT || "";
+        const messageUrl = `${base}/message`;
+
+        sseService.connect(
+          messageUrl,
+          {
+            onEvent: handleEvent,
+            onError: (error) => {
+              console.error("SSE error:", error);
+              setIsStreaming(false);
+              setIsGenerating(false);
+              addError({
+                scope: "runtime",
+                message: "Connection error",
+                details: error.message,
+              });
+            },
+            onComplete: () => {
+              setIsStreaming(false);
+              setIsGenerating(false);
+            },
+            onOpen: () => {
+              console.log("SSE /message connection opened");
+            },
+            onClose: () => {
+              console.log("SSE /message connection closed");
+              setIsStreaming(false);
+              setIsGenerating(false);
+            },
+          },
+          projectId,
+          convId,
+          undefined,
+          input as unknown as Record<string, unknown>
+        );
+      } catch (error) {
+        console.error("Failed to start /message stream:", error);
+        setIsStreaming(false);
+        setIsGenerating(false);
+        addError({
+          scope: "runtime",
+          message: "Failed to start /message stream",
+          details: error instanceof Error ? error.message : "Unknown error",
+        });
+      }
+    },
+    [
+      projectId,
+      conversationId,
+      setConversationId,
+      setIsGenerating,
+      setIsStreaming,
+      setStreamState,
+      addError,
+      handleEvent,
+      createNewEditTimelineInstance,
+      createNewProgressInstance,
+    ]
+  );
+
   // Watch previewUrl from preview store and update prompt history when ready
   const previewUrl = usePreviewStore((state) => state.previewUrl);
   const previewStatus = usePreviewStore((state) => state.status);
@@ -1367,6 +1493,7 @@ export function useSSE(projectId: string): {
 
   return {
     startStream,
+    sendMessage,
     stopStreaming,
     isConnected: sseService.getIsConnected(),
   };

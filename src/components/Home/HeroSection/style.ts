@@ -23,6 +23,12 @@ export const CustomHeroSection = styled.section`
   box-sizing: border-box;
   position: relative;
   z-index: 10;
+  pointer-events: none;
+
+  /* Make children interactive */
+  > * {
+    pointer-events: auto;
+  }
 
   /* Simple fade-in after cards load */
   opacity: 0;

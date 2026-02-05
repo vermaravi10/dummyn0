@@ -116,3 +116,48 @@ export async function stopStream(
     throw error;
   }
 }
+
+/**
+ * Submit question answers to backend (POST /message)
+ * According to LLM contract - sends all question responses
+ */
+export interface SubmitQuestionAnswersRequest {
+  project_id: string;
+  chat_id: string;
+  responses: Array<{
+    q_id: string;
+    content: {
+      label: string;
+      answer?: string; // open_ended
+      selectedOption?: string; // mcq
+      selectedOptions?: string[]; // multi_select / suggestion
+      answers?: Array<{ label: string; answer: string | string[] }>; // form
+    };
+    skipped: boolean;
+  }>;
+  user_input?: string; // Optional text input from chat textarea
+}
+
+export async function submitQuestionAnswers(
+  request: SubmitQuestionAnswersRequest
+): Promise<void> {
+  try {
+    const response = await fetch(`${STREAM_API_URL}/message`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(request),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(
+        `Failed to submit question answers: ${response.status} - ${errorText}`
+      );
+    }
+  } catch (error) {
+    console.error("Failed to submit question answers:", error);
+    throw error;
+  }
+}

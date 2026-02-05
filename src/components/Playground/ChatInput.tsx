@@ -6,6 +6,7 @@ import { usePlaygroundStore } from "@/stores/playground-store";
 import { useSSE } from "@/hooks/useSSE";
 import { Plus, MessageSquare, Mic, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { buildAllQuestionResponses } from "@/lib/utils/question-payload";
 interface ChatInputProps {
   isMobile?: boolean;
   projectId?: string;
@@ -14,9 +15,25 @@ interface ChatInputProps {
 export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isFocused, setIsFocused] = useState(false);
-  const { inputValue, setInputValue, isGenerating, isStreaming, progressMode } =
-    usePlaygroundStore();
+  const {
+    inputValue,
+    setInputValue,
+    isGenerating,
+    isStreaming,
+    progressMode,
+    questions,
+    questionAnswers,
+    streamState,
+    projectId: storeProjectId,
+    chatId,
+    clearQuestions,
+    clearQuestionAnswers,
+    setStreamState,
+    setIsGenerating,
+    setIsStreaming,
+  } = usePlaygroundStore();
   const hasModalProgress = progressMode === "modal";
+  const isAwaitingQuestion = streamState === "awaiting_question";
 
   // Use projectId from props or generate one
   // Line 27 - Move to useMemo or useState
@@ -24,9 +41,66 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     () => projectId || `prj_${Date.now()}`,
     [projectId]
   );
-  const { startStream, stopStreaming } = useSSE(effectiveProjectId);
+  const { startStream, stopStreaming, sendMessage } = useSSE(effectiveProjectId);
 
   const handleSubmit = async () => {
+    // If awaiting questions, validate and submit answers
+    if (isAwaitingQuestion) {
+      const activeProjectId = projectId || storeProjectId;
+      if (!activeProjectId || !chatId) {
+        console.error("Missing projectId or chatId for question submission");
+        return;
+      }
+
+      const chatInputText = inputValue.trim();
+
+      // Validate all non-skippable questions have answers
+      const currentAnswers = questionAnswers;
+      const unansweredRequired = questions.filter(
+        (q) => !q.isSkippable && !currentAnswers[q.q_id]
+      );
+
+      if (unansweredRequired.length > 0) {
+        // Show validation error (UI managed)
+        console.warn("Please answer all required questions");
+        // TODO: Show UI error message
+        return;
+      }
+
+      // Build responses for all answered questions
+      const responses = buildAllQuestionResponses(
+        activeProjectId,
+        chatId,
+        questions,
+        currentAnswers
+      );
+
+      // ChatInput is ALWAYS user_prompt
+      const userInput = chatInputText || undefined;
+
+      try {
+        // Lock questions in UI and start /message SSE stream (same event handling as /stream)
+        usePlaygroundStore
+          .getState()
+          .markQuestionsSubmitted(questions.map((q) => q.q_id));
+
+        await sendMessage({
+          project_id: activeProjectId,
+          chat_id: chatId,
+          responses,
+          user_input: userInput,
+        });
+
+        setInputValue("");
+        setStreamState("streaming");
+      } catch (error) {
+        console.error("Failed to submit question answers:", error);
+        // TODO: Show error message to user
+      }
+      return;
+    }
+
+    // Normal prompt submission
     if (!inputValue.trim() || isGenerating) return;
 
     const prompt = inputValue.trim();
@@ -140,7 +214,13 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
               variant="icon-primary"
               size="icon"
               onClick={handleSubmit}
-              disabled={!inputValue.trim()}
+              disabled={
+                isAwaitingQuestion
+                  ? questions.some(
+                      (q) => !q.isSkippable && !questionAnswers[q.q_id]
+                    ) && !inputValue.trim()
+                  : !inputValue.trim()
+              }
               className="w-8 h-8"
             >
               <svg

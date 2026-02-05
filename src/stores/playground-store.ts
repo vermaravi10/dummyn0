@@ -10,6 +10,10 @@ import {
   ProgressStep,
   ProgressStepStatus,
   MultiselectOption,
+  ChatQuestionEvent,
+  ChatSuggestionEvent,
+  QuestionType,
+  QuestionContent,
 } from "@/components/Playground/sse-types";
 
 // Edit timeline entry
@@ -204,6 +208,54 @@ interface PlaygroundState {
       options: MultiselectOption[];
     } | null
   ) => void;
+
+  // Question state (LLM Contract)
+  streamState: "streaming" | "awaiting_question" | "completed";
+  setStreamState: (state: "streaming" | "awaiting_question" | "completed") => void;
+
+  // Active questions from LLM
+  questions: Array<{
+    q_id: string;
+    type: QuestionType;
+    label: string;
+    isSkippable: boolean;
+    content: QuestionContent;
+    eventType: "chat.question" | "chat.suggestion";
+    timestamp: number;
+  }>;
+  addQuestion: (question: ChatQuestionEvent | ChatSuggestionEvent) => void;
+  removeQuestion: (q_id: string) => void;
+  clearQuestions: () => void;
+
+  // Answers to questions (keyed by q_id)
+  questionAnswers: Record<
+    string,
+    | { type: "open_ended"; answer: string; skipped: boolean }
+    | { type: "mcq"; selectedOption: string; skipped: boolean }
+    | { type: "multi_select"; selectedOptions: string[]; skipped: boolean }
+    | {
+        type: "form";
+        answers: Array<{ label: string; answer: string | string[] }>;
+        skipped: boolean;
+      }
+  >;
+  setQuestionAnswer: (
+    q_id: string,
+    answer:
+      | { type: "open_ended"; answer: string; skipped: boolean }
+      | { type: "mcq"; selectedOption: string; skipped: boolean }
+      | { type: "multi_select"; selectedOptions: string[]; skipped: boolean }
+      | {
+          type: "form";
+          answers: Array<{ label: string; answer: string | string[] }>;
+          skipped: boolean;
+        }
+  ) => void;
+  clearQuestionAnswers: () => void;
+
+  // Once user submits answers, lock rendering (show selected values under labels)
+  submittedQuestionIds: Record<string, boolean>;
+  markQuestionsSubmitted: (q_ids: string[]) => void;
 
   // Errors
   errors: Array<{
@@ -753,6 +805,82 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         multiselect: null,
         setMultiselect: (multiselect) => set({ multiselect }),
 
+        // Question state (LLM Contract)
+        streamState: "completed" as "streaming" | "awaiting_question" | "completed",
+        setStreamState: (state) => set({ streamState: state }),
+
+        // Active questions from LLM
+        questions: [] as Array<{
+          q_id: string;
+          type: QuestionType;
+          label: string;
+          isSkippable: boolean;
+          content: QuestionContent;
+          eventType: "chat.question" | "chat.suggestion";
+          timestamp: number;
+        }>,
+        addQuestion: (question) =>
+          set((state) => {
+            const questionData =
+              question.event_type === "chat.question"
+                ? question.payload
+                : {
+                    ...question.payload,
+                    type: "multi_select" as QuestionType,
+                  };
+            return {
+              questions: [
+                ...state.questions,
+                {
+                  q_id: questionData.q_id,
+                  type: questionData.type,
+                  label: questionData.label,
+                  isSkippable: questionData.isSkippable,
+                  content: questionData.content,
+                  eventType: question.event_type,
+                  timestamp: Date.now(),
+                },
+              ],
+            };
+          }),
+        removeQuestion: (q_id) =>
+          set((state) => ({
+            questions: state.questions.filter((q) => q.q_id !== q_id),
+          })),
+        clearQuestions: () => set({ questions: [] }),
+
+        // Answers to questions (keyed by q_id)
+        questionAnswers: {} as Record<
+          string,
+          | { type: "open_ended"; answer: string; skipped: boolean }
+          | { type: "mcq"; selectedOption: string; skipped: boolean }
+          | { type: "multi_select"; selectedOptions: string[]; skipped: boolean }
+          | {
+              type: "form";
+              answers: Array<{ label: string; answer: string | string[] }>;
+              skipped: boolean;
+            }
+        >,
+        setQuestionAnswer: (q_id, answer) =>
+          set((state) => ({
+            questionAnswers: {
+              ...state.questionAnswers,
+              [q_id]: answer,
+            },
+          })),
+        clearQuestionAnswers: () => set({ questionAnswers: {} }),
+
+        // Submission state
+        submittedQuestionIds: {} as Record<string, boolean>,
+        markQuestionsSubmitted: (q_ids: string[]) =>
+          set((state) => {
+            const next = { ...state.submittedQuestionIds };
+            q_ids.forEach((id) => {
+              next[id] = true;
+            });
+            return { submittedQuestionIds: next };
+          }),
+
         // Errors
         errors: [],
         addError: (error) =>
@@ -800,6 +928,10 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             currentPromptValue: null,
             conversationId: null,
             chatId: null,
+            streamState: "completed",
+            questions: [],
+            questionAnswers: {},
+            submittedQuestionIds: {},
           });
         },
       }),

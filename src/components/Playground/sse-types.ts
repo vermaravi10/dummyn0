@@ -175,7 +175,64 @@ export interface VersionDeployedEvent {
   };
 }
 
-// Suggestion Events
+// Question Events - LLM Contract
+export type QuestionType = "open_ended" | "mcq" | "multi_select" | "form";
+
+export interface QuestionContentBase {
+  // Base content structure
+}
+
+export interface OpenEndedQuestionContent extends QuestionContentBase {
+  // Empty for open_ended
+}
+
+export interface MCQQuestionContent extends QuestionContentBase {
+  options: string[];
+}
+
+export interface MultiSelectQuestionContent extends QuestionContentBase {
+  options: string[];
+}
+
+export interface FormField {
+  field_type: "input" | "select";
+  label: string;
+  options?: string[]; // Required only for select fields
+}
+
+export interface FormQuestionContent extends QuestionContentBase {
+  fields: FormField[];
+}
+
+export type QuestionContent =
+  | OpenEndedQuestionContent
+  | MCQQuestionContent
+  | MultiSelectQuestionContent
+  | FormQuestionContent;
+
+export interface ChatQuestionEvent {
+  event_type: "chat.question";
+  payload: {
+    q_id: string;
+    type: QuestionType;
+    label: string;
+    isSkippable: boolean;
+    content: QuestionContent;
+  };
+}
+
+export interface ChatSuggestionEvent {
+  event_type: "chat.suggestion";
+  payload: {
+    q_id: string;
+    type: "multi_select"; // Suggestions are always multi_select
+    label: string;
+    isSkippable: boolean;
+    content: MultiSelectQuestionContent;
+  };
+}
+
+// Legacy Suggestion Events (keeping for backward compatibility)
 export interface SuggestionEvent {
   event_type: "suggestion";
   payload: {
@@ -240,6 +297,8 @@ export interface StreamErrorEvent {
 // Union type for all events
 export type SSEEvent =
   | ChatMessageSSEEvent
+  | ChatQuestionEvent
+  | ChatSuggestionEvent
   | ThinkingStartEvent
   | ThinkingEndEvent
   | ProgressInitEvent
