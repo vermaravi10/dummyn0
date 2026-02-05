@@ -24,7 +24,9 @@ import { notify } from "../../../lib/notify";
 import { UserProfile } from "@/components/Profile/types";
 import { auth } from "@/lib/auth/auth-service";
 import { useUserStore } from "@/stores/user.store";
+import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useRouter } from "next/navigation";
+import { api } from "@/lib/api";
 
 export function Header() {
   const router = useRouter();
@@ -38,6 +40,7 @@ export function Header() {
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
   const setUser = useUserStore((state) => state.setUser);
   const clearUser = useUserStore((state) => state.clearUser);
+  const { setWorkspaces, clearWorkspaces } = useWorkspaceStore();
   const oauthGateRan = useRef(false);
 
   useEffect(() => {
@@ -195,6 +198,7 @@ export function Header() {
         });
       } else {
         setProfile(undefined);
+        clearWorkspaces();
       }
     };
     syncAuthState();
@@ -216,6 +220,25 @@ export function Header() {
       );
     };
   }, []);
+
+  useEffect(() => {
+    if (!userLoggedIn) return;
+    let isActive = true;
+    const loadWorkspaces = async () => {
+      try {
+        const workspaces = await api.workspaces.getUserWorkspaces();
+        if (isActive) {
+          setWorkspaces(workspaces);
+        }
+      } catch (error) {
+        console.warn("[Header] Failed to load workspaces:", error);
+      }
+    };
+    loadWorkspaces();
+    return () => {
+      isActive = false;
+    };
+  }, [userLoggedIn, setWorkspaces]);
 
   return (
     <CustomHeader>
@@ -439,12 +462,22 @@ export function Header() {
       <CreateWorkspace
         open={createWorkspaceOpen}
         onOpenChange={setCreateWorkspaceOpen}
-        onCreate={(workspaceName) => {
-          notify?.success("Workspace created successfully", {
-            variant: "solid",
-          });
-          // console.log("Creating workspace:", workspaceName);
-          // TODO: Implement actual workspace creation logic
+        onCreate={async (workspaceName) => {
+          try {
+            await api.workspaces.createWorkspace({ name: workspaceName });
+            const workspaces = await api.workspaces.getUserWorkspaces();
+            setWorkspaces(workspaces);
+            notify?.success("Workspace created successfully", {
+              variant: "solid",
+            });
+            setCreateWorkspaceOpen(false);
+          } catch (error) {
+            const message =
+              error instanceof Error
+                ? error.message
+                : "Failed to create workspace";
+            notify?.error(message);
+          }
         }}
       />
     </CustomHeader>

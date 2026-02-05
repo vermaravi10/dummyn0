@@ -1,7 +1,6 @@
 "use client";
 
 import { usePlaygroundStore } from "@/stores/playground-store";
-import { submitSuggestion } from "@/lib/api/playground-api";
 import { cn } from "@/lib/utils";
 import { notify } from "@/lib/notify";
 
@@ -10,8 +9,7 @@ interface SuggestionChipsProps {
 }
 
 export function SuggestionChips({ suggestionId }: SuggestionChipsProps = {}) {
-  const { suggestions, removeSuggestion, conversationId, projectId } =
-    usePlaygroundStore();
+  const { suggestions, removeSuggestion, projectId } = usePlaygroundStore();
 
   // If suggestionId is provided, render only that suggestion
   // Otherwise, render all suggestions (for backward compatibility)
@@ -31,15 +29,7 @@ export function SuggestionChips({ suggestionId }: SuggestionChipsProps = {}) {
     }
 
     try {
-      // Submit to API
-      await submitSuggestion(
-        projectId,
-        conversationId || "",
-        suggestionId,
-        option
-      );
-
-      // Remove suggestion from UI
+      notify.warning("Suggestions are disabled for now.");
       removeSuggestion(suggestionId);
     } catch (error) {
       notify.error(`Failed to submit suggestion: ${error}`);
