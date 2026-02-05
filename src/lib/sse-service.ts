@@ -20,7 +20,8 @@ export class SSEService {
     callbacks: SSECallbacks,
     projectId: string,
     conversationId?: string,
-    prompt?: string
+    prompt?: string,
+    bodyOverride?: Record<string, unknown>
   ): void {
     this.callbacks = callbacks;
     this.disconnect(); // Close any existing connection
@@ -28,14 +29,15 @@ export class SSEService {
     try {
       // If prompt is provided, use fetch with ReadableStream (POST request)
       // Otherwise use EventSource (GET request)
-      if (prompt) {
+      if (prompt || bodyOverride) {
         // Handle async connectWithPost - catch errors properly
         this.connectWithPost(
           url,
           callbacks,
           projectId,
           conversationId,
-          prompt
+          prompt || "",
+          bodyOverride
         ).catch((error) => {
           this.isConnected = false;
           const errorMessage =
@@ -161,7 +163,8 @@ export class SSEService {
     callbacks: SSECallbacks,
     projectId: string,
     conversationId: string | undefined,
-    prompt: string
+    prompt: string,
+    bodyOverride?: Record<string, unknown>
   ): Promise<void> {
     this.abortController = new AbortController();
     this.isConnected = true;
@@ -175,12 +178,15 @@ export class SSEService {
           "Content-Type": "application/json",
           Accept: "text/event-stream",
         },
-        body: JSON.stringify({
-          prompt,
-          model_family: "Anthropic",
-          model_name: "claude-opus-4-5-20251101",
-          project_id: projectId,
-        }),
+        body: JSON.stringify(
+          bodyOverride ?? {
+            user_input: prompt,
+            model_family: "Gemini",
+            // model_name: "gemini-3-pro-preview",
+            project_id: projectId,
+            chat_id: conversationId, // conversation_id is chat_id
+          }
+        ),
         signal: this.abortController.signal,
       });
 
