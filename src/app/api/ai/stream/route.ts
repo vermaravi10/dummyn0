@@ -529,12 +529,26 @@ export async function POST(request: NextRequest) {
           }
         }
       } catch (error) {
-        console.error("[ai/stream] Stream processing error:", error);
         const errorMessage = error instanceof Error ? error.message : "Stream error";
-        const errorDetails = error instanceof Error && error.cause 
-          ? String(error.cause) 
-          : undefined;
-        
+        const errorDetails =
+          error instanceof Error && error.cause ? String(error.cause) : undefined;
+        const errorCode =
+          error instanceof Error && (error.cause as { code?: string } | undefined)?.code
+            ? (error.cause as { code?: string }).code
+            : undefined;
+        const isSocketTermination =
+          errorCode === "UND_ERR_SOCKET" ||
+          errorMessage.toLowerCase().includes("terminated") ||
+          (errorDetails ?? "").toLowerCase().includes("other side closed");
+
+        if (isSocketTermination) {
+          streamClosedNormally = true;
+          console.warn("[ai/stream] Provider closed stream early.");
+          return;
+        }
+
+        console.error("[ai/stream] Stream processing error:", error);
+
         // Try to send error as SSE event before closing
         try {
           const errorEvent = `event: stream.error\ndata: ${JSON.stringify({
@@ -550,7 +564,7 @@ export async function POST(request: NextRequest) {
         } catch (sendError) {
           console.error("[ai/stream] Failed to send error event:", sendError);
         }
-        
+
         // Don't call controller.error() - instead close gracefully
         // This allows the client to receive the error event
       } finally {
