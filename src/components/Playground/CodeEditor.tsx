@@ -4,8 +4,11 @@ import { useRef, useEffect, useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useCodeStore } from "@/stores/code-store";
 import { usePlaygroundStore } from "@/stores/playground-store";
+import { usePreviewStore } from "@/stores/preview-store";
 import { X, FileCode, Loader2, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { initializeVisualEdit } from "@/ast/visual-edit";
+import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
 
 // Dynamic import Monaco to avoid SSR issues
 const Editor = dynamic(
@@ -214,10 +217,12 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     activeTab,
     closeTab,
     getNode,
+    handleFSWrite,
     streamingFiles,
     markStreamingComplete,
     currentlyTyping,
   } = useCodeStore();
+  const { updateFile } = usePreviewStore();
   const { isStreaming: isGlobalStreaming } = usePlaygroundStore();
 
   const editorRef = useRef<any>(null);
@@ -256,6 +261,37 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     // For non-typing files, use filesystem content
     return activeFileNode.content || "";
   }, [activeFileNode, streamingState, activeTab, currentlyTyping]);
+
+  useEffect(() => {
+    if (!activeTab || !activeFileNode?.content) return;
+    const ext = activeTab.split(".").pop()?.toLowerCase();
+    const shouldParse =
+      ext === "tsx" || ext === "jsx" || ext === "ts" || ext === "js";
+    if (!shouldParse) return;
+    try {
+      const { ast } = runAstPipeline(activeFileNode.content);
+      initializeVisualEdit({
+        currentCode: activeFileNode.content,
+        currentAST: ast,
+        currentFilePath: activeTab,
+        handlers: {
+          setAST: () => undefined,
+          setCode: () => undefined,
+          updateEditor: (code) =>
+            handleFSWrite(activeTab, code, activeFileNode.language, true),
+          updatePreview: (code) => updateFile(activeTab, code),
+        },
+      });
+    } catch (error) {
+      console.warn("[visual-edit] Failed to parse active file:", error);
+    }
+  }, [
+    activeTab,
+    activeFileNode?.content,
+    activeFileNode?.language,
+    handleFSWrite,
+    updateFile,
+  ]);
 
   // Use typing effect for streaming files
   const displayedContent = useTypingEffect(

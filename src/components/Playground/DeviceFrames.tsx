@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 import { useState, useEffect, useRef } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
+import { attachPreviewClickHandler, setSelectedNodeId } from "@/ast/visual-edit";
 
 interface DeviceFrameProps {
   url: string;
@@ -27,6 +28,8 @@ export function SafeIframe({
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const retryKeyRef = useRef(0);
+  const detachClickHandlerRef = useRef<(() => void) | null>(null);
+  const messageHandlerRef = useRef<(event: MessageEvent) => void>();
 
   useEffect(() => {
     // Reset state when URL changes
@@ -50,6 +53,14 @@ export function SafeIframe({
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }
+      if (detachClickHandlerRef.current) {
+        detachClickHandlerRef.current();
+        detachClickHandlerRef.current = null;
+      }
+      if (messageHandlerRef.current) {
+        window.removeEventListener("message", messageHandlerRef.current);
+        messageHandlerRef.current = undefined;
+      }
     };
   }, [url]);
 
@@ -60,6 +71,34 @@ export function SafeIframe({
     setLoading(false);
     setLoadTimeout(false);
     setError(false);
+    if (detachClickHandlerRef.current) {
+      detachClickHandlerRef.current();
+    }
+    detachClickHandlerRef.current = attachPreviewClickHandler(
+      iframeRef.current,
+      setSelectedNodeId
+    );
+    if (messageHandlerRef.current) {
+      window.removeEventListener("message", messageHandlerRef.current);
+    }
+    messageHandlerRef.current = (event: MessageEvent) => {
+      console.log("[preview] message received", {
+        origin: event.origin,
+        data: event.data,
+      });
+      if (event.source !== iframeRef.current?.contentWindow) {
+        return;
+      }
+      const payload = event.data as { type?: string; nodeId?: string } | null;
+      if (!payload || payload.type !== "n0.preview.click") {
+        return;
+      }
+      if (payload.nodeId) {
+        console.log("[preview] selected node", payload.nodeId);
+        setSelectedNodeId(payload.nodeId);
+      }
+    };
+    window.addEventListener("message", messageHandlerRef.current);
   };
 
   const handleError = () => {
