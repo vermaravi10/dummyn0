@@ -8,6 +8,8 @@
 import { create } from "zustand";
 import { devtools, persist, createJSONStorage } from "zustand/middleware";
 import { webContainerService } from "@/lib/webcontainer-service";
+import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
+import { injectPreviewBridge, injectPreviewBridgeHtml } from "@/lib/preview-bridge";
 
 export type PreviewStatus =
   | "idle"
@@ -265,9 +267,20 @@ export const usePreviewStore = create<PreviewState>()(
             set({ status: "booting", error: null });
             await webContainerService.boot();
 
-            // Mount files
+            // Transform preview files (inject AST ids) and add preview bridge
             set({ status: "installing" });
-            await webContainerService.mount(filesystemSnapshot);
+            const previewFiles = new Map(filesystemSnapshot);
+            for (const [path, content] of previewFiles.entries()) {
+              const ext = path.split(".").pop()?.toLowerCase();
+              const shouldTransform =
+                ext === "tsx" || ext === "jsx" || ext === "ts" || ext === "js";
+              if (shouldTransform && content) {
+                const transformed = runAstPipeline(content);
+                previewFiles.set(path, transformed.code);
+              }
+            }
+            const bridgedFiles = injectPreviewBridge(previewFiles);
+            await webContainerService.mount(bridgedFiles);
 
             // Verify files are mounted and entry file exists (prevents blank previews)
             try {
@@ -418,7 +431,18 @@ export const usePreviewStore = create<PreviewState>()(
           }
 
           try {
-            await webContainerService.updateFile(path, content);
+            let nextContent = content;
+            const ext = path.split(".").pop()?.toLowerCase();
+            const shouldTransform =
+              ext === "tsx" || ext === "jsx" || ext === "ts" || ext === "js";
+            if (shouldTransform && content) {
+              const transformed = runAstPipeline(content);
+              nextContent = transformed.code;
+            }
+            if (path.endsWith("index.html")) {
+              nextContent = injectPreviewBridgeHtml(nextContent);
+            }
+            await webContainerService.updateFile(path, nextContent);
             // HMR will handle reload automatically
           } catch (error) {
             console.error(

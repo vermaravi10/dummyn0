@@ -14,6 +14,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { MobileFrame, TabletFrame, SafeIframe } from "./DeviceFrames";
 import { BuildingPreviewModal } from "./BuildingPreviewModal";
 import { Tablet, Smartphone } from "lucide-react";
+import { VisualEditPanel } from "./VisualEditPanel";
 
 // Horizontal slide transition for device view changes (similar to mobile footer)
 
@@ -385,6 +386,9 @@ function PreviewArea({
           />
         ) : url && status === "ready" ? (
           <div className="w-full h-full overflow-hidden relative">
+            <div className="absolute right-4 bottom-4 z-20">
+              <VisualEditPanel />
+            </div>
             {isMobile ? (
               // Mobile mode: Show tablet and mobile views with slide animation
               <div
