@@ -56,7 +56,7 @@ function PlanBadge({ label }: { label: string }) {
           fontWeight="600"
           fill="#435260"
         >
-          S
+          $
         </text>
       </svg>
       {label}
@@ -113,11 +113,11 @@ export function PrivacySecurityDetails() {
   return (
     <div className="flex h-full flex-col bg-white md:bg-transparent pb-24 md:pb-6 overflow-hidden">
       <div className="mx-auto w-full max-w-[380px] md:max-w-5xl flex flex-col h-full">
-        <h2 className="text-lg font-semibold text-[#192028]">
+        <h2 className="hidden md:block text-lg font-semibold text-[#192028]">
           Privacy &amp; Security
         </h2>
 
-        <div className="flex-1 mt-2 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC] [&::-webkit-scrollbar-thumb:hover]:bg-[#BCC8D6] [&::-webkit-scrollbar-track]:bg-transparent">
+        <div className="flex-1 md:mt-2 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC] [&::-webkit-scrollbar-thumb:hover]:bg-[#BCC8D6] [&::-webkit-scrollbar-track]:bg-transparent">
           {/* Dropdown Settings */}
           <div className="space-y-1">
             {DROPDOWN_SETTINGS?.map((setting) => (

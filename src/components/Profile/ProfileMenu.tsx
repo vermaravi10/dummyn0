@@ -10,6 +10,8 @@ interface ProfileMenuProps {
   onSettingsClick?: () => void;
   onSignOut?: () => void;
   onCreateWorkspace?: () => void;
+  /** When true, only the avatar/initials icon is shown (no label). Default false. */
+  iconOnly?: boolean;
 }
 
 export function ProfileMenu({
@@ -17,6 +19,7 @@ export function ProfileMenu({
   onSettingsClick,
   onSignOut,
   onCreateWorkspace,
+  iconOnly = false,
 }: ProfileMenuProps) {
   const [isMobile, setIsMobile] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -69,6 +72,7 @@ export function ProfileMenu({
       onSettingsClick={handleSettingsClick}
       onSignOut={onSignOut}
       onCreateWorkspace={onCreateWorkspace}
+      iconOnly={iconOnly}
     />
   );
 }
