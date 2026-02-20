@@ -10,7 +10,8 @@ import { IntegrationsDetails } from "../Integrations/IntegrationsDetails";
 import { api } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { useWorkspaceStore } from "@/stores/workspace.store";
-
+import { PrivacySecurityDetails } from "./PrivacySecurity/PrivacySecurityDetails";
+import { KnowledgeBaseDetails } from "./KnowledgeBase";
 interface SettingsContentProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
   selectedWorkspace?: Workspace;
@@ -93,11 +94,25 @@ export function SettingsContent({
     return <IntegrationsDetails />;
   }
 
+  if (selectedItemId === "privacy-security") {
+    return (
+      <div className="p-5 h-full overflow-hidden">
+        <PrivacySecurityDetails />
+      </div>
+    );
+  }
+
+  if (selectedItemId === "knowledge-base") {
+    return (
+      <div className="p-5 h-full overflow-hidden">
+        <KnowledgeBaseDetails />
+      </div>
+    );
+  }
+
   if (
     selectedItemId === "project-settings" ||
     selectedItemId === "domains" ||
-    selectedItemId === "knowledge-base" ||
-    selectedItemId === "privacy-security" ||
     selectedItemId === "connectors" ||
     selectedItemId === "website-info"
   ) {

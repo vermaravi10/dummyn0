@@ -10,6 +10,8 @@ interface ProfileMenuProps {
   onSettingsClick?: () => void;
   onSignOut?: () => void;
   onCreateWorkspace?: () => void;
+  /** When true, only the avatar/initials icon is shown (no label). Default false. */
+  iconOnly?: boolean;
 }
 
 export function ProfileMenu({
@@ -17,6 +19,7 @@ export function ProfileMenu({
   onSettingsClick,
   onSignOut,
   onCreateWorkspace,
+  iconOnly = false,
 }: ProfileMenuProps) {
   const [isMobile, setIsMobile] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -43,6 +46,7 @@ export function ProfileMenu({
     return (
       <>
         <button
+          type="button"
           onClick={() => setDrawerOpen(true)}
           className="flex items-center gap-2 px-2 py-1.5 rounded-lg transition-colors"
           aria-label="Open profile menu"
@@ -69,6 +73,7 @@ export function ProfileMenu({
       onSettingsClick={handleSettingsClick}
       onSignOut={onSignOut}
       onCreateWorkspace={onCreateWorkspace}
+      iconOnly={iconOnly}
     />
   );
 }

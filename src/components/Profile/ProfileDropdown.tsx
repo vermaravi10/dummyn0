@@ -24,6 +24,8 @@ interface ProfileDropdownProps {
   onSettingsClick?: () => void;
   onSignOut?: () => void;
   onCreateWorkspace?: () => void;
+  /** When true, trigger shows only the avatar (no "User's N-Zero" label). */
+  iconOnly?: boolean;
 }
 
 export function ProfileDropdown({
@@ -31,6 +33,7 @@ export function ProfileDropdown({
   onSettingsClick,
   onSignOut,
   onCreateWorkspace,
+  iconOnly = false,
 }: ProfileDropdownProps) {
   const [open, setOpen] = useState(false);
   const { workspaces, currentWorkspaceId, setCurrentWorkspaceId } =
@@ -56,9 +59,11 @@ export function ProfileDropdown({
           <div className="w-8 h-8 rounded-[8px] bg-[#08061B] flex items-center justify-center text-white text-sm font-medium">
             {user?.initials}
           </div>
-          <span className="hidden md:block text-sm font-medium text-[#192028]">
-            {user?.name?.split(" ")[0]}'s N-Zero
-          </span>
+          {!iconOnly && (
+            <span className="hidden md:block text-sm font-medium text-[#192028]">
+              {user?.name?.split(" ")[0]}'s N-Zero
+            </span>
+          )}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
