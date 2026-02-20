@@ -10,12 +10,7 @@ import { api } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { Button } from "../ui/button";
-import {
-  ChevronDown,
-  CircleHelp,
-  ExternalLink,
-  GitBranch,
-} from "lucide-react";
+import { ChevronDown, CircleHelp, ExternalLink, GitBranch } from "lucide-react";
 import { useState } from "react";
 import { GithubAuthMock } from "../Integrations/GithubAuthMock";
 import { LinkWorkspaceGithubDialog } from "../Integrations/LinkWorkspaceGithubDialog";
@@ -159,7 +154,6 @@ export function SettingsContent({
                 onClick={() => setShowGithubAuthMock(true)}
               >
                 <GithubIcon size={18} theme="light" />
-
                 Connect GitHub
               </Button>
             </div>
@@ -173,7 +167,8 @@ export function SettingsContent({
                     </p>
                   </div>
                   <p className="mt-1 text-[12px] text-[#6A6E72]">
-                    Sync your project 2-way with GitHub to collaborate at source.
+                    Sync your project 2-way with GitHub to collaborate at
+                    source.
                   </p>
                 </div>
                 <button
@@ -195,11 +190,11 @@ export function SettingsContent({
                       Connected
                     </span>
                   </div>
-                 
                 </div>
                 <div className="mt-1 flex flex-col gap-2 md:mt-0 md:flex-row md:items-center md:justify-between">
                   <p className="mt-1 text-xs text-[#6A6E72]">
-                    Others can take your project and create something new from it.
+                    Others can take your project and create something new from
+                    it.
                   </p>
                   <div className="flex items-center gap-2">
                     <Button
@@ -223,10 +218,11 @@ export function SettingsContent({
                 <div className="mt-4 grid gap-3 md:grid-cols-[minmax(260px,1fr)_minmax(280px,430px)]">
                   <div>
                     <p className="text-[14px] md:text-[14px] leading-none font-semibold text-[#192028]">
-                      Generation Complete Sound
+                      Repository Connection
                     </p>
                     <p className="mt-1 text-xs text-[#6A6E72]">
-                      Makes a cool sound when the generation is done!
+                      Configure the GitHub repository URL and protocol used for
+                      sync.
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -251,7 +247,8 @@ export function SettingsContent({
                       Branch
                     </p>
                     <p className="mt-1 text-xs text-[#6A6E72]">
-                      Choose the GitHub branch your want to work on inside N0.app
+                      Choose the GitHub branch your want to work on inside
+                      N0.app
                     </p>
                   </div>
                   <DropdownMenu>
@@ -281,7 +278,9 @@ export function SettingsContent({
                       <div className="mt-2 space-y-1">
                         {branches
                           .filter((item) =>
-                            item.toLowerCase().includes(branchSearch.toLowerCase())
+                            item
+                              .toLowerCase()
+                              .includes(branchSearch.toLowerCase()),
                           )
                           .map((item) => (
                             <DropdownMenuItem
