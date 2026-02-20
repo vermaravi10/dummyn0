@@ -27,9 +27,11 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { Project } from "./types";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { auth } from "@/lib/auth/auth-service";
 import { assetPath } from "@/lib/assetPath";
+import { ProfileMenu } from "@/components/Profile/ProfileMenu";
+import type { UserProfile } from "@/components/Profile/types";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
 import type { PromptHistorySnapshot as ApiPromptHistorySnapshot } from "@/lib/api/prompts-history";
 import type {
@@ -45,6 +47,7 @@ import { EditTimelineEntry, SuggestionEntry } from "@/stores/playground-store";
 import { ProgressStep } from "@/components/Playground/sse-types";
 import { replaySnapshot } from "@/lib/replay-service";
 import { notify } from "@/lib/notify";
+import { DesktopGitIntegration } from "./GitIntegrationUI";
 
 // Transform API format back to builder format for replay
 function transformApiToBuilderSnapshot(
@@ -211,10 +214,16 @@ function transformApiToBuilderSnapshot(
 
 interface DesktopPlaygroundHeaderProps {
   project: Project;
+  onConnectGithub?: () => void;
+  onSettingsClick?: () => void;
+  onSignOut?: () => void;
 }
 
 export function DesktopPlaygroundHeader({
   project,
+  onConnectGithub,
+  onSettingsClick,
+  onSignOut,
 }: DesktopPlaygroundHeaderProps) {
   const {
     desktopContentView,
@@ -263,6 +272,16 @@ export function DesktopPlaygroundHeader({
       setUserInitials(initials);
     }
   }, [userName, userEmail]);
+
+  const userProfile = useMemo<UserProfile | undefined>(() => {
+    const name = userName || userEmail || "User";
+    return {
+      name,
+      email: userEmail || "",
+      initials: userInitials,
+      workspaceName: null,
+    };
+  }, [userName, userEmail, userInitials]);
 
   // Fetch user data on mount if store is empty (only once)
   useEffect(() => {
@@ -654,15 +673,20 @@ export function DesktopPlaygroundHeader({
           <Share2 className="w-4 h-4" />
         </Button>
 
+        <DesktopGitIntegration onConnect={onConnectGithub} />
+
         {/* Publish Button */}
         <Button variant="primary" size="sm" className="h-8 px-4">
           Publish
         </Button>
 
-        {/* Profile Menu */}
-        <div className="w-8 h-8 rounded-[8px] bg-[#435260] flex items-center justify-center text-white text-sm font-medium">
-          {userInitials}
-        </div>
+        {/* Profile Menu - icon only in navbar */}
+        <ProfileMenu
+          user={userProfile}
+          onSettingsClick={onSettingsClick}
+          onSignOut={onSignOut}
+          iconOnly
+        />
       </div>
     </header>
   );
