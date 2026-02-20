@@ -106,13 +106,20 @@ export function SettingsDrawer({
     }
   };
 
+  const SUB_PAGE_TITLES: Record<string, string> = {
+    "privacy-security": "Privacy & Security",
+    "knowledge-base": "Knowledge Base",
+  };
+
+  const subPageTitle = selectedItemId ? SUB_PAGE_TITLES[selectedItemId] : undefined;
+  const isSubPage = currentView === "people" && !!subPageTitle;
+
   const getTitle = () => {
     if (currentView === "workspace-details") {
       return "Workspace";
     }
-
-    if (currentView === "people" && selectedItemId) {
-      return "Settings";
+    if (isSubPage) {
+      return subPageTitle;
     }
     return "Settings";
   };
@@ -337,19 +344,27 @@ export function SettingsDrawer({
     <Drawer open={open} onOpenChange={handleDrawerOpenChange}>
       <DrawerContent className="max-h-[90vh] bg-white rounded-t-2xl">
         <DrawerHeader className="pb-4">
-          <div className="flex items-center gap-3">
-            {(currentView !== "menu" || (isMobile && onBackToProfile)) && (
-              <button
-                onClick={handleBack}
-                className="p-2 hover:bg-[#F4F6F9] rounded-lg transition-colors -ml-2"
-                aria-label="Go back"
-              >
-                <ArrowLeft className="w-5 h-5 text-[#192028]" />
-              </button>
-            )}
-            <DrawerTitle className="text-lg font-semibold text-[#192028]">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <div className="flex items-center gap-1 min-w-0">
+              {(currentView !== "menu" || (isMobile && onBackToProfile)) && (
+                <>
+                  <button
+                    onClick={handleBack}
+                    className="p-2 hover:bg-[#F4F6F9] rounded-lg transition-colors -ml-2 flex-shrink-0"
+                    aria-label="Go back"
+                  >
+                    <ArrowLeft className="w-5 h-5 text-[#192028]" />
+                  </button>
+                  {isSubPage && (
+                    <span className="text-sm text-[#6A6E72] truncate">Settings</span>
+                  )}
+                </>
+              )}
+            </div>
+            <DrawerTitle className="text-lg font-semibold text-[#192028] text-center justify-self-center">
               {getTitle()}
             </DrawerTitle>
+            <div className="w-full" aria-hidden />
           </div>
         </DrawerHeader>
 

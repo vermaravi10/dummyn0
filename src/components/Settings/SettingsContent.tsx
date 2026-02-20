@@ -32,6 +32,7 @@ import { Input } from "../ui/input";
 import { useIntegrationStore } from "@/stores/integration.store";
 import { GithubIcon } from "../ui/icons/GithubIcon";
 import { PrivacySecurityDetails } from "./PrivacySecurity/PrivacySecurityDetails";
+import { KnowledgeBaseDetails } from "./KnowledgeBase";
 
 interface SettingsContentProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
@@ -369,10 +370,17 @@ export function SettingsContent({
     );
   }
 
+  if (selectedItemId === "knowledge-base") {
+    return (
+      <div className="p-5 h-full overflow-hidden">
+        <KnowledgeBaseDetails />
+      </div>
+    );
+  }
+
   if (
     selectedItemId === "project-settings" ||
     selectedItemId === "domains" ||
-    selectedItemId === "knowledge-base" ||
     selectedItemId === "connectors" ||
     selectedItemId === "website-info"
   ) {
