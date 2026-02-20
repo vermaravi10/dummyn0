@@ -31,6 +31,7 @@ import {
 import { Input } from "../ui/input";
 import { useIntegrationStore } from "@/stores/integration.store";
 import { GithubIcon } from "../ui/icons/GithubIcon";
+import { PrivacySecurityDetails } from "./PrivacySecurity/PrivacySecurityDetails";
 
 interface SettingsContentProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
@@ -360,11 +361,18 @@ export function SettingsContent({
     );
   }
 
+  if (selectedItemId === "privacy-security") {
+    return (
+      <div className="p-5 h-full overflow-hidden">
+        <PrivacySecurityDetails />
+      </div>
+    );
+  }
+
   if (
     selectedItemId === "project-settings" ||
     selectedItemId === "domains" ||
     selectedItemId === "knowledge-base" ||
-    selectedItemId === "privacy-security" ||
     selectedItemId === "connectors" ||
     selectedItemId === "website-info"
   ) {
