@@ -12,9 +12,14 @@ import { DialogTitle } from "@radix-ui/react-dialog";
 interface SettingsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialSelectedItemId?: SettingsMenuItemId;
 }
 
-export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
+export function SettingsModal({
+  open,
+  onOpenChange,
+  initialSelectedItemId,
+}: SettingsModalProps) {
   const [selectedItemId, setSelectedItemId] = useState<
     SettingsMenuItemId | "workspace"
   >();
@@ -36,8 +41,16 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
     }
   };
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen && initialSelectedItemId) {
+      setSelectedItemId(initialSelectedItemId);
+      setSelectedWorkspace(undefined);
+    }
+    onOpenChange(nextOpen);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         overlayClassName="bg-black/40 z-[1100] "
         showCloseButton={false}

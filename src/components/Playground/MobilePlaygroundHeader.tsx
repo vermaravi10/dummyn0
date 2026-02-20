@@ -6,16 +6,20 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ChevronDown, Share2, Settings, Rocket } from "lucide-react";
+import { ChevronDown, Share2 } from "lucide-react";
 import { Project } from "./types";
-import { Button } from "../ui/button";
+import { MobileGitIntegration } from "./GitIntegrationUI";
 
 interface MobilePlaygroundHeaderProps {
   project: Project;
+  onConfigureGithub?: () => void;
+  onSyncEnabledGithub?: () => void;
 }
 
 export function MobilePlaygroundHeader({
   project,
+  onConfigureGithub,
+  onSyncEnabledGithub,
 }: MobilePlaygroundHeaderProps) {
   return (
     <header className="h-14 flex-shrink-0 border-b border-[#E3ECF5] px-4 flex items-center justify-between" style={{ backgroundColor: "#F7F9FF" }}>
@@ -56,9 +60,10 @@ export function MobilePlaygroundHeader({
         <button className="w-8 h-8 flex items-center justify-center text-[#6A6E72] hover:text-[#192028] transition-colors">
           <Share2 className="w-5 h-5" />
         </button>
-        <Button variant="icon-primary" size="icon" className="rounded-xl">
-          <Rocket className="w-5 h-5" />
-        </Button>
+        <MobileGitIntegration
+          onConfigure={onConfigureGithub}
+          onSyncEnabled={onSyncEnabledGithub}
+        />
       </div>
     </header>
   );
