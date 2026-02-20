@@ -92,6 +92,8 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   const [settingsTargetItem, setSettingsTargetItem] = useState<
     SettingsMenuItemId | undefined
   >(undefined);
+  const [settingsModalInstanceKey, setSettingsModalInstanceKey] = useState(0);
+  const [settingsDrawerInstanceKey, setSettingsDrawerInstanceKey] = useState(0);
   const [projectId, setProjectId] = useState<string>("");
   const [project, setProject] = useState<ReturnType<
     typeof createProjectFromId
@@ -219,6 +221,17 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
+  const openIntegrationsInSettings = (mode: "modal" | "drawer") => {
+    setSettingsTargetItem("integrations");
+    if (mode === "modal") {
+      setSettingsModalInstanceKey((prev) => prev + 1);
+      setSettingsModalOpen(true);
+      return;
+    }
+    setSettingsDrawerInstanceKey((prev) => prev + 1);
+    setSettingsDrawerOpen(true);
+  };
+
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#F2F7FF] flex flex-col">
       {/* Headers */}
@@ -228,20 +241,17 @@ export default function ProjectPage({ params }: ProjectPageProps) {
             <MobilePlaygroundHeader
               project={project}
               onConfigureGithub={() => {
-                setSettingsTargetItem("integrations");
-                setSettingsDrawerOpen(true);
+                openIntegrationsInSettings("drawer");
               }}
               onSyncEnabledGithub={() => {
-                setSettingsTargetItem("integrations");
-                setSettingsDrawerOpen(true);
+                openIntegrationsInSettings("drawer");
               }}
             />
           ) : (
             <DesktopPlaygroundHeader
               project={project}
               onConnectGithub={() => {
-                setSettingsTargetItem("integrations");
-                setSettingsModalOpen(true);
+                openIntegrationsInSettings("modal");
               }}
             />
           )}
@@ -313,11 +323,13 @@ export default function ProjectPage({ params }: ProjectPageProps) {
         </main>
       )}
       <SettingsModal
+        key={`settings-modal-${settingsModalInstanceKey}`}
         open={settingsModalOpen}
         onOpenChange={setSettingsModalOpen}
         initialSelectedItemId={settingsTargetItem}
       />
       <SettingsDrawer
+        key={`settings-drawer-${settingsDrawerInstanceKey}`}
         open={settingsDrawerOpen}
         onOpenChange={setSettingsDrawerOpen}
         initialSelectedItemId={settingsTargetItem}
