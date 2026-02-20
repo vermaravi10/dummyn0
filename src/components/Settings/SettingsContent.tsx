@@ -5,6 +5,7 @@ import { WorkspaceDetails } from "@/components/Workspace/WorkspaceDetails";
 import { Workspace } from "@/components/Workspace/types";
 import { useRouter } from "next/navigation";
 import { PeopleDetails } from "../People/PeopleDetail";
+import { AccountDetails } from "../Account/AccountDetails";
 import { api } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { useWorkspaceStore } from "@/stores/workspace.store";
@@ -81,11 +82,8 @@ export function SettingsContent({
 
   if (selectedItemId === "account") {
     return (
-      <div className="flex h-full flex-col  justify-center items-center p-5">
-        <h2 className="text-lg font-semibold text-[#192028] mb-4">Account</h2>
-        <p className="text-sm text-[#6A6E72]">
-          Account settings coming soon...
-        </p>
+      <div className="p-5 h-full overflow-hidden">
+        <AccountDetails />
       </div>
     );
   }
