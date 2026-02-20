@@ -56,7 +56,7 @@ export function SettingsDrawer({
     (state) => state.clearCurrentProjectId,
   );
   const userId = useUserStore((state) => state.userId);
-  const workspaceList = workspaces.map((workspace, index) => {
+  const workspaceList = workspaces?.map((workspace, index) => {
     const colors = ["#D32822", "#2F80ED", "#7D4AEA", "#0E9F6E", "#B45309"];
     return {
       id: workspace.id,
@@ -111,7 +111,9 @@ export function SettingsDrawer({
     "knowledge-base": "Knowledge Base",
   };
 
-  const subPageTitle = selectedItemId ? SUB_PAGE_TITLES[selectedItemId] : undefined;
+  const subPageTitle = selectedItemId
+    ? SUB_PAGE_TITLES[selectedItemId]
+    : undefined;
   const isSubPage = currentView === "people" && !!subPageTitle;
 
   const getTitle = () => {
@@ -212,14 +214,14 @@ export function SettingsDrawer({
       <div className="px-4 pb-4 space-y-6 min-h-[70vh]">
         {/* PROJECTS Section */}
         {settingsSidebarConfig
-          .filter((section) => section.id === "projects")
-          .map((section) => (
+          ?.filter((section) => section.id === "projects")
+          ?.map((section) => (
             <div key={section.id} className="space-y-2">
               <h3 className="text-xs font-semibold text-[#6A6E72] uppercase px-2">
                 {section.title}
               </h3>
               <div className="space-y-1">
-                {section.items.map((item) => {
+                {section.items?.map((item) => {
                   const isSelected = selectedItemId === item.id;
                   return (
                     <button
@@ -252,7 +254,7 @@ export function SettingsDrawer({
           </h3>
           <div className="space-y-1">
             {/* Dynamic Workspace Items */}
-            {workspaceList?.map((workspace) => {
+            {workspaceList?.map((workspace: any) => {
               const isSelected = currentWorkspaceId === workspace.id;
               return (
                 <button
@@ -279,7 +281,7 @@ export function SettingsDrawer({
             {/* Menu Items from Config */}
             {settingsSidebarConfig
               .find((section) => section.id === "workspaces")
-              ?.items.map((item) => {
+              ?.items?.map((item) => {
                 const isSelected = selectedItemId === item.id;
                 return (
                   <button
@@ -356,7 +358,9 @@ export function SettingsDrawer({
                     <ArrowLeft className="w-5 h-5 text-[#192028]" />
                   </button>
                   {isSubPage && (
-                    <span className="text-sm text-[#6A6E72] truncate">Settings</span>
+                    <span className="text-sm text-[#6A6E72] truncate">
+                      Settings
+                    </span>
                   )}
                 </>
               )}

@@ -12,7 +12,7 @@ import { MobileGitIntegration } from "./GitIntegrationUI";
 import { ProfileMenu } from "@/components/Profile/ProfileMenu";
 import type { UserProfile } from "@/components/Profile/types";
 import { useUserStore } from "@/stores/user.store";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 interface MobilePlaygroundHeaderProps {
   project: Project;
@@ -30,6 +30,11 @@ export function MobilePlaygroundHeader({
   onSignOut,
 }: MobilePlaygroundHeaderProps) {
   const { name: userName, email: userEmail } = useUserStore();
+
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const userProfile = useMemo<UserProfile | undefined>(() => {
     const displayName = userName || userEmail || "User";
@@ -54,17 +59,34 @@ export function MobilePlaygroundHeader({
       style={{ backgroundColor: "#F7F9FF" }}
     >
       {/* Left - Profile */}
-      <ProfileMenu
-        user={userProfile}
-        onSettingsClick={onSettingsClick}
-        onSignOut={onSignOut}
-        iconOnly
-      />
+      {mounted ? (
+        <ProfileMenu
+          user={userProfile}
+          onSettingsClick={onSettingsClick}
+          onSignOut={onSignOut}
+          iconOnly
+        />
+      ) : (
+        // Render a lightweight placeholder on the server and first client render
+        // to avoid SSR hydration mismatches with ProfileMenu which reads window in an effect
+        <button
+          aria-hidden
+          type="button"
+          className="flex items-center gap-2 px-2 py-1.5 rounded-lg transition-colors"
+        >
+          <div className="w-8 h-8 rounded-[8px] bg-[#435260] flex items-center justify-center text-white text-sm font-medium">
+            U
+          </div>
+        </button>
+      )}
 
       {/* Center - Project Name */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[#F4F6F9] transition-colors text-sm font-medium text-[#192028] max-w-[240px]">
+          <button
+            type="button"
+            className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[#F4F6F9] transition-colors text-sm font-medium text-[#192028] max-w-[240px]"
+          >
             <span className="truncate">{project?.name}</span>
             <ChevronDown className="w-4 h-4 flex-shrink-0 text-[#6A6E72]" />
           </button>
@@ -78,7 +100,10 @@ export function MobilePlaygroundHeader({
 
       {/* Right - Actions */}
       <div className="flex items-center gap-2">
-        <button className="w-8 h-8 flex items-center justify-center text-[#6A6E72] hover:text-[#192028] transition-colors">
+        <button
+          type="button"
+          className="w-8 h-8 flex items-center justify-center text-[#6A6E72] hover:text-[#192028] transition-colors"
+        >
           <Share2 className="w-5 h-5" />
         </button>
         <MobileGitIntegration

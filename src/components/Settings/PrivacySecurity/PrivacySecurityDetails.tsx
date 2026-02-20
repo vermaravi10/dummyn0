@@ -142,7 +142,7 @@ export function PrivacySecurityDetails() {
                     >
                       <span>
                         {getSelectedLabel(
-                          setting?.options,
+                          setting?.options ?? [],
                           state.dropdowns[setting?.id],
                         )}
                       </span>
