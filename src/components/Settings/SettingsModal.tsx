@@ -21,7 +21,7 @@ export function SettingsModal({
   initialSelectedItemId,
 }: SettingsModalProps) {
   const [selectedItemId, setSelectedItemId] = useState<
-    SettingsMenuItemId | "workspace"
+    SettingsMenuItemId | "workspace" | undefined
   >(initialSelectedItemId);
   const [selectedWorkspace, setSelectedWorkspace] = useState<
     Workspace | undefined
