@@ -38,10 +38,12 @@ export function SettingsDrawer({
   closeProfileDrawer,
   initialSelectedItemId,
 }: SettingsDrawerProps) {
-  const [currentView, setCurrentView] = useState<DrawerView>("menu");
+  const [currentView, setCurrentView] = useState<DrawerView>(
+    initialSelectedItemId ? "people" : "menu"
+  );
   const [selectedItemId, setSelectedItemId] = useState<
     SettingsMenuItemId | undefined
-  >();
+  >(initialSelectedItemId);
   const [selectedWorkspace, setSelectedWorkspace] = useState<
     Workspace | undefined
   >();
@@ -113,11 +115,6 @@ export function SettingsDrawer({
   };
 
   const handleDrawerOpenChange = (nextOpen: boolean) => {
-    if (nextOpen && initialSelectedItemId) {
-      setSelectedItemId(initialSelectedItemId);
-      setCurrentView("people");
-      setSelectedWorkspace(undefined);
-    }
     onOpenChange(nextOpen);
   };
 
