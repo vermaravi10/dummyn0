@@ -28,6 +28,7 @@ interface SettingsDrawerProps {
   onOpenChange: (open: boolean) => void;
   onBackToProfile?: () => void;
   closeProfileDrawer?: () => void;
+  initialSelectedItemId?: SettingsMenuItemId;
 }
 
 export function SettingsDrawer({
@@ -35,6 +36,7 @@ export function SettingsDrawer({
   onOpenChange,
   onBackToProfile,
   closeProfileDrawer,
+  initialSelectedItemId,
 }: SettingsDrawerProps) {
   const [currentView, setCurrentView] = useState<DrawerView>("menu");
   const [selectedItemId, setSelectedItemId] = useState<
@@ -108,6 +110,15 @@ export function SettingsDrawer({
       return "Settings";
     }
     return "Settings";
+  };
+
+  const handleDrawerOpenChange = (nextOpen: boolean) => {
+    if (nextOpen && initialSelectedItemId) {
+      setSelectedItemId(initialSelectedItemId);
+      setCurrentView("people");
+      setSelectedWorkspace(undefined);
+    }
+    onOpenChange(nextOpen);
   };
 
   const renderContent = () => {
@@ -187,6 +198,39 @@ export function SettingsDrawer({
     // Menu view
     return (
       <div className="px-4 pb-4 space-y-6 min-h-[70vh]">
+        {/* PROJECTS Section */}
+        {settingsSidebarConfig
+          .filter((section) => section.id === "projects")
+          .map((section) => (
+            <div key={section.id} className="space-y-2">
+              <h3 className="text-xs font-semibold text-[#6A6E72] uppercase px-2">
+                {section.title}
+              </h3>
+              <div className="space-y-1">
+                {section.items.map((item) => {
+                  const isSelected = selectedItemId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => handleItemClick(item.id as SettingsMenuItemId)}
+                      className={cn(
+                        "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                        isSelected
+                          ? "bg-[#F4F6F9] text-[#192028]"
+                          : "text-[#192028] hover:bg-[#F4F6F9]"
+                      )}
+                    >
+                      <item.icon className="w-4 h-4" />
+                      <span className="text-sm font-medium">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
+        <Separator className="bg-[#E5E7EB]" />
+
         {/* WORKSPACES Section */}
         <div className="space-y-2">
           <h3 className="text-xs font-semibold text-[#6A6E72] uppercase px-2">
@@ -283,7 +327,7 @@ export function SettingsDrawer({
   };
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
+    <Drawer open={open} onOpenChange={handleDrawerOpenChange}>
       <DrawerContent className="max-h-[90vh] bg-white rounded-t-2xl">
         <DrawerHeader className="pb-4">
           <div className="flex items-center gap-3">
@@ -302,7 +346,9 @@ export function SettingsDrawer({
           </div>
         </DrawerHeader>
 
-        <div className="overflow-y-auto flex-1">{renderContent()}</div>
+        <div className="overflow-y-auto flex-1 pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC] [&::-webkit-scrollbar-thumb:hover]:bg-[#BCC8D6] [&::-webkit-scrollbar-track]:bg-transparent">
+          {renderContent()}
+        </div>
       </DrawerContent>
     </Drawer>
   );

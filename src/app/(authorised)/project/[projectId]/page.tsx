@@ -8,6 +8,8 @@ import { DesktopPlaygroundHeader } from "@/components/Playground/DesktopPlaygrou
 import { MobilePlaygroundHeader } from "@/components/Playground/MobilePlaygroundHeader";
 import { createProjectFromId } from "@/components/Playground/mock-data";
 import { PlaygroundContentArea } from "@/components/Playground/PlaygroundContentArea";
+import { SettingsModal } from "@/components/Settings/SettingsModal";
+import { SettingsDrawer } from "@/components/Settings/SettingsDrawer";
 import { useSSE } from "@/hooks/useSSE";
 import { notify } from "@/lib/notify";
 import { replaySnapshot } from "@/lib/replay-service";
@@ -17,6 +19,7 @@ import { usePlaygroundStore } from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { SettingsMenuItemId } from "@/components/Settings/menu-config";
 
 interface ProjectPageProps {
   params: Promise<{ projectId: string }>;
@@ -84,6 +87,11 @@ function FloatingDeviceToggle() {
 
 export default function ProjectPage({ params }: ProjectPageProps) {
   const [isMobile, setIsMobile] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [settingsDrawerOpen, setSettingsDrawerOpen] = useState(false);
+  const [settingsTargetItem, setSettingsTargetItem] = useState<
+    SettingsMenuItemId | undefined
+  >(undefined);
   const [projectId, setProjectId] = useState<string>("");
   const [project, setProject] = useState<ReturnType<
     typeof createProjectFromId
@@ -217,9 +225,25 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       {project && (
         <>
           {isMobile ? (
-            <MobilePlaygroundHeader project={project} />
+            <MobilePlaygroundHeader
+              project={project}
+              onConfigureGithub={() => {
+                setSettingsTargetItem("integrations");
+                setSettingsDrawerOpen(true);
+              }}
+              onSyncEnabledGithub={() => {
+                setSettingsTargetItem("integrations");
+                setSettingsDrawerOpen(true);
+              }}
+            />
           ) : (
-            <DesktopPlaygroundHeader project={project} />
+            <DesktopPlaygroundHeader
+              project={project}
+              onConnectGithub={() => {
+                setSettingsTargetItem("integrations");
+                setSettingsModalOpen(true);
+              }}
+            />
           )}
         </>
       )}
@@ -288,6 +312,16 @@ export default function ProjectPage({ params }: ProjectPageProps) {
           </div>
         </main>
       )}
+      <SettingsModal
+        open={settingsModalOpen}
+        onOpenChange={setSettingsModalOpen}
+        initialSelectedItemId={settingsTargetItem}
+      />
+      <SettingsDrawer
+        open={settingsDrawerOpen}
+        onOpenChange={setSettingsDrawerOpen}
+        initialSelectedItemId={settingsTargetItem}
+      />
     </div>
   );
 }

@@ -45,6 +45,7 @@ import { EditTimelineEntry, SuggestionEntry } from "@/stores/playground-store";
 import { ProgressStep } from "@/components/Playground/sse-types";
 import { replaySnapshot } from "@/lib/replay-service";
 import { notify } from "@/lib/notify";
+import { DesktopGitIntegration } from "./GitIntegrationUI";
 
 // Transform API format back to builder format for replay
 function transformApiToBuilderSnapshot(
@@ -211,10 +212,12 @@ function transformApiToBuilderSnapshot(
 
 interface DesktopPlaygroundHeaderProps {
   project: Project;
+  onConnectGithub?: () => void;
 }
 
 export function DesktopPlaygroundHeader({
   project,
+  onConnectGithub,
 }: DesktopPlaygroundHeaderProps) {
   const {
     desktopContentView,
@@ -653,6 +656,8 @@ export function DesktopPlaygroundHeader({
         >
           <Share2 className="w-4 h-4" />
         </Button>
+
+        <DesktopGitIntegration onConnect={onConnectGithub} />
 
         {/* Publish Button */}
         <Button variant="primary" size="sm" className="h-8 px-4">
