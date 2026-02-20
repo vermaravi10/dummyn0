@@ -1,0 +1,1 @@
+export { KnowledgeBaseDetails } from "./KnowledgeBaseDetails";

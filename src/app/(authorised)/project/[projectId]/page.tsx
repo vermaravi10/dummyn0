@@ -8,6 +8,8 @@ import { DesktopPlaygroundHeader } from "@/components/Playground/DesktopPlaygrou
 import { MobilePlaygroundHeader } from "@/components/Playground/MobilePlaygroundHeader";
 import { createProjectFromId } from "@/components/Playground/mock-data";
 import { PlaygroundContentArea } from "@/components/Playground/PlaygroundContentArea";
+import { SettingsModal } from "@/components/Settings/SettingsModal";
+import { SettingsDrawer } from "@/components/Settings/SettingsDrawer";
 import { useSSE } from "@/hooks/useSSE";
 import { notify } from "@/lib/notify";
 import { replaySnapshot } from "@/lib/replay-service";
@@ -17,6 +19,10 @@ import { usePlaygroundStore } from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { SettingsMenuItemId } from "@/components/Settings/menu-config";
+import { auth } from "@/lib/auth/auth-service";
+import { useUserStore } from "@/stores/user.store";
+import { useRouter } from "next/navigation";
 
 interface ProjectPageProps {
   params: Promise<{ projectId: string }>;
@@ -84,6 +90,13 @@ function FloatingDeviceToggle() {
 
 export default function ProjectPage({ params }: ProjectPageProps) {
   const [isMobile, setIsMobile] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [settingsDrawerOpen, setSettingsDrawerOpen] = useState(false);
+  const [settingsTargetItem, setSettingsTargetItem] = useState<
+    SettingsMenuItemId | undefined
+  >(undefined);
+  const clearUser = useUserStore((state) => state.clearUser);
+  const router = useRouter();
   const [projectId, setProjectId] = useState<string>("");
   const [project, setProject] = useState<ReturnType<
     typeof createProjectFromId
@@ -211,15 +224,56 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
+  const handleSignOut = async () => {
+    try {
+      await auth.logout();
+    } catch (err) {
+      console.warn("Logout error", err);
+    } finally {
+      localStorage.removeItem("n0_access_token");
+      localStorage.removeItem("n0_refresh_token");
+      localStorage.removeItem("n0_token_type");
+      clearUser();
+      window.dispatchEvent(new Event("n0-auth-changed"));
+      notify.success("Logged out successfully.");
+      router.push("/");
+    }
+  };
+
+  const handleSettingsClick = () => {
+    setSettingsTargetItem(undefined);
+    setSettingsModalOpen(true);
+  };
+
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#F2F7FF] flex flex-col">
       {/* Headers */}
       {project && (
         <>
           {isMobile ? (
-            <MobilePlaygroundHeader project={project} />
+            <MobilePlaygroundHeader
+              project={project}
+              onConfigureGithub={() => {
+                setSettingsTargetItem("integrations");
+                setSettingsDrawerOpen(true);
+              }}
+              onSyncEnabledGithub={() => {
+                setSettingsTargetItem("integrations");
+                setSettingsDrawerOpen(true);
+              }}
+              onSettingsClick={handleSettingsClick}
+              onSignOut={handleSignOut}
+            />
           ) : (
-            <DesktopPlaygroundHeader project={project} />
+            <DesktopPlaygroundHeader
+              project={project}
+              onConnectGithub={() => {
+                setSettingsTargetItem("integrations");
+                setSettingsModalOpen(true);
+              }}
+              onSettingsClick={handleSettingsClick}
+              onSignOut={handleSignOut}
+            />
           )}
         </>
       )}
@@ -288,6 +342,16 @@ export default function ProjectPage({ params }: ProjectPageProps) {
           </div>
         </main>
       )}
+      <SettingsModal
+        open={settingsModalOpen}
+        onOpenChange={setSettingsModalOpen}
+        initialSelectedItemId={settingsTargetItem}
+      />
+      <SettingsDrawer
+        open={settingsDrawerOpen}
+        onOpenChange={setSettingsDrawerOpen}
+        initialSelectedItemId={settingsTargetItem}
+      />
     </div>
   );
 }
