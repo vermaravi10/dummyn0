@@ -9,7 +9,7 @@ interface GithubAuthMockProps {
 
 export function GithubAuthMock({
   open,
-  onOpenChange,
+  onOpenChange = () => {},
   onAuthorize,
   zIndexClassName = "z-[1400]",
 }: GithubAuthMockProps) {

@@ -20,6 +20,9 @@ import { usePreviewStore } from "@/stores/preview-store";
 import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SettingsMenuItemId } from "@/components/Settings/menu-config";
+import { auth } from "@/lib/auth/auth-service";
+import { useUserStore } from "@/stores/user.store";
+import { useRouter } from "next/navigation";
 
 interface ProjectPageProps {
   params: Promise<{ projectId: string }>;
@@ -94,6 +97,8 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   >(undefined);
   const [settingsModalInstanceKey, setSettingsModalInstanceKey] = useState(0);
   const [settingsDrawerInstanceKey, setSettingsDrawerInstanceKey] = useState(0);
+  const clearUser = useUserStore((state) => state.clearUser);
+  const router = useRouter();
   const [projectId, setProjectId] = useState<string>("");
   const [project, setProject] = useState<ReturnType<
     typeof createProjectFromId
@@ -119,7 +124,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   useEffect(() => {
     Promise.resolve(params).then((p) => {
       const currentProjectId = p?.projectId;
-      
+
       // Clear stores if projectId changed
       if (prevProjectIdRef.current !== null && prevProjectIdRef.current !== currentProjectId) {
         console.log("[ProjectPage] Project changed, clearing previous project stores", {
@@ -128,12 +133,12 @@ export default function ProjectPage({ params }: ProjectPageProps) {
         });
         clearPlaygroundStores(prevProjectIdRef.current);
       }
-      
+
       setProjectId(currentProjectId);
       setProject(createProjectFromId(currentProjectId));
       // Also set in store
       setStoreProjectId(currentProjectId);
-      
+
       prevProjectIdRef.current = currentProjectId;
     });
   }, [params, setStoreProjectId]);
@@ -232,6 +237,27 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     setSettingsDrawerOpen(true);
   };
 
+  const handleSignOut = async () => {
+    try {
+      await auth.logout();
+    } catch (err) {
+      console.warn("Logout error", err);
+    } finally {
+      localStorage.removeItem("n0_access_token");
+      localStorage.removeItem("n0_refresh_token");
+      localStorage.removeItem("n0_token_type");
+      clearUser();
+      window.dispatchEvent(new Event("n0-auth-changed"));
+      notify.success("Logged out successfully.");
+      router.push("/");
+    }
+  };
+
+  const handleSettingsClick = () => {
+    setSettingsTargetItem(undefined);
+    setSettingsModalOpen(true);
+  };
+
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#F2F7FF] flex flex-col">
       {/* Headers */}
@@ -246,6 +272,8 @@ export default function ProjectPage({ params }: ProjectPageProps) {
               onSyncEnabledGithub={() => {
                 openIntegrationsInSettings("drawer");
               }}
+              onSettingsClick={handleSettingsClick}
+              onSignOut={handleSignOut}
             />
           ) : (
             <DesktopPlaygroundHeader
@@ -253,6 +281,8 @@ export default function ProjectPage({ params }: ProjectPageProps) {
               onConnectGithub={() => {
                 openIntegrationsInSettings("modal");
               }}
+              onSettingsClick={handleSettingsClick}
+              onSignOut={handleSignOut}
             />
           )}
         </>
@@ -270,8 +300,8 @@ export default function ProjectPage({ params }: ProjectPageProps) {
                   mobileView === "chat"
                     ? "translateX(0)"
                     : mobileView === "preview"
-                    ? "translateX(-33.333%)"
-                    : "translateX(-66.666%)",
+                      ? "translateX(-33.333%)"
+                      : "translateX(-66.666%)",
               }}
             >
               <div className="w-1/3 flex-shrink-0 h-full">
