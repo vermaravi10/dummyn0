@@ -46,10 +46,14 @@ export function SettingsDrawer({
     Workspace | undefined
   >();
   const [isMobile, setIsMobile] = useState(false);
-  const { workspaces, currentWorkspaceId, setWorkspaces, setCurrentWorkspaceId } =
-    useWorkspaceStore();
+  const {
+    workspaces,
+    currentWorkspaceId,
+    setWorkspaces,
+    setCurrentWorkspaceId,
+  } = useWorkspaceStore();
   const clearCurrentProjectId = useProjectStore(
-    (state) => state.clearCurrentProjectId
+    (state) => state.clearCurrentProjectId,
   );
   const userId = useUserStore((state) => state.userId);
   const workspaceList = workspaces.map((workspace, index) => {
@@ -106,6 +110,7 @@ export function SettingsDrawer({
     if (currentView === "workspace-details") {
       return "Workspace";
     }
+
     if (currentView === "people" && selectedItemId) {
       return "Settings";
     }
@@ -147,7 +152,7 @@ export function SettingsDrawer({
 
     if (currentView === "workspace-details" && selectedWorkspace) {
       return (
-            <div className="px-4 pb-4 max-h-[70vh] min-h-[70vh]">
+        <div className="px-4 pb-4 max-h-[70vh] min-h-[70vh]">
           <WorkspaceDetails
             workspace={selectedWorkspace}
             onSave={(data) => {
@@ -158,7 +163,7 @@ export function SettingsDrawer({
               closeProfileDrawer?.();
             }}
             onDelete={async () => {
-               if (!selectedWorkspace) {
+              if (!selectedWorkspace) {
                 return;
               }
               try {
@@ -183,7 +188,7 @@ export function SettingsDrawer({
                 notify.error(
                   error instanceof Error
                     ? error.message
-                    : "Workspace deleted, but failed to refresh workspace list"
+                    : "Workspace deleted, but failed to refresh workspace list",
                 );
               } finally {
                 setCurrentView("menu");
@@ -212,12 +217,14 @@ export function SettingsDrawer({
                   return (
                     <button
                       key={item.id}
-                      onClick={() => handleItemClick(item.id as SettingsMenuItemId)}
+                      onClick={() =>
+                        handleItemClick(item.id as SettingsMenuItemId)
+                      }
                       className={cn(
                         "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                         isSelected
                           ? "bg-[#F4F6F9] text-[#192028]"
-                          : "text-[#192028] hover:bg-[#F4F6F9]"
+                          : "text-[#192028] hover:bg-[#F4F6F9]",
                       )}
                     >
                       <item.icon className="w-4 h-4" />
@@ -248,7 +255,7 @@ export function SettingsDrawer({
                     "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                     isSelected
                       ? "bg-[#F4F6F9] text-[#192028]"
-                      : "text-[#192028] hover:bg-[#F4F6F9]"
+                      : "text-[#192028] hover:bg-[#F4F6F9]",
                   )}
                 >
                   <div
@@ -277,7 +284,7 @@ export function SettingsDrawer({
                       "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                       isSelected
                         ? "bg-[#F4F6F9] text-[#192028]"
-                        : "text-[#192028] hover:bg-[#F4F6F9]"
+                        : "text-[#192028] hover:bg-[#F4F6F9]",
                     )}
                   >
                     <item.icon className="w-4 h-4" />
@@ -311,7 +318,7 @@ export function SettingsDrawer({
                         "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                         isSelected
                           ? "bg-[#F4F6F9] text-[#192028]"
-                          : "text-[#192028] hover:bg-[#F4F6F9]"
+                          : "text-[#192028] hover:bg-[#F4F6F9]",
                       )}
                     >
                       <item.icon className="w-4 h-4" />
