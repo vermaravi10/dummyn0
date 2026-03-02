@@ -1,0 +1,340 @@
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { notify } from "@/lib/notify";
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  CircleAlert,
+  Info,
+  X,
+} from "lucide-react";
+import { accessPeople, linkAccessOptions, shareLink } from "./mock-data";
+import type { InviteChip, LinkAccess, SharePermission } from "./types";
+import { PeopleWithAccessPanel } from "./PeopleWithAccessPanel";
+
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
+const maxInvites = 8;
+
+interface ShareProjectPanelProps {
+  onClose?: () => void;
+  compact?: boolean;
+}
+
+export function ShareProjectPanel({
+  onClose,
+  compact = false,
+}: ShareProjectPanelProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [input, setInput] = useState("");
+  const [chips, setChips] = useState<InviteChip[]>([]);
+  const [permission, setPermission] = useState<SharePermission>("View");
+  const [linkAccess, setLinkAccess] = useState<LinkAccess>("Only Invited");
+  const [copySuccess, setCopySuccess] = useState(false);
+  const [showPeopleAccess, setShowPeopleAccess] = useState(false);
+
+  const invalidChip = chips.find((chip) => !chip.valid);
+  const hasLimitError = chips.length > maxInvites;
+  const hasError = Boolean(invalidChip) || hasLimitError;
+  const validInviteCount = chips.filter((chip) => chip.valid).length;
+  const canInvite = validInviteCount > 0 && !hasError;
+
+  const addEmails = (raw: string) => {
+    const parts = raw
+      .split(/[,\s]+/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    if (parts.length === 0) return;
+
+    setChips((prev) => {
+      const existing = new Set(prev.map((chip) => chip.email.toLowerCase()));
+      const next = [...prev];
+      parts.forEach((part) => {
+        const lower = part.toLowerCase();
+        if (existing.has(lower)) return;
+        next.push({ email: part, valid: emailRegex.test(part) });
+        existing.add(lower);
+      });
+      return next;
+    });
+    setInput("");
+    setCopySuccess(false);
+  };
+
+  const removeChip = (email: string) => {
+    setChips((prev) => prev.filter((chip) => chip.email !== email));
+  };
+
+  const handleInvite = () => {
+    if (!canInvite) return;
+    notify.success(`Successfully invited ${validInviteCount} users to the project`);
+    setChips([]);
+    setInput("");
+  };
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareLink);
+      setCopySuccess(true);
+    } catch {
+      notify.error("Unable to copy link");
+    }
+  };
+
+  const helperText = useMemo(() => {
+    if (permission === "Admin") return "Admins can manage members and permissions.";
+    if (permission === "Edit") {
+      return "Editors can edit members and content in this project.";
+    }
+    return "Members with view access can't modify your project.";
+  }, [permission]);
+
+  if (showPeopleAccess) {
+    return (
+      <PeopleWithAccessPanel
+        people={accessPeople}
+        onBack={() => setShowPeopleAccess(false)}
+        onClose={onClose}
+        onCopyLink={handleCopyLink}
+        compact={compact}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={
+        compact
+          ? "w-full rounded-2xl border border-[#E3ECF5] bg-white p-3"
+          : "w-full rounded-2xl border border-[#E3ECF5] bg-white p-4 shadow-[0_18px_38px_rgba(15,23,42,0.14)]"
+      }
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p
+            className={
+              compact
+                ? "text-base leading-none font-semibold text-[#192028]"
+                : "text-[22px] leading-none font-semibold text-[#192028]"
+            }
+          >
+            Share Project
+          </p>
+          <p className={compact ? "mt-1 text-xs text-[#6A6E72]" : "mt-2 text-sm text-[#6A6E72]"}>
+            Invite Teammates or Share link with them.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-full p-1 text-[#6A6E72] hover:bg-[#F4F6F9]"
+          aria-label="Close share project"
+        >
+          <X className={compact ? "h-4 w-4" : "h-5 w-5"} />
+        </button>
+      </div>
+
+      <div className={compact ? "mt-3 rounded-xl border border-[#E5E7EB] bg-white px-2 py-2" : "mt-4 rounded-xl border border-[#E5E7EB] bg-white px-2 py-2"}>
+        <div className="flex items-start gap-2">
+          <div className="flex-1 min-h-[38px] max-h-[86px] overflow-y-auto pr-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {chips.map((chip) => (
+                <span
+                  key={chip.email}
+                  className={
+                    chip.valid
+                      ? "inline-flex items-center gap-1 rounded-full border border-[#D7E2F0] bg-[#EFF5FF] px-2 py-0.5 text-xs text-[#315B8A]"
+                      : "inline-flex items-center gap-1 rounded-full border border-[#F3C5C2] bg-[#FEEDEC] px-2 py-0.5 text-xs text-[#B42318]"
+                  }
+                >
+                  {chip.email}
+                  <button
+                    type="button"
+                    onClick={() => removeChip(chip.email)}
+                    className="hover:opacity-70"
+                    aria-label={`Remove ${chip.email}`}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+              <input
+                ref={inputRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === ",") {
+                    e.preventDefault();
+                    addEmails(input);
+                  } else if (e.key === "Backspace" && !input && chips.length > 0) {
+                    setChips((prev) => prev.slice(0, -1));
+                  }
+                }}
+                onBlur={() => addEmails(input)}
+                placeholder={chips.length ? "Add more emails" : "Add emails here"}
+                className="min-w-[130px] flex-1 bg-transparent text-sm text-[#192028] outline-none placeholder:text-[#9AA0A6]"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="h-8 rounded-full px-3 text-sm text-[#192028] hover:bg-[#F4F6F9] inline-flex items-center gap-1"
+                >
+                  {permission}
+                  <ChevronDown className="h-4 w-4 text-[#6A6E72]" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="z-[1300] min-w-[110px]">
+                {(["View", "Edit", "Admin"] as SharePermission[]).map((role) => (
+                  <DropdownMenuItem
+                    key={role}
+                    onSelect={() => setPermission(role)}
+                    className="flex items-center justify-between"
+                  >
+                    {role}
+                    {permission === role ? (
+                      <Check className="h-3.5 w-3.5 text-[#3B82F6]" />
+                    ) : null}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!canInvite}
+              className="h-8 rounded-full px-3 text-xs"
+              onClick={handleInvite}
+            >
+              Invite
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {invalidChip ? (
+        <p className="mt-2 inline-flex items-center gap-1 text-xs text-[#D32822]">
+          <CircleAlert className="h-3.5 w-3.5" />
+          The entered email address is invalid.
+        </p>
+      ) : null}
+
+      {hasLimitError ? (
+        <p className="mt-2 inline-flex items-center gap-1 text-xs text-[#C08100]">
+          <CircleAlert className="h-3.5 w-3.5" />
+          You can only invite 8 members at a time.
+        </p>
+      ) : null}
+
+      {!hasError ? (
+        <p className="mt-2 inline-flex items-center gap-1 text-xs text-[#6A6E72]">
+          <Info className="h-3.5 w-3.5" />
+          {helperText}
+        </p>
+      ) : null}
+
+      <div className={compact ? "mt-3 border-t border-[#E6EEF7] pt-3" : "mt-4 border-t border-[#E6EEF7] pt-4"}>
+        <p className="text-sm font-semibold text-[#192028]">People with Access</p>
+        <button
+          type="button"
+          onClick={() => setShowPeopleAccess(true)}
+          className={
+            compact
+              ? "mt-2 flex w-full items-center justify-between px-0 py-1 text-left"
+              : "mt-3 flex w-full items-center justify-between rounded-xl bg-[#F3F6FF] px-3 py-2 text-left"
+          }
+        >
+          <div className="flex items-center">
+            {accessPeople.slice(0, 5).map((person, index) => (
+              <span
+                key={person.id}
+                className="-ml-1.5 first:ml-0 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-[10px] font-semibold text-white"
+                style={{ backgroundColor: person.color, zIndex: 10 - index }}
+                title={person.name}
+              >
+                {person.initials}
+              </span>
+            ))}
+            <span className="ml-2 text-sm font-semibold text-[#192028]">+4 More</span>
+          </div>
+          <ChevronRight className="h-4 w-4 text-[#6A6E72]" />
+        </button>
+      </div>
+
+      <div className={compact ? "mt-3 border-t border-[#E6EEF7] pt-3" : "mt-4 border-t border-[#E6EEF7] pt-4"}>
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-[#192028]">Link Access</p>
+            <p className="mt-1 text-xs text-[#6A6E72]">Choose who can view this link</p>
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="h-9 rounded-full border border-[#E5E7EB] bg-white px-3 text-sm text-[#192028] inline-flex items-center gap-2"
+              >
+                {linkAccess}
+                <ChevronDown className="h-4 w-4 text-[#6A6E72]" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="z-[1300] w-[190px]">
+              {linkAccessOptions.map((option) => (
+                <DropdownMenuItem
+                  key={option}
+                  onSelect={() => setLinkAccess(option)}
+                  className="py-2"
+                >
+                  <div className="flex w-full items-start justify-between gap-3">
+                    <div className="text-left">
+                      <p className="text-sm text-[#192028]">{option}</p>
+                      <p className="text-[11px] text-[#6A6E72]">
+                        {option === "Only Invited"
+                          ? "Limited to this project"
+                          : option === "Workspace"
+                            ? "Anyone in workspace"
+                            : "Anyone on web."}
+                      </p>
+                    </div>
+                    {linkAccess === option ? (
+                      <Check className="mt-0.5 h-3.5 w-3.5 text-[#3B82F6]" />
+                    ) : null}
+                  </div>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        {copySuccess ? (
+          <div className="mt-3 flex h-10 items-center justify-center gap-2 rounded-full border border-[#36A463] bg-[#ECFDF3] text-sm font-semibold text-[#19703A]">
+            <CheckCircle2 className="h-4 w-4" />
+            Link copied
+          </div>
+        ) : (
+          <Button
+            variant="primary"
+            className="mt-3 h-10 w-full rounded-full text-sm"
+            onClick={handleCopyLink}
+          >
+            Copy &amp; Share link
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
