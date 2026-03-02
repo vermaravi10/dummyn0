@@ -6,9 +6,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ChevronDown, Share2 } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { Project } from "./types";
 import { MobileGitIntegration } from "./GitIntegrationUI";
+import { MobileShareProject } from "./ShareProjectUI";
 import { ProfileMenu } from "@/components/Profile/ProfileMenu";
 import type { UserProfile } from "@/components/Profile/types";
 import { useUserStore } from "@/stores/user.store";
@@ -19,7 +20,7 @@ interface MobilePlaygroundHeaderProps {
   onConfigureGithub?: () => void;
   onSyncEnabledGithub?: () => void;
   onSettingsClick?: () => void;
-  onSignOut?: () => void;
+  onSignOut?: () => void | Promise<void>;
 }
 
 export function MobilePlaygroundHeader({
@@ -100,12 +101,7 @@ export function MobilePlaygroundHeader({
 
       {/* Right - Actions */}
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className="w-8 h-8 flex items-center justify-center text-[#6A6E72] hover:text-[#192028] transition-colors"
-        >
-          <Share2 className="w-5 h-5" />
-        </button>
+        <MobileShareProject />
         <MobileGitIntegration
           onConfigure={onConfigureGithub}
           onSyncEnabled={onSyncEnabledGithub}

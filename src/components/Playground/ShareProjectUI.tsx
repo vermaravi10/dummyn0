@@ -1,0 +1,74 @@
+"use client";
+
+import { useState } from "react";
+import { ChevronLeft, Share2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import { ShareProjectPanel } from "@/components/Share/ShareProjectPanel";
+
+export function DesktopShareProject() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className="h-8 w-8 rounded-full flex items-center justify-center text-[#6A6E72] hover:text-[#192028] hover:bg-[#F4F6F9] transition-colors"
+          aria-label="Share project"
+        >
+          <Share2 className="w-4 h-4" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        sideOffset={12}
+        className="z-[1300] w-[390px] rounded-2xl border-0 bg-transparent p-0 shadow-none"
+      >
+        <ShareProjectPanel onClose={() => setOpen(false)} />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export function MobileShareProject() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="w-8 h-8 rounded-full flex items-center justify-center text-[#6A6E72] hover:text-[#192028] transition-colors"
+        aria-label="Share project"
+      >
+        <Share2 className="w-5 h-5" />
+      </button>
+
+      <Drawer open={open} onOpenChange={setOpen}>
+        <DrawerContent className="max-h-[88vh] rounded-t-3xl border border-[#E3ECF5] bg-white p-0">
+          <div className="mx-auto mt-2 h-1.5 w-16 rounded-full bg-[#E5E7EB]" />
+          <div className="mt-2 flex items-center gap-3 border-b border-[#E6EEF7] px-4 pb-3">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="rounded-lg p-1 text-[#192028]"
+              aria-label="Back"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="text-sm text-[#192028]">Back</span>
+            <p className="text-lg font-semibold text-[#192028]">Share Project</p>
+          </div>
+          <div className="overflow-y-auto p-3 pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC]">
+            <ShareProjectPanel onClose={() => setOpen(false)} compact />
+          </div>
+        </DrawerContent>
+      </Drawer>
+    </>
+  );
+}
