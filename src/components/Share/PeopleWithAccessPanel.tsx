@@ -52,39 +52,47 @@ export function PeopleWithAccessPanel({
     <div
       className={
         compact
-          ? "w-full rounded-2xl border border-[#E3ECF5] bg-white p-3"
+          ? "w-full overflow-hidden rounded-2xl border border-[#E3ECF5] bg-white"
           : "w-full rounded-2xl border border-[#E3ECF5] bg-white p-4 shadow-[0_18px_38px_rgba(15,23,42,0.14)]"
       }
     >
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={onBack}
-          className="rounded-full p-1 text-[#192028] hover:bg-[#F4F6F9]"
-          aria-label="Back to share panel"
-        >
-          <ChevronLeft className={compact ? "h-4 w-4" : "h-5 w-5"} />
-        </button>
-        <p
-          className={
-            compact
-              ? "text-base leading-none font-semibold text-[#192028]"
-              : "text-[20px] leading-none font-semibold text-[#192028]"
-          }
-        >
-          People with Access
-        </p>
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-full p-1 text-[#6A6E72] hover:bg-[#F4F6F9]"
-          aria-label="Close people with access panel"
-        >
-          <X className={compact ? "h-4 w-4" : "h-5 w-5"} />
-        </button>
-      </div>
+      {compact ? (
+        <div className="border-b border-[#E6EEF7] px-4 py-3">
+          <p className="text-center text-lg leading-none font-semibold text-[#192028]">
+            People with Access
+          </p>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onBack}
+            className="rounded-full p-1 text-[#192028] hover:bg-[#F4F6F9]"
+            aria-label="Back to share panel"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <p className="text-md leading-none font-semibold text-[#192028]">
+            People with Access
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full p-1 text-[#6A6E72] hover:bg-[#F4F6F9]"
+            aria-label="Close people with access panel"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+      )}
 
-      <div className="mt-4 max-h-[360px] space-y-2 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC]">
+      <div
+        className={
+          compact
+            ? "max-h-[360px] space-y-2 overflow-y-auto px-3 py-3 pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC]"
+            : "mt-4 max-h-[360px] space-y-2 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC]"
+        }
+      >
         {items.map((item) => (
           <div key={item.id} className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
@@ -141,7 +149,7 @@ export function PeopleWithAccessPanel({
 
       <Button
         variant="primary"
-        className="mt-3 h-10 w-full rounded-full text-sm"
+        className={compact ? "mx-3 mb-3 h-10 w-[calc(100%-24px)] rounded-full text-sm" : "mt-3 h-10 w-full rounded-full text-sm"}
         onClick={onCopyLink}
       >
         Copy &amp; Share link

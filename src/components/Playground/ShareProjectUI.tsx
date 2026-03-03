@@ -52,17 +52,20 @@ export function MobileShareProject() {
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent className="max-h-[88vh] rounded-t-3xl border border-[#E3ECF5] bg-white p-0">
           <div className="mx-auto mt-2 h-1.5 w-16 rounded-full bg-[#E5E7EB]" />
-          <div className="mt-2 flex items-center gap-3 border-b border-[#E6EEF7] px-4 pb-3">
+          <div className="mt-2 flex items-center border-b border-[#E6EEF7] px-4 pb-3">
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-lg p-1 text-[#192028]"
+              className="inline-flex items-center gap-1 rounded-lg p-1 text-[#192028]"
               aria-label="Back"
             >
               <ChevronLeft className="h-4 w-4" />
+              <span className="text-sm">Back</span>
             </button>
-            <span className="text-sm text-[#192028]">Back</span>
-            <p className="text-lg font-semibold text-[#192028]">Share Project</p>
+            <p className="-ml-[68px] flex-1 text-center text-[26px] font-semibold text-[#192028]">
+              Share Project
+            </p>
+            <span className="w-[68px]" aria-hidden />
           </div>
           <div className="overflow-y-auto p-3 pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC]">
             <ShareProjectPanel onClose={() => setOpen(false)} compact />
