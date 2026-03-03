@@ -29,7 +29,9 @@ export function SafeIframe({
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const retryKeyRef = useRef(0);
   const detachClickHandlerRef = useRef<(() => void) | null>(null);
-  const messageHandlerRef = useRef<(event: MessageEvent) => void>();
+  const messageHandlerRef = useRef<
+    ((event: MessageEvent) => void) | undefined
+  >(undefined);
 
   useEffect(() => {
     // Reset state when URL changes
