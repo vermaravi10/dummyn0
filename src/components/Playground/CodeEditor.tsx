@@ -7,7 +7,7 @@ import { usePlaygroundStore } from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { X, FileCode, Loader2, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { initializeVisualEdit } from "@/ast/visual-edit";
+import { createVisualEditSession, initializeVisualEdit } from "@/ast/visual-edit";
 import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
 
 // Dynamic import Monaco to avoid SSR issues
@@ -270,10 +270,14 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     if (!shouldParse) return;
     try {
       const { ast } = runAstPipeline(activeFileNode.content);
-      initializeVisualEdit({
+      const session = createVisualEditSession({
         currentCode: activeFileNode.content,
         currentAST: ast,
         currentFilePath: activeTab,
+        selectedNodeId: null,
+      });
+      initializeVisualEdit({
+        session,
         handlers: {
           setAST: () => undefined,
           setCode: () => undefined,
