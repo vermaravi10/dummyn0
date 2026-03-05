@@ -216,7 +216,7 @@ interface DesktopPlaygroundHeaderProps {
   project: Project;
   onConnectGithub?: () => void;
   onSettingsClick?: () => void;
-  onSignOut?: () => void;
+  onSignOut?: () => void | Promise<void>;
 }
 
 export function DesktopPlaygroundHeader({

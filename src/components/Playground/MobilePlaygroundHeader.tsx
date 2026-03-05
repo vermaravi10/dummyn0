@@ -19,7 +19,7 @@ interface MobilePlaygroundHeaderProps {
   onConfigureGithub?: () => void;
   onSyncEnabledGithub?: () => void;
   onSettingsClick?: () => void;
-  onSignOut?: () => void;
+  onSignOut?: () => void | Promise<void>;
 }
 
 export function MobilePlaygroundHeader({
