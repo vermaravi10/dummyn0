@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { Button } from "../ui/button";
 import { ChevronDown, Plus, X } from "lucide-react";
@@ -10,16 +10,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
-
 interface SyncWorkspaceGithubDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConnect?: () => void;
   zIndexClassName?: string;
 }
-
 const MOCK_ORG_OPTIONS = ["Option Name", "Kylon_Test_Repo", "kirsh_gitHub_Test"];
-
 export function SyncWorkspaceGithubDialog({
   open,
   onOpenChange,
@@ -30,17 +27,22 @@ export function SyncWorkspaceGithubDialog({
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const [orgMenuOpen, setOrgMenuOpen] = useState(false);
   const [selectedOrg, setSelectedOrg] = useState("Tony_gitHub");
-
   const workspaceOptions = useMemo(() => {
     if (workspaces.length === 0) return ["Allen's Workspace"];
     return workspaces.map((w) => w.name);
   }, [workspaces]);
-
   const workspaceName = useMemo(() => {
     const current = workspaces.find((w) => w.id === currentWorkspaceId);
     return current?.name || workspaces[0]?.name || "Allen's Workspace";
   }, [currentWorkspaceId, workspaces]);
   const [selectedWorkspace, setSelectedWorkspace] = useState<string>(workspaceName);
+  useEffect(() => {
+    // If there is no current selection or it is no longer a valid option,
+    // sync the selected workspace with the derived workspaceName.
+    if (!selectedWorkspace || !workspaceOptions.includes(selectedWorkspace)) {
+      setSelectedWorkspace(workspaceName);
+    }
+  }, [workspaceName, workspaceOptions, selectedWorkspace]);
 
   const selectedWorkspaceInitial = selectedWorkspace.trim().charAt(0).toUpperCase();
   const orgInitial = selectedOrg.trim().charAt(0).toUpperCase();
