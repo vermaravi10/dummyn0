@@ -28,6 +28,7 @@ import { useIntegrationStore } from "@/stores/integration.store";
 import { GithubIcon } from "../ui/icons/GithubIcon";
 import { PrivacySecurityDetails } from "./PrivacySecurity/PrivacySecurityDetails";
 import { KnowledgeBaseDetails } from "./KnowledgeBase";
+import { DomainsDetails } from "./Domains/DomainsDetails";
 
 interface SettingsContentProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
@@ -377,9 +378,12 @@ export function SettingsContent({
     );
   }
 
+  if (selectedItemId === "domains") {
+    return <DomainsDetails />;
+  }
+
   if (
     selectedItemId === "project-settings" ||
-    selectedItemId === "domains" ||
     selectedItemId === "connectors" ||
     selectedItemId === "website-info"
   ) {

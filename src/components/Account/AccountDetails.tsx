@@ -5,14 +5,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   AlertCircle,
-  Check,
   Camera,
+  Check,
   ChevronDown,
   Copy,
   ExternalLink,
   Shield,
   Smartphone,
 } from "lucide-react";
+import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 import { accountProfileMock, linkedAccountsMock } from "./mock-data";
 import { LinkedAccountsList } from "./LinkedAccountsList";
 import { validateEmail } from "@/lib/validation";
@@ -132,10 +133,16 @@ export function AccountDetails() {
     setPhoneSetupOpen(true);
   };
 
+  const { copiedKey, copyToClipboard, showCopiedKey } = useCopyFeedback();
+
   const handleCopyProfileUrl = async () => {
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(profile.profileUrl);
+      if (
+        typeof navigator !== "undefined" &&
+        navigator.clipboard &&
+        typeof navigator.clipboard.writeText === "function"
+      ) {
+        await copyToClipboard(profile.profileUrl, "profile-url");
       } else {
         const tempInput = document.createElement("input");
         tempInput.value = profile.profileUrl;
@@ -143,8 +150,8 @@ export function AccountDetails() {
         tempInput.select();
         document.execCommand("copy");
         document.body.removeChild(tempInput);
+        showCopiedKey("profile-url");
       }
-      notify.success("Profile URL copied");
     } catch {
       notify.error("Failed to copy profile URL");
     }
@@ -234,7 +241,11 @@ export function AccountDetails() {
                       aria-label="Copy profile link"
                       onClick={handleCopyProfileUrl}
                     >
-                      <Copy className="h-4 w-4 text-[#6A6E72]" />
+                      {copiedKey === "profile-url" ? (
+                        <Check className="h-4 w-4 text-[#16A34A]" />
+                      ) : (
+                        <Copy className="h-4 w-4 text-[#6A6E72]" />
+                      )}
                     </button>
                   </div>
                 </div>
