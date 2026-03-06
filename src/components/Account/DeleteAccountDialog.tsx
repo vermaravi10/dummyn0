@@ -284,7 +284,7 @@ export function DeleteAccountDialog({
                 <Button
                   variant="delete"
                   className="h-9 flex-1 rounded-full text-xs"
-                  disabled={!canProceedWorkspace}
+                  disabled={!workspaceInput.trim()}
                   onClick={handleWorkspaceNext}
                 >
                   Next
@@ -341,7 +341,7 @@ export function DeleteAccountDialog({
                 <Button
                   variant="delete"
                   className="h-9 flex-1 rounded-full text-xs"
-                  disabled={!canDelete}
+                  disabled={!emailInput.trim()}
                   onClick={handleDelete}
                 >
                   Delete Account
