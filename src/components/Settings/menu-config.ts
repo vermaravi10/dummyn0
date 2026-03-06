@@ -138,7 +138,7 @@ export const settingsSidebarConfig: MenuSection[] = [
     items: [
       {
         id: "account",
-        label: "John Doe",
+        label: "Profile Settings",
         icon: User,
       },
       {

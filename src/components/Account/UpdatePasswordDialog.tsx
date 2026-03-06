@@ -36,7 +36,7 @@ export function UpdatePasswordDialog({
       : "";
   const newPasswordError =
     newPassword.length > 0 && !validatePassword(newPassword)
-      ? "New password must be at least 8 characters."
+      ? "New password must be at least 8 characters and include uppercase, lowercase, a number, and a special character."
       : "";
   const confirmError =
     confirmPassword.length > 0 && confirmPassword !== newPassword
