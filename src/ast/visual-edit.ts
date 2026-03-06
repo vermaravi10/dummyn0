@@ -6,6 +6,7 @@ import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
 import { apply as applyInlineStyle } from "@/ast-engine/visual/inlineStyleTransformer";
 import { findNodeById as findNodeByIdInAst } from "@/ast-engine/visual/nodeFinder";
 import { executeVisualEdit } from "@/ast-engine/visual/visualEditController";
+import { runReconciliationAfterEdit } from "@/ast-engine/reconciliation/reconciliationAdapter";
 import {
   VisualEditRequest,
   VisualEditResponse,
@@ -95,23 +96,52 @@ const applyResponse = (
   }
 
   const targetPath = filePath ?? runtime.session?.currentFilePath ?? null;
-  setSessionAst(response.updatedAST);
-  setSessionCode(response.updatedCode);
+  if (!targetPath) return false;
 
-  if (runtime.handlers && targetPath && targetPath === runtime.session?.currentFilePath) {
-    runtime.handlers.setAST(response.updatedAST);
-    runtime.handlers.setCode(response.updatedCode);
-    runtime.handlers.updateEditor(response.updatedCode);
-    runtime.handlers.updatePreview(response.updatedCode);
-    return true;
-  }
+  void runReconciliationAfterEdit("visual", [
+    {
+      filePath: targetPath,
+      content: response.updatedCode,
+      ast: response.updatedAST,
+    },
+  ])
+    .then((result) => {
+      const reconciled = result.updatedFiles.find(
+        (file) => file.filePath === targetPath,
+      );
+      const nextCode = reconciled?.code ?? response.updatedCode;
+      const nextAst = reconciled?.ast ?? response.updatedAST;
 
-  if (targetPath) {
-    updateFileInStores(targetPath, response.updatedCode);
-    return true;
-  }
+      setSessionAst(nextAst);
+      setSessionCode(nextCode);
+      setSessionFilePath(targetPath);
 
-  return false;
+      if (runtime.handlers && targetPath === runtime.session?.currentFilePath) {
+        runtime.handlers.setAST(nextAst);
+        runtime.handlers.setCode(nextCode);
+        runtime.handlers.updateEditor(nextCode);
+        runtime.handlers.updatePreview(nextCode);
+      } else {
+        updateFileInStores(targetPath, nextCode);
+      }
+    })
+    .catch((error) => {
+      console.warn("[visual-edit] reconciliation failed:", error);
+      setSessionAst(response.updatedAST);
+      setSessionCode(response.updatedCode);
+      setSessionFilePath(targetPath);
+
+      if (runtime.handlers && targetPath === runtime.session?.currentFilePath) {
+        runtime.handlers.setAST(response.updatedAST);
+        runtime.handlers.setCode(response.updatedCode);
+        runtime.handlers.updateEditor(response.updatedCode);
+        runtime.handlers.updatePreview(response.updatedCode);
+      } else {
+        updateFileInStores(targetPath, response.updatedCode);
+      }
+    });
+
+  return true;
 };
 
 const hydrateSelectionFromFilesystem = (nodeId: string): boolean => {
@@ -167,15 +197,7 @@ const applyStyleFromFilesystem = (
       if (response.status !== "applied") {
         continue;
       }
-
-      setSession({
-        currentAST: response.updatedAST,
-        currentCode: response.updatedCode,
-        currentFilePath: path,
-        selectedNodeId: nodeId,
-      });
-      updateFileInStores(path, response.updatedCode);
-      return true;
+      return applyResponse(response, path);
     } catch {
       // Ignore parse errors for unrelated files.
     }
