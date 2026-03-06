@@ -97,6 +97,8 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   const [settingsTargetItem, setSettingsTargetItem] = useState<
     SettingsMenuItemId | undefined
   >(undefined);
+  const [settingsModalInstanceKey, setSettingsModalInstanceKey] = useState(0);
+  const [settingsDrawerInstanceKey, setSettingsDrawerInstanceKey] = useState(0);
   const clearUser = useUserStore((state) => state.clearUser);
   const router = useRouter();
   const [projectId, setProjectId] = useState<string>("");
@@ -124,7 +126,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   useEffect(() => {
     Promise.resolve(params).then((p) => {
       const currentProjectId = p?.projectId;
-      
+
       // Clear stores if projectId changed
       if (prevProjectIdRef.current !== null && prevProjectIdRef.current !== currentProjectId) {
         console.log("[ProjectPage] Project changed, clearing previous project stores", {
@@ -133,12 +135,12 @@ export default function ProjectPage({ params }: ProjectPageProps) {
         });
         clearPlaygroundStores(prevProjectIdRef.current);
       }
-      
+
       setProjectId(currentProjectId);
       setProject(createProjectFromId(currentProjectId));
       // Also set in store
       setStoreProjectId(currentProjectId);
-      
+
       prevProjectIdRef.current = currentProjectId;
     });
   }, [params, setStoreProjectId]);
@@ -226,6 +228,17 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
+  const openIntegrationsInSettings = (mode: "modal" | "drawer") => {
+    setSettingsTargetItem("integrations");
+    if (mode === "modal") {
+      setSettingsModalInstanceKey((prev) => prev + 1);
+      setSettingsModalOpen(true);
+      return;
+    }
+    setSettingsDrawerInstanceKey((prev) => prev + 1);
+    setSettingsDrawerOpen(true);
+  };
+
   const handleSignOut = async () => {
     try {
       await auth.logout();
@@ -256,12 +269,10 @@ export default function ProjectPage({ params }: ProjectPageProps) {
             <MobilePlaygroundHeader
               project={project}
               onConfigureGithub={() => {
-                setSettingsTargetItem("integrations");
-                setSettingsDrawerOpen(true);
+                openIntegrationsInSettings("drawer");
               }}
               onSyncEnabledGithub={() => {
-                setSettingsTargetItem("integrations");
-                setSettingsDrawerOpen(true);
+                openIntegrationsInSettings("drawer");
               }}
               onSettingsClick={handleSettingsClick}
               onSignOut={handleSignOut}
@@ -271,8 +282,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
             <DesktopPlaygroundHeader
               project={project}
               onConnectGithub={() => {
-                setSettingsTargetItem("integrations");
-                setSettingsModalOpen(true);
+                openIntegrationsInSettings("modal");
               }}
               onSettingsClick={handleSettingsClick}
               onSignOut={handleSignOut}
@@ -294,8 +304,8 @@ export default function ProjectPage({ params }: ProjectPageProps) {
                   mobileView === "chat"
                     ? "translateX(0)"
                     : mobileView === "preview"
-                    ? "translateX(-33.333%)"
-                    : "translateX(-66.666%)",
+                      ? "translateX(-33.333%)"
+                      : "translateX(-66.666%)",
               }}
             >
               <div className="w-1/3 flex-shrink-0 h-full">
@@ -347,11 +357,13 @@ export default function ProjectPage({ params }: ProjectPageProps) {
         </main>
       )}
       <SettingsModal
+        key={`settings-modal-${settingsModalInstanceKey}`}
         open={settingsModalOpen}
         onOpenChange={setSettingsModalOpen}
         initialSelectedItemId={settingsTargetItem}
       />
       <SettingsDrawer
+        key={`settings-drawer-${settingsDrawerInstanceKey}`}
         open={settingsDrawerOpen}
         onOpenChange={setSettingsDrawerOpen}
         initialSelectedItemId={settingsTargetItem}
