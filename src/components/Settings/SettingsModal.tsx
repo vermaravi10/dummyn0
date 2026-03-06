@@ -21,8 +21,8 @@ export function SettingsModal({
   initialSelectedItemId,
 }: SettingsModalProps) {
   const [selectedItemId, setSelectedItemId] = useState<
-    SettingsMenuItemId | "workspace"
-  >();
+    SettingsMenuItemId | "workspace" | undefined
+  >(initialSelectedItemId);
   const [selectedWorkspace, setSelectedWorkspace] = useState<
     Workspace | undefined
   >();
@@ -42,10 +42,6 @@ export function SettingsModal({
   };
 
   const handleOpenChange = (nextOpen: boolean) => {
-    if (nextOpen && initialSelectedItemId) {
-      setSelectedItemId(initialSelectedItemId);
-      setSelectedWorkspace(undefined);
-    }
     onOpenChange(nextOpen);
   };
 
