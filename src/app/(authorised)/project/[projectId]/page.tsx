@@ -15,6 +15,7 @@ import { notify } from "@/lib/notify";
 import { replaySnapshot } from "@/lib/replay-service";
 import { cn } from "@/lib/utils";
 import { clearPlaygroundStores } from "@/lib/store-cleanup";
+import { PublishFlow } from "@/components/Publish/PublishFlow";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { Monitor, Smartphone, Tablet } from "lucide-react";
@@ -92,6 +93,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   const [isMobile, setIsMobile] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [settingsDrawerOpen, setSettingsDrawerOpen] = useState(false);
+  const [publishFlowOpen, setPublishFlowOpen] = useState(false);
   const [settingsTargetItem, setSettingsTargetItem] = useState<
     SettingsMenuItemId | undefined
   >(undefined);
@@ -274,6 +276,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
               }}
               onSettingsClick={handleSettingsClick}
               onSignOut={handleSignOut}
+              onPublishClick={() => setPublishFlowOpen(true)}
             />
           ) : (
             <DesktopPlaygroundHeader
@@ -283,6 +286,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
               }}
               onSettingsClick={handleSettingsClick}
               onSignOut={handleSignOut}
+              onPublishClick={() => setPublishFlowOpen(true)}
             />
           )}
         </>
@@ -363,6 +367,12 @@ export default function ProjectPage({ params }: ProjectPageProps) {
         open={settingsDrawerOpen}
         onOpenChange={setSettingsDrawerOpen}
         initialSelectedItemId={settingsTargetItem}
+      />
+      <PublishFlow
+        open={publishFlowOpen}
+        onOpenChange={setPublishFlowOpen}
+        projectName={project?.name ?? "NO New Project"}
+        isMobile={isMobile}
       />
     </div>
   );

@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, Copy, X } from "lucide-react";
+import { AlertTriangle, Check, Copy, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface DeleteWorkspaceDialogProps {
@@ -41,7 +41,7 @@ export function DeleteWorkspaceDialog({
     try {
       await navigator.clipboard.writeText(workspaceName.toLowerCase());
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => setCopied(false), 5000);
     } catch (err) {
       console.error("Failed to copy:", err);
     }
@@ -113,7 +113,11 @@ export function DeleteWorkspaceDialog({
                 <span className="text-sm font-medium">
                   {workspaceName.toLowerCase()}
                 </span>
-                <Copy className="w-3.5 h-3.5 text-[#6A6E72] flex-shrink-0" />
+                {copied ? (
+                  <Check className="w-3.5 h-3.5 text-[#16A34A] flex-shrink-0" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5 text-[#6A6E72] flex-shrink-0" />
+                )}
               </Badge>{" "}
               below & delete workspace to confirm.
             </div>

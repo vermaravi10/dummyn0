@@ -6,7 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ChevronDown, Share2 } from "lucide-react";
+import { ChevronDown, Rocket, Share2 } from "lucide-react";
 import { Project } from "./types";
 import { MobileGitIntegration } from "./GitIntegrationUI";
 import { ProfileMenu } from "@/components/Profile/ProfileMenu";
@@ -19,6 +19,8 @@ interface MobilePlaygroundHeaderProps {
   onConfigureGithub?: () => void;
   onSyncEnabledGithub?: () => void;
   onSettingsClick?: () => void;
+  
+  onPublishClick?: () => void;
   onSignOut?: () => void | Promise<void>;
 }
 
@@ -28,6 +30,7 @@ export function MobilePlaygroundHeader({
   onSyncEnabledGithub,
   onSettingsClick,
   onSignOut,
+  onPublishClick,
 }: MobilePlaygroundHeaderProps) {
   const { name: userName, email: userEmail } = useUserStore();
 
@@ -105,6 +108,14 @@ export function MobilePlaygroundHeader({
           className="w-8 h-8 flex items-center justify-center text-[#6A6E72] hover:text-[#192028] transition-colors"
         >
           <Share2 className="w-5 h-5" />
+        </button>
+        <button
+          type="button"
+          onClick={onPublishClick}
+          className="w-8 h-8 rounded-full flex items-center justify-center text-white bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] shadow-[inset_0_4px_4px_rgba(32,46,60,0.70)]"
+          aria-label="Open publish flow"
+        >
+          <Rocket className="w-4 h-4" />
         </button>
         <MobileGitIntegration
           onConfigure={onConfigureGithub}
