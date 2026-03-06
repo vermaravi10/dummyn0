@@ -57,12 +57,28 @@ export function PeopleWithAccessPanel({
       }
     >
       {compact ? (
-        <div className="border-b border-[#E6EEF7] px-4 py-3">
-          <p className="text-center text-lg leading-none font-semibold text-[#192028]">
-            People with Access
-          </p>
-        </div>
-      ) : (
+          <div className="flex items-center justify-between border-b border-[#E6EEF7] px-4 py-3">
+            <button
+              type="button"
+              onClick={onBack}
+              className="rounded-full p-1 text-[#192028] hover:bg-[#F4F6F9]"
+              aria-label="Back to share panel"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <p className="text-lg leading-none font-semibold text-[#192028]">
+              People with Access
+            </p>
+            <button
+              type="button"
+              onClick={() => onClose?.()}
+              className="rounded-full p-1 text-[#6A6E72] hover:bg-[#F4F6F9]"
+              aria-label="Close people with access panel"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        ) : (
         <div className="flex items-center justify-between">
           <button
             type="button"
