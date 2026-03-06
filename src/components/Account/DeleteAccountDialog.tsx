@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 import { notify } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 
@@ -87,13 +88,10 @@ export function DeleteAccountDialog({
     );
   };
 
-  const handleCopy = async (value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      notify.success("Copied");
-    } catch {
-      notify.error("Failed to copy");
-    }
+  const { copiedKey, copyToClipboard } = useCopyFeedback();
+
+  const handleCopy = async (value: string, key: string) => {
+    await copyToClipboard(value, key);
   };
 
   const handleReasonContinue = () => {
@@ -234,10 +232,14 @@ export function DeleteAccountDialog({
                 <button
                   type="button"
                   className="inline-flex items-center gap-1 rounded-md border border-[#E3ECF5] bg-[#F4F6F9] px-1.5 py-0.5 align-middle text-[11px]"
-                  onClick={() => handleCopy(normalizedWorkspace)}
+                  onClick={() => handleCopy(normalizedWorkspace, "workspace")}
                 >
                   {normalizedWorkspace}
-                  <Copy className="h-3 w-3 text-[#6A6E72]" />
+                  {copiedKey === "workspace" ? (
+                    <Check className="h-3 w-3 text-[#16A34A]" />
+                  ) : (
+                    <Copy className="h-3 w-3 text-[#6A6E72]" />
+                  )}
                 </button>{" "}
                 to confirm deletion.
                 <br />
@@ -300,10 +302,14 @@ export function DeleteAccountDialog({
                 <button
                   type="button"
                   className="inline-flex items-center gap-1 rounded-md border border-[#E3ECF5] bg-[#F4F6F9] px-1.5 py-0.5 align-middle text-[11px]"
-                  onClick={() => handleCopy(accountEmail)}
+                  onClick={() => handleCopy(accountEmail, "email")}
                 >
                   {accountEmail}
-                  <Copy className="h-3 w-3 text-[#6A6E72]" />
+                  {copiedKey === "email" ? (
+                    <Check className="h-3 w-3 text-[#16A34A]" />
+                  ) : (
+                    <Copy className="h-3 w-3 text-[#6A6E72]" />
+                  )}
                 </button>{" "}
                 your current account.
               </p>

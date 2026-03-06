@@ -178,12 +178,23 @@ export const promptsHistoryApi = {
     if (!projectId) {
       throw new ApiError(400, "Missing projectId");
     }
-    return restFetch<PromptHistorySnapshot[]>(
-      `${REST_ENDPOINTS.table(
-        SUPABASE_TABLES.promptsHistory
-      )}?select=id,project_id,project_chat_id,prompt_id,storage_data,created_at,updated_at&project_id=eq.${projectId}&order=created_at.desc`,
-      { method: "GET" }
-    );
+    try {
+      return await restFetch<PromptHistorySnapshot[]>(
+        `${REST_ENDPOINTS.table(
+          SUPABASE_TABLES.promptsHistory
+        )}?select=id,project_id,project_chat_id,prompt_id,storage_data,created_at,updated_at&project_id=eq.${projectId}&order=created_at.desc`,
+        { method: "GET" }
+      );
+    } catch (error) {
+      // If there is no active session, treat as "no prompts" instead of crashing the UI.
+      if (
+        error instanceof ApiError &&
+        (error.status === 401 || error.message === "No active session")
+      ) {
+        return [];
+      }
+      throw error;
+    }
   },
 
   async getPromptHistoryByPromptId(
