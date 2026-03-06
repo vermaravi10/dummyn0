@@ -216,6 +216,8 @@ interface DesktopPlaygroundHeaderProps {
   project: Project;
   onConnectGithub?: () => void;
   onSettingsClick?: () => void;
+  
+  onPublishClick?: () => void;
   onSignOut?: () => void | Promise<void>;
 }
 
@@ -224,6 +226,7 @@ export function DesktopPlaygroundHeader({
   onConnectGithub,
   onSettingsClick,
   onSignOut,
+  onPublishClick,
 }: DesktopPlaygroundHeaderProps) {
   const {
     desktopContentView,
@@ -669,7 +672,12 @@ export function DesktopPlaygroundHeader({
         <DesktopGitIntegration onConnect={onConnectGithub} />
 
         {/* Publish Button */}
-        <Button variant="primary" size="sm" className="h-8 px-4">
+        <Button
+          variant="primary"
+          size="sm"
+          className="h-8 px-4"
+          onClick={onPublishClick}
+        >
           Publish
         </Button>
 
