@@ -270,8 +270,10 @@ export function ShareProjectPanel({
                   {person.initials}
                 </span>
               ))}
-              <span className="ml-2 text-sm font-semibold text-[#192028]">+4 More</span>
-            </div>
+              <span className="ml-2 text-sm font-semibold text-[#192028]">
+                {accessPeople.length > 5 ? `+${accessPeople.length - 5} More` : null}
+              </span>            
+              </div>
             <ChevronRight className="h-4 w-4 text-[#6A6E72]" />
           </button>
         </div>

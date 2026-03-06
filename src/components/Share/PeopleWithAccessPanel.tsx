@@ -77,7 +77,7 @@ export function PeopleWithAccessPanel({
           </p>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => onClose?.()}
             className="rounded-full p-1 text-[#6A6E72] hover:bg-[#F4F6F9]"
             aria-label="Close people with access panel"
           >
