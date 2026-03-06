@@ -12,7 +12,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { PeopleMember } from "./types";
 import { notify } from "@/lib/notify";
-import { Copy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
+import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 
 interface RemoveMemberDialogProps {
   open: boolean;
@@ -30,6 +31,7 @@ export function RemoveMemberDialog({
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { copiedKey, copyToClipboard } = useCopyFeedback();
 
   const firstName = useMemo(() => member?.name?.split(" ")[0] ?? "", [member]);
   const memberLabel = member?.name || "";
@@ -86,10 +88,14 @@ export function RemoveMemberDialog({
                   <button
                     type="button"
                     aria-label="Copy member name"
-                    onClick={() => navigator?.clipboard?.writeText?.(firstName)}
+                    onClick={() => copyToClipboard(firstName, "member-name")}
                     className="p-1 rounded hover:bg-[#dbe6ff]"
                   >
-                    <Copy size={12} />
+                    {copiedKey === "member-name" ? (
+                      <Check size={12} className="text-[#16A34A]" />
+                    ) : (
+                      <Copy size={12} />
+                    )}
                   </button>
                 </span>{" "}
                 to confirm deletion.

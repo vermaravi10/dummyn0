@@ -12,6 +12,8 @@ import { notify } from "@/lib/notify";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { PrivacySecurityDetails } from "./PrivacySecurity/PrivacySecurityDetails";
 import { KnowledgeBaseDetails } from "./KnowledgeBase";
+import { DomainsDetails } from "./Domains/DomainsDetails";
+
 interface SettingsContentProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
   selectedWorkspace?: Workspace;
@@ -110,9 +112,12 @@ export function SettingsContent({
     );
   }
 
+  if (selectedItemId === "domains") {
+    return <DomainsDetails />;
+  }
+
   if (
     selectedItemId === "project-settings" ||
-    selectedItemId === "domains" ||
     selectedItemId === "connectors" ||
     selectedItemId === "website-info"
   ) {
