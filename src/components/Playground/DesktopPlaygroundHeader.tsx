@@ -19,7 +19,6 @@ import {
   History,
   PanelLeft,
   RefreshCw,
-  Share2,
   Monitor,
   Tablet,
   Smartphone,
@@ -48,6 +47,7 @@ import { ProgressStep } from "@/components/Playground/sse-types";
 import { replaySnapshot } from "@/lib/replay-service";
 import { notify } from "@/lib/notify";
 import { DesktopGitIntegration } from "./GitIntegrationUI";
+import { DesktopShareProject } from "./ShareProjectUI";
 
 // Transform API format back to builder format for replay
 function transformApiToBuilderSnapshot(
@@ -667,14 +667,7 @@ export function DesktopPlaygroundHeader({
 
       {/* Right Section */}
       <div className="flex items-center gap-2 justify-self-end">
-        {/* Share Button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-8 w-8 p-0 text-[#6A6E72] hover:text-[#192028]"
-        >
-          <Share2 className="w-4 h-4" />
-        </Button>
+        <DesktopShareProject />
 
         <DesktopGitIntegration onConnect={onConnectGithub} />
 
