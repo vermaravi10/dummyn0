@@ -9,6 +9,7 @@ import {
 import { ChevronDown, Rocket, Share2 } from "lucide-react";
 import { Project } from "./types";
 import { MobileGitIntegration } from "./GitIntegrationUI";
+import { MobileShareProject } from "./ShareProjectUI";
 import { ProfileMenu } from "@/components/Profile/ProfileMenu";
 import type { UserProfile } from "@/components/Profile/types";
 import { useUserStore } from "@/stores/user.store";
@@ -103,12 +104,13 @@ export function MobilePlaygroundHeader({
 
       {/* Right - Actions */}
       <div className="flex items-center gap-2">
-        <button
+        <MobileShareProject />
+        {/* <button
           type="button"
           className="w-8 h-8 flex items-center justify-center text-[#6A6E72] hover:text-[#192028] transition-colors"
         >
           <Share2 className="w-5 h-5" />
-        </button>
+        </button> */}
         <button
           type="button"
           onClick={onPublishClick}
