@@ -8,8 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { notify } from "@/lib/notify";
-import { msg } from "@/lib/constants/messages";
+import { notifyKey } from "@/lib/notify";
 import {
   Check,
   CheckCircle2,
@@ -78,7 +77,7 @@ export function ShareProjectPanel({
 
   const handleInvite = () => {
     if (!canInvite) return;
-    notify.success(msg("share.invite.success", { count: validInviteCount }));
+    notifyKey("share.invite.success", { params: { count: validInviteCount } });
     setChips([]);
     setInput("");
   };
@@ -88,7 +87,7 @@ export function ShareProjectPanel({
       await navigator.clipboard.writeText(shareLink);
       setCopySuccess(true);
     } catch {
-      notify.error(msg("share.copyLink.failed"));
+      notifyKey("share.copyLink.failed");
     }
   };
 

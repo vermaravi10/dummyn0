@@ -12,8 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { notify } from "@/lib/notify";
-import { msg } from "@/lib/constants/messages";
+import { notifyKey } from "@/lib/notify";
 
 export function MultiselectModal() {
   const { multiselect, setMultiselect, projectId } = usePlaygroundStore();
@@ -37,11 +36,11 @@ export function MultiselectModal() {
     }
 
     try {
-      notify.warning(msg("playground.multiselect.disabled"));
+      notifyKey("playground.multiselect.disabled");
       setMultiselect(null);
       setSelectedIds([]);
     } catch (error) {
-      notify.error(msg("playground.multiselect.submit.failed", { error }));
+      notifyKey("playground.multiselect.submit.failed", { params: { error } });
     }
   };
 

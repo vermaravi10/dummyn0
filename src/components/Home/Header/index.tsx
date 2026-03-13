@@ -20,7 +20,7 @@ import { ProfileMenu } from "@/components/Profile/ProfileMenu";
 import { mockUserProfile } from "@/components/Workspace/mock-data";
 import { SettingsModal } from "@/components/Settings/SettingsModal";
 import { CreateWorkspace } from "@/components/Workspace/CreateWorkspace";
-import { notify } from "../../../lib/notify";
+import { notify, notifyKey } from "../../../lib/notify";
 import { msg } from "@/lib/constants/messages";
 import { UserProfile } from "@/components/Profile/types";
 import { auth } from "@/lib/auth/auth-service";
@@ -86,7 +86,7 @@ export function Header() {
           return;
         }
         if (path !== "/on-boarding") {
-          notify.warning(msg("auth.profile.complete.warning"));
+          notifyKey("auth.profile.complete.warning");
           router.replace("/on-boarding");
         }
       } catch (error) {
@@ -303,7 +303,7 @@ export function Header() {
                     clearUser();
                     window.dispatchEvent(new Event("n0-auth-changed"));
                     setUserLoggedIn(false);
-                    notify.success(msg("auth.logout.success"));
+                    notifyKey("auth.logout.success");
                   }
                 }}
                 onCreateWorkspace={() => setCreateWorkspaceOpen(true)}
@@ -428,7 +428,7 @@ export function Header() {
                         window.dispatchEvent(new Event("n0-auth-changed"));
                         setUserLoggedIn(false);
                         setMobileMenuOpen(false);
-                        notify.success(msg("auth.logout.success"));
+                        notifyKey("auth.logout.success");
                         localStorage.clear();
                       });
                       setMobileMenuOpen(false);
@@ -468,9 +468,7 @@ export function Header() {
             await api.workspaces.createWorkspace({ name: workspaceName });
             const workspaces = await api.workspaces.getUserWorkspaces();
             setWorkspaces(workspaces);
-            notify?.success(msg("workspace.create.success"), {
-              variant: "solid",
-            });
+            notifyKey("workspace.create.success");
             setCreateWorkspaceOpen(false);
           } catch (error) {
             const message =

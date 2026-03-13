@@ -8,8 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import { RoleUpdateDialog } from "./RoleUpdateDialog";
 import { PeopleMember, PeopleRole } from "./types";
-import { notify } from "@/lib/notify";
-import { msg } from "@/lib/constants/messages";
+import { notifyKey } from "@/lib/notify";
 import { InviteMemberDialog } from "./InviteMemberDialog";
 import { RemoveMemberDialog } from "./RemoveMemberDialog";
 
@@ -60,12 +59,12 @@ export function PeopleDetails() {
           : m
       )
     );
-    notify.success(msg("people.role.update.success"));
+    notifyKey("people.role.update.success");
     setPendingRoleChange(null);
   };
 
   const handleInvite = (emails: string[], role: PeopleRole) => {
-    notify.success(msg("people.invite.success", { count: emails.length }));
+    notifyKey("people.invite.success", { params: { count: emails.length } });
   };
 
   const handleRemove = (member: PeopleMember) => {

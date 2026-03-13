@@ -19,7 +19,7 @@ import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useUserStore } from "@/stores/user.store";
 import { useProjectStore } from "@/stores/project.store";
 import { api } from "@/lib/api";
-import { notify } from "@/lib/notify";
+import { notify, notifyKey } from "@/lib/notify";
 import { msg } from "@/lib/constants/messages";
 
 type DrawerView = "menu" | "workspace-details" | "people";
@@ -188,9 +188,7 @@ export function SettingsDrawer({
               try {
                 const refreshed = await api.workspaces.getUserWorkspaces();
                 setWorkspaces(refreshed);
-                notify.success(msg("workspace.delete.success"), {
-                  variant: "solid",
-                });
+                notifyKey("workspace.delete.success");
               } catch (error) {
                 notify.error(
                   error instanceof Error

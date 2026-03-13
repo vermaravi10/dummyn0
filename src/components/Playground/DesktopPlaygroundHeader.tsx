@@ -45,7 +45,7 @@ import { ChatMessage } from "@/components/Playground/types";
 import { EditTimelineEntry, SuggestionEntry } from "@/stores/playground-store";
 import { ProgressStep } from "@/components/Playground/sse-types";
 import { replaySnapshot } from "@/lib/replay-service";
-import { notify } from "@/lib/notify";
+import { notifyKey } from "@/lib/notify";
 import { msg } from "@/lib/constants/messages";
 import { DesktopGitIntegration } from "./GitIntegrationUI";
 import { DesktopShareProject } from "./ShareProjectUI";
@@ -361,12 +361,12 @@ export function DesktopPlaygroundHeader({
           apiSnapshot.storage_data
         );
         await replaySnapshot(builderSnapshot);
-        notify.success(msg("playground.history.restore.success"));
+        notifyKey("playground.history.restore.success");
       } else {
-        notify.error(msg("playground.history.snapshot.load.failed"));
+        notifyKey("playground.history.snapshot.load.failed");
       }
     } catch (error) {
-      notify.error(msg("playground.history.restore.failed"));
+      notifyKey("playground.history.restore.failed");
     } finally {
       setIsReplaying(false);
     }

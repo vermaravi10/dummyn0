@@ -7,8 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { CustomHeroSection } from "./style";
 import { api } from "@/lib/api";
 import { ApiError } from "@/lib/api/client";
-import { notify } from "@/lib/notify";
-import { msg } from "@/lib/constants/messages";
+import { notify, notifyKey } from "@/lib/notify";
 import { useProjectStore } from "@/stores/project.store";
 import { auth } from "@/lib/auth/auth-service";
 import { useRouter } from "next/navigation";
@@ -379,7 +378,7 @@ const HeroSection = () => {
       } catch (err) {
         if (isActive) {
           // notify.error(getReadableError(err));
-          notify.error(msg("generic.retry.error"));
+          notifyKey("generic.retry.error");
         }
       } finally {
         if (isActive) {
@@ -498,7 +497,7 @@ const HeroSection = () => {
         localStorage.removeItem("n0_prompt_draft");
       }
 
-      notify.success(msg("project.create.success"));
+      notifyKey("project.create.success");
 
       // Redirect to project page
       router.push(`/project/${project?.id}`);

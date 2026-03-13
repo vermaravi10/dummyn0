@@ -14,8 +14,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { notify } from "@/lib/notify";
-import { msg } from "@/lib/constants/messages";
+import { notifyKey } from "@/lib/notify";
 import { ArrowLeft, ExternalLink, Link2 } from "lucide-react";
 import { GithubAuthMock } from "../Integrations/GithubAuthMock";
 import { LinkWorkspaceGithubDialog } from "../Integrations/LinkWorkspaceGithubDialog";
@@ -112,7 +111,7 @@ export function DesktopGitIntegration({ onConnect }: DesktopGitIntegrationProps)
                 onClick={() => {
                   setOpen(false);
                   if (onConnect) onConnect();
-                  else notify.success(msg("integration.open.configure.success"));
+                  else notifyKey("integration.open.configure.success");
                 }}
               >
                 Configure
@@ -267,7 +266,7 @@ export function MobileGitIntegration({
         onOpenChange={setShowGithubAuthMock}
         onAuthorize={() => {
           setShowLinkWorkspaceDialog(true);
-          notify.success(msg("integration.authorization.success"));
+          notifyKey("integration.authorization.success");
         }}
       />
       <LinkWorkspaceGithubDialog
