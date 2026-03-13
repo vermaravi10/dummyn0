@@ -24,6 +24,7 @@ import { SettingsMenuItemId } from "@/components/Settings/menu-config";
 import { auth } from "@/lib/auth/auth-service";
 import { useUserStore } from "@/stores/user.store";
 import { useRouter } from "next/navigation";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 interface ProjectPageProps {
   params: Promise<{ projectId: string }>;
@@ -245,11 +246,8 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     } catch (err) {
       console.warn("Logout error", err);
     } finally {
-      localStorage.removeItem("n0_access_token");
-      localStorage.removeItem("n0_refresh_token");
-      localStorage.removeItem("n0_token_type");
+      sessionBoundary.auth.logout();
       clearUser();
-      window.dispatchEvent(new Event("n0-auth-changed"));
       notifyKey("auth.logout.success");
       router.push("/");
     }

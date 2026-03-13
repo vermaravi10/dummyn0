@@ -15,7 +15,7 @@ import { useState, useEffect } from "react";
 import { auth } from "@/lib/auth/auth-service";
 import { Loader2 } from "lucide-react";
 import { notify } from "@/lib/notify";
-import { ApiError } from "@/lib/api/client";
+import { appErrorMessage } from "@/lib/errors/app-error";
 
 interface AuthModalProps {
   mode: "login" | "signup";
@@ -48,15 +48,6 @@ export function AuthModal({
     setCurrentMode(newMode);
   };
 
-  const getReadableError = (err: unknown) => {
-    if (err instanceof ApiError) {
-      const payload = err.payload as any;
-      return payload?.message || payload?.error || err.message;
-    }
-    if (err instanceof Error) return err.message;
-    return "Something went wrong. Please try again.";
-  };
-
   const handleOAuth = async (provider: "google" | "github") => {
     if (oauthLoading) return;
     setOauthLoading(provider);
@@ -68,7 +59,7 @@ export function AuthModal({
       if (!url) throw new Error("Unable to start OAuth flow.");
       window.location.href = url;
     } catch (err) {
-      notify.error(getReadableError(err));
+      notify.error(appErrorMessage(err, { scope: "auth" }));
     } finally {
       setOauthLoading(null);
     }

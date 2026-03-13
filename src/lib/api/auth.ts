@@ -18,6 +18,7 @@ import {
   supabaseAnonKey,
 } from "@/lib/api/supabase-session";
 import { useUserStore } from "@/stores/user.store";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 export type Profile = {
   id: string;
@@ -75,7 +76,7 @@ const persistSupabaseSession = (
         name: payload.profile?.full_name ?? null,
         workspaceName: payload.workspaceName ?? null,
       });
-      window.dispatchEvent(new Event("n0-auth-changed"));
+      sessionBoundary.events.emitAuthChanged();
       return;
     }
     clearStoredSession();
@@ -99,20 +100,23 @@ const persistSupabaseSession = (
     email: email || null,
     name: fullName || null,
   });
-  localStorage.setItem("n0_token_type", tokenType);
+  sessionBoundary.storage.setItem(
+    sessionBoundary.storage.keys.tokenType,
+    tokenType
+  );
   if (payload?.workspaceName) {
     setUser({ workspaceName: payload.workspaceName });
   }
-  window.dispatchEvent(new Event("n0-auth-changed"));
+  sessionBoundary.events.emitAuthChanged();
 };
 
 const clearStoredSession = () => {
   if (typeof window === "undefined") return;
   clearStoredTokens();
   useUserStore.getState().clearUser();
-  localStorage.removeItem("n0_token_type");
-  localStorage.removeItem("n0_token_expiry");
-  window.dispatchEvent(new Event("n0-auth-changed"));
+  sessionBoundary.storage.removeItem(sessionBoundary.storage.keys.tokenType);
+  sessionBoundary.storage.removeItem(sessionBoundary.storage.keys.tokenExpiry);
+  sessionBoundary.events.emitAuthChanged();
 };
 
 const toApiError = (

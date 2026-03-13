@@ -1,7 +1,10 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { usePlaygroundStore } from "@/stores/playground-store";
+import {
+  selectCurrentModalProgressInstance,
+  usePlaygroundStore,
+} from "@/stores/playground-store";
 import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { ProgressStep } from "./sse-types";
@@ -19,9 +22,10 @@ export function ProgressPanel({
   instanceSteps,
   instanceMode,
 }: ProgressPanelProps) {
-  const store = usePlaygroundStore();
-  const { progressSteps, currentStepId, progressMode, inlineProgressSteps } =
-    store;
+  const progressInstances = usePlaygroundStore(
+    (state) => state.progressInstances
+  );
+  const modalInstance = usePlaygroundStore(selectCurrentModalProgressInstance);
 
   // If instance data is provided, use it exclusively; otherwise use current store state
   const isUsingInstance =
@@ -30,9 +34,15 @@ export function ProgressPanel({
   const steps = isUsingInstance
     ? (instanceSteps || []).map((s) => ({ ...s })) // Deep copy for isolation
     : mode === "inline"
-    ? inlineProgressSteps
-    : progressSteps;
-  const effectiveMode = isUsingInstance ? instanceMode : progressMode;
+    ? progressInstances
+        .filter((inst) => inst.mode === "inline" && inst.steps.length > 0)
+        .sort((a, b) => b.initTimestamp - a.initTimestamp)[0]?.steps || []
+    : modalInstance?.steps || [];
+  const effectiveMode = isUsingInstance
+    ? instanceMode
+    : mode === "inline"
+    ? "inline"
+    : modalInstance?.mode ?? null;
 
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -44,10 +54,7 @@ export function ProgressPanel({
   }
 
   // Find the current active step (in_progress) or first pending step
-  // If using instance data, don't use currentStepId from store (find by status only)
-  const activeStep = instanceSteps
-    ? steps.find((s) => s.status === "in_progress")
-    : steps.find((s) => s.id === currentStepId || s.status === "in_progress");
+  const activeStep = steps.find((s) => s.status === "in_progress");
   const completedCount = steps.filter((s) => s.status === "completed").length;
   const totalCount = steps.length;
 

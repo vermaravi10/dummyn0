@@ -9,11 +9,11 @@ import { AccountDetails } from "../Account/AccountDetails";
 import { IntegrationsDetails } from "../Integrations/IntegrationsDetails";
 import { api } from "@/lib/api";
 import { notify, notifyKey } from "@/lib/notify";
-import { msg } from "@/lib/constants/messages";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { PrivacySecurityDetails } from "./PrivacySecurity/PrivacySecurityDetails";
 import { KnowledgeBaseDetails } from "./KnowledgeBase";
 import { DomainsDetails } from "./Domains/DomainsDetails";
+import { appErrorMessage } from "@/lib/errors/app-error";
 
 interface SettingsContentProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
@@ -53,11 +53,7 @@ export function SettingsContent({
                 onWorkspaceSelect?.(undefined);
               })
               .catch((error) => {
-                const message =
-                  error instanceof Error
-                    ? error.message
-                    : msg("workspace.delete.failed");
-                notify.error(message);
+                notify.error(appErrorMessage(error, { scope: "workspace" }));
                 // .finally(() => {
                 onWorkspaceSelect?.(undefined);
               });

@@ -41,6 +41,8 @@ export function useSSE(projectId: string): {
     createNewEditTimelineInstance,
     createNewProgressInstance,
     setPromptHistory,
+    upsertEditStart,
+    completeEditEntry,
   } = usePlaygroundStore();
 
   // Track if we've already switched to code mode for this stream
@@ -294,70 +296,15 @@ export function useSSE(projectId: string): {
           break;
 
         case "edit.start": {
-          // edit.start may be emitted multiple times with content chunks
-          // Find existing edit.start entry for this path or create new one
           const editPath = event.payload.path as string;
           const editContent =
             (event.payload as { content?: string }).content || "";
-
-          // Check if there's an existing "start" entry for this path
-          const editStoreState = usePlaygroundStore.getState();
-          const existingEntry = editStoreState?.editTimeline
-            ?.filter((e) => e.path === editPath && e.type === "start")
-            .sort((a, b) => b.timestamp - a.timestamp)[0];
-
-          if (existingEntry) {
-            // Append to existing content (accumulate chunks)
-            const updatedContent = (existingEntry.content || "") + editContent;
-            console.log("Updating existing edit.start entry:", {
-              path: editPath,
-              oldLength: existingEntry.content?.length || 0,
-              newLength: updatedContent.length,
-            });
-            // Update the entry by removing old and adding new
-            usePlaygroundStore.setState((state) => ({
-              editTimeline: state.editTimeline
-                .filter((e) => e.id !== existingEntry.id)
-                .concat({
-                  ...existingEntry,
-                  content: updatedContent,
-                  timestamp: Date.now(), // Update timestamp to keep it fresh
-                }),
-            }));
-          } else {
-            // Create new entry
-            console.log("Creating new edit.start entry:", {
-              path: editPath,
-              contentLength: editContent.length,
-            });
-            const newEntry = {
-              id: `edit_start_${Date.now()}_${Math.random()
-                .toString(36)
-                .substr(2, 9)}`,
-              type: "start" as const,
-              path: editPath,
-              timestamp: Date.now(),
-              content: editContent,
-            };
-            addEditEntry(newEntry);
-
-            // Verify entry was added
-            setTimeout(() => {
-              const verifyState = usePlaygroundStore.getState();
-              const addedEntry = verifyState?.editTimeline?.find(
-                (e) => e.id === newEntry.id
-              );
-              console.log("edit.start: Verified entry in store:", {
-                entryId: newEntry.id,
-                found: !!addedEntry,
-                entryType: addedEntry?.type,
-                entryPath: addedEntry?.path,
-                hasContent: !!addedEntry?.content,
-                contentLength: addedEntry?.content?.length || 0,
-                totalTimelineLength: verifyState?.editTimeline?.length,
-              });
-            }, 0);
+          const baseline = currentPromptBaselineRef.current;
+          if (!baseline) {
+            console.error("[useSSE] edit.start: baseline not set!");
+            break;
           }
+          upsertEditStart(editPath, editContent, baseline);
           break;
         }
 
@@ -373,86 +320,9 @@ export function useSSE(projectId: string): {
           const TEST_DELAY_MS = 2500; // 15 seconds delay for testing
 
           setTimeout(() => {
-            // Get current state to check for start entries
-            const endStoreState = usePlaygroundStore.getState();
-            const startEntries = endStoreState.editTimeline.filter(
-              (e) => e.path === endPath && e.type === "start"
-            );
-
-            console.log(
-              "edit.end: Processing after delay - Found start entries to remove:",
-              {
-                path: endPath,
-                startEntriesCount: startEntries.length,
-                startEntries: startEntries.map((e) => ({
-                  id: e.id,
-                  path: e.path,
-                  contentLength: e.content?.length || 0,
-                })),
-                currentTimelineLength: endStoreState.editTimeline.length,
-              }
-            );
-
-            // Remove the start entry for this path and add end entry
-            // Use the current baseline to add to the correct instance
             const baseline = currentPromptBaselineRef.current;
             if (baseline) {
-              const newEntry = {
-                id: `edit_end_${Date.now()}_${Math.random()
-                  .toString(36)
-                  .substr(2, 9)}`,
-                type: "end" as const,
-                path: endPath,
-                timestamp: Date.now(),
-                duration_ms: duration_ms,
-              };
-              // Find and update the instance for this baseline
-              usePlaygroundStore.setState((state) => {
-                const instance = state.editTimelineInstances.find(
-                  (inst) => inst.baselineTimestamp === baseline
-                );
-                if (instance) {
-                  // Remove start entries for this path and add end entry (deep copy)
-                  const filtered = instance.entries
-                    .filter((e) => !(e.path === endPath && e.type === "start"))
-                    .map((e) => ({ ...e })); // Deep copy
-                  const updatedInstances = state.editTimelineInstances.map(
-                    (inst) =>
-                      inst.baselineTimestamp === baseline
-                        ? { ...inst, entries: [...filtered, { ...newEntry }] } // Deep copy
-                        : inst // Keep old instances untouched
-                  );
-                  // Legacy support - only update if this is the current baseline
-                  const allEntries = updatedInstances.flatMap(
-                    (inst) => inst.entries
-                  );
-                  return {
-                    editTimelineInstances: updatedInstances,
-                    editTimeline:
-                      baseline === state.currentEditTimelineBaseline
-                        ? allEntries
-                        : state.editTimeline,
-                  };
-                }
-                return state;
-              });
-            } else {
-              // Fallback to old method if no baseline
-              usePlaygroundStore.setState((state) => {
-                const filtered = state.editTimeline.filter(
-                  (e) => !(e.path === endPath && e.type === "start")
-                );
-                const newEntry = {
-                  id: `edit_end_${Date.now()}_${Math.random()
-                    .toString(36)
-                    .substr(2, 9)}`,
-                  type: "end" as const,
-                  path: endPath,
-                  timestamp: Date.now(),
-                  duration_ms: duration_ms,
-                };
-                return { editTimeline: filtered.concat(newEntry) };
-              });
+              completeEditEntry(endPath, duration_ms, baseline);
             }
           }, TEST_DELAY_MS);
 
@@ -743,6 +613,8 @@ export function useSSE(projectId: string): {
       updateProgressStep,
       updateInlineProgressStep,
       addEditEntry,
+      upsertEditStart,
+      completeEditEntry,
       addSuggestion,
       setMultiselect,
       setPreviewUrl,

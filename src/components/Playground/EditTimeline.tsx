@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  selectCurrentEditTimelineInstance,
   usePlaygroundStore,
   EditTimelineEntry,
 } from "@/stores/playground-store";
@@ -251,14 +252,19 @@ interface EditTimelineProps {
 }
 
 export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps = {}) {
-  const store = usePlaygroundStore();
-  const { editTimeline, isEditTimelineOpen, toggleEditTimeline } = store;
+  const isEditTimelineOpen = usePlaygroundStore(
+    (state) => state.isEditTimelineOpen
+  );
+  const toggleEditTimeline = usePlaygroundStore(
+    (state) => state.toggleEditTimeline
+  );
+  const currentInstance = usePlaygroundStore(selectCurrentEditTimelineInstance);
   
   // If instance data is provided, use it exclusively; otherwise use current store state
   // Deep copy to ensure isolation
   const entries = instanceEntries 
     ? instanceEntries.map((e) => ({ ...e })) // Deep copy for isolation
-    : editTimeline;
+    : currentInstance?.entries?.map((e) => ({ ...e })) || [];
 
   useEffect(() => {
     const styleId = "typing-animations-style";
@@ -302,7 +308,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
       </button>
 
       {isEditTimelineOpen && (
-        <EditTimelineContent editTimeline={editTimeline} />
+        <EditTimelineContent editTimeline={entries} />
       )}
     </div>
   );

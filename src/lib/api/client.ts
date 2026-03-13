@@ -1,3 +1,5 @@
+import { sessionBoundary } from "@/lib/auth/session-boundary";
+
 const DEFAULT_HEADERS: Record<string, string> = {
   "Content-Type": "application/json",
 };
@@ -28,7 +30,7 @@ type RequestOptions = {
 
 export async function apiFetch<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const token =
-    typeof window !== "undefined" ? localStorage.getItem("n0_access_token") : null;
+    sessionBoundary.auth.getAccessToken();
   const hasAuthHeader =
     Boolean(opts.headers?.Authorization) ||
     Boolean((opts.headers as Record<string, string> | undefined)?.authorization);

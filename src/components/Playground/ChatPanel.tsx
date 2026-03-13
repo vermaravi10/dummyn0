@@ -34,13 +34,9 @@ interface ChatPanelProps {
 export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   const {
     messages,
-    progressMode,
     isThinking,
     thinkingDuration,
     setProjectId,
-    progressInitTimestamp,
-    editTimeline,
-    editTimelineInitTimestamp,
     suggestions,
     errors,
     progressInstances,
@@ -133,38 +129,6 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     }
   });
 
-  // Legacy support - also add current progress/edit timeline if they exist
-  if (progressMode === "inline" && progressInitTimestamp) {
-    // Check if already added from instances
-    const alreadyAdded = timelineItems.some(
-      (item) =>
-        item.type === "progress" && item.timestamp === progressInitTimestamp
-    );
-    if (!alreadyAdded) {
-      timelineItems.push({
-        type: "progress",
-        id: "progress_inline_legacy",
-        timestamp: progressInitTimestamp,
-      });
-    }
-  }
-
-  if (editTimeline?.length > 0 && editTimelineInitTimestamp) {
-    // Check if already added from instances
-    const alreadyAdded = timelineItems.some(
-      (item) =>
-        item.type === "editTimeline" &&
-        item.timestamp === editTimelineInitTimestamp
-    );
-    if (!alreadyAdded) {
-      timelineItems.push({
-        type: "editTimeline",
-        id: "edit_timeline_legacy",
-        timestamp: editTimelineInitTimestamp,
-      });
-    }
-  }
-
   // Add suggestions
   suggestions?.forEach((suggestion) => {
     timelineItems?.push({
@@ -202,7 +166,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     }, 50); // Small delay to ensure content is rendered
 
     return () => clearTimeout(timeoutId);
-  }, [messages, progressMode, editTimeline, suggestions, errors, isThinking]);
+  }, [messages, progressInstances, editTimelineInstances, suggestions, errors, isThinking]);
 
   return (
     <div
@@ -225,8 +189,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
           className={cn("flex flex-col  p-2", isMobile ? "pb-0" : "")}
         >
           {(messages?.length ?? 0) === 0 &&
-          progressMode !== "inline" &&
-          (editTimeline?.length ?? 0) === 0 &&
+          timelineItems.length === 0 &&
           (suggestions?.length ?? 0) === 0 &&
           (errors?.length ?? 0) === 0 ? (
             <div className="flex-1 flex items-center justify-center text-[#9CA3AF] text-sm py-8">
@@ -356,12 +319,20 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       {/* Input Area */}
       <div className={cn("flex-shrink-0", isMobile ? "p-0" : "p-4 pt-0")}>
         {/* Progress Panel (modal mode - above input) */}
-        {progressMode === "modal" && (
+        {progressInstances.some(
+          (instance) => instance.mode === "modal" && instance.steps.length > 0
+        ) && (
           <div className="-mb-px">
             <ProgressPanel mode="modal" />
           </div>
         )}
-        <div className={cn(progressMode === "modal" && "-mt-px")}>
+        <div
+          className={cn(
+            progressInstances.some(
+              (instance) => instance.mode === "modal" && instance.steps.length > 0
+            ) && "-mt-px"
+          )}
+        >
           {isMobile ? (
             <MobileChatInput projectId={projectId} />
           ) : (

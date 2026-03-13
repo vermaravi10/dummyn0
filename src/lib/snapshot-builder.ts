@@ -64,10 +64,6 @@ export function buildChatSnapshot(
   const state = usePlaygroundStore?.getState();
   const timelineItems: ChatTimelineItem[] = [];
 
-  // If baseline is provided, use instance-based approach
-  const useInstances =
-    baselineTimestamp !== null && baselineTimestamp !== undefined;
-
   // First, add user message from input_prompt if provided
   // This ensures the user's prompt is always included in the snapshot
   if (inputPrompt) {
@@ -165,109 +161,35 @@ export function buildChatSnapshot(
   });
 
   // Add progress instances (one per prompt) - filter by baseline timestamp
-  if (useInstances && state.progressInstances) {
-    state.progressInstances.forEach((instance) => {
-      // Only include instances that match the current prompt's baseline
-      if (instance.baselineTimestamp === baselineTimestamp) {
-        if (instance.mode === "inline" && instance.steps?.length > 0) {
-          timelineItems?.push({
-            type: "progress",
-            id: instance.id,
-            timestamp: instance.initTimestamp,
-            steps: instance.steps,
-            mode: "inline",
-          });
-        } else if (instance.mode === "modal" && instance.steps?.length > 0) {
-          timelineItems?.push({
-            type: "progress",
-            id: instance.id,
-            timestamp: instance.initTimestamp,
-            steps: instance.steps,
-            mode: "modal",
-          });
-        }
-      }
+  state.progressInstances?.forEach((instance) => {
+    const include =
+      baselineTimestamp === null ||
+      baselineTimestamp === undefined ||
+      instance.baselineTimestamp === baselineTimestamp;
+    if (!include || instance.steps.length === 0) return;
+    timelineItems.push({
+      type: "progress",
+      id: instance.id,
+      timestamp: instance.initTimestamp,
+      steps: instance.steps,
+      mode: instance.mode,
     });
-  } else {
-    // Fallback to legacy support if no instances or no baseline
-    // Add inline progress (if exists, final state)
-    if (
-      state.progressMode === "inline" &&
-      state.progressInitTimestamp &&
-      state.inlineProgressSteps?.length > 0 &&
-      (baselineTimestamp === null ||
-        baselineTimestamp === undefined ||
-        state.progressInitTimestamp >= baselineTimestamp)
-    ) {
-      timelineItems.push({
-        type: "progress",
-        id: "progress_inline",
-        timestamp: state?.progressInitTimestamp,
-        steps: state?.inlineProgressSteps,
-        mode: "inline",
-      });
-    }
-
-    // Add modal progress (if exists, final state)
-    if (
-      state.progressMode === "modal" &&
-      state.progressInitTimestamp &&
-      state.progressSteps?.length > 0 &&
-      (baselineTimestamp === null ||
-        baselineTimestamp === undefined ||
-        state.progressInitTimestamp >= baselineTimestamp)
-    ) {
-      timelineItems?.push({
-        type: "progress",
-        id: "progress_modal",
-        timestamp: state?.progressInitTimestamp,
-        steps: state?.progressSteps,
-        mode: "modal",
-      });
-    }
-  }
+  });
 
   // Add edit timeline instances (one per prompt) - filter by baseline timestamp
-  if (useInstances && state.editTimelineInstances) {
-    state.editTimelineInstances.forEach((instance) => {
-      // Only include instances that match the current prompt's baseline
-      if (instance.baselineTimestamp === baselineTimestamp) {
-        // Include ALL entries (read, start, security_check, end) to show full timeline
-        // This matches what the user sees in the UI - all operations for each file
-        if (instance.entries?.length > 0) {
-          timelineItems.push({
-            type: "editTimeline",
-            id: instance.id,
-            timestamp: instance.initTimestamp,
-            entries: instance.entries, // Include all entries, not just "end"
-          });
-        }
-      }
+  state.editTimelineInstances?.forEach((instance) => {
+    const include =
+      baselineTimestamp === null ||
+      baselineTimestamp === undefined ||
+      instance.baselineTimestamp === baselineTimestamp;
+    if (!include || instance.entries.length === 0) return;
+    timelineItems.push({
+      type: "editTimeline",
+      id: instance.id,
+      timestamp: instance.initTimestamp,
+      entries: instance.entries,
     });
-  } else {
-    // Fallback to legacy support if no instances or no baseline
-    // Include ALL entries to show full timeline (read, start, security_check, end)
-    const allEditEntries = state.editTimeline?.filter(
-      (entry) =>
-        baselineTimestamp === null ||
-        baselineTimestamp === undefined ||
-        entry?.timestamp >= baselineTimestamp
-    );
-    if (
-      allEditEntries?.length > 0 &&
-      state.editTimelineInitTimestamp &&
-      (baselineTimestamp === null ||
-        baselineTimestamp === undefined ||
-        state.editTimelineInitTimestamp >= baselineTimestamp)
-    ) {
-      timelineItems.push({
-        type: "editTimeline",
-        id: "edit_timeline",
-        timestamp: state.editTimelineInitTimestamp,
-        entries: allEditEntries, // Include all entries
-      });
-    }
-  }
+  });
 
   // Add suggestions (final state)
   state.suggestions?.forEach((suggestion) => {

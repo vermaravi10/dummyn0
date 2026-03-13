@@ -21,13 +21,14 @@ import { mockUserProfile } from "@/components/Workspace/mock-data";
 import { SettingsModal } from "@/components/Settings/SettingsModal";
 import { CreateWorkspace } from "@/components/Workspace/CreateWorkspace";
 import { notify, notifyKey } from "../../../lib/notify";
-import { msg } from "@/lib/constants/messages";
 import { UserProfile } from "@/components/Profile/types";
 import { auth } from "@/lib/auth/auth-service";
 import { useUserStore } from "@/stores/user.store";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { appErrorMessage } from "@/lib/errors/app-error";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 export function Header() {
   const router = useRouter();
@@ -62,17 +63,16 @@ export function Header() {
       setMode(detail?.mode ?? "login");
       setauthModalOpen(true);
     };
-    window.addEventListener("n0-auth-open", handleAuthOpen as EventListener);
-    return () => {
-      window.removeEventListener("n0-auth-open", handleAuthOpen as EventListener);
-    };
+    return sessionBoundary.events.addAuthOpenListener(
+      handleAuthOpen as EventListener
+    );
   }, []);
 
   useEffect(() => {
     const runProfileGate = async (force = false) => {
       if (typeof window === "undefined") return;
-      const token = localStorage.getItem("n0_access_token");
-      const tokenType = localStorage.getItem("n0_token_type");
+      const token = sessionBoundary.auth.getAccessToken();
+      const tokenType = sessionBoundary.auth.getTokenType();
       if (!token || tokenType !== "oauth") return;
       if (oauthGateRan.current && !force) return;
       oauthGateRan.current = true;
@@ -96,67 +96,47 @@ export function Header() {
 
     // Capture OAuth hash params (if landing on / with tokens) and persist.
     if (typeof window !== "undefined") {
-      const hash = window.location.hash?.replace("#", "");
-      if (hash) {
-        const params = new URLSearchParams(hash);
-        const accessToken = params.get("access_token");
-        const refreshToken = params.get("refresh_token");
-        const expiresIn = params.get("expires_in");
-
-        if (accessToken) {
-          localStorage.setItem("n0_access_token", accessToken);
-          if (refreshToken) {
-            localStorage.setItem("n0_refresh_token", refreshToken);
-          } else {
-            localStorage.removeItem("n0_refresh_token");
-          }
-          localStorage.setItem("n0_token_type", "oauth");
-          if (expiresIn) {
-            const expiry = Math.floor(Date.now() / 1000) + Number(expiresIn);
-            localStorage.setItem("n0_token_expiry", String(expiry));
-          }
-
-          try {
-            const payload = JSON.parse(
-              atob(
-                accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")
-              )
-            );
-            const fullName =
-              payload?.user_metadata?.full_name ||
-              payload?.user_metadata?.name ||
-              payload?.full_name ||
-              payload?.name ||
-              "";
-            const emailFromToken =
-              payload?.email || payload?.user_metadata?.email || "";
-            const userIdFromToken = payload?.sub || payload?.user_id;
-
-            setUser({
-              name: fullName || null,
-              email: emailFromToken || null,
-              userId: userIdFromToken || null,
-            });
-          } catch (err) {
-            console.warn("Failed to decode OAuth token payload", err);
-          }
-
-          window.dispatchEvent(new Event("n0-auth-changed"));
-          // Remove hash for cleanliness
-          window.history.replaceState(
-            null,
-            "",
-            window.location.pathname + window.location.search
+      const synced = sessionBoundary.auth.syncFromOAuthHash();
+      if (synced?.accessToken) {
+        try {
+          const payload = JSON.parse(
+            atob(
+              synced.accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")
+            )
           );
-          oauthGateRan.current = false;
-          void runProfileGate(true);
+          const fullName =
+            payload?.user_metadata?.full_name ||
+            payload?.user_metadata?.name ||
+            payload?.full_name ||
+            payload?.name ||
+            "";
+          const emailFromToken =
+            payload?.email || payload?.user_metadata?.email || "";
+          const userIdFromToken = payload?.sub || payload?.user_id;
+
+          setUser({
+            name: fullName || null,
+            email: emailFromToken || null,
+            userId: userIdFromToken || null,
+          });
+        } catch (err) {
+          console.warn("Failed to decode OAuth token payload", err);
         }
+
+        // Remove hash for cleanliness
+        window.history.replaceState(
+          null,
+          "",
+          window.location.pathname + window.location.search
+        );
+        oauthGateRan.current = false;
+        void runProfileGate(true);
       }
     }
 
     const syncAuthState = async () => {
       if (typeof window === "undefined") return;
-      const token = localStorage.getItem("n0_access_token");
+      const token = sessionBoundary.auth.getAccessToken();
       const storeSnapshot = useUserStore.getState();
       const uid = storeSnapshot.userId;
       const email = storeSnapshot.email ?? "";
@@ -208,18 +188,9 @@ export function Header() {
       void syncAuthState();
       void runProfileGate();
     };
-    window.addEventListener("storage", handleAuthChanged);
-    window.addEventListener(
-      "n0-auth-changed",
+    return sessionBoundary.events.addAuthChangedListener(
       handleAuthChanged as EventListener
     );
-    return () => {
-      window.removeEventListener("storage", handleAuthChanged);
-      window.removeEventListener(
-        "n0-auth-changed",
-        handleAuthChanged as EventListener
-      );
-    };
   }, []);
 
   useEffect(() => {
@@ -297,11 +268,8 @@ export function Header() {
                   } catch (err) {
                     console.warn("Logout error", err);
                   } finally {
-                    localStorage.removeItem("n0_access_token");
-                    localStorage.removeItem("n0_refresh_token");
-                    localStorage.removeItem("n0_token_type");
+                    sessionBoundary.auth.logout();
                     clearUser();
-                    window.dispatchEvent(new Event("n0-auth-changed"));
                     setUserLoggedIn(false);
                     notifyKey("auth.logout.success");
                   }
@@ -421,15 +389,11 @@ export function Header() {
                     }}
                     onSignOut={() => {
                       auth.logout().finally(() => {
-                        localStorage.removeItem("n0_access_token");
-                        localStorage.removeItem("n0_refresh_token");
-                        localStorage.removeItem("n0_token_type");
+                        sessionBoundary.auth.logout();
                         clearUser();
-                        window.dispatchEvent(new Event("n0-auth-changed"));
                         setUserLoggedIn(false);
                         setMobileMenuOpen(false);
                         notifyKey("auth.logout.success");
-                        localStorage.clear();
                       });
                       setMobileMenuOpen(false);
                     }}
@@ -471,11 +435,7 @@ export function Header() {
             notifyKey("workspace.create.success");
             setCreateWorkspaceOpen(false);
           } catch (error) {
-            const message =
-              error instanceof Error
-                ? error.message
-                : msg("workspace.create.failed");
-            notify?.error(message);
+            notify.error(appErrorMessage(error, { scope: "workspace" }));
           }
         }}
       />

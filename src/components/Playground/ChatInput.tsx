@@ -2,7 +2,10 @@
 
 import { useState, useRef, KeyboardEvent, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { usePlaygroundStore } from "@/stores/playground-store";
+import {
+  selectCurrentModalProgressInstance,
+  usePlaygroundStore,
+} from "@/stores/playground-store";
 import { useSSE } from "@/hooks/useSSE";
 import { Plus, MessageSquare, Mic, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -14,9 +17,13 @@ interface ChatInputProps {
 export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isFocused, setIsFocused] = useState(false);
-  const { inputValue, setInputValue, isGenerating, isStreaming, progressMode } =
-    usePlaygroundStore();
-  const hasModalProgress = progressMode === "modal";
+  const inputValue = usePlaygroundStore((state) => state.inputValue);
+  const setInputValue = usePlaygroundStore((state) => state.setInputValue);
+  const isGenerating = usePlaygroundStore((state) => state.isGenerating);
+  const isStreaming = usePlaygroundStore((state) => state.isStreaming);
+  const hasModalProgress = Boolean(
+    usePlaygroundStore(selectCurrentModalProgressInstance)
+  );
 
   // Use projectId from props or generate one
   // Line 27 - Move to useMemo or useState

@@ -6,12 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRouter } from "next/navigation";
 import { auth } from "@/lib/auth/auth-service";
-import { ApiError } from "@/lib/api/client";
 import { notify } from "@/lib/notify";
 import { Loader2 } from "lucide-react";
 import { useEffect } from "react";
 import { AUTH_ENDPOINTS } from "@/lib/api/endpoint";
 import { useUserStore } from "@/stores/user.store";
+import { appErrorMessage } from "@/lib/errors/app-error";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 interface OnBoardingFormData {
   name: string;
@@ -41,7 +42,7 @@ export function OnBoarding() {
   const setUser = useUserStore((state) => state.setUser);
   const [formData, setFormData] = useState<OnBoardingFormData>(() => {
     if (typeof window !== "undefined") {
-      const draftRaw = localStorage.getItem("n0_onboarding_draft");
+      const draftRaw = sessionBoundary.onboardingDraft.get();
       const draft = draftRaw ? (JSON.parse(draftRaw) as Partial<OnBoardingFormData>) : {};
       return {
         name: draft?.name ?? userName ?? "",
@@ -58,43 +59,18 @@ export function OnBoarding() {
   const [emailVerified, setEmailVerified] = useState<boolean | null>(null);
   const [showVerificationNotice, setShowVerificationNotice] = useState(false);
 
-  const getReadableError = (err: unknown) => {
-    if (err instanceof ApiError) {
-      const payload = err.payload as any;
-      return payload?.message || payload?.error || err.message;
-    }
-    if (err instanceof Error) return err.message;
-    return "Something went wrong. Please try again.";
-  };
-
   // Capture OAuth hash params on load and persist to localStorage for onboarding.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const hash = window.location.hash?.replace("#", "");
-    if (!hash) return;
-
-    const params = new URLSearchParams(hash);
-    const accessToken = params.get("access_token");
-    const refreshToken = params.get("refresh_token");
-    const expiresIn = params.get("expires_in");
-
-    if (accessToken) {
-      localStorage.setItem("n0_access_token", accessToken);
-      if (refreshToken) {
-        localStorage.setItem("n0_refresh_token", refreshToken);
-      } else {
-        localStorage.removeItem("n0_refresh_token");
-      }
-      localStorage.setItem("n0_token_type", "oauth");
-      if (expiresIn) {
-        const expiry = Math.floor(Date.now() / 1000) + Number(expiresIn);
-        localStorage.setItem("n0_token_expiry", String(expiry));
-      }
+    const synced = sessionBoundary.auth.syncFromOAuthHash();
+    if (synced?.accessToken) {
 
       // Decode JWT payload to extract user info
       try {
         const payload = JSON.parse(
-          atob(accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))
+          atob(
+            synced.accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")
+          )
         );
         const fullName =
           payload?.user_metadata?.full_name ||
@@ -118,21 +94,19 @@ export function OnBoarding() {
       } catch (err) {
         console.warn("Failed to decode OAuth token payload", err);
       }
-
-      window.dispatchEvent(new Event("n0-auth-changed"));
     }
   }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    localStorage.setItem("n0_onboarding_draft", JSON.stringify(formData));
+    sessionBoundary.onboardingDraft.set(JSON.stringify(formData));
   }, [formData]);
 
   useEffect(() => {
     let isActive = true;
     const checkEmailVerification = async () => {
       if (typeof window === "undefined") return;
-      const token = localStorage.getItem("n0_access_token");
+      const token = sessionBoundary.auth.getAccessToken();
       if (!token) {
         if (isActive) setEmailVerified(false);
         return;
@@ -163,12 +137,12 @@ export function OnBoarding() {
     };
 
     checkEmailVerification();
-    window.addEventListener("n0-auth-changed", handleAuthChanged as EventListener);
-    window.addEventListener("storage", handleAuthChanged);
+    const unsubscribe = sessionBoundary.events.addAuthChangedListener(
+      handleAuthChanged as EventListener
+    );
     return () => {
       isActive = false;
-      window.removeEventListener("n0-auth-changed", handleAuthChanged as EventListener);
-      window.removeEventListener("storage", handleAuthChanged);
+      unsubscribe();
     };
   }, []);
 
@@ -251,8 +225,8 @@ export function OnBoarding() {
       await auth.initializeUser(userId, formData.name.trim(), email ?? undefined, formData.platformTypes, projectType);
 
       if (typeof window !== "undefined") {
-        localStorage.removeItem("n0_onboarding_draft");
-        localStorage.setItem("n0_onboarding_completed", "true");
+        sessionBoundary.onboardingDraft.clear();
+        sessionBoundary.onboardingDraft.markCompleted();
         setUser({
           name: formData.name.trim(),
           email: email ?? null,
@@ -260,10 +234,13 @@ export function OnBoarding() {
         const firstName = formData.name.trim().split(" ")[0] || formData.name.trim();
         const workspaceName = firstName ? `${firstName}'s Workspace` : "My Workspace";
         setUser({ workspaceName });
-        window.dispatchEvent(new Event("n0-auth-changed"));
+        sessionBoundary.events.emitAuthChanged();
       }
 
-      const tokenType = typeof window !== "undefined" ? localStorage.getItem("n0_token_type") : null;
+      const tokenType =
+        typeof window !== "undefined"
+          ? sessionBoundary.auth.getTokenType()
+          : null;
       const message =
         tokenType && tokenType.toLowerCase() === "oauth"
           ? "Profile completed."
@@ -271,7 +248,7 @@ export function OnBoarding() {
       notify.success(message);
       router.push("/");
     } catch (err: unknown) {
-      setSubmitError(getReadableError(err));
+      setSubmitError(appErrorMessage(err, { scope: "auth" }));
     } finally {
       setIsSubmitting(false);
     }
