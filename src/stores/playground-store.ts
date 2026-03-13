@@ -152,9 +152,6 @@ interface PlaygroundState {
     baselineTimestamp?: number
   ) => void;
   createNewProgressInstance: (baselineTimestamp: number) => void;
-
-  // Inline progress (separate from modal for testing both simultaneously)
-  inlineProgressSteps: ProgressStep[];
   setInlineProgress: (
     steps: ProgressStep[],
     baselineTimestamp?: number
@@ -165,25 +162,25 @@ interface PlaygroundState {
     baselineTimestamp?: number
   ) => void;
 
-  // Legacy support - get current instance for backward compatibility
-  progressMode: "modal" | "inline" | null;
-  progressSteps: ProgressStep[];
-  currentStepId: string | null;
-  progressInitTimestamp: number | null;
-
   // Edit timeline - support multiple instances (one per prompt)
   editTimelineInstances: EditTimelineInstance[];
   currentEditTimelineBaseline: number | null; // Current prompt's baseline for adding entries
   addEditEntry: (entry: EditTimelineEntry, baselineTimestamp?: number) => void;
+  upsertEditStart: (
+    path: string,
+    content: string,
+    baselineTimestamp?: number
+  ) => void;
+  completeEditEntry: (
+    path: string,
+    duration_ms?: number,
+    baselineTimestamp?: number
+  ) => void;
   createNewEditTimelineInstance: (baselineTimestamp: number) => void;
   clearEditTimeline: () => void;
   isEditTimelineOpen: boolean;
   toggleEditTimeline: () => void;
   setEditTimelineOpen: (open: boolean) => void;
-
-  // Legacy support - get current instance for backward compatibility
-  editTimeline: EditTimelineEntry[];
-  editTimelineInitTimestamp: number | null;
 
   // Suggestions
   suggestions: SuggestionEntry[];
@@ -224,17 +221,108 @@ interface PlaygroundState {
   reset: () => void;
 }
 
+const createUiSlice = (set: any) => ({
+  mobileView: "chat" as PlaygroundView,
+  setMobileView: (view: PlaygroundView) => set({ mobileView: view }),
+  desktopContentView: "preview" as DesktopContentView,
+  setDesktopContentView: (view: DesktopContentView) =>
+    set({ desktopContentView: view }),
+  deviceView: "desktop" as DeviceView,
+  setDeviceView: (view: DeviceView) => set({ deviceView: view }),
+  toggleDeviceView: () =>
+    set((state: PlaygroundState) => {
+      if (state.deviceView === "desktop") return { deviceView: "tablet" };
+      if (state.deviceView === "tablet") return { deviceView: "mobile" };
+      return { deviceView: "desktop" };
+    }),
+  isChatSidebarOpen: true,
+  toggleChatSidebar: () =>
+    set((state: PlaygroundState) => ({
+      isChatSidebarOpen: !state.isChatSidebarOpen,
+    })),
+});
+
+const createStreamSlice = (set: any) => ({
+  isStreaming: false,
+  setIsStreaming: (streaming: boolean) => set({ isStreaming: streaming }),
+  conversationId: null as string | null,
+  setConversationId: (id: string | null) => set({ conversationId: id }),
+  projectId: null as string | null,
+  setProjectId: (id: string | null) => set({ projectId: id }),
+  chatId: null as string | null,
+  setChatId: (id: string | null) => set({ chatId: id }),
+  currentPromptValue: null as string | null,
+  setCurrentPromptValue: (prompt: string | null) =>
+    set({ currentPromptValue: prompt }),
+});
+
+const createHistorySlice = (set: any) => ({
+  promptHistoryIds: [] as string[],
+  currentPromptId: null as string | null,
+  setPromptHistoryIds: (ids: string[]) => set({ promptHistoryIds: ids }),
+  addPromptHistoryId: (id: string) =>
+    set((state: PlaygroundState) => {
+      if (!state.promptHistoryIds.includes(id)) {
+        return { promptHistoryIds: [...state.promptHistoryIds, id] };
+      }
+      return state;
+    }),
+  setCurrentPromptId: (id: string | null) => set({ currentPromptId: id }),
+  clearCurrentPrompt: () => set({ currentPromptId: null }),
+  promptHistory: [] as Array<{
+    id: string;
+    project_id: string;
+    project_chat_id: string;
+    prompt_id: string;
+    storage_data: any;
+    created_at: string;
+    updated_at: string;
+  }>,
+  setPromptHistory: (
+    history: Array<{
+      id: string;
+      project_id: string;
+      project_chat_id: string;
+      prompt_id: string;
+      storage_data: any;
+      created_at: string;
+      updated_at: string;
+    }>
+  ) => set({ promptHistory: history }),
+});
+
+const createErrorsSlice = (set: any) => ({
+  errors: [] as Array<{
+    id: string;
+    scope: string;
+    message: string;
+    details?: string;
+    timestamp: number;
+  }>,
+  addError: (error: { scope: string; message: string; details?: string }) =>
+    set((state: PlaygroundState) => ({
+      errors: [
+        ...state.errors,
+        {
+          ...error,
+          id: `err_${Date.now()}_${Math.random()
+            .toString(36)
+            .substr(2, 9)}`,
+          timestamp: Date.now(),
+        },
+      ],
+    })),
+  clearErrors: () => set({ errors: [] }),
+});
+
 export const usePlaygroundStore = create<PlaygroundState>()(
   devtools(
     persist(
       (set) => ({
-        // Mobile view - defaults to chat
-        mobileView: "chat",
-        setMobileView: (view) => set({ mobileView: view }),
-
-        // Desktop content - defaults to preview
-        desktopContentView: "preview",
-        setDesktopContentView: (view) => set({ desktopContentView: view }),
+        ...createUiSlice(set),
+        ...createStreamSlice(set),
+        ...createHistorySlice(set),
+        ...createErrorsSlice(set),
 
         // Messages
         messages: [],
@@ -259,56 +347,6 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         setPreviewUrl: (url) => set({ previewUrl: url }),
         isPreviewLoading: false,
         setIsPreviewLoading: (loading) => set({ isPreviewLoading: loading }),
-
-        // Device view - defaults to desktop
-        deviceView: "desktop",
-        setDeviceView: (view) => set({ deviceView: view }),
-        toggleDeviceView: () =>
-          set((state) => {
-            // Cycle: desktop → tablet → mobile → desktop
-            if (state.deviceView === "desktop") return { deviceView: "tablet" };
-            if (state.deviceView === "tablet") return { deviceView: "mobile" };
-            return { deviceView: "desktop" };
-          }),
-
-        // Sidebar
-        isChatSidebarOpen: true,
-        toggleChatSidebar: () =>
-          set((state) => ({ isChatSidebarOpen: !state.isChatSidebarOpen })),
-
-        // SSE & Stream
-        isStreaming: false,
-        setIsStreaming: (streaming) => set({ isStreaming: streaming }),
-        conversationId: null,
-        setConversationId: (id) => set({ conversationId: id }),
-        projectId: null,
-        setProjectId: (id) => set({ projectId: id }),
-        chatId: null,
-        setChatId: (id) => set({ chatId: id }),
-
-        // Prompt history management
-        promptHistoryIds: [],
-        currentPromptId: null,
-        setPromptHistoryIds: (ids) => set({ promptHistoryIds: ids }),
-        addPromptHistoryId: (id) =>
-          set((state) => {
-            // Add id if not already present
-            if (!state.promptHistoryIds.includes(id)) {
-              return { promptHistoryIds: [...state.promptHistoryIds, id] };
-            }
-            return state;
-          }),
-        setCurrentPromptId: (id) => set({ currentPromptId: id }),
-        clearCurrentPrompt: () => set({ currentPromptId: null }),
-
-        // Prompt history list
-        promptHistory: [],
-        setPromptHistory: (history) => set({ promptHistory: history }),
-
-        // Current prompt value
-        currentPromptValue: null,
-        setCurrentPromptValue: (prompt) => set({ currentPromptValue: prompt }),
-
         // Thinking
         isThinking: false,
         thinkingDuration: null,
@@ -319,10 +357,6 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           }),
 
         // Progress - support multiple instances (one per prompt)
-        progressMode: null as "modal" | "inline" | null,
-        progressSteps: [] as ProgressStep[],
-        currentStepId: null as string | null,
-        progressInitTimestamp: null as number | null,
         progressInstances: [] as ProgressInstance[],
         currentProgressBaseline: null as number | null,
         createNewProgressInstance: (baselineTimestamp: number) =>
@@ -344,10 +378,10 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           const progressSteps = steps ? steps.map((s) => ({ ...s })) : [];
           if (!mode) {
             return set((state) => ({
-              progressMode: null,
-              progressSteps: [],
-              currentStepId: null,
-              progressInitTimestamp: null,
+              progressInstances: state.progressInstances.filter(
+                (inst) =>
+                  inst.baselineTimestamp !== state.currentProgressBaseline
+              ),
             }));
           }
           const baseline = baselineTimestamp;
@@ -374,26 +408,6 @@ export const usePlaygroundStore = create<PlaygroundState>()(
               return {
                 progressInstances: [...state.progressInstances, instance],
                 currentProgressBaseline: baseline,
-                // Legacy support - only update if this is the current baseline
-                progressMode:
-                  baseline === state.currentProgressBaseline
-                    ? mode
-                    : state.progressMode,
-                progressSteps:
-                  baseline === state.currentProgressBaseline
-                    ? [...progressSteps]
-                    : state.progressSteps,
-                currentStepId:
-                  baseline === state.currentProgressBaseline
-                    ? progressSteps.find((s) => s.status === "in_progress")
-                        ?.id ||
-                      progressSteps.find((s) => s.status === "pending")?.id ||
-                      null
-                    : state.currentStepId,
-                progressInitTimestamp:
-                  baseline === state.currentProgressBaseline
-                    ? Date.now()
-                    : state.progressInitTimestamp,
               };
             }
             // Update existing instance with deep copy
@@ -407,29 +421,9 @@ export const usePlaygroundStore = create<PlaygroundState>()(
                     }
                   : inst // Keep old instances untouched
             );
-            const currentStep =
-              progressSteps.find((s) => s.status === "in_progress") ||
-              progressSteps.find((s) => s.status === "pending");
             return {
               progressInstances: updatedInstances,
               currentProgressBaseline: baseline,
-              // Legacy support - only update if this is the current baseline
-              progressMode:
-                baseline === state.currentProgressBaseline
-                  ? mode
-                  : state.progressMode,
-              progressSteps:
-                baseline === state.currentProgressBaseline
-                  ? [...progressSteps]
-                  : state.progressSteps,
-              currentStepId:
-                baseline === state.currentProgressBaseline
-                  ? currentStep?.id || null
-                  : state.currentStepId,
-              progressInitTimestamp:
-                baseline === state.currentProgressBaseline
-                  ? instance.initTimestamp
-                  : state.progressInitTimestamp,
             };
           });
         },
@@ -462,29 +456,8 @@ export const usePlaygroundStore = create<PlaygroundState>()(
                   ? { ...inst, steps: updatedSteps } // New array reference
                   : inst // Keep old instances untouched
             );
-            // Update current instance's currentStepId only if this is the current baseline
-            let newCurrentStepId = state.currentStepId;
-            if (baseline === state.currentProgressBaseline) {
-              if (status === "in_progress") {
-                newCurrentStepId = stepId;
-              } else if (
-                (status === "completed" || status === "failed") &&
-                state.currentStepId === stepId
-              ) {
-                newCurrentStepId = null;
-              }
-            }
-            // Legacy support - update current progressSteps if this is the current instance
-            const currentInstance = updatedInstances.find(
-              (inst) => inst.baselineTimestamp === state.currentProgressBaseline
-            );
             return {
               progressInstances: updatedInstances,
-              currentStepId: newCurrentStepId,
-              progressSteps:
-                baseline === state.currentProgressBaseline
-                  ? currentInstance?.steps || []
-                  : state.progressSteps,
             };
           });
         },
@@ -494,33 +467,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             console.warn(
               "[PlaygroundStore] transitionProgress called without baselineTimestamp"
             );
-            // Fallback to legacy behavior
-            return set((state) => {
-              console.log("transitionProgress called (legacy):", {
-                mode,
-                currentMode: state.progressMode,
-                modalSteps: state.progressSteps.length,
-                inlineSteps: state.inlineProgressSteps.length,
-              });
-              if (mode === "inline") {
-                if (
-                  state.inlineProgressSteps.length === 0 &&
-                  state.progressSteps.length > 0
-                ) {
-                  return {
-                    progressMode: mode,
-                    inlineProgressSteps: state.progressSteps,
-                  };
-                } else if (state.inlineProgressSteps.length > 0) {
-                  return {
-                    progressMode: mode,
-                  };
-                }
-              }
-              return {
-                progressMode: mode,
-              };
-            });
+            return;
           }
           return set((state) => {
             console.log("transitionProgress called:", {
@@ -557,31 +504,42 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             return {
               progressInstances: updatedInstances,
               currentProgressBaseline: baseline,
-              // Legacy support
-              progressMode:
-                baseline === state.currentProgressBaseline
-                  ? mode
-                  : state.progressMode,
-              inlineProgressSteps:
-                baseline === state.currentProgressBaseline && mode === "inline"
-                  ? updatedInstance?.steps || []
-                  : state.inlineProgressSteps,
-              progressSteps:
-                baseline === state.currentProgressBaseline && mode === "modal"
-                  ? updatedInstance?.steps || []
-                  : state.progressSteps,
             };
           });
         },
 
-        // Inline progress (separate from modal for testing both simultaneously)
-        inlineProgressSteps: [],
-        setInlineProgress: (steps) =>
-          set((state) => ({
-            inlineProgressSteps: steps,
-            // Set timestamp only if not already set (first time inline progress appears)
-            progressInitTimestamp: state.progressInitTimestamp || Date.now(),
-          })),
+        setInlineProgress: (steps, baselineTimestamp) => {
+          const baseline = baselineTimestamp;
+          if (!baseline) return;
+          set((state) => {
+            const existing = state.progressInstances.find(
+              (inst) => inst.baselineTimestamp === baseline
+            );
+            if (existing) {
+              return {
+                progressInstances: state.progressInstances.map((inst) =>
+                  inst.baselineTimestamp === baseline
+                    ? { ...inst, mode: "inline", steps: steps.map((s) => ({ ...s })) }
+                    : inst
+                ),
+                currentProgressBaseline: baseline,
+              };
+            }
+            return {
+              progressInstances: [
+                ...state.progressInstances,
+                {
+                  id: `progress_${baseline}`,
+                  baselineTimestamp: baseline,
+                  mode: "inline",
+                  steps: steps.map((s) => ({ ...s })),
+                  initTimestamp: Date.now(),
+                },
+              ],
+              currentProgressBaseline: baseline,
+            };
+          });
+        },
         updateInlineProgressStep: (stepId, status, baselineTimestamp) => {
           const baseline = baselineTimestamp;
           if (!baseline) {
@@ -612,18 +570,8 @@ export const usePlaygroundStore = create<PlaygroundState>()(
                   ? { ...inst, steps: updatedSteps } // New array reference
                   : inst // Keep old instances untouched
             );
-            // Legacy support - update current inlineProgressSteps only if this is the current baseline
-            const currentInstance = updatedInstances.find(
-              (inst) =>
-                inst.baselineTimestamp === state.currentProgressBaseline &&
-                inst.mode === "inline"
-            );
             return {
               progressInstances: updatedInstances,
-              inlineProgressSteps:
-                baseline === state.currentProgressBaseline
-                  ? currentInstance?.steps || []
-                  : state.inlineProgressSteps,
             };
           });
         },
@@ -680,19 +628,9 @@ export const usePlaygroundStore = create<PlaygroundState>()(
                   ? { ...inst, entries: [{ ...newEntry }] } // Deep copy entry
                   : inst
               );
-              // Legacy support - only update if this is the current baseline
-              const allEntries = finalInstances.flatMap((inst) => inst.entries);
               return {
                 editTimelineInstances: finalInstances,
                 currentEditTimelineBaseline: baseline,
-                editTimeline:
-                  baseline === state.currentEditTimelineBaseline
-                    ? [{ ...newEntry }]
-                    : state.editTimeline,
-                editTimelineInitTimestamp:
-                  baseline === state.currentEditTimelineBaseline
-                    ? newEntry.timestamp
-                    : state.editTimelineInitTimestamp,
               };
             }
             // Add entry to existing instance with deep copy
@@ -705,16 +643,104 @@ export const usePlaygroundStore = create<PlaygroundState>()(
                     }
                   : inst // Keep old instances untouched
             );
-            // Legacy support - get all entries from all instances
-            const allEntries = updatedInstances.flatMap((inst) => inst.entries);
             return {
               editTimelineInstances: updatedInstances,
               currentEditTimelineBaseline: baseline,
-              editTimeline: allEntries,
-              editTimelineInitTimestamp:
-                baseline === state.currentEditTimelineBaseline
-                  ? instance.initTimestamp
-                  : state.editTimelineInitTimestamp,
+            };
+          });
+        },
+        upsertEditStart: (path, content, baselineTimestamp) => {
+          const baseline = baselineTimestamp;
+          if (!baseline) return;
+          set((state) => {
+            const target = state.editTimelineInstances.find(
+              (inst) => inst.baselineTimestamp === baseline
+            );
+            const now = Date.now();
+            if (!target) {
+              const created: EditTimelineInstance = {
+                id: `edit_timeline_${baseline}`,
+                baselineTimestamp: baseline,
+                initTimestamp: now,
+                entries: [
+                  {
+                    id: `edit_start_${now}_${Math.random().toString(36).substr(2, 9)}`,
+                    type: "start",
+                    path,
+                    timestamp: now,
+                    content,
+                  },
+                ],
+              };
+              return {
+                editTimelineInstances: [...state.editTimelineInstances, created],
+                currentEditTimelineBaseline: baseline,
+              };
+            }
+
+            const existingStart = target.entries
+              .filter((e) => e.path === path && e.type === "start")
+              .sort((a, b) => b.timestamp - a.timestamp)[0];
+
+            const updatedEntries = existingStart
+              ? target.entries.map((e) =>
+                  e.id === existingStart.id
+                    ? {
+                        ...e,
+                        content: `${e.content || ""}${content}`,
+                        timestamp: now,
+                      }
+                    : e
+                )
+              : [
+                  ...target.entries,
+                  {
+                    id: `edit_start_${now}_${Math.random().toString(36).substr(2, 9)}`,
+                    type: "start" as const,
+                    path,
+                    timestamp: now,
+                    content,
+                  },
+                ];
+
+            return {
+              editTimelineInstances: state.editTimelineInstances.map((inst) =>
+                inst.baselineTimestamp === baseline
+                  ? { ...inst, entries: updatedEntries }
+                  : inst
+              ),
+              currentEditTimelineBaseline: baseline,
+            };
+          });
+        },
+        completeEditEntry: (path, duration_ms, baselineTimestamp) => {
+          const baseline = baselineTimestamp;
+          if (!baseline) return;
+          set((state) => {
+            const now = Date.now();
+            return {
+              editTimelineInstances: state.editTimelineInstances.map((inst) => {
+                if (inst.baselineTimestamp !== baseline) return inst;
+                const filtered = inst.entries.filter(
+                  (entry) => !(entry.path === path && entry.type === "start")
+                );
+                return {
+                  ...inst,
+                  entries: [
+                    ...filtered,
+                    {
+                      id: `edit_end_${now}_${Math.random()
+                        .toString(36)
+                        .substr(2, 9)}`,
+                      type: "end",
+                      path,
+                      timestamp: now,
+                      duration_ms,
+                    },
+                  ],
+                };
+              }),
+              currentEditTimelineBaseline: baseline,
             };
           });
         },
@@ -722,17 +748,11 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           set({
             editTimelineInstances: [],
             currentEditTimelineBaseline: null,
-            editTimeline: [],
-            editTimelineInitTimestamp: null,
           }),
         isEditTimelineOpen: true, // Default to open so users see edits immediately
         toggleEditTimeline: () =>
           set((state) => ({ isEditTimelineOpen: !state.isEditTimelineOpen })),
         setEditTimelineOpen: (open) => set({ isEditTimelineOpen: open }),
-
-        // Legacy support - edit timeline
-        editTimeline: [] as EditTimelineEntry[],
-        editTimelineInitTimestamp: null as number | null,
 
         // Suggestions
         suggestions: [],
@@ -753,23 +773,6 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         multiselect: null,
         setMultiselect: (multiselect) => set({ multiselect }),
 
-        // Errors
-        errors: [],
-        addError: (error) =>
-          set((state) => ({
-            errors: [
-              ...state.errors,
-              {
-                ...error,
-                id: `err_${Date.now()}_${Math.random()
-                  .toString(36)
-                  .substr(2, 9)}`,
-                timestamp: Date.now(),
-              },
-            ],
-          })),
-        clearErrors: () => set({ errors: [] }),
-
         // Reset function for cleanup
         reset: () => {
           set({
@@ -783,15 +786,8 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             previewUrl: null,
             progressInstances: [],
             currentProgressBaseline: null,
-            progressMode: null,
-            progressSteps: [],
-            currentStepId: null,
-            progressInitTimestamp: null,
-            inlineProgressSteps: [],
             editTimelineInstances: [],
             currentEditTimelineBaseline: null,
-            editTimeline: [],
-            editTimelineInitTimestamp: null,
             suggestions: [],
             errors: [],
             multiselect: null,
@@ -837,13 +833,6 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             // Preview URL (but status will be reset on rehydration)
             previewUrl: state.previewUrl,
 
-            // Legacy support fields (for backward compatibility)
-            progressMode: state.progressMode,
-            progressSteps: state.progressSteps,
-            progressInitTimestamp: state.progressInitTimestamp,
-            inlineProgressSteps: state.inlineProgressSteps,
-            editTimeline: state.editTimeline,
-            editTimelineInitTimestamp: state.editTimelineInitTimestamp,
             isEditTimelineOpen: state.isEditTimelineOpen,
           };
         },
@@ -864,3 +853,37 @@ export const usePlaygroundStore = create<PlaygroundState>()(
     { name: "playground-store" }
   )
 );
+
+export const selectCurrentProgressInstance = (state: PlaygroundState) => {
+  if (state.currentProgressBaseline !== null) {
+    const byBaseline = state.progressInstances.find(
+      (inst) => inst.baselineTimestamp === state.currentProgressBaseline
+    );
+    if (byBaseline) return byBaseline;
+  }
+  return state.progressInstances[state.progressInstances.length - 1] ?? null;
+};
+
+export const selectCurrentModalProgressInstance = (state: PlaygroundState) =>
+  state.progressInstances
+    .filter((inst) => inst.mode === "modal" && inst.steps.length > 0)
+    .sort((a, b) => b.initTimestamp - a.initTimestamp)[0] ?? null;
+
+export const selectInlineProgressInstances = (state: PlaygroundState) =>
+  state.progressInstances.filter(
+    (inst) => inst.mode === "inline" && inst.steps.length > 0
+  );
+
+export const selectCurrentEditTimelineInstance = (state: PlaygroundState) => {
+  if (state.currentEditTimelineBaseline !== null) {
+    const byBaseline = state.editTimelineInstances.find(
+      (inst) => inst.baselineTimestamp === state.currentEditTimelineBaseline
+    );
+    if (byBaseline) return byBaseline;
+  }
+  const withEntries = state.editTimelineInstances.filter(
+    (inst) => inst.entries.length > 0
+  );
+  return withEntries.sort((a, b) => b.initTimestamp - a.initTimestamp)[0] ?? null;
+};
+

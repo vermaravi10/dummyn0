@@ -1,11 +1,12 @@
 import { ApiError } from "./client";
 import { AUTH_ENDPOINTS } from "./endpoint";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
-const ACCESS_TOKEN_KEY = "n0_access_token";
-const REFRESH_TOKEN_KEY = "n0_refresh_token";
-const EXPIRES_AT_KEY = "n0_token_expiry";
+const ACCESS_TOKEN_KEY = sessionBoundary.storage.keys.accessToken;
+const REFRESH_TOKEN_KEY = sessionBoundary.storage.keys.refreshToken;
+const EXPIRES_AT_KEY = sessionBoundary.storage.keys.tokenExpiry;
 const TOKEN_REFRESH_BUFFER_MS = 30_000;
 
 type TokenResponse = {

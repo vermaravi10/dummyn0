@@ -15,10 +15,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { auth } from "@/lib/auth/auth-service";
-import { ApiError } from "@/lib/api/client";
 import { notifyKey } from "@/lib/notify";
 import { Loader2 } from "lucide-react";
 import { useUserStore } from "@/stores/user.store";
+import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 interface AuthFormProps {
   mode: "login" | "signup";
@@ -99,21 +100,6 @@ export function AuthForm({
     return true;
   };
 
-  const getReadableError = (err: unknown) => {
-    if (err instanceof ApiError) {
-      const payload = err.payload as any;
-      if (payload?.code === "email_not_confirmed") {
-        return "Please verify your email before logging in.";
-      }
-      const candidate = payload?.message || payload?.error || err.message;
-      return typeof candidate === "string"
-        ? candidate
-        : "Something went wrong. Please try again.";
-    }
-    if (err instanceof Error) return err.message;
-    return "Something went wrong. Please try again.";
-  };
-
   const handleOAuth = async (provider: "google" | "github") => {
     if (oauthLoading) return;
     setSubmitError("");
@@ -128,7 +114,7 @@ export function AuthForm({
       }
       window.location.href = url;
     } catch (err) {
-      setSubmitError(getReadableError(err));
+      setSubmitError(appErrorMessage(err, { scope: "auth" }));
     } finally {
       setOauthLoading(null);
     }
@@ -156,27 +142,26 @@ export function AuthForm({
         }
 
         if (typeof window !== "undefined") {
-          if (accessToken) localStorage.setItem("n0_access_token", accessToken);
-          if (refreshToken) {
-            localStorage.setItem("n0_refresh_token", refreshToken);
-          } else {
-            localStorage.removeItem("n0_refresh_token");
+          if (accessToken) {
+            sessionBoundary.auth.login({
+              accessToken,
+              refreshToken: refreshToken ?? null,
+              tokenType: "email",
+            });
           }
-          localStorage.setItem("n0_token_type", "email");
           setUser({
             userId,
             email: email ?? null,
             name: session?.profile?.full_name ?? null,
             workspaceName: session?.workspaceName ?? null,
           });
-          window.dispatchEvent(new Event("n0-auth-changed"));
         }
 
         notifyKey("auth.login.success");
         const needsOnboarding = !session?.profile?.full_name;
         router.push(needsOnboarding ? "/on-boarding" : "/");
       } catch (err: unknown) {
-        setSubmitError(getReadableError(err));
+        setSubmitError(appErrorMessage(err, { scope: "auth" }));
       } finally {
         setIsSubmitting(false);
       }
@@ -207,39 +192,37 @@ export function AuthForm({
       if (typeof window !== "undefined") {
         const accessToken = signupRes.data?.session.accessToken;
         const refreshToken = signupRes.data?.session.refreshToken;
-        if (accessToken) localStorage.setItem("n0_access_token", accessToken);
-        if (refreshToken) {
-          localStorage.setItem("n0_refresh_token", refreshToken);
-        } else {
-          localStorage.removeItem("n0_refresh_token");
+        if (accessToken) {
+          sessionBoundary.auth.login({
+            accessToken,
+            refreshToken: refreshToken ?? null,
+            tokenType: "email",
+          });
         }
-        localStorage.setItem("n0_token_type", "email");
         setUser({ userId, email: email ?? null });
-        window.dispatchEvent(new Event("n0-auth-changed"));
       }
       router.push("/on-boarding");
     } catch (err: unknown) {
-      // Handle existing user flows
-      if (err instanceof ApiError) {
-        const payload = err.payload as any;
-        if (payload?.code === "profile_incomplete" && payload?.userId) {
-          if (typeof window !== "undefined") {
-            setUser({ userId: payload.userId, email: payload.email ?? null });
-          }
+      const normalized = toAppError(err, { scope: "auth" });
+      if (normalized.code === "auth_profile_incomplete") {
+        const userId =
+          typeof normalized.details?.userId === "string"
+            ? normalized.details.userId
+            : null;
+        const email =
+          typeof normalized.details?.email === "string"
+            ? normalized.details.email
+            : null;
+        if (userId && typeof window !== "undefined") {
+          setUser({ userId, email });
           notifyKey("auth.signup.accountExists.completeProfile");
           router.push("/on-boarding");
           setIsSubmitting(false);
           return;
         }
-        if (payload?.code === "user_exists") {
-          setSubmitError("Account already exists. Please log in.");
-          setIsSubmitting(false);
-          return;
-        }
       }
 
-      const message = getReadableError(err);
-      setSubmitError(message);
+      setSubmitError(appErrorMessage(normalized, { scope: "auth" }));
     } finally {
       setIsSubmitting(false);
     }

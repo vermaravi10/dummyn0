@@ -50,6 +50,20 @@ const MESSAGE_CATALOG = {
   "share.copyLink.failed": "Unable to copy link",
   "share.invite.success": ({ count }: { count: number }) =>
     `Successfully invited ${count} user${count === 1 ? "" : "s"} to the project`,
+  "error.auth.emailNotConfirmed": "Please verify your email before logging in.",
+  "error.auth.userExists": "Account already exists. Please log in.",
+  "error.auth.sessionExpired": "Session expired. Please log in again.",
+  "error.auth.unauthorized": "You are not authorized. Please log in again.",
+  "error.auth.forbidden":
+    "You do not have permission to perform this action.",
+  "error.request.invalid": "Invalid request. Please check your input.",
+  "error.resource.notFound": "Requested resource was not found.",
+  "error.storage.conflict":
+    "This resource already exists. Please try a different value.",
+  "error.network.unavailable":
+    "Network error. Please check your connection and try again.",
+  "error.server.unexpected":
+    "Server error. Please try again in a moment.",
   "generic.retry.error": "Something went wrong. Please try again.",
 } as const satisfies Record<string, MessageTemplate>;
 

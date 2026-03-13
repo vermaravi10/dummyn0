@@ -6,7 +6,6 @@ import { ArrowUp, AudioLines, Paperclip, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CustomHeroSection } from "./style";
 import { api } from "@/lib/api";
-import { ApiError } from "@/lib/api/client";
 import { notify, notifyKey } from "@/lib/notify";
 import { useProjectStore } from "@/stores/project.store";
 import { auth } from "@/lib/auth/auth-service";
@@ -17,6 +16,8 @@ import { useWorkspaceStore } from "@/stores/workspace.store";
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
 import { replaySnapshot } from "@/lib/replay-service";
+import { appErrorMessage } from "@/lib/errors/app-error";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 const quickPrompts = [
   {
@@ -284,7 +285,7 @@ const HeroSection = () => {
         console.log('Error');
       }
     } catch (err) {
-      notify.error(getReadableError(err));
+      notify.error(appErrorMessage(err, { scope: "project" }));
     }
   };
 
@@ -339,7 +340,7 @@ const HeroSection = () => {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const storedPrompt = localStorage.getItem("n0_prompt_draft");
+    const storedPrompt = sessionBoundary.promptDraft.get();
     if (storedPrompt) {
       setPrompt(storedPrompt);
     }
@@ -348,19 +349,13 @@ const HeroSection = () => {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const syncLoginState = () => {
-      const token = localStorage.getItem("n0_access_token");
+      const token = sessionBoundary.auth.getAccessToken();
       setIsLoggedIn(Boolean(token));
     };
     syncLoginState();
-    window.addEventListener("storage", syncLoginState);
-    window.addEventListener("n0-auth-changed", syncLoginState as EventListener);
-    return () => {
-      window.removeEventListener("storage", syncLoginState);
-      window.removeEventListener(
-        "n0-auth-changed",
-        syncLoginState as EventListener
-      );
-    };
+    return sessionBoundary.events.addAuthChangedListener(
+      syncLoginState as EventListener
+    );
   }, []);
 
   useEffect(() => {
@@ -401,7 +396,7 @@ const HeroSection = () => {
       window.location.hash.replace("#", "")
     );
     const hashToken = hashParams.get("access_token");
-    const token = hashToken || localStorage.getItem("n0_access_token");
+    const token = hashToken || sessionBoundary.auth.getAccessToken();
     if (!token && type !== "signup") return;
 
     const checkOnboarding = async () => {
@@ -433,47 +428,18 @@ const HeroSection = () => {
     return <AuthResolverLoader />;
   }
 
-  const getReadableError = (err: unknown) => {
-    if (err instanceof ApiError) {
-      const payload = err.payload as any;
-      const rawMessage = payload?.message || payload?.error || err.message;
-      if (
-        typeof rawMessage === "string" &&
-        rawMessage.trim().length > 0 &&
-        rawMessage.length <= 200
-      ) {
-        return rawMessage;
-      }
-      return "Something went wrong. Please try again.";
-    }
-    if (err instanceof Error) {
-      const msg = err.message;
-      if (
-        typeof msg === "string" &&
-        msg.trim().length > 0 &&
-        msg.length <= 200
-      ) {
-        return msg;
-      }
-      return "Something went wrong. Please try again.";
-    }
-    return "Something went wrong. Please try again.";
-  };
-
   const handleSend = async () => {
     const token =
       typeof window !== "undefined"
-        ? localStorage.getItem("n0_access_token")
+        ? sessionBoundary.auth.getAccessToken()
         : null;
     if (!token) {
       if (typeof window !== "undefined") {
         console.log(prompt, 'prompt');
         if (prompt.trim().length > 0) {
-          localStorage.setItem("n0_prompt_draft", prompt.trim());
+          sessionBoundary.promptDraft.set(prompt.trim());
         }
-        window.dispatchEvent(
-          new CustomEvent("n0-auth-open", { detail: { mode: "signup" } }),
-        );
+        sessionBoundary.events.emitAuthOpen("signup");
       }
       return;
     }
@@ -494,7 +460,7 @@ const HeroSection = () => {
       // Clear input
       setPrompt("");
       if (typeof window !== "undefined") {
-        localStorage.removeItem("n0_prompt_draft");
+        sessionBoundary.promptDraft.clear();
       }
 
       notifyKey("project.create.success");
@@ -502,7 +468,7 @@ const HeroSection = () => {
       // Redirect to project page
       router.push(`/project/${project?.id}`);
     } catch (err) {
-      notify.error(getReadableError(err));
+      notify.error(appErrorMessage(err, { scope: "project" }));
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);

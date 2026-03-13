@@ -20,7 +20,7 @@ import { useUserStore } from "@/stores/user.store";
 import { useProjectStore } from "@/stores/project.store";
 import { api } from "@/lib/api";
 import { notify, notifyKey } from "@/lib/notify";
-import { msg } from "@/lib/constants/messages";
+import { appErrorMessage } from "@/lib/errors/app-error";
 
 type DrawerView = "menu" | "workspace-details" | "people";
 
@@ -176,11 +176,7 @@ export function SettingsDrawer({
               try {
                 await api.workspaces.deleteWorkspace(selectedWorkspace.id);
               } catch (error) {
-                const message =
-                  error instanceof Error
-                    ? error.message
-                    : msg("workspace.delete.failed");
-                notify.error(message);
+                notify.error(appErrorMessage(error, { scope: "workspace" }));
                 setCurrentView("menu");
                 setSelectedWorkspace(undefined);
                 return;
@@ -190,11 +186,7 @@ export function SettingsDrawer({
                 setWorkspaces(refreshed);
                 notifyKey("workspace.delete.success");
               } catch (error) {
-                notify.error(
-                  error instanceof Error
-                    ? error.message
-                    : msg("workspace.delete.failed"),
-                );
+                notify.error(appErrorMessage(error, { scope: "workspace" }));
               } finally {
                 setCurrentView("menu");
                 setSelectedWorkspace(undefined);
