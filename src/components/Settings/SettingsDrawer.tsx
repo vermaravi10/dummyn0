@@ -20,6 +20,7 @@ import { useUserStore } from "@/stores/user.store";
 import { useProjectStore } from "@/stores/project.store";
 import { api } from "@/lib/api";
 import { notify } from "@/lib/notify";
+import { msg } from "@/lib/constants/messages";
 
 type DrawerView = "menu" | "workspace-details" | "people";
 
@@ -178,7 +179,7 @@ export function SettingsDrawer({
                 const message =
                   error instanceof Error
                     ? error.message
-                    : "Failed to delete workspace";
+                    : msg("workspace.delete.failed");
                 notify.error(message);
                 setCurrentView("menu");
                 setSelectedWorkspace(undefined);
@@ -187,14 +188,14 @@ export function SettingsDrawer({
               try {
                 const refreshed = await api.workspaces.getUserWorkspaces();
                 setWorkspaces(refreshed);
-                notify.success("Workspace deleted successfully", {
+                notify.success(msg("workspace.delete.success"), {
                   variant: "solid",
                 });
               } catch (error) {
                 notify.error(
                   error instanceof Error
                     ? error.message
-                    : "Workspace deleted, but failed to refresh workspace list",
+                    : msg("workspace.delete.failed"),
                 );
               } finally {
                 setCurrentView("menu");

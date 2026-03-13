@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { validatePassword } from "@/lib/validation";
 import { notify } from "@/lib/notify";
+import { msg } from "@/lib/constants/messages";
 
 interface UpdatePasswordDialogProps {
   open: boolean;
@@ -62,7 +63,7 @@ export function UpdatePasswordDialog({
 
   const handleSubmit = () => {
     if (!canSubmit) return;
-    notify.success("Password updated successfully");
+    notify.success(msg("auth.password.update.success"));
     onOpenChange(false);
   };
 

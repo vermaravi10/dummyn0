@@ -46,6 +46,7 @@ import { EditTimelineEntry, SuggestionEntry } from "@/stores/playground-store";
 import { ProgressStep } from "@/components/Playground/sse-types";
 import { replaySnapshot } from "@/lib/replay-service";
 import { notify } from "@/lib/notify";
+import { msg } from "@/lib/constants/messages";
 import { DesktopGitIntegration } from "./GitIntegrationUI";
 import { DesktopShareProject } from "./ShareProjectUI";
 
@@ -360,12 +361,12 @@ export function DesktopPlaygroundHeader({
           apiSnapshot.storage_data
         );
         await replaySnapshot(builderSnapshot);
-        notify.success("History restored");
+        notify.success(msg("playground.history.restore.success"));
       } else {
-        notify.error("Failed to load history snapshot");
+        notify.error(msg("playground.history.snapshot.load.failed"));
       }
     } catch (error) {
-      notify.error("Failed to restore history");
+      notify.error(msg("playground.history.restore.failed"));
     } finally {
       setIsReplaying(false);
     }
@@ -447,13 +448,13 @@ export function DesktopPlaygroundHeader({
             {isLoadingPrompts ? (
               <DropdownMenuItem disabled>
                 <span className="text-sm text-[#6A6E72]">
-                  Loading history...
+                  {msg("playground.history.loading")}
                 </span>
               </DropdownMenuItem>
             ) : promptHistory.length === 0 ? (
               <DropdownMenuItem disabled>
                 <span className="text-sm text-[#6A6E72]">
-                  No history available
+                  {msg("playground.history.empty")}
                 </span>
               </DropdownMenuItem>
             ) : (
@@ -486,7 +487,11 @@ export function DesktopPlaygroundHeader({
           type="button"
           onClick={toggleChatSidebar}
           className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors flex-shrink-0"
-          aria-label={isChatSidebarOpen ? "Close sidebar" : "Open sidebar"}
+          aria-label={
+            isChatSidebarOpen
+              ? msg("playground.sidebar.close")
+              : msg("playground.sidebar.open")
+          }
         >
           <PanelLeft
             className={cn("w-4 h-4", isChatSidebarOpen && "rotate-180")}
@@ -515,7 +520,9 @@ export function DesktopPlaygroundHeader({
             onClick={() => !isFilesystemEmpty && setDesktopContentView("code")}
             disabled={isFilesystemEmpty}
             title={
-              isFilesystemEmpty ? "Restricted: No code files available" : "Code"
+              isFilesystemEmpty
+                ? msg("playground.view.restricted.noCode")
+                : msg("playground.view.code")
             }
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all relative",
@@ -599,12 +606,12 @@ export function DesktopPlaygroundHeader({
             )}
             title={
               !filesystem
-                ? "No filesystem available"
+                ? msg("playground.preview.noFilesystem")
                 : status === "booting" ||
                   status === "installing" ||
                   status === "starting"
-                  ? "Rebuilding preview..."
-                  : "Rebuild preview (restart webcontainer and regenerate)"
+                  ? msg("playground.preview.rebuilding.title")
+                  : msg("playground.preview.rebuild.title")
             }
           >
             <RefreshCw
@@ -678,7 +685,7 @@ export function DesktopPlaygroundHeader({
           className="h-8 px-4"
           onClick={onPublishClick}
         >
-          Publish
+          {msg("playground.publish.action")}
         </Button>
 
         {/* Profile Menu - icon only in navbar */}

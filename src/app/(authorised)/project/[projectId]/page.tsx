@@ -12,6 +12,7 @@ import { SettingsModal } from "@/components/Settings/SettingsModal";
 import { SettingsDrawer } from "@/components/Settings/SettingsDrawer";
 import { useSSE } from "@/hooks/useSSE";
 import { notify } from "@/lib/notify";
+import { msg } from "@/lib/constants/messages";
 import { replaySnapshot } from "@/lib/replay-service";
 import { cn } from "@/lib/utils";
 import { clearPlaygroundStores } from "@/lib/store-cleanup";
@@ -201,7 +202,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
 
       // Start the SSE stream
       startStream(currentPromptValue).catch((error) => {
-        notify.error("Failed to start building your project", error);
+        notify.error(msg("project.build.start.failed"), error);
         // Reset the flag on error so user can retry
         hasStartedInitialStream.current = false;
       });
@@ -250,7 +251,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       localStorage.removeItem("n0_token_type");
       clearUser();
       window.dispatchEvent(new Event("n0-auth-changed"));
-      notify.success("Logged out successfully.");
+      notify.success(msg("auth.logout.success"));
       router.push("/");
     }
   };
