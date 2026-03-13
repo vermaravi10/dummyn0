@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { auth } from "@/lib/auth/auth-service";
 import { ApiError } from "@/lib/api/client";
 import { notify } from "@/lib/notify";
+import { msg } from "@/lib/constants/messages";
 import { Loader2 } from "lucide-react";
 import { useUserStore } from "@/stores/user.store";
 
@@ -172,7 +173,7 @@ export function AuthForm({
           window.dispatchEvent(new Event("n0-auth-changed"));
         }
 
-        notify.success("Logged in successfully.");
+        notify.success(msg("auth.login.success"));
         const needsOnboarding = !session?.profile?.full_name;
         router.push(needsOnboarding ? "/on-boarding" : "/");
       } catch (err: unknown) {
@@ -202,7 +203,7 @@ export function AuthForm({
         throw new Error("Unable to complete signup. Please try again.");
       }
 
-      notify.success("Signup successful. Please complete your profile.");
+      notify.success(msg("auth.signup.success.completeProfile"));
       // Defer initialization to onboarding submit.
       if (typeof window !== "undefined") {
         const accessToken = signupRes.data?.session.accessToken;
@@ -226,9 +227,7 @@ export function AuthForm({
           if (typeof window !== "undefined") {
             setUser({ userId: payload.userId, email: payload.email ?? null });
           }
-          notify.success(
-            "Account already exists. Please complete your profile."
-          );
+          notify.success(msg("auth.signup.accountExists.completeProfile"));
           router.push("/on-boarding");
           setIsSubmitting(false);
           return;

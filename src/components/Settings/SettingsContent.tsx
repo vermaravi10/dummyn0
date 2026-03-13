@@ -9,6 +9,7 @@ import { AccountDetails } from "../Account/AccountDetails";
 import { IntegrationsDetails } from "../Integrations/IntegrationsDetails";
 import { api } from "@/lib/api";
 import { notify } from "@/lib/notify";
+import { msg } from "@/lib/constants/messages";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { PrivacySecurityDetails } from "./PrivacySecurity/PrivacySecurityDetails";
 import { KnowledgeBaseDetails } from "./KnowledgeBase";
@@ -48,7 +49,7 @@ export function SettingsContent({
               .then(async () => {
                 const refreshed = await api.workspaces.getUserWorkspaces();
                 setWorkspaces(refreshed);
-                notify.success("Workspace deleted successfully", {
+                notify.success(msg("workspace.delete.success"), {
                   variant: "solid",
                 });
                 onWorkspaceSelect?.(undefined);
@@ -57,7 +58,7 @@ export function SettingsContent({
                 const message =
                   error instanceof Error
                     ? error.message
-                    : "Failed to delete workspace";
+                    : msg("workspace.delete.failed");
                 notify.error(message);
                 // .finally(() => {
                 onWorkspaceSelect?.(undefined);

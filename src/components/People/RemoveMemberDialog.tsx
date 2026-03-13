@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { PeopleMember } from "./types";
 import { notify } from "@/lib/notify";
+import { msg } from "@/lib/constants/messages";
 import { Check, Copy } from "lucide-react";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 
@@ -57,7 +58,7 @@ export function RemoveMemberDialog({
       return;
     }
     onConfirm(member);
-    notify.success("Successfully removed 1 member");
+    notify.success(msg("people.remove.one.success"));
   };
 
   return (

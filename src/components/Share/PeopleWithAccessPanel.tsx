@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { notify } from "@/lib/notify";
+import { msg } from "@/lib/constants/messages";
 import { ChevronDown, ChevronLeft, CircleHelp, X } from "lucide-react";
 import { RemoveUserAccessDialog } from "./RemoveUserAccessDialog";
 import type { AccessPerson, AccessRole } from "./types";
@@ -45,7 +46,7 @@ export function PeopleWithAccessPanel({
     if (!removeTarget) return;
     setItems((prev) => prev.filter((item) => item.id !== removeTarget.id));
     setRemoveTargetId(null);
-    notify.success("Removed (1) User Successfully");
+    notify.success(msg("share.remove.one.success"));
   };
 
   return (

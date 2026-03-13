@@ -21,6 +21,7 @@ import { mockUserProfile } from "@/components/Workspace/mock-data";
 import { SettingsModal } from "@/components/Settings/SettingsModal";
 import { CreateWorkspace } from "@/components/Workspace/CreateWorkspace";
 import { notify } from "../../../lib/notify";
+import { msg } from "@/lib/constants/messages";
 import { UserProfile } from "@/components/Profile/types";
 import { auth } from "@/lib/auth/auth-service";
 import { useUserStore } from "@/stores/user.store";
@@ -85,7 +86,7 @@ export function Header() {
           return;
         }
         if (path !== "/on-boarding") {
-          notify.warning('please complete your profile.');
+          notify.warning(msg("auth.profile.complete.warning"));
           router.replace("/on-boarding");
         }
       } catch (error) {
@@ -302,7 +303,7 @@ export function Header() {
                     clearUser();
                     window.dispatchEvent(new Event("n0-auth-changed"));
                     setUserLoggedIn(false);
-                    notify.success("Logged out successfully.");
+                    notify.success(msg("auth.logout.success"));
                   }
                 }}
                 onCreateWorkspace={() => setCreateWorkspaceOpen(true)}
@@ -427,7 +428,7 @@ export function Header() {
                         window.dispatchEvent(new Event("n0-auth-changed"));
                         setUserLoggedIn(false);
                         setMobileMenuOpen(false);
-                        notify.success("Logged out successfully.");
+                        notify.success(msg("auth.logout.success"));
                         localStorage.clear();
                       });
                       setMobileMenuOpen(false);
@@ -467,7 +468,7 @@ export function Header() {
             await api.workspaces.createWorkspace({ name: workspaceName });
             const workspaces = await api.workspaces.getUserWorkspaces();
             setWorkspaces(workspaces);
-            notify?.success("Workspace created successfully", {
+            notify?.success(msg("workspace.create.success"), {
               variant: "solid",
             });
             setCreateWorkspaceOpen(false);
@@ -475,7 +476,7 @@ export function Header() {
             const message =
               error instanceof Error
                 ? error.message
-                : "Failed to create workspace";
+                : msg("workspace.create.failed");
             notify?.error(message);
           }
         }}

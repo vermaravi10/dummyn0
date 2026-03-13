@@ -23,6 +23,7 @@ import { UpdatePasswordDialog } from "./UpdatePasswordDialog";
 import { SetUpAuthenticatorDialog } from "./SetUpAuthenticatorDialog";
 import { SetupPhoneDialog } from "./SetupPhoneDialog";
 import { notify } from "@/lib/notify";
+import { msg } from "@/lib/constants/messages";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import {
   DropdownMenu,
@@ -153,7 +154,7 @@ export function AccountDetails() {
         showCopiedKey("profile-url");
       }
     } catch {
-      notify.error("Failed to copy profile URL");
+      notify.error(msg("account.profile.copyUrl.failed"));
     }
   };
 
@@ -507,7 +508,7 @@ export function AccountDetails() {
         onOpenChange={setAuthSetupOpen}
         onVerified={() => {
           setAuthAppEnabled(true);
-          notify.success("Authenticator app enabled");
+          notify.success(msg("account.authenticator.enabled"));
         }}
       />
       <SetupPhoneDialog
@@ -515,7 +516,7 @@ export function AccountDetails() {
         onOpenChange={setPhoneSetupOpen}
         onVerified={() => {
           setPhoneEnabled(true);
-          notify.success("Phone authentication enabled");
+          notify.success(msg("account.phone.enabled"));
         }}
       />
       <DeleteAccountDialog
@@ -524,7 +525,7 @@ export function AccountDetails() {
         workspaceName="yotta"
         accountEmail={profile.email}
         onDeleteSuccess={() => {
-          notify.success("Account deleted successfully");
+          notify.success(msg("account.deleted.success"));
           router.push("/");
         }}
       />
