@@ -8,7 +8,7 @@ import { PeopleDetails } from "../People/PeopleDetail";
 import { AccountDetails } from "../Account/AccountDetails";
 import { IntegrationsDetails } from "../Integrations/IntegrationsDetails";
 import { api } from "@/lib/api";
-import { notify } from "@/lib/notify";
+import { notify, notifyKey } from "@/lib/notify";
 import { msg } from "@/lib/constants/messages";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { PrivacySecurityDetails } from "./PrivacySecurity/PrivacySecurityDetails";
@@ -49,9 +49,7 @@ export function SettingsContent({
               .then(async () => {
                 const refreshed = await api.workspaces.getUserWorkspaces();
                 setWorkspaces(refreshed);
-                notify.success(msg("workspace.delete.success"), {
-                  variant: "solid",
-                });
+                notifyKey("workspace.delete.success");
                 onWorkspaceSelect?.(undefined);
               })
               .catch((error) => {

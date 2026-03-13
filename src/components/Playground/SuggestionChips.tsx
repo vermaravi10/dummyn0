@@ -2,8 +2,7 @@
 
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { cn } from "@/lib/utils";
-import { notify } from "@/lib/notify";
-import { msg } from "@/lib/constants/messages";
+import { notifyKey } from "@/lib/notify";
 
 interface SuggestionChipsProps {
   suggestionId?: string;
@@ -25,15 +24,15 @@ export function SuggestionChips({ suggestionId }: SuggestionChipsProps = {}) {
     option: string
   ) => {
     if (!projectId) {
-      notify.error(msg("playground.suggestion.projectId.missing"));
+      notifyKey("playground.suggestion.projectId.missing");
       return;
     }
 
     try {
-      notify.warning(msg("playground.suggestion.disabled"));
+      notifyKey("playground.suggestion.disabled");
       removeSuggestion(suggestionId);
     } catch (error) {
-      notify.error(msg("playground.suggestion.submit.failed", { error }));
+      notifyKey("playground.suggestion.submit.failed", { params: { error } });
     }
   };
 
