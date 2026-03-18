@@ -174,7 +174,17 @@ export function SettingsDrawer({
                 return;
               }
               try {
-                await api.workspaces.deleteWorkspace(selectedWorkspace.id);
+                const deleteResult = await api.workspaces.deleteWorkspace(
+                  selectedWorkspace.id
+                );
+                if (!deleteResult.ok) {
+                  notify.error(
+                    appErrorMessage(deleteResult.error, { scope: "workspace" })
+                  );
+                  setCurrentView("menu");
+                  setSelectedWorkspace(undefined);
+                  return;
+                }
               } catch (error) {
                 notify.error(appErrorMessage(error, { scope: "workspace" }));
                 setCurrentView("menu");
@@ -183,7 +193,13 @@ export function SettingsDrawer({
               }
               try {
                 const refreshed = await api.workspaces.getUserWorkspaces();
-                setWorkspaces(refreshed);
+                if (!refreshed.ok) {
+                  notify.error(
+                    appErrorMessage(refreshed.error, { scope: "workspace" })
+                  );
+                  return;
+                }
+                setWorkspaces(refreshed.data);
                 notifyKey("workspace.delete.success");
               } catch (error) {
                 notify.error(appErrorMessage(error, { scope: "workspace" }));
