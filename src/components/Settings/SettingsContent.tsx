@@ -46,9 +46,15 @@ export function SettingsContent({
           onDelete={() => {
             api.workspaces
               .deleteWorkspace(selectedWorkspace.id)
-              .then(async () => {
+              .then(async (deleteResult) => {
+                if (!deleteResult.ok) {
+                  throw deleteResult.error;
+                }
                 const refreshed = await api.workspaces.getUserWorkspaces();
-                setWorkspaces(refreshed);
+                if (!refreshed.ok) {
+                  throw refreshed.error;
+                }
+                setWorkspaces(refreshed.data);
                 notifyKey("workspace.delete.success");
                 onWorkspaceSelect?.(undefined);
               })

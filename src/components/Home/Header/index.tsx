@@ -197,13 +197,13 @@ export function Header() {
     if (!userLoggedIn) return;
     let isActive = true;
     const loadWorkspaces = async () => {
-      try {
-        const workspaces = await api.workspaces.getUserWorkspaces();
-        if (isActive) {
-          setWorkspaces(workspaces);
-        }
-      } catch (error) {
-        console.warn("[Header] Failed to load workspaces:", error);
+      const result = await api.workspaces.getUserWorkspaces();
+      if (!result.ok) {
+        console.warn("[Header] Failed to load workspaces:", result.error);
+        return;
+      }
+      if (isActive) {
+        setWorkspaces(result.data);
       }
     };
     loadWorkspaces();
@@ -428,15 +428,21 @@ export function Header() {
         open={createWorkspaceOpen}
         onOpenChange={setCreateWorkspaceOpen}
         onCreate={async (workspaceName) => {
-          try {
-            await api.workspaces.createWorkspace({ name: workspaceName });
-            const workspaces = await api.workspaces.getUserWorkspaces();
-            setWorkspaces(workspaces);
-            notifyKey("workspace.create.success");
-            setCreateWorkspaceOpen(false);
-          } catch (error) {
-            notify.error(appErrorMessage(error, { scope: "workspace" }));
+          const createResult = await api.workspaces.createWorkspace({
+            name: workspaceName,
+          });
+          if (!createResult.ok) {
+            notify.error(appErrorMessage(createResult.error, { scope: "workspace" }));
+            return;
           }
+          const workspacesResult = await api.workspaces.getUserWorkspaces();
+          if (!workspacesResult.ok) {
+            notify.error(appErrorMessage(workspacesResult.error, { scope: "workspace" }));
+            return;
+          }
+          setWorkspaces(workspacesResult.data);
+          notifyKey("workspace.create.success");
+          setCreateWorkspaceOpen(false);
         }}
       />
     </CustomHeader>

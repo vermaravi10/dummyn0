@@ -270,15 +270,24 @@ const HeroSection = () => {
     null;
   const handleProjectCardClick = async (projectId: string) => {
     try {
-      const res: any = await api.projectHistory.getProjectPromptHistory(projectId);
-      if (res) {
+      const res = await api.projectHistory.getProjectPromptHistory(projectId);
+      if (!res.ok) {
+        throw res.error;
+      }
+      if (res.data) {
         setProjectId(projectId);
-        if (res[0]?.project_chat_id) {
-          setChatId(res[0].project_chat_id);
+        if (res.data[0]?.project_chat_id) {
+          setChatId(res.data[0].project_chat_id);
         }
-        setPromptHistory(res);
-        if (res[0]?.storage_data) {
-          await replaySnapshot(res[0].storage_data as any);
+        setPromptHistory(
+          res.data.map((entry) => ({
+            ...entry,
+            project_chat_id: entry.project_chat_id ?? "",
+            prompt_id: entry.prompt_id ?? "",
+          }))
+        );
+        if (res.data[0]?.storage_data) {
+          await replaySnapshot(res.data[0].storage_data as any);
         }
         router.push(`/project/${projectId}`);
       } else {
@@ -365,9 +374,12 @@ const HeroSection = () => {
       setProjectsLoading(true);
       try {
         const rows = await api.projectHistory.getUserProjects(currentWorkspaceId);
-        console.log(rows, 'projects');
+        if (!rows.ok) {
+          throw rows.error;
+        }
+        console.log(rows.data, 'projects');
         if (isActive) {
-          setUserProjects(rows);
+          setUserProjects(rows.data);
           setProjectPreviews({});
         }
       } catch (err) {
@@ -450,11 +462,14 @@ const HeroSection = () => {
     setIsSubmitting(true);
     try {
       const project = await api.projects.createProjectFromPrompt(trimmed);
-      console.log(project, 'project response');
+      if (!project.ok) {
+        throw project.error;
+      }
+      console.log(project.data, 'project response');
       // Store project ID, chat ID, and initial prompt in stores
-      setCurrentProjectId(project?.id);
-      setProjectId(project?.id);
-      setChatId(project?.chatId);
+      setCurrentProjectId(project.data?.id);
+      setProjectId(project.data?.id);
+      setChatId(project.data?.chatId);
       setCurrentPromptValue(trimmed);
 
       // Clear input
@@ -466,7 +481,7 @@ const HeroSection = () => {
       notifyKey("project.create.success");
 
       // Redirect to project page
-      router.push(`/project/${project?.id}`);
+      router.push(`/project/${project.data?.id}`);
     } catch (err) {
       notify.error(appErrorMessage(err, { scope: "project" }));
     } finally {
