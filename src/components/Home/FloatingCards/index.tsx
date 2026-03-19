@@ -219,7 +219,7 @@ export const FloatingCards: React.FC = () => {
   return (
     <>
       {/* Desktop Floating Cards */}
-      <FloatingCardsContainer className="desktop-cards">
+      {/* <FloatingCardsContainer className="desktop-cards">
         {cardsData?.map((card) => (
           <FloatingCard
             key={card.id}
@@ -239,10 +239,10 @@ export const FloatingCards: React.FC = () => {
             </div>
           </FloatingCard>
         ))}
-      </FloatingCardsContainer>
+      </FloatingCardsContainer> */}
 
       {/* Mobile Floating Cards */}
-      <FloatingCardsContainer className="mobile-cards">
+      {/* <FloatingCardsContainer className="mobile-cards">
         {mobileCardsData?.map((card) => (
           <MobileFloatingCard
             key={card.id}
@@ -257,7 +257,7 @@ export const FloatingCards: React.FC = () => {
             </div>
           </MobileFloatingCard>
         ))}
-      </FloatingCardsContainer>
+      </FloatingCardsContainer> */}
     </>
   );
 };
