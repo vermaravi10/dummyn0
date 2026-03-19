@@ -11,7 +11,6 @@ import {
   FormQuestionContent,
 } from "@/components/Playground/sse-types";
 import { cn } from "@/lib/utils";
-import { Separator } from "@radix-ui/react-dropdown-menu";
 
 interface QuestionProps {
   q_id: string;
@@ -105,6 +104,7 @@ function MCQQuestion({
   isSubmitted?: boolean;
 }) {
   const { setQuestionAnswer, questionAnswers } = usePlaygroundStore();
+  const options = Array.isArray(content?.options) ? content.options : [];
   const currentAnswer = questionAnswers[q_id] as
     | { type: "mcq"; selectedOption: string; skipped: boolean }
     | undefined;
@@ -147,7 +147,7 @@ function MCQQuestion({
         </div>
       ) : (
         <div className="space-y-2 max-h-[132px] overflow-y-auto pr-1">
-          {content.options.map((option, index) => (
+          {options.map((option, index) => (
             <button
               key={index}
               onClick={() => handleSelect(option)}
@@ -206,6 +206,7 @@ function MultiSelectQuestion({
   isSubmitted?: boolean;
 }) {
   const { setQuestionAnswer, questionAnswers } = usePlaygroundStore();
+  const options = Array.isArray(content?.options) ? content.options : [];
   const currentAnswer = questionAnswers[q_id] as
     | { type: "multi_select"; selectedOptions: string[]; skipped: boolean }
     | undefined;
@@ -246,7 +247,7 @@ function MultiSelectQuestion({
         </div>
       ) : (
         <div className="space-y-2 max-h-[132px] overflow-y-auto pr-1">
-          {content.options.map((option, index) => (
+          {options.map((option, index) => (
             <button
               key={index}
               onClick={() => handleToggle(option)}
@@ -316,6 +317,7 @@ function FormQuestion({
   isSubmitted?: boolean;
 }) {
   const { setQuestionAnswer, questionAnswers } = usePlaygroundStore();
+  const fields = Array.isArray(content?.fields) ? content.fields : [];
   const currentAnswer = questionAnswers[q_id] as
     | {
         type: "form";
@@ -324,7 +326,7 @@ function FormQuestion({
       }
     | undefined;
 
-  const answers = currentAnswer?.answers || content.fields.map((f) => ({
+  const answers = currentAnswer?.answers || fields.map((f) => ({
     label: f.label,
     answer: f.field_type === "select" ? ([] as string[]) : "",
   }));
@@ -332,7 +334,7 @@ function FormQuestion({
   const handleFieldChange = (fieldIndex: number, value: string | string[]) => {
     const newAnswers = [...answers];
     newAnswers[fieldIndex] = {
-      label: content.fields[fieldIndex].label,
+      label: fields[fieldIndex].label,
       answer: value,
     };
 
@@ -374,7 +376,7 @@ function FormQuestion({
         </div>
       ) : (
         <div className="space-y-3 max-h-[164px] overflow-y-auto pr-1">
-          {content.fields.map((field, index) => (
+          {fields.map((field, index) => (
             <div key={index} className="space-y-2">
               <label className="text-xs font-medium text-[#6A6E72]">
                 {field.label}
@@ -515,8 +517,7 @@ export function QuestionComponent({
   eventType,
   isSubmitted = false,
 }: QuestionProps) {
-  const { setQuestionAnswer, questionAnswers } = usePlaygroundStore();
-  const currentAnswer = questionAnswers[q_id] as any;
+  const { setQuestionAnswer } = usePlaygroundStore();
   const required = !isSkippable;
 
   const onSkip = () => {

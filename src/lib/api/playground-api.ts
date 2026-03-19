@@ -1,8 +1,10 @@
 // API functions for Playground LLM interactions
-
-const ORCHESTRATOR_BASE_URL =
-  process.env.NEXT_PUBLIC_ORCHESTRATOR_BASE_URL || "/api/ai";
-const STREAM_API_URL = `${ORCHESTRATOR_BASE_URL}/stream`;
+// Single backend endpoint for both /stream (prompt) and /message (follow-up answers)
+const SSE_GENERATE_URL =
+  process.env.NEXT_PUBLIC_SSE_ENDPOINT || "/api/ai/stream";
+// Base URL for stop/suggestion/multiselect helper endpoints
+const SSE_BASE_URL =
+  SSE_GENERATE_URL.replace(/\/[^/]+\/?$/, "") || SSE_GENERATE_URL;
 
 export interface SubmitPromptRequest {
   project_id: string;
@@ -31,7 +33,7 @@ export async function submitPrompt(
 
     return {
       conversation_id: conversationId,
-      sse_url: STREAM_API_URL,
+      sse_url: SSE_GENERATE_URL,
     };
   } catch (error) {
     console.error("Failed to submit prompt:", error);
@@ -49,7 +51,7 @@ export async function submitSuggestion(
   option: string
 ): Promise<void> {
   try {
-    await fetch(`${STREAM_API_URL}/playground/suggestion`, {
+    await fetch(`${SSE_BASE_URL}/playground/suggestion`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -77,7 +79,7 @@ export async function submitMultiselect(
   selectedIds: string[]
 ): Promise<void> {
   try {
-    await fetch(`${STREAM_API_URL}/playground/multiselect`, {
+    await fetch(`${SSE_BASE_URL}/playground/multiselect`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -103,7 +105,7 @@ export async function stopStream(
   conversationId: string
 ): Promise<void> {
   try {
-    await fetch(`${STREAM_API_URL}/playground/stream/stop`, {
+    await fetch(`${SSE_BASE_URL}/playground/stream/stop`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -120,7 +122,7 @@ export async function stopStream(
 }
 
 /**
- * Submit question answers to backend (POST /message)
+ * Submit question answers to backend (same endpoint as stream)
  * According to LLM contract - sends all question responses
  */
 export interface SubmitQuestionAnswersRequest {
@@ -144,7 +146,7 @@ export async function submitQuestionAnswers(
   request: SubmitQuestionAnswersRequest
 ): Promise<void> {
   try {
-    const response = await fetch(`${STREAM_API_URL}/message`, {
+    const response = await fetch(SSE_GENERATE_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

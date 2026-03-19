@@ -13,7 +13,8 @@ export interface SSEEventEnvelope {
 export interface ChatMessageSSEEvent {
   event_type: "chat.message";
   payload: {
-    content: string;
+    chunk?: string;
+    content?: string;
   };
 }
 
@@ -210,14 +211,31 @@ export type QuestionContent =
   | MultiSelectQuestionContent
   | FormQuestionContent;
 
+export interface ClarificationQuestionOption {
+  option_id: string;
+  label: string;
+  description?: string | null;
+}
+
+export interface ClarificationQuestionPayload {
+  question_id: string;
+  question_type: "single_select" | "multi_select" | "free_text";
+  question: string;
+  options: ClarificationQuestionOption[];
+  required: boolean;
+  default_answer?: string | null;
+  status?: string;
+}
+
 export interface ChatQuestionEvent {
   event_type: "chat.question";
   payload: {
-    q_id: string;
-    type: QuestionType;
-    label: string;
-    isSkippable: boolean;
-    content: QuestionContent;
+    question?: ClarificationQuestionPayload;
+    q_id?: string;
+    type?: QuestionType;
+    label?: string;
+    isSkippable?: boolean;
+    content?: QuestionContent;
   };
 }
 
@@ -271,7 +289,16 @@ export interface ErrorEvent {
 // Stream Lifecycle Events
 export interface StreamCompleteEvent {
   event_type: "stream.complete";
-  payload: Record<string, never>;
+  payload: {
+    finish_reason?: string;
+  };
+}
+
+export interface StreamDoneEvent {
+  event_type: "stream.done";
+  payload: {
+    finish_reason?: string;
+  };
 }
 
 export interface StreamAwaitInputEvent {
@@ -291,6 +318,17 @@ export interface StreamErrorEvent {
   payload: {
     message: string;
     details?: string;
+  };
+}
+
+export interface ChatOperationEvent {
+  event_type: "chat.operation";
+  payload: {
+    operation?: {
+      type?: string;
+      file?: string;
+      new_text?: string;
+    };
   };
 }
 
@@ -321,6 +359,8 @@ export type SSEEvent =
   | MultiselectEvent
   | ErrorEvent
   | StreamCompleteEvent
+  | StreamDoneEvent
   | StreamAwaitInputEvent
   | StreamFailedEvent
-  | StreamErrorEvent;
+  | StreamErrorEvent
+  | ChatOperationEvent;

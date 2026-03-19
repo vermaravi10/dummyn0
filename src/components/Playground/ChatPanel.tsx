@@ -65,30 +65,35 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         type: "message";
         id: string;
         timestamp: number;
+        arrivalIndex: number;
         message: ChatMessageType;
       }
     | {
         type: "progress";
         id: string;
         timestamp: number;
+        arrivalIndex: number;
         baselineTimestamp?: number;
       }
     | {
         type: "editTimeline";
         id: string;
         timestamp: number;
+        arrivalIndex: number;
         baselineTimestamp?: number;
       }
     | {
         type: "suggestion";
         id: string;
         timestamp: number;
+        arrivalIndex: number;
         suggestion: SuggestionEntry;
       }
       | {
         type: "error";
         id: string;
         timestamp: number;
+        arrivalIndex: number;
         message: string;
         details?: string;
       }
@@ -96,6 +101,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         type: "question";
         id: string;
         timestamp: number;
+        arrivalIndex: number;
         q_id: string;
         questionType: string;
         label: string;
@@ -105,6 +111,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       };
 
   const timelineItems: TimelineItem[] = [];
+  let arrivalIndex = 0;
 
   // Add messages
   messages?.forEach((message) => {
@@ -112,6 +119,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       type: "message",
       id: message.id,
       timestamp: message.timestamp,
+      arrivalIndex: arrivalIndex++,
       message,
     });
   });
@@ -125,6 +133,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         type: "progress",
         id: instance.id,
         timestamp: instance.initTimestamp, // Use initTimestamp for ordering
+        arrivalIndex: arrivalIndex++,
         baselineTimestamp: instance.baselineTimestamp,
       });
     }
@@ -141,6 +150,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         type: "editTimeline",
         id: instance.id,
         timestamp: firstEntryTimestamp, // Use actual entry timestamp for ordering
+        arrivalIndex: arrivalIndex++,
         baselineTimestamp: instance.baselineTimestamp,
       });
     }
@@ -158,6 +168,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         type: "progress",
         id: "progress_inline_legacy",
         timestamp: progressInitTimestamp,
+        arrivalIndex: arrivalIndex++,
       });
     }
   }
@@ -174,6 +185,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         type: "editTimeline",
         id: "edit_timeline_legacy",
         timestamp: editTimelineInitTimestamp,
+        arrivalIndex: arrivalIndex++,
       });
     }
   }
@@ -184,6 +196,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       type: "suggestion",
       id: suggestion?.id,
       timestamp: suggestion?.timestamp,
+      arrivalIndex: arrivalIndex++,
       suggestion,
     });
   });
@@ -194,6 +207,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       type: "error",
       id: error?.id,
       timestamp: error?.timestamp,
+      arrivalIndex: arrivalIndex++,
       message: error?.message,
       details: error?.details,
     });
@@ -205,6 +219,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       type: "question",
       id: question.q_id,
       timestamp: question.timestamp,
+      arrivalIndex: arrivalIndex++,
       q_id: question.q_id,
       questionType: question.type,
       label: question.label,
@@ -215,7 +230,12 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   });
 
   // Sort by timestamp
-  timelineItems?.sort((a, b) => a.timestamp - b.timestamp);
+  timelineItems?.sort((a, b) => {
+    const ta = Number.isFinite(a.timestamp) ? a.timestamp : Number.MAX_SAFE_INTEGER;
+    const tb = Number.isFinite(b.timestamp) ? b.timestamp : Number.MAX_SAFE_INTEGER;
+    if (ta !== tb) return ta - tb;
+    return a.arrivalIndex - b.arrivalIndex;
+  });
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -263,40 +283,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
             </div>
           ) : (
             <>
-              {(timelineItems ?? [])
-                ?.slice()
-                ?.sort((a, b) => {
-                  const ta = Number.isFinite(a?.timestamp)
-                    ? a.timestamp
-                    : Infinity;
-                  const tb = Number.isFinite(b?.timestamp)
-                    ? b.timestamp
-                    : Infinity;
-
-                  // If timestamps are equal (or very close), prioritize order:
-                  // 1. progress (inline) should come before editTimeline
-                  // 2. messages come first
-                  // 3. editTimeline comes after progress
-                  if (Math.abs(ta - tb) < 1000) {
-                    // Timestamps are within 1 second, use type priority
-                    const typePriority: Record<string, number> = {
-                      message: 0,
-                      progress: 1,
-                      editTimeline: 2,
-                      question: 3,
-                      suggestion: 4,
-                      error: 5,
-                    };
-                    const priorityA = typePriority[a?.type || ""] ?? 999;
-                    const priorityB = typePriority[b?.type || ""] ?? 999;
-                    if (priorityA !== priorityB) {
-                      return priorityA - priorityB;
-                    }
-                  }
-
-                  return ta - tb;
-                })
-                .map((item) => {
+              {(timelineItems ?? []).map((item) => {
                   switch (item?.type) {
                     case "message":
                       return (

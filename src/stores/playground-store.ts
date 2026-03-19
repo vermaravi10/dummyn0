@@ -220,6 +220,7 @@ interface PlaygroundState {
     label: string;
     isSkippable: boolean;
     content: QuestionContent;
+    optionIdByLabel?: Record<string, string>;
     eventType: "chat.question" | "chat.suggestion";
     timestamp: number;
   }>;
@@ -816,27 +817,120 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           label: string;
           isSkippable: boolean;
           content: QuestionContent;
+          optionIdByLabel?: Record<string, string>;
           eventType: "chat.question" | "chat.suggestion";
           timestamp: number;
         }>,
         addQuestion: (question) =>
           set((state) => {
+            const payload =
+              (question as { payload?: Record<string, unknown> }).payload ?? {};
+            const nestedQuestion =
+              payload.question && typeof payload.question === "object"
+                ? (payload.question as Record<string, unknown>)
+                : {};
+            const qId =
+              (nestedQuestion.question_id as string | undefined) ||
+              (payload.q_id as string | undefined) ||
+              (payload.question_id as string | undefined) ||
+              (payload.id as string | undefined) ||
+              `q_${Date.now()}`;
+            const rawType = String(
+              nestedQuestion.question_type ??
+                payload.type ??
+                payload.question_type ??
+                "open_ended"
+            ).toLowerCase();
+            const normalizedType: QuestionType =
+              question.event_type === "chat.suggestion"
+                ? "multi_select"
+                : rawType === "mcq" ||
+                    rawType === "single_select" ||
+                    rawType === "multiple_choice"
+                  ? "mcq"
+                  : rawType === "multi_select" || rawType === "multiselect"
+                    ? "multi_select"
+                    : rawType === "form"
+                      ? "form"
+                      : "open_ended";
+            const label = String(
+              nestedQuestion.question ?? payload.label ?? payload.question ?? ""
+            );
+            const isSkippable = Boolean(
+              payload.isSkippable ??
+                payload.is_skippable ??
+                !(nestedQuestion.required as boolean | undefined)
+            );
+
+            const rawContent =
+              (payload.content as Record<string, unknown> | undefined) ?? {};
+            const rawOptions =
+              (nestedQuestion.options as unknown[] | undefined) ||
+              (rawContent.options as unknown[] | undefined) ||
+              (payload.options as unknown[] | undefined) ||
+              [];
+            const optionIdByLabel: Record<string, string> = {};
+            const options = rawOptions
+              .map((option) => {
+                if (typeof option === "string") return option;
+                if (option && typeof option === "object") {
+                  const optionObj = option as Record<string, unknown>;
+                  const normalizedLabel = String(
+                    optionObj.label ?? optionObj.text ?? optionObj.value ?? ""
+                  );
+                  const optionId = String(
+                    optionObj.option_id ?? optionObj.id ?? optionObj.value ?? ""
+                  );
+                  if (normalizedLabel && optionId) {
+                    optionIdByLabel[normalizedLabel] = optionId;
+                  }
+                  return normalizedLabel;
+                }
+                return "";
+              })
+              .filter((option) => option.length > 0);
+
             const questionData =
-              question.event_type === "chat.question"
-                ? question.payload
-                : {
-                    ...question.payload,
-                    type: "multi_select" as QuestionType,
-                  };
+              normalizedType === "open_ended"
+                ? {
+                    q_id: qId,
+                    type: normalizedType,
+                    label,
+                    isSkippable,
+                    content: {},
+                  }
+                : normalizedType === "form"
+                  ? {
+                      q_id: qId,
+                      type: normalizedType,
+                      label,
+                      isSkippable,
+                      content: {
+                        fields: (rawContent.fields as any[]) || [],
+                      },
+                    }
+                  : {
+                      q_id: qId,
+                      type: normalizedType,
+                      label,
+                      isSkippable,
+                      content: {
+                        options,
+                      },
+                    };
             return {
               questions: [
-                ...state.questions,
+                ...state.questions.filter((q) => q.q_id !== questionData.q_id),
                 {
                   q_id: questionData.q_id,
                   type: questionData.type,
                   label: questionData.label,
                   isSkippable: questionData.isSkippable,
                   content: questionData.content,
+                  optionIdByLabel:
+                    Object.keys(optionIdByLabel).length > 0
+                      ? optionIdByLabel
+                      : undefined,
                   eventType: question.event_type,
                   timestamp: Date.now(),
                 },

@@ -1,6 +1,6 @@
 // Question payload builder utility - formats answers according to LLM contract
 
-import { QuestionType, QuestionContent } from "@/components/Playground/sse-types";
+import { QuestionType } from "@/components/Playground/sse-types";
 
 export interface QuestionAnswer {
   type: "open_ended";
@@ -41,7 +41,11 @@ export interface QuestionResponsePayload {
     label: string;
     answer?: string; // open_ended
     selectedOption?: string; // mcq
+    selectedOptionId?: string; // mcq (backend contract-safe)
+    selected_option_id?: string; // mcq snake_case fallback
     selectedOptions?: string[]; // multi_select / suggestion
+    selectedOptionIds?: string[]; // multi_select / suggestion
+    selected_option_ids?: string[]; // multi_select snake_case fallback
     answers?: Array<{ label: string; answer: string | string[] }>; // form
   };
   skipped: boolean;
@@ -56,7 +60,8 @@ export function buildQuestionResponse(
   qId: string,
   qType: QuestionType,
   label: string,
-  answer: AnyQuestionAnswer
+  answer: AnyQuestionAnswer,
+  optionIdByLabel?: Record<string, string>
 ): QuestionResponsePayload {
   const basePayload: QuestionResponsePayload = {
     project_id: projectId,
@@ -75,9 +80,23 @@ export function buildQuestionResponse(
       break;
     case "mcq":
       basePayload.content.selectedOption = answer.selectedOption;
+      if (answer.selectedOption && optionIdByLabel?.[answer.selectedOption]) {
+        const optionId = optionIdByLabel[answer.selectedOption];
+        basePayload.content.selectedOptionId = optionId;
+        basePayload.content.selected_option_id = optionId;
+      }
       break;
     case "multi_select":
       basePayload.content.selectedOptions = answer.selectedOptions;
+      if (answer.selectedOptions.length > 0 && optionIdByLabel) {
+        const selectedOptionIds = answer.selectedOptions
+          .map((option) => optionIdByLabel[option])
+          .filter((id): id is string => Boolean(id));
+        if (selectedOptionIds.length > 0) {
+          basePayload.content.selectedOptionIds = selectedOptionIds;
+          basePayload.content.selected_option_ids = selectedOptionIds;
+        }
+      }
       break;
     case "form":
       basePayload.content.answers = answer.answers;
@@ -97,6 +116,7 @@ export function buildAllQuestionResponses(
     q_id: string;
     type: QuestionType;
     label: string;
+    optionIdByLabel?: Record<string, string>;
   }>,
   answers: Record<string, AnyQuestionAnswer>
 ): QuestionResponsePayload[] {
@@ -109,7 +129,8 @@ export function buildAllQuestionResponses(
         q.q_id,
         q.type,
         q.label,
-        answers[q.q_id]
+        answers[q.q_id],
+        q.optionIdByLabel
       )
     );
 }
