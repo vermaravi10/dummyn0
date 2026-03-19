@@ -106,6 +106,9 @@ export class SSEService {
         // Listen for specific event types
         const eventTypes = [
           "chat.message",
+          "chat.question",
+          "chat.suggestion",
+          "chat.operation",
           "thinking.start",
           "thinking.end",
           "progress.init",
@@ -128,6 +131,7 @@ export class SSEService {
           "ui.multiselect",
           "error",
           "stream.complete",
+          "stream.done",
           "stream.await_input",
           "stream.failed",
           "stream.error",
@@ -170,7 +174,6 @@ export class SSEService {
     this.isConnected = true;
 
     try {
-      console.log("hey deployed v1 ❌X");
       // Call API with POST request containing prompt, model info, and project_id
       const response = await fetch(url, {
         method: "POST",
@@ -181,8 +184,10 @@ export class SSEService {
         body: JSON.stringify(
           bodyOverride ?? {
             prompt: prompt,
-            model_family: "Gemini",
-            // model_name: "gemini-3-pro-preview",
+            user_input: prompt,
+            model_family: "gpt",
+            requested_model: "gpt",
+            stream: true,
             project_id: projectId,
             chat_id: conversationId, // conversation_id is chat_id
           }

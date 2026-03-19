@@ -93,6 +93,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     isChatSidebarOpen,
     currentPromptValue,
     setCurrentPromptValue,
+    setDesktopContentView,
     setProjectId: setStoreProjectId,
     projectId: storeProjectId,
     setPromptHistory,
@@ -123,10 +124,12 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       setProject(createProjectFromId(currentProjectId));
       // Also set in store
       setStoreProjectId(currentProjectId);
+      // Route default: preview is the selected desktop panel.
+      setDesktopContentView("preview");
       
       prevProjectIdRef.current = currentProjectId;
     });
-  }, [params, setStoreProjectId]);
+  }, [params, setStoreProjectId, setDesktopContentView]);
 
   // Get SSE hook - use projectId from state (will be set after params resolve)
   // Use storeProjectId as fallback in case params haven't resolved yet

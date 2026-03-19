@@ -162,23 +162,25 @@ function useTypingEffect(
 
       // If new content is longer, animate the new part
       if (newContent.length > previousContent.length) {
-        const addedContent = newContent.slice(previousContent.length);
         let currentIndex = previousContent.length;
-        const charsToAdd = addedContent.split("");
 
         const animate = () => {
           if (currentIndex < newContent.length) {
-            // Add characters in chunks for performance
-            const chunkSize = Math.max(1, Math.floor(charsToAdd.length / 20));
-            const endIndex = Math.min(
-              currentIndex + chunkSize,
-              newContent.length
-            );
+            // Prefer line-wise reveal for IDE-like feel.
+            const remaining = newContent.slice(currentIndex);
+            let chunkSize = 2;
+            const newlineIndex = remaining.indexOf("\n");
+            if (newlineIndex >= 0 && newlineIndex <= 80) {
+              chunkSize = newlineIndex + 1;
+            } else if (remaining.length > 160) {
+              chunkSize = 6;
+            }
+            const endIndex = Math.min(currentIndex + chunkSize, newContent.length);
             setDisplayedContent(newContent.slice(0, endIndex));
             currentIndex = endIndex;
 
             // Schedule next chunk
-            animationRef.current = window.setTimeout(animate, 15); // ~60fps
+            animationRef.current = window.setTimeout(animate, 18);
           } else {
             setDisplayedContent(newContent);
             lastContentRef.current = newContent;

@@ -79,6 +79,24 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
       const userInput = chatInputText || undefined;
 
       try {
+        if (chatInputText) {
+          usePlaygroundStore.getState().addMessage({
+            id: `msg_user_${Date.now()}_${Math.random()
+              .toString(36)
+              .substr(2, 9)}`,
+            role: "user",
+            content: chatInputText,
+            events: [
+              {
+                type: "text",
+                content: chatInputText,
+                timestamp: Date.now(),
+              },
+            ],
+            timestamp: Date.now(),
+          });
+        }
+
         // Lock questions in UI and start /message SSE stream (same event handling as /stream)
         usePlaygroundStore
           .getState()

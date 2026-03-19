@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useCallback } from "react";
 import { sseService } from "@/lib/sse-service";
@@ -10,6 +10,8 @@ import {
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { useCodeStore } from "@/stores/code-store";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
+
+const DEFAULT_MODEL = "gpt";
 
 
 export function useSSE(projectId: string): {
@@ -112,27 +114,33 @@ export function useSSE(projectId: string): {
     (event: SSEEvent) => {
       console.log("Handling event:", event.event_type, event);
 
-      // Collect all events for future POST (except stream.complete itself)
-      if (event.event_type !== "stream.complete") {
+      // Collect all events for future POST (except stream lifecycle completion events)
+      if (
+        event.event_type !== "stream.complete" &&
+        event.event_type !== "stream.done"
+      ) {
         collectedEventsRef.current.push(event);
       }
 
       switch (event.event_type) {
         case "chat.message":
           // Append to last assistant message if streaming, otherwise create new
+          {
+          const chunkText = (event.payload.chunk ??
+            event.payload.content) as string;
+          if (!chunkText) break;
           const { messages } = usePlaygroundStore.getState();
           const lastMessage = messages[messages.length - 1];
           if (lastMessage?.role === "assistant" && lastMessage.isStreaming) {
             // Append to existing message
-            const updatedContent =
-              lastMessage.content + (event.payload.content as string);
+            const updatedContent = lastMessage.content + chunkText;
             usePlaygroundStore.getState().updateMessage(lastMessage.id, {
               content: updatedContent,
               events: [
                 ...lastMessage.events,
                 {
                   type: "text",
-                  content: event.payload.content as string,
+                  content: chunkText,
                   timestamp: Date.now(),
                 },
               ],
@@ -144,11 +152,11 @@ export function useSSE(projectId: string): {
                 .toString(36)
                 .substr(2, 9)}`,
               role: "assistant",
-              content: event.payload.content as string,
+              content: chunkText,
               events: [
                 {
                   type: "text",
-                  content: event.payload.content as string,
+                  content: chunkText,
                   timestamp: Date.now(),
                 },
               ],
@@ -157,6 +165,7 @@ export function useSSE(projectId: string): {
             });
           }
           break;
+          }
 
         case "thinking.start":
           setThinking(true);
@@ -530,18 +539,6 @@ export function useSSE(projectId: string): {
           const kind = event.payload.kind as "folder" | "file";
           useCodeStore.getState().handleFSCreate(path, kind);
           console.log("FS create:", path, kind);
-
-          // Auto-switch to code mode when first file/folder is created
-          if (!hasSwitchedToCodeRef.current) {
-            const playgroundStore = usePlaygroundStore.getState();
-            if (playgroundStore.desktopContentView !== "code") {
-              setDesktopContentView("code");
-            }
-            if (playgroundStore.mobileView !== "code") {
-              setMobileView("code");
-            }
-            hasSwitchedToCodeRef.current = true;
-          }
           break;
         }
 
@@ -551,7 +548,10 @@ export function useSSE(projectId: string): {
           const language = (event.payload.language as string) || undefined;
 
           // Handle incremental writes with typing effect
-          useCodeStore.getState().handleFSWrite(path, content, language);
+          const codeStore = useCodeStore.getState();
+          codeStore.handleFSWrite(path, content, language);
+          // Keep only the actively written file open.
+          codeStore.openOnlyFile(path);
 
           // Auto-switch to code mode when first file is written
           if (!hasSwitchedToCodeRef.current) {
@@ -565,18 +565,6 @@ export function useSSE(projectId: string): {
             hasSwitchedToCodeRef.current = true;
           }
 
-          // Auto-open file if it's the first write and relevant
-          const store = useCodeStore.getState();
-          if (!store.openTabs.includes(path)) {
-            // Check if it's an entry point file
-            const isEntryPoint =
-              /^(src\/)?(main|index|App)\.(tsx?|jsx?)$/i.test(path) ||
-              /^index\.html$/i.test(path);
-            if (isEntryPoint || store.openTabs.length === 0) {
-              store.openFile(path);
-            }
-          }
-
           console.log("FS write:", path, `(${content.length} chars)`);
           break;
         }
@@ -585,6 +573,47 @@ export function useSSE(projectId: string): {
           const path = event.payload.path as string;
           useCodeStore.getState().handleFSDelete(path);
           console.log("FS delete:", path);
+          break;
+        }
+
+        case "chat.operation": {
+          const operation = (event.payload as { operation?: any }).operation;
+          if (!operation?.type || !operation?.file) break;
+
+          const path = operation.file as string;
+          const content = (operation.new_text ?? "") as string;
+
+          if (
+            operation.type === "create_file" ||
+            operation.type === "modify_file"
+          ) {
+            const language =
+              /\.(tsx?|jsx?)$/i.test(path)
+                ? "typescript"
+                : /\.(css|scss)$/i.test(path)
+                  ? "css"
+                  : /\.json$/i.test(path)
+                    ? "json"
+                    : "text";
+            const codeStore = useCodeStore.getState();
+            codeStore.handleFSWrite(path, content, language, true);
+            codeStore.openOnlyFile(path);
+
+            if (!hasSwitchedToCodeRef.current) {
+              const playgroundStore = usePlaygroundStore.getState();
+              if (playgroundStore.desktopContentView !== "code") {
+                setDesktopContentView("code");
+              }
+              if (playgroundStore.mobileView !== "code") {
+                setMobileView("code");
+              }
+              hasSwitchedToCodeRef.current = true;
+            }
+
+          } else if (operation.type === "delete_file") {
+            useCodeStore.getState().handleFSDelete(path);
+          }
+
           break;
         }
 
@@ -646,8 +675,15 @@ export function useSSE(projectId: string): {
           console.log("Version deployed:", event.payload);
           break;
 
-        case "stream.complete": {
-          console.log("[useSSE] ≡ƒÄ» stream.complete event received");
+        case "stream.complete":
+        case "stream.done": {
+          const finishReason = (event.payload as { finish_reason?: string })
+            ?.finish_reason;
+          const isFailed = finishReason === "unknown";
+          console.log("[useSSE] stream complete/done event received", {
+            finishReason,
+            isFailed,
+          });
           // Mark last streaming message as complete
           const { messages: allMessages } = usePlaygroundStore.getState();
           const lastStreamingMessage = allMessages
@@ -663,35 +699,32 @@ export function useSSE(projectId: string): {
           setIsGenerating(false);
           setStreamState("completed");
 
-          // Auto-switch to preview view when stream completes (if currently in code editor)
-          const {
-            desktopContentView: currentDesktopView,
-            mobileView: currentMobileView,
-          } = usePlaygroundStore.getState();
+          if (isFailed) {
+            addError({
+              scope: "runtime",
+              message: "Stream ended with an error",
+            });
+            setCurrentPromptValue(null);
+            collectedEventsRef.current = [];
+          } else {
+            const {
+              desktopContentView: currentDesktopView,
+              mobileView: currentMobileView,
+            } = usePlaygroundStore.getState();
 
-          // Check if we're on mobile (we can infer this from window size or use a flag)
-          // For now, we'll check both and let the component handle the logic
-          if (currentDesktopView === "code") {
-            console.log(
-              "[useSSE] Stream complete - switching desktop to preview view"
-            );
-            setDesktopContentView("preview");
+            if (!hasSwitchedToCodeRef.current) {
+              if (currentDesktopView === "code") {
+                setDesktopContentView("preview");
+              }
+              if (currentMobileView === "code") {
+                usePlaygroundStore.getState().setMobileView("preview");
+              }
+            }
+
+            collectedEventsRef.current = [];
+            setCurrentPromptValue(null);
+            refreshPromptHistory(1500, 6);
           }
-
-          // Also handle mobile view switching
-          if (currentMobileView === "code") {
-            console.log(
-              "[useSSE] Stream complete - switching mobile to preview view"
-            );
-            usePlaygroundStore.getState().setMobileView("preview");
-          }
-          // Snapshot persistence is handled server-side by the orchestrator.
-
-          // Reset collected events for next stream
-          collectedEventsRef.current = [];
-          // Clear current prompt value for next stream
-          setCurrentPromptValue(null);
-          refreshPromptHistory(1500, 6);
           break;
         }
 
@@ -836,11 +869,19 @@ export function useSSE(projectId: string): {
           setChatId(convId);
         }
 
-        // Connect to orchestration API (server handles AI + persistence)
+        // Single endpoint for stream + follow-up answer flows
         const sseEndpoint =
-          process.env.NEXT_PUBLIC_ORCHESTRATOR_BASE_URL
-            ? `${process.env.NEXT_PUBLIC_ORCHESTRATOR_BASE_URL}/stream`
-            : "/api/ai/stream";
+          process.env.NEXT_PUBLIC_SSE_ENDPOINT || "/api/ai/stream";
+
+        const requestPayload = {
+          prompt,
+          user_input: prompt,
+          model_family: DEFAULT_MODEL,
+          requested_model: DEFAULT_MODEL,
+          stream: true,
+          project_id: projectId,
+          chat_id: convId,
+        } as const;
 
         sseService.connect(
           sseEndpoint,
@@ -871,7 +912,8 @@ export function useSSE(projectId: string): {
           },
           projectId,
           convId,
-          prompt // Pass prompt for POST request
+          prompt,
+          requestPayload as unknown as Record<string, unknown>
         );
       } catch (error) {
         console.error("Failed to start stream:", error);
@@ -917,7 +959,7 @@ export function useSSE(projectId: string): {
       prompt?: string;
     }) => {
       try {
-        console.log("[useSSE] 🚀 Starting /message stream", {
+        console.log("[useSSE] 🚀 Starting follow-up stream", {
           responses: input.responses.length,
         });
 
@@ -942,11 +984,19 @@ export function useSSE(projectId: string): {
           conversationId || input.chat_id || `conversation_${Date.now()}`;
         setConversationId(convId);
 
-        const base = process.env.NEXT_PUBLIC_SSE_ENDPOINT || "";
-        const messageUrl = `${base}/message`;
+        const streamUrl =
+          process.env.NEXT_PUBLIC_SSE_ENDPOINT || "/api/ai/stream";
+
+        const bodyOverride = {
+          ...input,
+          user_input: input.prompt ?? "",
+          model_family: DEFAULT_MODEL,
+          requested_model: DEFAULT_MODEL,
+          stream: true,
+        } as const;
 
         sseService.connect(
-          messageUrl,
+          streamUrl,
           {
             onEvent: handleEvent,
             onError: (error) => {
@@ -964,10 +1014,10 @@ export function useSSE(projectId: string): {
               setIsGenerating(false);
             },
             onOpen: () => {
-              console.log("SSE /message connection opened");
+              console.log("SSE follow-up connection opened");
             },
             onClose: () => {
-              console.log("SSE /message connection closed");
+              console.log("SSE follow-up connection closed");
               setIsStreaming(false);
               setIsGenerating(false);
             },
@@ -975,15 +1025,15 @@ export function useSSE(projectId: string): {
           projectId,
           convId,
           undefined,
-          input as unknown as Record<string, unknown>
+          bodyOverride as unknown as Record<string, unknown>
         );
       } catch (error) {
-        console.error("Failed to start /message stream:", error);
+        console.error("Failed to start follow-up stream:", error);
         setIsStreaming(false);
         setIsGenerating(false);
         addError({
           scope: "runtime",
-          message: "Failed to start /message stream",
+          message: "Failed to start follow-up stream",
           details: error instanceof Error ? error.message : "Unknown error",
         });
       }

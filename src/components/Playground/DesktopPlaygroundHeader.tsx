@@ -352,9 +352,17 @@ export function DesktopPlaygroundHeader({
   // Device toggle is only active when preview is ready
   const isPreviewReady = previewUrl && status === "ready";
 
-  // Check if filesystem is empty
+  // Check if filesystem has at least one file/folder node
   const isFilesystemEmpty =
-    !filesystem || (filesystem.children && filesystem.children.size === 0);
+    !filesystem || !filesystem.children || filesystem.children.size === 0;
+
+  // Keep "code" locked in navbar unless filesystem exists.
+  // If persisted state lands on code without files, force preview.
+  useEffect(() => {
+    if (isFilesystemEmpty && desktopContentView === "code") {
+      setDesktopContentView("preview");
+    }
+  }, [isFilesystemEmpty, desktopContentView, setDesktopContentView]);
 
   return (
     <header

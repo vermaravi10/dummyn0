@@ -20,7 +20,7 @@ export default function Home() {
           "radial-gradient(circle at 50% 35%, rgba(99, 102, 241, 0.08), transparent 60%), linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%)",
       }}
     >
-      <HomeAnimation />
+      {/* <HomeAnimation /> */}
       <Header />
       <HeroSection />
     </main>
