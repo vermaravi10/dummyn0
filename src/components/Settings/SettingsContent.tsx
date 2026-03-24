@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { SettingsMenuItemId } from "./menu-config";
 import { WorkspaceDetails } from "@/components/Workspace/WorkspaceDetails";
@@ -71,8 +71,8 @@ export function SettingsContent({
   if (selectedItemId === "people") {
     // return (
     //   <div className="flex h-full flex-col  justify-center items-center p-5">
-    //     <h2 className="text-lg  font-semibold text-[#192028] mb-4">People</h2>
-    //     <p className="text-sm text-[#6A6E72]">
+    //     <h2 className="text-lg  font-semibold text-[var(--n0-text-primary)] mb-4">People</h2>
+    //     <p className="text-sm text-[var(--n0-text-secondary)]">
     //       People management coming soon...
     //     </p>
     //   </div>
@@ -123,13 +123,13 @@ export function SettingsContent({
   ) {
     return (
       <div className="flex h-full flex-col justify-center items-center p-5">
-        <h2 className="text-lg font-semibold text-[#192028] mb-4">
+        <h2 className="text-lg font-semibold text-[var(--n0-text-primary)] mb-4">
           {selectedItemId
             .split("-")
             .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
             .join(" ")}
         </h2>
-        <p className="text-sm text-[#6A6E72]">Section coming soon...</p>
+        <p className="text-sm text-[var(--n0-text-secondary)]">Section coming soon...</p>
       </div>
     );
   }
@@ -137,17 +137,18 @@ export function SettingsContent({
   if (selectedItemId === "labs") {
     return (
       <div className="flex h-full flex-col  justify-center items-center p-5">
-        <h2 className="text-lg font-semibold text-[#192028] mb-4">Labs</h2>
-        <p className="text-sm text-[#6A6E72]">Labs coming soon...</p>
+        <h2 className="text-lg font-semibold text-[var(--n0-text-primary)] mb-4">Labs</h2>
+        <p className="text-sm text-[var(--n0-text-secondary)]">Labs coming soon...</p>
       </div>
     );
   }
 
   return (
     <div className="flex h-full  justify-center items-center p-5">
-      <p className=" text-sm text-[#6A6E72]">
+      <p className=" text-sm text-[var(--n0-text-secondary)]">
         Select a menu item to get started
       </p>
     </div>
   );
 }
+

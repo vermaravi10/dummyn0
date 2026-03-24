@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useRef, KeyboardEvent, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -99,7 +99,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
               ? "Ask N0, What changes you need ?"
               : "What do you want me to build ?"
           }
-          className="w-full resize-none outline-none text-sm text-[#192028] placeholder:text-[#9CA3AF] min-h-[24px] max-h-[120px]"
+          className="w-full resize-none outline-none text-sm text-[var(--n0-text-primary)] placeholder:text-[var(--n0-text-muted)] min-h-[24px] max-h-[120px]"
           rows={1}
         />
       </div>
@@ -108,12 +108,12 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
       <div className="flex items-center justify-between px-3 pb-3">
         <div className="flex items-center gap-2">
           {/* Add Attachment */}
-          <button className="w-8 h-8 flex items-center justify-center rounded-full border border-[#E3ECF5] text-[#6A6E72] hover:bg-[#F4F6F9] transition-colors">
+          <button className="w-8 h-8 flex items-center justify-center rounded-full border border-[var(--n0-border-primary)] text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] transition-colors">
             <Plus className="w-4 h-4" />
           </button>
 
           {/* Discuss Mode */}
-          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E3ECF5] text-[#6A6E72] hover:bg-[#F4F6F9] transition-colors text-sm">
+          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--n0-border-primary)] text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] transition-colors text-sm">
             <MessageSquare className="w-4 h-4" />
             <span>Discuss</span>
           </button>
@@ -121,7 +121,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
 
         <div className="flex items-center gap-2">
           {/* Voice Input */}
-          <button className="w-8 h-8 flex items-center justify-center rounded-full text-[#6A6E72] hover:bg-[#F4F6F9] transition-colors">
+          <button className="w-8 h-8 flex items-center justify-center rounded-full text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] transition-colors">
             <Mic className="w-4 h-4" />
           </button>
 
@@ -165,3 +165,4 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     </div>
   );
 }
+

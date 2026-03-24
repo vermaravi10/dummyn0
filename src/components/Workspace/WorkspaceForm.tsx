@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
@@ -50,7 +50,7 @@ export function WorkspaceForm({
       <div className="space-y-2">
         <label
           htmlFor="workspace-name"
-          className="text-sm font-medium text-[#192028]"
+          className="text-sm font-medium text-[var(--n0-text-primary)]"
         >
           Workspace Name
         </label>
@@ -59,7 +59,7 @@ export function WorkspaceForm({
           value={formData?.name}
           onChange={handleNameChange}
           maxLength={nameMaxLength}
-          className="w-full rounded-lg border-[#E3ECF5]"
+          className="w-full rounded-lg border-[var(--n0-border-primary)]"
           placeholder="Enter workspace name"
         />
       </div>
@@ -67,7 +67,7 @@ export function WorkspaceForm({
       <div className="space-y-2">
         <label
           htmlFor="workspace-description"
-          className="text-sm font-medium text-[#192028]"
+          className="text-sm font-medium text-[var(--n0-text-primary)]"
         >
           Workspace Description
         </label>
@@ -78,10 +78,10 @@ export function WorkspaceForm({
             onChange={handleDescriptionChange}
             maxLength={descriptionMaxLength}
             rows={4}
-            className="w-full pr-28 resize-none rounded-lg border-[#E3ECF5]"
+            className="w-full pr-28 resize-none rounded-lg border-[var(--n0-border-primary)]"
             placeholder="Description"
           />
-          <span className="absolute right-3 bottom-3 text-xs text-[#6A6E72]">
+          <span className="absolute right-3 bottom-3 text-xs text-[var(--n0-text-secondary)]">
             {descriptionMaxLength} Character
           </span>
         </div>
@@ -89,3 +89,4 @@ export function WorkspaceForm({
     </div>
   );
 }
+

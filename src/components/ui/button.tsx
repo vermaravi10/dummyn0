@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
@@ -19,7 +19,7 @@ const buttonVariants = cva(
           "hover:bg-[linear-gradient(180deg,#536372_0%,#1F2D3A_100%)] " +
           "hover:shadow-[inset_0_4px_4px_rgba(63,79,95,0.70)] " +
           "active:bg-[linear-gradient(180deg,#2B3947_0%,#010911_100%)] " +
-          "disabled:bg-[#EFF8FF] disabled:shadow-none disabled:text-[#435260]",
+          "disabled:bg-[#EFF8FF] disabled:shadow-none disabled:text-[var(--n0-text-strong)]",
 
         default:
           "text-white " +
@@ -28,28 +28,28 @@ const buttonVariants = cva(
           "hover:bg-[linear-gradient(180deg,#536372_0%,#1F2D3A_100%)] " +
           "hover:shadow-[inset_0_4px_4px_rgba(63,79,95,0.70)] " +
           "active:bg-[linear-gradient(180deg,#2B3947_0%,#010911_100%)] " +
-          "disabled:bg-[#EFF8FF] disabled:shadow-none disabled:text-[#435260]",
+          "disabled:bg-[#EFF8FF] disabled:shadow-none disabled:text-[var(--n0-text-strong)]",
 
         secondary:
-          "border border-[#E3ECF5] bg-[#FFFFFF] text-[#192028] " +
-          "hover:border-[#192028] hover:bg-[#F4F6F9] " +
-          "active:border-[#E3ECF5] active:bg-[#EFF8FF] " +
-          "disabled:border-[#E3ECF5] disabled:bg-[#EFF8FF] disabled:text-[#6A6E72]",
+          "border border-[var(--n0-border-primary)] bg-[var(--n0-white)] text-[var(--n0-text-primary)] " +
+          "hover:border-[#192028] hover:bg-[var(--n0-bg-hover)] " +
+          "active:border-[var(--n0-border-primary)] active:bg-[#EFF8FF] " +
+          "disabled:border-[var(--n0-border-primary)] disabled:bg-[#EFF8FF] disabled:text-[var(--n0-text-secondary)]",
 
         outline:
-          "border border-[#303E4C] bg-transparent text-[#192028] " +
-          "hover:bg-[#F4F6F9] " +
+          "border border-[#303E4C] bg-transparent text-[var(--n0-text-primary)] " +
+          "hover:bg-[var(--n0-bg-hover)] " +
           "active:bg-[#EFF8FF] " +
-          "disabled:bg-[#EFF8FF] disabled:text-[#6A6E72]",
+          "disabled:bg-[#EFF8FF] disabled:text-[var(--n0-text-secondary)]",
 
         delete:
-          "border border-[#D32822] text-[#D32822] bg-transparent " +
+          "border border-[var(--n0-border-danger)] text-[var(--n0-text-danger)] bg-transparent " +
           "hover:bg-[#FFF5F5] " +
           "active:bg-[#FFEFEF] " +
           "disabled:bg-[#FFEFEF]",
 
         destructive: "bg-[#D32822] text-white hover:bg-[#B71C1A]",
-        ghost: "bg-transparent hover:bg-[#F4F6F9] text-[#192028]",
+        ghost: "bg-transparent hover:bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]",
         link: "bg-transparent ",
 
         "icon-primary":
@@ -59,14 +59,14 @@ const buttonVariants = cva(
           "data-[state=stop]:bg-[linear-gradient(180deg,#2B3947_0%,#010911_100%)]",
 
         "icon-secondary":
-          "border border-[#E3ECF5] bg-[#FFFFFF] text-[#192028] " +
+          "border border-[var(--n0-border-primary)] bg-[var(--n0-white)] text-[var(--n0-text-primary)] " +
           "hover:bg-[#F4F6F8] " +
           "data-[state=stop]:bg-[#F4F6F8]",
 
         // click-chip: single layout with default/hover/active (selected)
         "click-chip":
-          "border border-[#E3ECF5] bg-[#FFFFFF] text-[#192028] " +
-          "hover:bg-[#F7F9FF] ",
+          "border border-[var(--n0-border-primary)] bg-[var(--n0-white)] text-[var(--n0-text-primary)] " +
+          "hover:bg-[var(--n0-bg-soft)] ",
       },
 
       size: {
@@ -176,7 +176,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const Comp = asChild ? Slot : "button";
 
-    // IMPORTANT: Chips should never show "loading" visuals — if caller passes loading for click-chip, ignore it.
+    // IMPORTANT: Chips should never show "loading" visuals â€” if caller passes loading for click-chip, ignore it.
     const effectiveLoading = variant === "click-chip" ? false : loading;
 
     return (
@@ -203,3 +203,4 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 Button.displayName = "Button";
 
 export { Button, buttonVariants };
+

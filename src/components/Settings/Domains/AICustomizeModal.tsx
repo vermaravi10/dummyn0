@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -76,24 +76,24 @@ export function AICustomizeModal({
         showCloseButton
         overlayClassName="z-[1399] bg-black/30 backdrop-blur-sm"
         className={cn(
-          "z-[1400] w-[calc(100vw-1.25rem)] sm:w-[calc(100vw-2.5rem)] max-w-xl rounded-[28px] border border-[#E3ECF5] bg-white p-5 sm:p-6 shadow-2xl",
+          "z-[1400] w-[calc(100vw-1.25rem)] sm:w-[calc(100vw-2.5rem)] max-w-xl rounded-[28px] border border-[var(--n0-border-primary)] bg-white p-5 sm:p-6 shadow-2xl",
           "flex flex-col gap-5 sm:gap-6",
         )}
       >
-        <DialogTitle className="text-lg sm:text-xl font-semibold text-[#192028]">
+        <DialogTitle className="text-lg sm:text-xl font-semibold text-[var(--n0-text-primary)]">
           Customise with AI
         </DialogTitle>
 
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-[#192028]">
+            <span className="text-sm font-medium text-[var(--n0-text-primary)]">
               {label}
             </span>
-            <CircleHelp className="h-4 w-4 text-[#6A6E72]" />
+            <CircleHelp className="h-4 w-4 text-[var(--n0-text-secondary)]" />
           </div>
         </div>
 
-        <div className="relative mt-1 rounded-2xl border border-[#E3ECF5] bg-[#F9FAFB] px-3 py-3 sm:px-4 sm:py-4">
+        <div className="relative mt-1 rounded-2xl border border-[var(--n0-border-primary)] bg-[#F9FAFB] px-3 py-3 sm:px-4 sm:py-4">
           {imagePreview && (
             <div className="absolute left-3 top-3 flex h-12 w-12 items-center justify-center overflow-hidden rounded-md border border-[#D8DEE8] bg-white shadow-sm">
               <img
@@ -118,7 +118,7 @@ export function AICustomizeModal({
             onChange={(event) => setText(event.target.value)}
             placeholder={placeholder}
             className={cn(
-              "mt-0 w-full resize-none rounded-xl border-none bg-transparent px-2 pt-2 pb-10 text-sm text-[#192028] outline-none focus-visible:ring-0",
+              "mt-0 w-full resize-none rounded-xl border-none bg-transparent px-2 pt-2 pb-10 text-sm text-[var(--n0-text-primary)] outline-none focus-visible:ring-0",
               imagePreview && "pl-20",
             )}
           />
@@ -126,7 +126,7 @@ export function AICustomizeModal({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="absolute bottom-3 left-3 flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-[#D8DEE8] bg-white text-[#6A6E72] hover:border-[#C8D6F2] hover:bg-[#F4F6FB]"
+            className="absolute bottom-3 left-3 flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-[#D8DEE8] bg-white text-[var(--n0-text-secondary)] hover:border-[#C8D6F2] hover:bg-[#F4F6FB]"
             aria-label="Add reference image"
           >
             <Plus className="h-4 w-4" />
@@ -163,4 +163,5 @@ export function AICustomizeModal({
     </Dialog>
   );
 }
+
 

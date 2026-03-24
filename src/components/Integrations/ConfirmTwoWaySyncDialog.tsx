@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { X } from "lucide-react";
 import { Button } from "../ui/button";
@@ -24,13 +24,13 @@ export function ConfirmTwoWaySyncDialog({
     <div
       className={`fixed inset-0 ${zIndexClassName} bg-black/55 flex items-center justify-center p-4`}
     >
-      <div className="w-full max-w-[390px] rounded-3xl border border-[#E3ECF5] bg-white shadow-2xl">
+      <div className="w-full max-w-[390px] rounded-3xl border border-[var(--n0-border-primary)] bg-white shadow-2xl">
         <div className="flex items-start justify-between px-4 pt-4">
-          <p className="text-[16px] font-semibold text-[#192028]">Confirm 2-way Sync</p>
+          <p className="text-[16px] font-semibold text-[var(--n0-text-primary)]">Confirm 2-way Sync</p>
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded-full p-1 text-[#6A6E72] hover:bg-[#F4F6F9]"
+            className="rounded-full p-1 text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
             aria-label="Close confirm sync dialog"
           >
             <X className="h-5 w-5" />
@@ -38,10 +38,10 @@ export function ConfirmTwoWaySyncDialog({
         </div>
 
         <div className="px-4 pt-3 pb-4">
-          <p className="text-[16px] font-semibold leading-[1.25] text-[#192028]">
+          <p className="text-[16px] font-semibold leading-[1.25] text-[var(--n0-text-primary)]">
             Auto-Sync your project with your GitHub organisation.
           </p>
-          <p className="mt-2 text-[14px] leading-[1.35] text-[#6A6E72]">
+          <p className="mt-2 text-[14px] leading-[1.35] text-[var(--n0-text-secondary)]">
             You can edit in N0 and disconnect it later in your settings. It syncs
             automatically, no manual action needed.
           </p>
@@ -73,3 +73,4 @@ export function ConfirmTwoWaySyncDialog({
     </div>
   );
 }
+

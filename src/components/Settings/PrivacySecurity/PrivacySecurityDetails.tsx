@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useCallback } from "react";
 import { ChevronDown } from "lucide-react";
@@ -38,7 +38,7 @@ function buildInitialState(): PrivacySecurityState {
 
 function PlanBadge({ label }: { label: string }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-[#E3ECF5] bg-white px-2.5 py-1 text-xs font-medium text-[#192028] whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--n0-border-primary)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--n0-text-primary)] whitespace-nowrap">
       <svg
         width="14"
         height="14"
@@ -113,11 +113,11 @@ export function PrivacySecurityDetails() {
   return (
     <div className="flex h-full flex-col bg-white md:bg-transparent pb-24 md:pb-6 overflow-hidden">
       <div className="mx-auto w-full max-w-[380px] md:max-w-5xl flex flex-col h-full">
-        <h2 className="hidden md:block text-lg font-semibold text-[#192028]">
+        <h2 className="hidden md:block text-lg font-semibold text-[var(--n0-text-primary)]">
           Privacy &amp; Security
         </h2>
 
-        <div className="flex-1 md:mt-2 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC] [&::-webkit-scrollbar-thumb:hover]:bg-[#BCC8D6] [&::-webkit-scrollbar-track]:bg-transparent">
+        <div className="flex-1 md:mt-2 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
           {/* Dropdown Settings */}
           <div className="space-y-1">
             {DROPDOWN_SETTINGS?.map((setting) => (
@@ -126,10 +126,10 @@ export function PrivacySecurityDetails() {
                 className="grid items-start gap-2 py-3 md:grid-cols-[1fr_auto] md:gap-8"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#192028]">
+                  <p className="text-sm font-semibold text-[var(--n0-text-primary)]">
                     {setting?.title}
                   </p>
-                  <p className="mt-0.5 text-xs text-[#6A6E72] leading-relaxed">
+                  <p className="mt-0.5 text-xs text-[var(--n0-text-secondary)] leading-relaxed">
                     {setting?.description}
                   </p>
                 </div>
@@ -138,7 +138,7 @@ export function PrivacySecurityDetails() {
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
-                      className="flex h-10 w-full min-w-[180px] items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm font-medium text-[#192028] md:w-auto"
+                      className="flex h-10 w-full min-w-[180px] items-center justify-between gap-2 rounded-lg border border-[var(--n0-border-secondary)] bg-white px-3 text-sm font-medium text-[var(--n0-text-primary)] md:w-auto"
                     >
                       <span>
                         {getSelectedLabel(
@@ -146,13 +146,13 @@ export function PrivacySecurityDetails() {
                           state.dropdowns[setting?.id],
                         )}
                       </span>
-                      <ChevronDown className="h-4 w-4 flex-shrink-0 text-[#6A6E72]" />
+                      <ChevronDown className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
                     align="end"
                     sideOffset={6}
-                    className="z-[1300] w-[200px] rounded-xl border border-[#E5E7EB] bg-white p-1.5 shadow-[0_16px_34px_rgba(0,0,0,0.12)]"
+                    className="z-[1300] w-[200px] rounded-xl border border-[var(--n0-border-secondary)] bg-white p-1.5 shadow-[0_16px_34px_rgba(0,0,0,0.12)]"
                   >
                     {setting.options?.map((option) => (
                       <DropdownMenuItem
@@ -165,8 +165,8 @@ export function PrivacySecurityDetails() {
                         className={cn(
                           "flex items-center justify-between rounded-lg px-3 py-2 text-sm",
                           option.requiresUpgrade
-                            ? "text-[#9CA3AF] cursor-default"
-                            : "text-[#192028]",
+                            ? "text-[var(--n0-text-muted)] cursor-default"
+                            : "text-[var(--n0-text-primary)]",
                           state.dropdowns[setting.id] === option.value &&
                             "font-medium",
                         )}
@@ -190,14 +190,14 @@ export function PrivacySecurityDetails() {
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-semibold text-[#192028]">
+                    <p className="text-sm font-semibold text-[var(--n0-text-primary)]">
                       {setting.title}
                     </p>
                     {setting?.requiresPremium && setting?.premiumLabel ? (
                       <PlanBadge label={setting?.premiumLabel} />
                     ) : null}
                   </div>
-                  <p className="mt-1 text-xs text-[#6A6E72] leading-relaxed">
+                  <p className="mt-1 text-xs text-[var(--n0-text-secondary)] leading-relaxed">
                     {setting?.description}
                   </p>
                 </div>
@@ -208,8 +208,8 @@ export function PrivacySecurityDetails() {
                   className={cn(
                     "relative mt-0.5 inline-flex h-6 w-11 flex-shrink-0 rounded-full transition-colors",
                     state.toggles[setting?.id]
-                      ? "bg-[#4F6EF7]"
-                      : "bg-[#D7E2EE]",
+                      ? "bg-[var(--n0-bg-active)]"
+                      : "bg-[var(--n0-bg-track)]",
                   )}
                   aria-pressed={state.toggles[setting?.id]}
                   aria-label={`${setting?.title} toggle`}
@@ -231,3 +231,4 @@ export function PrivacySecurityDetails() {
     </div>
   );
 }
+

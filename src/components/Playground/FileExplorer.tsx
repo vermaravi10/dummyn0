@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useMemo, useEffect } from "react";
 import { useCodeStore, FileNode } from "@/stores/code-store";
@@ -109,7 +109,7 @@ function TreeNode({ node, level, searchQuery }: TreeNodeProps) {
           style={{ paddingLeft: `${8 + indent}px` }}
           onClick={handleClick}
         >
-          <ChevronIcon className="w-3.5 h-3.5 text-[#6a6e72] flex-shrink-0" />
+          <ChevronIcon className="w-3.5 h-3.5 text-[var(--n0-text-secondary)] flex-shrink-0" />
           <FolderIcon className="w-4 h-4 text-grey flex-shrink-0" />
           <span className="text-black truncate">
             {node.path.split("/").pop() || node.path}
@@ -155,7 +155,7 @@ function TreeNode({ node, level, searchQuery }: TreeNodeProps) {
       onClick={handleClick}
     >
       <div className="w-3.5 h-3.5 flex-shrink-0" /> {/* Spacer for alignment */}
-      <FileIcon className="w-4 h-4 text-[#6a6e72] flex-shrink-0" />
+      <FileIcon className="w-4 h-4 text-[var(--n0-text-secondary)] flex-shrink-0" />
       <span className="text-black truncate">
         {node.path.split("/").pop() || node.path}
       </span>
@@ -205,16 +205,16 @@ export function FileExplorer({ className }: FileExplorerProps) {
     return (
       <div
         className={cn(
-          "w-[280px] bg-[#F8FAFC] border-r border-l rounded-l-2xl flex flex-col h-full",
+          "w-[280px] bg-[var(--n0-bg-soft-2)] border-r border-l rounded-l-2xl flex flex-col h-full",
           "max-w-full",
           className
         )}
       >
         <div className="p-3  border-[#2a2a2a]">
-          <div className="text-xs text-[#6a6e72] font-medium">EXPLORER</div>
+          <div className="text-xs text-[var(--n0-text-secondary)] font-medium">EXPLORER</div>
         </div>
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-sm text-[#6a6e72] text-center px-4">
+          <div className="text-sm text-[var(--n0-text-secondary)] text-center px-4">
             No files yet
             <br />
             <span className="text-xs">Files will appear here</span>
@@ -227,24 +227,24 @@ export function FileExplorer({ className }: FileExplorerProps) {
   return (
     <div
       className={cn(
-        "w-[280px] bg-white border-l border-r rounded-l-2xl border-[#E3ECF5] flex flex-col h-full",
+        "w-[280px] bg-white border-l border-r rounded-l-2xl border-[var(--n0-border-primary)] flex flex-col h-full",
         "max-w-full",
         className
       )}
     >
       {/* Header */}
-      <div className="p-3  border-[#E3ECF5]">
-        {/* <div className="text-xs text-[#6a6e72] font-medium mb-2">EXPLORER</div> */}
+      <div className="p-3  border-[var(--n0-border-primary)]">
+        {/* <div className="text-xs text-[var(--n0-text-secondary)] font-medium mb-2">EXPLORER</div> */}
 
         {/* Search bar */}
         <div className="relative  ">
-          <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#6a6e72] " />
+          <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--n0-text-secondary)] " />
           <input
             type="text"
             placeholder="Search by file name"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-7 pr-2 py-1.5 text-xs bg-white border  border-[#E3ECF5] rounded-xl placeholder-[#6a6e72] focus:outline-none focus:border-[#0078D4]"
+            className="w-full pl-7 pr-2 py-1.5 text-xs bg-white border  border-[var(--n0-border-primary)] rounded-xl placeholder-[#6a6e72] focus:outline-none focus:border-[#0078D4]"
           />
         </div>
       </div>
@@ -277,7 +277,7 @@ export function FileExplorer({ className }: FileExplorerProps) {
               </>
             ) : (
               <div className="flex items-center justify-center h-full">
-                <div className="text-sm text-[#6a6e72] text-center px-4">
+                <div className="text-sm text-[var(--n0-text-secondary)] text-center px-4">
                   {searchQuery ? "No files match your search" : "No files yet"}
                 </div>
               </div>
@@ -285,7 +285,7 @@ export function FileExplorer({ className }: FileExplorerProps) {
           </div>
         ) : (
           <div className="flex items-center justify-center h-full">
-            <div className="text-sm text-[#6a6e72] text-center px-4">
+            <div className="text-sm text-[var(--n0-text-secondary)] text-center px-4">
               No files match your search
             </div>
           </div>
@@ -294,3 +294,4 @@ export function FileExplorer({ className }: FileExplorerProps) {
     </div>
   );
 }
+

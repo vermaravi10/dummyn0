@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { PeopleTable } from "./PeopleTable";
@@ -85,7 +85,7 @@ export function PeopleDetails() {
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-[#192028]">People</h2>
+            <h2 className="text-lg font-semibold text-[var(--n0-text-primary)]">People</h2>
           </div>
         </div>
 
@@ -98,7 +98,7 @@ export function PeopleDetails() {
             />
             <Input
               placeholder="Search Member"
-              className="pl-9 h-10 rounded-lg border-[#E5E7EB]"
+              className="pl-9 h-10 rounded-lg border-[var(--n0-border-secondary)]"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -115,7 +115,7 @@ export function PeopleDetails() {
         </div>
 
         {/* Desktop Tabs */}
-        <div className="hidden md:flex items-center gap-8 text-sm font-medium text-[#6A6E72] border-b border-[#E5E7EB] bg-white shadow-[0_1px_6px_rgba(0,0,0,0.06)]">
+        <div className="hidden md:flex items-center gap-8 text-sm font-medium text-[var(--n0-text-secondary)] border-b border-[var(--n0-border-secondary)] bg-white shadow-[0_1px_6px_rgba(0,0,0,0.06)]">
           {[
             { id: "all", label: "All Users" },
             { id: "active", label: "Active Users" },
@@ -147,7 +147,7 @@ export function PeopleDetails() {
                 />
                 <Input
                   placeholder="Search Member"
-                  className="pl-9 h-9 rounded-xl border-[#E5E7EB] bg-[#ffffff]"
+                  className="pl-9 h-9 rounded-xl border-[var(--n0-border-secondary)] bg-[var(--n0-white)]"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -163,7 +163,7 @@ export function PeopleDetails() {
             </div>
 
             {/* Mobile Tabs */}
-            <div className="flex items-center gap-6 text-[13px] font-medium border-b border-[#E5E7EB] px-1 pb-1">
+            <div className="flex items-center gap-6 text-[13px] font-medium border-b border-[var(--n0-border-secondary)] px-1 pb-1">
               {[
                 { id: "all", label: "All Users" },
                 { id: "active", label: "Active Users" },
@@ -187,7 +187,7 @@ export function PeopleDetails() {
 
         {/* Desktop Table */}
         <div className="mt-1 flex-1 overflow-hidden">
-          <div className="h-full max-h-[55vh] md:max-h-[62vh] overflow-y-auto pr-0.5 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC] [&::-webkit-scrollbar-thumb:hover]:bg-[#BCC8D6] [&::-webkit-scrollbar-track]:bg-transparent">
+          <div className="h-full max-h-[55vh] md:max-h-[62vh] overflow-y-auto pr-0.5 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
             <PeopleTable
               members={tabFilteredMembers}
               onRoleSelect={handleRoleSelect}
@@ -221,3 +221,4 @@ export function PeopleDetails() {
     </div>
   );
 }
+

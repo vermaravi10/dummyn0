@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { cn } from "@/lib/utils";
 import { usePlaygroundStore } from "@/stores/playground-store";
@@ -69,19 +69,19 @@ export function ProgressPanel({
             <div className="w-5 h-5 rounded-full border border-green-600 border-t-transparent animate-spin" />
           ) : isFailed ? (
             <div className="w-5 h-5 rounded-full border-2 border-red-600 flex items-center justify-center">
-              <span className="text-red-600 text-xs font-bold">×</span>
+              <span className="text-red-600 text-xs font-bold">Ã—</span>
             </div>
           ) : (
-            <div className="w-5 h-5 rounded-full border border-[#E3ECF5] " />
+            <div className="w-5 h-5 rounded-full border border-[var(--n0-border-primary)] " />
           )}
         </div>
         {/* Step Label */}
         <span
           className={cn(
             "flex-1",
-            isDone && "text-[#192028] font-medium",
-            isInProgress && "text-[#192028] font-medium",
-            isPending && "text-[#6A6E72]",
+            isDone && "text-[var(--n0-text-primary)] font-medium",
+            isInProgress && "text-[var(--n0-text-primary)] font-medium",
+            isPending && "text-[var(--n0-text-secondary)]",
             isFailed && "text-red-600"
           )}
         >
@@ -94,7 +94,7 @@ export function ProgressPanel({
   // Modal mode: Collapsible panel above chat input
   if (mode === "modal") {
     return (
-      <div className="rounded-t-lg border border-[#E3ECF5] border-b-0 bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] text-white overflow-hidden">
+      <div className="rounded-t-lg border border-[var(--n0-border-primary)] border-b-0 bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] text-white overflow-hidden">
         {/* Header - Button fills the entire header div */}
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
@@ -118,7 +118,7 @@ export function ProgressPanel({
 
         {/* Steps List */}
         {!isCollapsed && (
-          <div className="bg-[#F8F8F8] p-3 space-y-1 border-b border-[#E3ECF5]">
+          <div className="bg-[#F8F8F8] p-3 space-y-1 border-b border-[var(--n0-border-primary)]">
             {steps?.map(renderStep)}
           </div>
         )}
@@ -133,18 +133,18 @@ export function ProgressPanel({
       <button
         onClick={() => setIsCollapsed(!isCollapsed)}
         className={cn(
-          "w-full flex items-center justify-between p-3 hover:bg-[#F4F6F9] transition-colors",
-          !isCollapsed && "border-b border-[#E3ECF5]"
+          "w-full flex items-center justify-between p-3 hover:bg-[var(--n0-bg-hover)] transition-colors",
+          !isCollapsed && "border-b border-[var(--n0-border-primary)]"
         )}
       >
         <div className="flex items-center gap-2">
           <ChevronDown
             className={cn(
-              "w-4 h-4 text-[#6A6E72] transition-transform duration-200",
+              "w-4 h-4 text-[var(--n0-text-secondary)] transition-transform duration-200",
               isCollapsed ? "rotate-[-90deg]" : "rotate-0"
             )}
           />
-          <span className="text-sm font-medium text-[#192028]">
+          <span className="text-sm font-medium text-[var(--n0-text-primary)]">
             {activeStep ? `Plan: ${activeStep.label}` : "Progress"}
           </span>
         </div>
@@ -157,3 +157,4 @@ export function ProgressPanel({
     </div>
   );
 }
+

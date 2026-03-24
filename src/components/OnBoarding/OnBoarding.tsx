@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -281,7 +281,7 @@ export function OnBoarding() {
     <div className="min-h-screen bg-[#E3E8ED] flex flex-col items-center justify-between md:justify-center p-4 md:p-8 pt-[clamp(5rem,12vh,6rem)] md:pt-[clamp(1rem,15vh,3rem)] pb-4 md:pb-8">
       <Card className="w-full max-w-[min(80vw,500px)] bg-white rounded-[clamp(1rem,3vw,1.5rem)] shadow-lg border-0 flex-shrink-0">
         <CardHeader className="pb-[clamp(1.5rem,4vw,2rem)]">
-          <CardTitle className="text-center text-[clamp(1.25rem,5vw,1.75rem)] font-medium text-[#192028]">
+          <CardTitle className="text-center text-[clamp(1.25rem,5vw,1.75rem)] font-medium text-[var(--n0-text-primary)]">
             Personalize your N-Zero
           </CardTitle>
         </CardHeader>
@@ -290,7 +290,7 @@ export function OnBoarding() {
           <div className="space-y-2">
             <label
               htmlFor="name"
-              className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[#192028]"
+              className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[var(--n0-text-primary)]"
             >
               What is your name? <span className="text-red-500">*</span>
             </label>
@@ -303,7 +303,7 @@ export function OnBoarding() {
               className={`h-[clamp(2.75rem,6vh,3rem)] rounded-[clamp(0.5rem,2vw,0.75rem)] border text-[clamp(0.813rem,3vw,1rem)] ${
                 nameError
                   ? "border-red-500 focus-visible:ring-red-500"
-                  : "border-[#E5E7EB]"
+                  : "border-[var(--n0-border-secondary)]"
               }`}
             />
             {nameError && nameErrorMessage && (
@@ -315,7 +315,7 @@ export function OnBoarding() {
 
           {/* Platform Type Section */}
           <div className="space-y-3">
-            <label className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[#192028] block">
+            <label className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[var(--n0-text-primary)] block">
               What type of platform do you want to create?
             </label>
             <div className="flex flex-wrap gap-2 md:gap-[clamp(0.5rem,1.5vw,0.75rem)]">
@@ -336,7 +336,7 @@ export function OnBoarding() {
 
           {/* Project Type Section */}
           <div className="space-y-3">
-            <label className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[#192028] block">
+            <label className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[var(--n0-text-primary)] block">
               What type of project you are building?
             </label>
             <div className="flex flex-wrap gap-2 md:gap-[clamp(0.5rem,1.5vw,0.75rem)]">
@@ -382,7 +382,7 @@ export function OnBoarding() {
           )}
           {emailVerified === true && (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-              Email verified ✓
+              Email verified âœ“
             </div>
           )}
           {submitError && (
@@ -417,7 +417,7 @@ export function OnBoarding() {
         </p>
       )}
       {emailVerified === true && (
-        <p className="text-center text-sm text-emerald-700 mt-2">Email verified ✓</p>
+        <p className="text-center text-sm text-emerald-700 mt-2">Email verified âœ“</p>
       )}
       {submitError && (
         <p className="text-center text-sm text-red-500 mt-2">{submitError}</p>
@@ -427,3 +427,4 @@ export function OnBoarding() {
     </div>
   );
 }
+

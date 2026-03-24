@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -559,7 +559,7 @@ const HeroSection = () => {
       )}
       <div className="flex flex-col items-center gap-6 md:gap-6">
         <div className="flex flex-col items-center gap-2">
-          <h1 className="text-[var(--Text-Black,#192028)] text-center font-stackSans text-[28px] md:text-[36px] font-light leading-normal tracking-[-0.72px] px-4 md:px-0">
+          <h1 className="text-[var(--Text-Black,#192028)] text-center font-[var(--font-family-base)] text-[28px] md:text-[36px] font-light leading-normal tracking-[-0.72px] px-4 md:px-0">
             Build websites with AI & No code
           </h1>
           <p className="text-[var(--Text-Subtext,#6A6E72)] text-center font-geist text-sm md:text-base font-normal leading-normal tracking-[-0.64px] px-4 md:px-0">
@@ -628,7 +628,7 @@ const HeroSection = () => {
                 variant="outline"
                 key={quickPrompt.label}
                 onClick={() => setPrompt(quickPrompt.content)}
-                className="px-3 md:px-4 py-1.5 md:py-2 bg-white rounded-full text-xs md:text-sm text-[#192028] hover:bg-[#F3F4F6] transition-colors shadow-sm border border-[#E5E7EB]"
+                className="px-3 md:px-4 py-1.5 md:py-2 bg-white rounded-full text-xs md:text-sm text-[var(--n0-text-primary)] hover:bg-[#F3F4F6] transition-colors shadow-sm border border-[var(--n0-border-secondary)]"
               >
                 {quickPrompt.label}
               </Button>
@@ -882,3 +882,4 @@ const HeroSection = () => {
 };
 
 export default HeroSection;
+

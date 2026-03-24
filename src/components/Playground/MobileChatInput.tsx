@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useSSE } from "@/hooks/useSSE";
 import { usePlaygroundStore } from "@/stores/playground-store";
@@ -69,10 +69,10 @@ export function MobileChatInput({ projectId }: MobileChatInputProps) {
         {/* Left Button - Plus Icon */}
         <Button
           variant={"icon-secondary"}
-          className="flex-shrink-0 ml-2 w-10 h-10 rounded-full border-2 border-[#E3ECF5] bg-white flex items-center justify-center hover:border-[#D1D5DB] transition-colors"
+          className="flex-shrink-0 ml-2 w-10 h-10 rounded-full border-2 border-[var(--n0-border-primary)] bg-white flex items-center justify-center hover:border-[#D1D5DB] transition-colors"
           aria-label="Add attachment"
         >
-          <Plus className="w-5 h-5 text-[#192028]" strokeWidth={2.5} />
+          <Plus className="w-5 h-5 text-[var(--n0-text-primary)]" strokeWidth={2.5} />
         </Button>
 
         {/* Input Field */}
@@ -85,7 +85,7 @@ export function MobileChatInput({ projectId }: MobileChatInputProps) {
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           placeholder="Ask NO, What changes you need ?"
-          className="flex-1 h-12 px-3 rounded-2xl outline-none text-sm text-[#192028] placeholder:text-[#9CA3AF] bg-transparent"
+          className="flex-1 h-12 px-3 rounded-2xl outline-none text-sm text-[var(--n0-text-primary)] placeholder:text-[var(--n0-text-muted)] bg-transparent"
           disabled={isGenerating || isStreaming}
         />
 
@@ -101,3 +101,4 @@ export function MobileChatInput({ projectId }: MobileChatInputProps) {
     </div>
   );
 }
+

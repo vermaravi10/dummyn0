@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { DesktopContentView, PlaygroundView } from "./types";
@@ -67,15 +67,15 @@ export function PlaygroundContentArea({
     }
 
     return (
-      <div className="flex items-center justify-center py-2 px-4 bg-white border-b border-[#E3ECF5]">
-        <div className="flex items-center gap-1 bg-[#F4F6F9] rounded-2xl p-1">
+      <div className="flex items-center justify-center py-2 px-4 bg-white border-b border-[var(--n0-border-primary)]">
+        <div className="flex items-center gap-1 bg-[var(--n0-bg-hover)] rounded-2xl p-1">
           <button
             onClick={() => setDeviceView("tablet")}
             className={cn(
               "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
               deviceView === "tablet"
-                ? "bg-white shadow-sm text-[#435260]"
-                : "text-[#6A6E72] hover:text-[#192028]"
+                ? "bg-white shadow-sm text-[var(--n0-text-strong)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
             )}
             aria-label="Tablet view"
             title="Tablet"
@@ -87,8 +87,8 @@ export function PlaygroundContentArea({
             className={cn(
               "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
               deviceView === "mobile"
-                ? "bg-white shadow-sm text-[#435260]"
-                : "text-[#6A6E72] hover:text-[#192028]"
+                ? "bg-white shadow-sm text-[var(--n0-text-strong)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
             )}
             aria-label="Mobile view"
             title="Mobile"
@@ -303,7 +303,7 @@ export function PlaygroundContentArea({
     <div
       className={cn(
         "h-full flex flex-col",
-        isMobile ? "bg-white" : "bg-white rounded-2xl border border-[#E3ECF5]"
+        isMobile ? "bg-white" : "bg-white rounded-2xl border border-[var(--n0-border-primary)]"
       )}
     >
       {activeView === "preview" ? (
@@ -372,7 +372,7 @@ function PreviewArea({
       {/* Preview Content */}
       <div
         className={cn(
-          "flex-1 flex items-center justify-center overflow-hidden bg-[#F8FAFC]",
+          "flex-1 flex items-center justify-center overflow-hidden bg-[var(--n0-bg-soft-2)]",
           isMobile ? "rounded-2xl mx-4 mb-4" : "rounded-2xl"
         )}
       >
@@ -473,3 +473,4 @@ function CodeEditorArea({ isMobile }: CodeEditorAreaProps) {
     </div>
   );
 }
+

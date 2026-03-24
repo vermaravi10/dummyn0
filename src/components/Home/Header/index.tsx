@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -248,7 +248,7 @@ export function Header() {
         className="md:hidden p-2 -ml-2 hover:opacity-70 transition-opacity"
         aria-label="Menu"
       >
-        <Menu className="h-6 w-6 text-[#192028]" />
+        <Menu className="h-6 w-6 text-[var(--n0-text-primary)]" />
       </button>
 
       {/* Logo */}
@@ -338,7 +338,7 @@ export function Header() {
         <>
           <MobileMenuOverlay onClick={() => setMobileMenuOpen(false)} />
           <MobileMenuContainer>
-            <div className="flex justify-between items-center pb-4 border-b border-[#E5E7EB]">
+            <div className="flex justify-between items-center pb-4 border-b border-[var(--n0-border-secondary)]">
               <Image
                 src={assetPath("/assets/YottaLogo.svg")}
                 width={53.619}
@@ -350,24 +350,24 @@ export function Header() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-2 hover:opacity-70 transition-opacity"
               >
-                <X className="h-6 w-6 text-[#192028]" />
+                <X className="h-6 w-6 text-[var(--n0-text-primary)]" />
               </button>
             </div>
             <nav className="flex flex-col gap-2 flex-1">
               <Link href={"/"} onClick={() => setMobileMenuOpen(false)}>
-                <div className="py-3 px-4 text-[#192028] hover:bg-[#F3F4F6] rounded-lg transition-colors">
+                <div className="py-3 px-4 text-[var(--n0-text-primary)] hover:bg-[#F3F4F6] rounded-lg transition-colors">
                   Solutions
                 </div>
               </Link>
 
               <Link href={"/"} onClick={() => setMobileMenuOpen(false)}>
-                <div className="py-3 px-4 text-[#192028] hover:bg-[#F3F4F6] rounded-lg transition-colors">
+                <div className="py-3 px-4 text-[var(--n0-text-primary)] hover:bg-[#F3F4F6] rounded-lg transition-colors">
                   Pricing
                 </div>
               </Link>
 
               <Link href={"/"} onClick={() => setMobileMenuOpen(false)}>
-                <div className="py-3 px-4 text-[#192028] hover:bg-[#F3F4F6] rounded-lg transition-colors">
+                <div className="py-3 px-4 text-[var(--n0-text-primary)] hover:bg-[#F3F4F6] rounded-lg transition-colors">
                   Enterprise
                 </div>
               </Link>
@@ -377,12 +377,12 @@ export function Header() {
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Go to solutions page"
               >
-                <div className="py-3 px-4 text-[#192028] hover:bg-[#F3F4F6] rounded-lg transition-colors">
+                <div className="py-3 px-4 text-[var(--n0-text-primary)] hover:bg-[#F3F4F6] rounded-lg transition-colors">
                   Community
                 </div>
               </Link>
             </nav>
-            <div className="pt-4 border-t border-[#E5E7EB] space-y-3">
+            <div className="pt-4 border-t border-[var(--n0-border-secondary)] space-y-3">
               {!userLoggedIn ? (
                 <>
                   <Button
@@ -483,3 +483,4 @@ export function Header() {
     </CustomHeader>
   );
 }
+

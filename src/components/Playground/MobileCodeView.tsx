@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useRef } from "react";
 import { FileExplorer } from "./FileExplorer";
@@ -64,7 +64,7 @@ export function MobileCodeView() {
   return (
     <div className="flex flex-col h-full bg-white">
       {/* Tabs Header - Centered */}
-      <div className="flex items-center justify-center gap-1 bg-[#F4F6F9] px-2 py-1.5 border-b border-[#E3ECF5] relative z-50 flex-shrink-0 pointer-events-auto">
+      <div className="flex items-center justify-center gap-1 bg-[var(--n0-bg-hover)] px-2 py-1.5 border-b border-[var(--n0-border-primary)] relative z-50 flex-shrink-0 pointer-events-auto">
         <button
           type="button"
           onClick={handleExplorerClick}
@@ -74,8 +74,8 @@ export function MobileCodeView() {
             "touch-manipulation select-none",
             "active:scale-95",
             activeTab === "explorer"
-              ? "bg-white shadow-sm text-[#192028]"
-              : "text-[#6A6E72] hover:text-[#192028]"
+              ? "bg-white shadow-sm text-[var(--n0-text-primary)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
           )}
           style={{ pointerEvents: "auto" }}
           aria-label="Explorer"
@@ -92,8 +92,8 @@ export function MobileCodeView() {
             "touch-manipulation select-none",
             "active:scale-95",
             activeTab === "editor"
-              ? "bg-white shadow-sm text-[#192028]"
-              : "text-[#6A6E72] hover:text-[#192028]"
+              ? "bg-white shadow-sm text-[var(--n0-text-primary)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
           )}
           style={{ pointerEvents: "auto" }}
           aria-label="Editor"
@@ -125,3 +125,4 @@ export function MobileCodeView() {
     </div>
   );
 }
+

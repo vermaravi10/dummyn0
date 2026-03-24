@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import UiTable from "../../components/ui/table/UiTable";
 import { PeopleMember, PeopleRole, PeopleStatus } from "./types";
 import { PeopleActions } from "./PeopleActions";
@@ -104,15 +104,15 @@ export function PeopleTable({ members, onRoleSelect, onRemove }: Props) {
           <AvatarDisplay row={row} />
 
           <div className="min-w-0">
-            <div className="flex items-center gap-2 font-semibold text-[#192028] leading-tight">
+            <div className="flex items-center gap-2 font-semibold text-[var(--n0-text-primary)] leading-tight">
               <span className="truncate">{row.name}</span>
               {row.isYou && (
-                <span className="text-[11px] font-semibold text-[#1D283A] bg-[#E7EEFF] px-2 py-[3px] rounded-full">
+                <span className="text-[11px] font-semibold text-[#1D283A] bg-[var(--n0-bg-tag)] px-2 py-[3px] rounded-full">
                   You
                 </span>
               )}
             </div>
-            <div className="text-xs text-[#6A6E72] truncate">{row.email}</div>
+            <div className="text-xs text-[var(--n0-text-secondary)] truncate">{row.email}</div>
           </div>
         </div>
       ),
@@ -132,7 +132,7 @@ export function PeopleTable({ members, onRoleSelect, onRemove }: Props) {
         <button
           type="button"
           onClick={toggleRoleSort}
-          className="inline-flex items-center gap-1 text-[#192028] hover:text-[#1D283A]"
+          className="inline-flex items-center gap-1 text-[var(--n0-text-primary)] hover:text-[#1D283A]"
           aria-label="Sort by role"
         >
           <span className="font-semibold">Role</span>
@@ -160,7 +160,7 @@ export function PeopleTable({ members, onRoleSelect, onRemove }: Props) {
             onOpenChange={(open) => setOpenRoleFor(open ? row.id : null)}
           >
             <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-1 text-sm text-black px-2 py-1 rounded-md hover:bg-[#F4F6F9] transition-colors">
+              <button className="flex items-center gap-1 text-sm text-black px-2 py-1 rounded-md hover:bg-[var(--n0-bg-hover)] transition-colors">
                 <span>{row.role}</span>
                 <ChevronDown size={14} className="text-[#9AA0A6]" />
               </button>
@@ -170,13 +170,13 @@ export function PeopleTable({ members, onRoleSelect, onRemove }: Props) {
               side="bottom"
               sideOffset={6}
               collisionPadding={12}
-              className="z-[1300] w-32 rounded-xl border border-[#E5E7EB] bg-white shadow-[0_16px_34px_rgba(0,0,0,0.12)] px-1 py-1"
+              className="z-[1300] w-32 rounded-xl border border-[var(--n0-border-secondary)] bg-white shadow-[0_16px_34px_rgba(0,0,0,0.12)] px-1 py-1"
             >
               {(["Owner", "Admin", "Editor", "Viewer"] as PeopleRole[]).map(
                 (role) => (
                   <DropdownMenuItem
                     key={role}
-                    className="flex items-center justify-between text-sm text-[#192028] rounded-lg px-2 py-2 hover:bg-[#F5F7FB]"
+                    className="flex items-center justify-between text-sm text-[var(--n0-text-primary)] rounded-lg px-2 py-2 hover:bg-[#F5F7FB]"
                     onSelect={(e) => {
                       e.preventDefault();
                       setOpenRoleFor(null);
@@ -185,7 +185,7 @@ export function PeopleTable({ members, onRoleSelect, onRemove }: Props) {
                   >
                     <span>{role}</span>
                     {row.role === role && (
-                      <span className="text-[11px] text-[#6A6E72]">✓</span>
+                      <span className="text-[11px] text-[var(--n0-text-secondary)]">âœ“</span>
                     )}
                   </DropdownMenuItem>
                 )
@@ -254,16 +254,17 @@ export function PeopleTable({ members, onRoleSelect, onRemove }: Props) {
   ];
 
   return (
-    <div className="rounded-2xl border border-[#E5E7EB] bg-white overflow-hidden shadow-[0_12px_24px_rgba(0,0,0,0.05)] md:shadow-none">
+    <div className="rounded-2xl border border-[var(--n0-border-secondary)] bg-white overflow-hidden shadow-[0_12px_24px_rgba(0,0,0,0.05)] md:shadow-none">
       <UiTable
         columns={columns}
         rows={sortedMembers}
         rowKey="id"
         emptyText="No Members Found"
-        wrapperClassName="border-0 overflow-x-auto md:overflow-x-hidden [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb:hover]:bg-[#BCC8D6]"
+        wrapperClassName="border-0 overflow-x-auto md:overflow-x-hidden [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)]"
         tableClassName="w-full [&_thead_tr]:bg-white [&_thead_tr]:text-sm [&_thead_tr]:text-[#202939] [&_thead_tr_th]:text-[#202939] [&_thead_tr_th]:font-semibold [&_thead_tr_th]:tracking-wide [&_thead_tr_th]:px-4 [&_thead_tr_th]:py-3 [&_thead_tr]:border-b [&_thead_tr]:border-[#EDEFF3] [&_tbody_td]:px-4 [&_tbody_td]:py-3 [&_tbody_td]:align-middle [&_tbody_td]:text-sm [&_tbody_tr]:border-0"
         rowClassName="border-0 hover:bg-[#F8FAFF]"
       />
     </div>
   );
 }
+

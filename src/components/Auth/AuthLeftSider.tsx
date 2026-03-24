@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -31,7 +31,7 @@ export function AuthLeftSider() {
             />
           </Link>
         </div>
-        {/* Top Arch Cards - Downward curve (⌣) */}
+        {/* Top Arch Cards - Downward curve (âŒ£) */}
         <div className="relative w-full min-h-[clamp(150px,20vh,200px)] mb-[clamp(3rem,8vh,6rem)]">
           {/* Card 1 - Top Left (higher) */}
           <div
@@ -116,13 +116,13 @@ export function AuthLeftSider() {
 
         {/* Headline */}
         <div className="text-center z-10 py-[clamp(1rem,3vh,1.5rem)] px-4">
-          <h1 className="text-[#192028] font-stackSans text-[clamp(32px,4.5vw,48px)] font-medium leading-tight tracking-tight">
+          <h1 className="text-[var(--n0-text-primary)] font-[var(--font-family-base)] text-[clamp(32px,4.5vw,48px)] font-medium leading-tight tracking-tight">
             <span className="block">Transforms prompts</span>
             <span className="block">into websites</span>
           </h1>
         </div>
 
-        {/* Bottom Arch Cards - Upward curve (⌢) */}
+        {/* Bottom Arch Cards - Upward curve (âŒ¢) */}
         <div className="relative w-full min-h-[clamp(150px,20vh,200px)] mt-[clamp(3rem,8vh,6rem)] mb-[clamp(1rem,3vh,2rem)]">
           {/* Card 5 - Bottom Left (lower) */}
           <div
@@ -208,3 +208,4 @@ export function AuthLeftSider() {
     </div>
   );
 }
+

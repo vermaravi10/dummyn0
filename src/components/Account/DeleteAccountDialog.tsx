@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { AlertCircle, AlertTriangle, Check, Copy, X } from "lucide-react";
@@ -138,13 +138,13 @@ export function DeleteAccountDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         overlayClassName="bg-black/70 z-[1110]"
-        className="z-[1111] w-[calc(100%-1.25rem)] max-w-[460px] !rounded-[18px] border border-[#E3ECF5] bg-white p-0 shadow-2xl"
+        className="z-[1111] w-[calc(100%-1.25rem)] max-w-[460px] !rounded-[18px] border border-[var(--n0-border-primary)] bg-white p-0 shadow-2xl"
       >
         <DialogHeader className="relative px-5 pt-5">
-          <DialogTitle className="text-[28px]/none font-semibold text-[#192028] md:text-lg">
+          <DialogTitle className="text-[28px]/none font-semibold text-[var(--n0-text-primary)] md:text-lg">
             {title}
           </DialogTitle>
-          <DialogDescription className="mt-2 text-xs text-[#6A6E72]">
+          <DialogDescription className="mt-2 text-xs text-[var(--n0-text-secondary)]">
             {step === "reason"
               ? "This account will permanently delete your account."
               : step === "workspace"
@@ -154,7 +154,7 @@ export function DeleteAccountDialog({
           <button
             type="button"
             onClick={() => handleOpenChange(false)}
-            className="absolute right-4 top-4 rounded-full p-1 text-[#6A6E72] hover:bg-[#F4F6F9]"
+            className="absolute right-4 top-4 rounded-full p-1 text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
             aria-label={`Close ${title} dialog`}
           >
             <X className="h-5 w-5" />
@@ -165,11 +165,11 @@ export function DeleteAccountDialog({
           {step === "reason" ? (
             <>
               <div className="rounded-[10px] border border-[#EF4D4B] px-3 py-2">
-                <p className="flex items-center gap-1 text-xs font-medium text-[#D32822]">
+                <p className="flex items-center gap-1 text-xs font-medium text-[var(--n0-text-danger)]">
                   <AlertCircle className="h-3.5 w-3.5" />
                   This will Permanently Delete:
                 </p>
-                <ol className="mt-2 space-y-0.5 pl-4 text-xs text-[#6A6E72]">
+                <ol className="mt-2 space-y-0.5 pl-4 text-xs text-[var(--n0-text-secondary)]">
                   {PERMANENT_DELETE_ITEMS.map((item, index) => (
                     <li key={item}>
                       {index + 1}. {item}
@@ -179,7 +179,7 @@ export function DeleteAccountDialog({
               </div>
 
               <div>
-                <p className="text-sm font-semibold text-[#192028]">
+                <p className="text-sm font-semibold text-[var(--n0-text-primary)]">
                   Why are you deleting your account?
                 </p>
                 <div className="mt-2 space-y-1.5">
@@ -194,13 +194,13 @@ export function DeleteAccountDialog({
                       >
                         <span
                           className={cn(
-                            "flex h-4 w-4 items-center justify-center rounded-sm border border-[#E3ECF5] bg-white",
+                            "flex h-4 w-4 items-center justify-center rounded-sm border border-[var(--n0-border-primary)] bg-white",
                             checked && "border-[#192028] bg-[#192028]"
                           )}
                         >
                           {checked ? <Check className="h-3 w-3 text-white" /> : null}
                         </span>
-                        <span className="text-xs text-[#6A6E72]">{reason}</span>
+                        <span className="text-xs text-[var(--n0-text-secondary)]">{reason}</span>
                       </button>
                     );
                   })}
@@ -227,18 +227,18 @@ export function DeleteAccountDialog({
                 </p>
               </div>
 
-              <p className="text-xs leading-[1.4] text-[#192028]">
+              <p className="text-xs leading-[1.4] text-[var(--n0-text-primary)]">
                 Enter workspace name{" "}
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 rounded-md border border-[#E3ECF5] bg-[#F4F6F9] px-1.5 py-0.5 align-middle text-[11px]"
+                  className="inline-flex items-center gap-1 rounded-md border border-[var(--n0-border-primary)] bg-[var(--n0-bg-hover)] px-1.5 py-0.5 align-middle text-[11px]"
                   onClick={() => handleCopy(normalizedWorkspace, "workspace")}
                 >
                   {normalizedWorkspace}
                   {copiedKey === "workspace" ? (
-                    <Check className="h-3 w-3 text-[#16A34A]" />
+                    <Check className="h-3 w-3 text-[var(--n0-text-success)]" />
                   ) : (
-                    <Copy className="h-3 w-3 text-[#6A6E72]" />
+                    <Copy className="h-3 w-3 text-[var(--n0-text-secondary)]" />
                   )}
                 </button>{" "}
                 to confirm deletion.
@@ -248,10 +248,10 @@ export function DeleteAccountDialog({
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-medium text-[#192028]">
+                  <label className="text-xs font-medium text-[var(--n0-text-primary)]">
                     Workspace Name
                   </label>
-                  <span className="text-[11px] text-[#6A6E72]">
+                  <span className="text-[11px] text-[var(--n0-text-secondary)]">
                     {workspaceInput.length}/100
                   </span>
                 </div>
@@ -264,11 +264,11 @@ export function DeleteAccountDialog({
                   placeholder="Enter Workspace Name"
                   className={cn(
                     "h-9 rounded-lg text-xs",
-                    workspaceError ? "border-[#D32822]" : "border-[#E5E7EB]"
+                    workspaceError ? "border-[var(--n0-border-danger)]" : "border-[var(--n0-border-secondary)]"
                   )}
                 />
                 {workspaceError ? (
-                  <p className="flex items-center gap-1 text-[11px] text-[#D32822]">
+                  <p className="flex items-center gap-1 text-[11px] text-[var(--n0-text-danger)]">
                     <AlertTriangle className="h-3 w-3" />
                     {workspaceError}
                   </p>
@@ -297,25 +297,25 @@ export function DeleteAccountDialog({
 
           {step === "email" ? (
             <>
-              <p className="text-xs leading-[1.4] text-[#192028]">
+              <p className="text-xs leading-[1.4] text-[var(--n0-text-primary)]">
                 In order to proceed, please enter the email address of{" "}
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 rounded-md border border-[#E3ECF5] bg-[#F4F6F9] px-1.5 py-0.5 align-middle text-[11px]"
+                  className="inline-flex items-center gap-1 rounded-md border border-[var(--n0-border-primary)] bg-[var(--n0-bg-hover)] px-1.5 py-0.5 align-middle text-[11px]"
                   onClick={() => handleCopy(accountEmail, "email")}
                 >
                   {accountEmail}
                   {copiedKey === "email" ? (
-                    <Check className="h-3 w-3 text-[#16A34A]" />
+                    <Check className="h-3 w-3 text-[var(--n0-text-success)]" />
                   ) : (
-                    <Copy className="h-3 w-3 text-[#6A6E72]" />
+                    <Copy className="h-3 w-3 text-[var(--n0-text-secondary)]" />
                   )}
                 </button>{" "}
                 your current account.
               </p>
 
               <div className="space-y-1">
-                <label className="text-xs font-medium text-[#192028]">Email ID</label>
+                <label className="text-xs font-medium text-[var(--n0-text-primary)]">Email ID</label>
                 <Input
                   value={emailInput}
                   onChange={(e) => {
@@ -325,11 +325,11 @@ export function DeleteAccountDialog({
                   placeholder="e.g. sample@gmail.com"
                   className={cn(
                     "h-9 rounded-lg text-xs",
-                    emailError ? "border-[#D32822]" : "border-[#E5E7EB]"
+                    emailError ? "border-[var(--n0-border-danger)]" : "border-[var(--n0-border-secondary)]"
                   )}
                 />
                 {emailError ? (
-                  <p className="flex items-center gap-1 text-[11px] text-[#D32822]">
+                  <p className="flex items-center gap-1 text-[11px] text-[var(--n0-text-danger)]">
                     <AlertTriangle className="h-3 w-3" />
                     {emailError}
                   </p>
@@ -360,3 +360,4 @@ export function DeleteAccountDialog({
     </Dialog>
   );
 }
+

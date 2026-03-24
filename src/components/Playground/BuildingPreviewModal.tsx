@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { CircleAlert, LoaderCircle, RefreshCw } from "lucide-react";
 
@@ -42,18 +42,18 @@ export function BuildingPreviewModal({
   return (
     <div className="flex flex-col items-center justify-center gap-8 p-8 min-h-full">
       <div className="text-center space-y-2">
-        <h3 className="text-xl font-semibold text-[#192028]">
+        <h3 className="text-xl font-semibold text-[var(--n0-text-primary)]">
           Building Your Idea
         </h3>
-        <p className="text-sm text-[#6A6E72]">
+        <p className="text-sm text-[var(--n0-text-secondary)]">
           We&apos;re setting everything up for you
         </p>
       </div>
 
       {/* Animated preview window */}
-      <div className="w-[320px] bg-white rounded-xl border border-[#E3ECF5] shadow-2xl overflow-hidden transform transition-all duration-500 hover:scale-105">
+      <div className="w-[320px] bg-white rounded-xl border border-[var(--n0-border-primary)] shadow-2xl overflow-hidden transform transition-all duration-500 hover:scale-105">
         {/* Window header */}
-        <div className="flex items-center gap-1.5 px-4 py-2.5 bg-[#F8FAFC] border-b border-[#E3ECF5]">
+        <div className="flex items-center gap-1.5 px-4 py-2.5 bg-[var(--n0-bg-soft-2)] border-b border-[var(--n0-border-primary)]">
           <div className="w-3 h-3 rounded-full bg-[#FF5F56] shadow-sm" />
           <div className="w-3 h-3 rounded-full bg-[#FFBD2E] shadow-sm" />
           <div className="w-3 h-3 rounded-full bg-[#27CA40] shadow-sm" />
@@ -89,7 +89,7 @@ export function BuildingPreviewModal({
 
           {/* Status step inside the modal - only show when there's an active status or error */}
           {(error || currentMessage) && (
-            <div className="pt-4 border-t border-[#E3ECF5]">
+            <div className="pt-4 border-t border-[var(--n0-border-primary)]">
               {error ? (
                 <div className="space-y-3">
                   <div className="flex items-start gap-3 px-3 py-2.5 rounded-lg bg-red-50 border border-red-200 transition-all duration-500">
@@ -117,8 +117,8 @@ export function BuildingPreviewModal({
                 </div>
               ) : (
                 <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-[#D4E4FF] border border-[#435260] transition-all duration-500">
-                  <LoaderCircle className="w-5 h-5 text-[#435260] flex-shrink-0 animate-spin" />
-                  <span className="text-sm font-medium text-[#192028]">
+                  <LoaderCircle className="w-5 h-5 text-[var(--n0-text-strong)] flex-shrink-0 animate-spin" />
+                  <span className="text-sm font-medium text-[var(--n0-text-primary)]">
                     {currentMessage}
                   </span>
                 </div>
@@ -130,3 +130,4 @@ export function BuildingPreviewModal({
     </div>
   );
 }
+

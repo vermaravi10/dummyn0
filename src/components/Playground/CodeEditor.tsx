@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useRef, useEffect, useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
@@ -14,8 +14,8 @@ const Editor = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex items-center justify-center h-full bg-white">
-        <div className="flex flex-col items-center gap-3 text-[#192028]">
-          <div className="w-6 h-6 border-2 border-[#E3ECF5] border-t-[#192028] rounded-full animate-spin" />
+        <div className="flex flex-col items-center gap-3 text-[var(--n0-text-primary)]">
+          <div className="w-6 h-6 border-2 border-[var(--n0-border-primary)] border-t-[#192028] rounded-full animate-spin" />
           <span className="text-sm">Loading editor...</span>
         </div>
       </div>
@@ -103,16 +103,16 @@ function FileTab({
   return (
     <div
       className={cn(
-        "flex items-center gap-1.5 px-3 py-2 text-sm cursor-pointer border-r border-[#E3ECF5] transition-colors",
-        "hover:bg-[#F7F9FF]",
+        "flex items-center gap-1.5 px-3 py-2 text-sm cursor-pointer border-r border-[var(--n0-border-primary)] transition-colors",
+        "hover:bg-[var(--n0-bg-soft)]",
         isActive ? "bg-[#E3ECF5]" : "bg-white ]"
       )}
       onClick={onSelect}
     >
       {isStreaming ? (
-        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#192028]" />
+        <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--n0-text-primary)]" />
       ) : (
-        <FileCode className="w-3.5 h-3.5 text-[#6A6E72]" />
+        <FileCode className="w-3.5 h-3.5 text-[var(--n0-text-secondary)]" />
       )}
       <span className="truncate max-w-[200px]">{fileName}</span>
       {isStreaming && (
@@ -125,7 +125,7 @@ function FileTab({
         }}
         className="ml-1 p-0.5 rounded hover:bg-[#E3ECF5] opacity-60 hover:opacity-100 transition-opacity"
       >
-        <X className="w-3 h-3 text-[#6A6E72]" />
+        <X className="w-3 h-3 text-[var(--n0-text-secondary)]" />
       </button>
     </div>
   );
@@ -457,7 +457,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
               : openTabs || [];
 
           return tabsToShow.length > 0 ? (
-            <div className="flex rounded-r-2xl rounded-b-none bg-white border-b border-[#E3ECF5] overflow-x-auto">
+            <div className="flex rounded-r-2xl rounded-b-none bg-white border-b border-[var(--n0-border-primary)] overflow-x-auto">
               {tabsToShow.map((path) => {
                 // Only show streaming indicator for currently typing file
                 const tabStreaming =
@@ -494,7 +494,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
           <>
             {/* File Path Header Bar */}
             <div className="flex items-center gap-2 px-3 py-2 border-b  bg-white">
-              <FileText className="w-4 h-4 text-[#192028] flex-shrink-0" />
+              <FileText className="w-4 h-4 text-[var(--n0-text-primary)] flex-shrink-0" />
               <span className="text-sm text-black font-mono truncate">
                 {activeTab}
               </span>
@@ -724,11 +724,11 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
             </div>
           </>
         ) : (
-          <div className="flex items-center justify-center h-full text-[#192028] opacity-70 bg-[#F8FAFC]">
+          <div className="flex items-center justify-center h-full text-[var(--n0-text-primary)] opacity-70 bg-[var(--n0-bg-soft-2)]">
             <div className="text-center">
-              <FileCode className="w-12 h-12 mx-auto mb-4 opacity-40 text-[#9CA3AF]" />
-              <p className="text-sm text-[#192028]">No file selected</p>
-              <p className="text-xs mt-2 text-[#9CA3AF]">
+              <FileCode className="w-12 h-12 mx-auto mb-4 opacity-40 text-[var(--n0-text-muted)]" />
+              <p className="text-sm text-[var(--n0-text-primary)]">No file selected</p>
+              <p className="text-xs mt-2 text-[var(--n0-text-muted)]">
                 Select a file from the explorer to view its contents
               </p>
             </div>
@@ -738,3 +738,4 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     </div>
   );
 }
+

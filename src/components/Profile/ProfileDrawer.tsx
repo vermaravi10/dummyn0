@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   additionalMenuItems,
@@ -49,7 +49,7 @@ export function ProfileDrawer({
     <>
       <Drawer open={open} onOpenChange={onOpenChange}>
         <DrawerContent className="max-h-[80vh] rounded-t-2xl">
-          <DrawerTitle className="text-lg font-semibold text-[#192028] sr-only">
+          <DrawerTitle className="text-lg font-semibold text-[var(--n0-text-primary)] sr-only">
             Profile Drawer
           </DrawerTitle>
           <div className="px-4 pb-4 overflow-y-auto">
@@ -59,10 +59,10 @@ export function ProfileDrawer({
                 {user?.initials}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-[#192028] truncate">
+                <p className="text-sm font-semibold text-[var(--n0-text-primary)] truncate">
                   {user?.name}
                 </p>
-                <p className="text-xs text-[#6A6E72] truncate">{user.email}</p>
+                <p className="text-xs text-[var(--n0-text-secondary)] truncate">{user.email}</p>
               </div>
             </div>
 
@@ -70,7 +70,7 @@ export function ProfileDrawer({
 
             {/* Workspaces Section */}
             <div className="mb-4">
-              <h3 className="text-xs font-semibold text-[#6A6E72] uppercase mb-2">
+              <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase mb-2">
                 Workspaces
               </h3>
               <div className="space-y-1">
@@ -79,12 +79,12 @@ export function ProfileDrawer({
                     <button
                       key={workspace.id}
                       onClick={() => setCurrentWorkspaceId(workspace.id)}
-                      className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[#F4F6F9] transition-colors text-left"
+                      className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-left"
                     >
-                      <div className="w-8 h-8 rounded bg-[#F2F7FF] flex items-center justify-center text-[#48566A] text-xs font-medium">
+                      <div className="w-8 h-8 rounded bg-[#F2F7FF] flex items-center justify-center text-[var(--n0-text-subtle)] text-xs font-medium">
                         {workspace.name?.charAt(0).toUpperCase()}
                       </div>
-                      <span className="text-sm text-[#48566A]">
+                      <span className="text-sm text-[var(--n0-text-subtle)]">
                         {workspace.name}
                       </span>
                       {workspace.id === currentWorkspaceId && (
@@ -93,13 +93,13 @@ export function ProfileDrawer({
                     </button>
                   ))
                 ) : (
-                  <div className="px-2 py-1.5 text-sm text-[#6A6E72]">
+                  <div className="px-2 py-1.5 text-sm text-[var(--n0-text-secondary)]">
                     No workspaces yet.
                   </div>
                 )}
                 <button
                   onClick={handleCreateWorkspace}
-                  className="w-full flex justify-center items-center gap-2 px-2 py-2 rounded-lg bg-[#F2F7FF] hover:bg-[#E8F0FF] transition-colors text-left text-sm text-[#48566A] mt-1"
+                  className="w-full flex justify-center items-center gap-2 px-2 py-2 rounded-lg bg-[#F2F7FF] hover:bg-[#E8F0FF] transition-colors text-left text-sm text-[var(--n0-text-subtle)] mt-1"
                 >
                   <span className="text-base">+</span>
                   <span>Create New</span>
@@ -112,10 +112,10 @@ export function ProfileDrawer({
             {/* Credits Section */}
             <div className="mb-4">
               <div className="flex items-center justify-between mb-2">
-                <h3 className="text-xs font-semibold text-[#48566A] uppercase">
+                <h3 className="text-xs font-semibold text-[var(--n0-text-subtle)] uppercase">
                   Credits
                 </h3>
-                <button className="text-xs text-[#435260] flex items-center gap-1">
+                <button className="text-xs text-[var(--n0-text-strong)] flex items-center gap-1">
                   77.2 Left <ChevronRight className="w-3 h-3" />
                 </button>
               </div>
@@ -125,7 +125,7 @@ export function ProfileDrawer({
                   style={{ width: "77.2%" }}
                 />
               </div>
-              <p className="text-xs text-[#6A6E72] mt-2">
+              <p className="text-xs text-[var(--n0-text-secondary)] mt-2">
                 Credit Renews on : 29th Sep 2025
               </p>
             </div>
@@ -134,7 +134,7 @@ export function ProfileDrawer({
 
             {/* Settings Section */}
             <div className="mb-4">
-              <h3 className="text-xs font-semibold text-[#6A6E72] uppercase mb-2">
+              <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase mb-2">
                 Settings
               </h3>
               <div className="space-y-1">
@@ -146,10 +146,10 @@ export function ProfileDrawer({
                         handleSettingsClick();
                       }
                     }}
-                    className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[#F4F6F9] transition-colors text-left"
+                    className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-left"
                   >
-                    <item.icon className="w-4 h-4 text-[#192028]" />
-                    <span className="text-sm text-[#48566A]">{item.label}</span>
+                    <item.icon className="w-4 h-4 text-[var(--n0-text-primary)]" />
+                    <span className="text-sm text-[var(--n0-text-subtle)]">{item.label}</span>
                   </button>
                 ))}
               </div>
@@ -159,23 +159,23 @@ export function ProfileDrawer({
 
             {/* Additionals Section */}
             <div className="mb-4">
-              <h3 className="text-xs font-semibold text-[#6A6E72] uppercase mb-2">
+              <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase mb-2">
                 Additionals
               </h3>
               <div className="space-y-1">
                 {additionalMenuItems?.map((item: any) => (
                   <button
                     key={item?.id}
-                    className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[#F4F6F9] transition-colors text-left"
+                    className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-left"
                   >
-                    <item.icon className="w-4 h-4 text-[#192028]" />
-                    <span className="text-sm text-[#48566A]">
+                    <item.icon className="w-4 h-4 text-[var(--n0-text-primary)]" />
+                    <span className="text-sm text-[var(--n0-text-subtle)]">
                       {item?.label}
                     </span>
                     {item?.id === "appearance" && (
                       <div className="ml-auto flex items-center gap-1">
-                        <span className="text-xs text-[#6A6E72]">Light</span>
-                        <ChevronRight className="w-3 h-3 text-[#6A6E72]" />
+                        <span className="text-xs text-[var(--n0-text-secondary)]">Light</span>
+                        <ChevronRight className="w-3 h-3 text-[var(--n0-text-secondary)]" />
                       </div>
                     )}
                   </button>
@@ -191,10 +191,10 @@ export function ProfileDrawer({
                 onSignOut?.();
                 onOpenChange(false);
               }}
-              className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[#F4F6F9] transition-colors text-left"
+              className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-left"
             >
-              <signOutItem.icon className="w-4 h-4 text-[#192028]" />
-              <span className="text-sm text-[#192028]">
+              <signOutItem.icon className="w-4 h-4 text-[var(--n0-text-primary)]" />
+              <span className="text-sm text-[var(--n0-text-primary)]">
                 {signOutItem?.label}
               </span>
             </button>
@@ -216,3 +216,4 @@ export function ProfileDrawer({
     </>
   );
 }
+

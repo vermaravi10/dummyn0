@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -52,27 +52,27 @@ export function PeopleWithAccessPanel({
     <div
       className={
         compact
-          ? "w-full overflow-hidden rounded-2xl border border-[#E3ECF5] bg-white"
-          : "w-full rounded-2xl border border-[#E3ECF5] bg-white p-4 shadow-[0_18px_38px_rgba(15,23,42,0.14)]"
+          ? "w-full overflow-hidden rounded-2xl border border-[var(--n0-border-primary)] bg-white"
+          : "w-full rounded-2xl border border-[var(--n0-border-primary)] bg-white p-4 shadow-[0_18px_38px_rgba(15,23,42,0.14)]"
       }
     >
       {compact ? (
-          <div className="flex items-center justify-between border-b border-[#E6EEF7] px-4 py-3">
+          <div className="flex items-center justify-between border-b border-[var(--n0-border-tertiary)] px-4 py-3">
             <button
               type="button"
               onClick={onBack}
-              className="rounded-full p-1 text-[#192028] hover:bg-[#F4F6F9]"
+              className="rounded-full p-1 text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
               aria-label="Back to share panel"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
-            <p className="text-lg leading-none font-semibold text-[#192028]">
+            <p className="text-lg leading-none font-semibold text-[var(--n0-text-primary)]">
               People with Access
             </p>
             <button
               type="button"
               onClick={() => onClose?.()}
-              className="rounded-full p-1 text-[#6A6E72] hover:bg-[#F4F6F9]"
+              className="rounded-full p-1 text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
               aria-label="Close people with access panel"
             >
               <X className="h-5 w-5" />
@@ -83,18 +83,18 @@ export function PeopleWithAccessPanel({
           <button
             type="button"
             onClick={onBack}
-            className="rounded-full p-1 text-[#192028] hover:bg-[#F4F6F9]"
+            className="rounded-full p-1 text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
             aria-label="Back to share panel"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
-          <p className="text-md leading-none font-semibold text-[#192028]">
+          <p className="text-md leading-none font-semibold text-[var(--n0-text-primary)]">
             People with Access
           </p>
           <button
             type="button"
             onClick={() => onClose?.()}
-            className="rounded-full p-1 text-[#6A6E72] hover:bg-[#F4F6F9]"
+            className="rounded-full p-1 text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
             aria-label="Close people with access panel"
           >
             <X className="h-5 w-5" />
@@ -105,8 +105,8 @@ export function PeopleWithAccessPanel({
       <div
         className={
           compact
-            ? "max-h-[360px] space-y-2 overflow-y-auto px-3 py-3 pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC]"
-            : "mt-4 max-h-[360px] space-y-2 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC]"
+            ? "max-h-[360px] space-y-2 overflow-y-auto px-3 py-3 pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)]"
+            : "mt-4 max-h-[360px] space-y-2 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)]"
         }
       >
         {items.map((item) => (
@@ -119,8 +119,8 @@ export function PeopleWithAccessPanel({
                 {item.initials}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[#192028]">{item.name}</p>
-                <p className="truncate text-xs text-[#6A6E72]">{item.email}</p>
+                <p className="truncate text-sm font-semibold text-[var(--n0-text-primary)]">{item.name}</p>
+                <p className="truncate text-xs text-[var(--n0-text-secondary)]">{item.email}</p>
               </div>
             </div>
 
@@ -132,10 +132,10 @@ export function PeopleWithAccessPanel({
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="h-8 min-w-[84px] rounded-lg border border-[#E5E7EB] bg-white px-2 text-sm text-[#192028] inline-flex items-center justify-between gap-2"
+                    className="h-8 min-w-[84px] rounded-lg border border-[var(--n0-border-secondary)] bg-white px-2 text-sm text-[var(--n0-text-primary)] inline-flex items-center justify-between gap-2"
                   >
                     {item.role}
-                    <ChevronDown className="h-4 w-4 text-[#6A6E72]" />
+                    <ChevronDown className="h-4 w-4 text-[var(--n0-text-secondary)]" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="z-[1400] min-w-[120px]">
@@ -150,7 +150,7 @@ export function PeopleWithAccessPanel({
                   ))}
                   {item.role !== "Owner" ? (
                     <DropdownMenuItem
-                      className="text-[#D32822] focus:text-[#D32822]"
+                      className="text-[var(--n0-text-danger)] focus:text-[var(--n0-text-danger)]"
                       onSelect={() => setRemoveTargetId(item.id)}
                     >
                       Remove
@@ -181,3 +181,4 @@ export function PeopleWithAccessPanel({
     </div>
   );
 }
+
