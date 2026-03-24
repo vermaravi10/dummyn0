@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { AuthLeftSider } from "@/components/Auth/AuthLeftSider";
@@ -63,7 +63,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#FFFFFF]">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[var(--n0-white)]">
       {/* Mobile Navbar - Only visible on mobile */}
       <div className="md:hidden fixed top-0 left-0 right-0 bg-transparent z-50 px-2 md:px-8 py-6 flex items-center gap-1 ">
         <button
@@ -71,7 +71,7 @@ export default function ForgotPasswordPage() {
           className="p-2 md:hidden -ml-2 hover:bg-gray-100 rounded-lg transition-colors"
           aria-label="Go back"
         >
-          <ArrowLeft className="h-6 w-6 text-[#192028]" />
+          <ArrowLeft className="h-6 w-6 text-[var(--n0-text-primary)]" />
         </button>
 
         <Image
@@ -94,12 +94,12 @@ export default function ForgotPasswordPage() {
         <div className="w-full max-w-[440px]">
           {!emailSent ? (
             <>
-              <h1 className="text-[#192028] text-center font-stackSans text-[clamp(20px,5vw,24px)] sm:text-[clamp(24px,5vw,28px)] leading-normal tracking-[-0.4px] mb-[clamp(0.75rem,3vh,1rem)]">
+              <h1 className="text-[var(--n0-text-primary)] text-center font-[var(--font-family-base)] text-[clamp(20px,5vw,24px)] sm:text-[clamp(24px,5vw,28px)] leading-normal tracking-[-0.4px] mb-[clamp(0.75rem,3vh,1rem)]">
                 <span className="font-medium">Reset password</span>
               </h1>
 
               {/* Subtitle */}
-              <p className="text-center text-[#6A6E72] text-[clamp(0.875rem,3.5vw,1rem)] mb-[clamp(1.5rem,5vh,2rem)] px-4">
+              <p className="text-center text-[var(--n0-text-secondary)] text-[clamp(0.875rem,3.5vw,1rem)] mb-[clamp(1.5rem,5vh,2rem)] px-4">
                 Enter your email address and {"we'll"} send you a link to reset
                 your password.
               </p>
@@ -109,7 +109,7 @@ export default function ForgotPasswordPage() {
                 <div className="space-y-2">
                   <label
                     htmlFor="email"
-                    className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[#192028]"
+                    className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[var(--n0-text-primary)]"
                   >
                     Email ID
                   </label>
@@ -122,7 +122,7 @@ export default function ForgotPasswordPage() {
                     className={`h-[clamp(2.75rem,6vh,3rem)] rounded-[clamp(0.5rem,2vw,0.75rem)] border text-[clamp(0.813rem,3vw,1rem)] ${
                       emailError
                         ? "border-red-500 focus-visible:ring-red-500"
-                        : "border-[#E5E7EB]"
+                        : "border-[var(--n0-border-secondary)]"
                     }`}
                   />
                   {emailError && emailErrorMessage && (
@@ -169,12 +169,12 @@ export default function ForgotPasswordPage() {
                 </div>
 
                 {/* Title */}
-                <h1 className="text-[#192028] font-stackSans text-[clamp(20px,5vw,24px)] sm:text-[clamp(24px,5vw,28px)] leading-normal tracking-[-0.4px] font-medium">
+                <h1 className="text-[var(--n0-text-primary)] font-[var(--font-family-base)] text-[clamp(20px,5vw,24px)] sm:text-[clamp(24px,5vw,28px)] leading-normal tracking-[-0.4px] font-medium">
                   Email sent
                 </h1>
 
                 {/* Message */}
-                <p className="text-[#6A6E72] text-[clamp(0.875rem,3.5vw,1rem)] px-4">
+                <p className="text-[var(--n0-text-secondary)] text-[clamp(0.875rem,3.5vw,1rem)] px-4">
                   {"We've"} sent you a link to reset your password. Please check
                   your email.
                 </p>
@@ -194,3 +194,4 @@ export default function ForgotPasswordPage() {
     </div>
   );
 }
+

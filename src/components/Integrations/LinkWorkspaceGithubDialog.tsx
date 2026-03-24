@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo } from "react";
 import { useWorkspaceStore } from "@/stores/workspace.store";
@@ -35,13 +35,13 @@ export function LinkWorkspaceGithubDialog({
     <div
       className={`fixed inset-0 ${zIndexClassName} bg-black/55 flex items-center justify-center p-4`}
     >
-      <div className="w-full max-w-[390px] rounded-3xl border border-[#E3ECF5] bg-white shadow-2xl">
+      <div className="w-full max-w-[390px] rounded-3xl border border-[var(--n0-border-primary)] bg-white shadow-2xl">
         <div className="flex items-start justify-between px-4 pt-4">
           <div>
-            <p className="text-[16px] leading-[1.2] font-semibold text-[#192028]">
+            <p className="text-[16px] leading-[1.2] font-semibold text-[var(--n0-text-primary)]">
               Link your workspace to Github
             </p>
-            <p className="mt-1.5 text-[12px] leading-[1.3] text-[#6A6E72]">
+            <p className="mt-1.5 text-[12px] leading-[1.3] text-[var(--n0-text-secondary)]">
               Anyone in your N0 workspace can add projects to Github
               Organizations
             </p>
@@ -49,7 +49,7 @@ export function LinkWorkspaceGithubDialog({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded-full p-1 text-[#6A6E72] hover:bg-[#F4F6F9]"
+            className="rounded-full p-1 text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
             aria-label="Close link workspace dialog"
           >
             <X className="h-5 w-5" />
@@ -57,13 +57,13 @@ export function LinkWorkspaceGithubDialog({
         </div>
 
         <div className="px-4 pt-3 pb-4">
-          <div className="rounded-xl bg-[#F3F6FF] px-3 py-3">
-            <p className="text-xs font-medium text-[#192028]">Workspace</p>
+          <div className="rounded-xl bg-[var(--n0-bg-tint)] px-3 py-3">
+            <p className="text-xs font-medium text-[var(--n0-text-primary)]">Workspace</p>
             <div className="mt-1.5 flex items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#25384C] text-xs font-semibold text-white">
                 {initials}
               </span>
-              <span className="text-md leading-none font-semibold text-[#192028]">
+              <span className="text-md leading-none font-semibold text-[var(--n0-text-primary)]">
                 {workspaceName}
               </span>
             </div>
@@ -84,3 +84,4 @@ export function LinkWorkspaceGithubDialog({
     </div>
   );
 }
+

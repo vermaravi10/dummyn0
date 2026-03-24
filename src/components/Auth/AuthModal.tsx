@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   Dialog,
@@ -82,7 +82,7 @@ export function AuthModal({
         className="max-w-[calc(100vw-2rem)] z-[1101] sm:max-w-[440px] w-full p-6 sm:p-8 rounded-[20px] sm:rounded-[24px] bg-white border-none shadow-2xl overflow-hidden"
       >
         <DialogHeader className="space-y-0">
-          <DialogTitle className="text-[#192028] text-center font-stackSans text-[20px] leading-normal tracking-[-0.4px]">
+          <DialogTitle className="text-[var(--n0-text-primary)] text-center font-[var(--font-family-base)] text-[20px] leading-normal tracking-[-0.4px]">
             {isSignup ? (
               <span className="font-medium">Create your N-Zero account</span>
             ) : (
@@ -202,22 +202,22 @@ export function AuthModal({
         <div className="text-center text-[clamp(0.75rem,2.5vw,0.875rem)]">
           {isSignup ? (
             <>
-              <span className="text-[#6A6E72]">Already have an account? </span>
+              <span className="text-[var(--n0-text-secondary)]">Already have an account? </span>
               <Button
                 variant="link"
                 onClick={() => handleModeChange("login")}
-                className="text-[#192028] underline hover:text-[#435260] font-medium p-0 h-auto"
+                className="text-[var(--n0-text-primary)] underline hover:text-[var(--n0-text-strong)] font-medium p-0 h-auto"
               >
                 Log In
               </Button>
             </>
           ) : (
             <>
-              <span className="text-[#6A6E72]">New To N-Zero? </span>
+              <span className="text-[var(--n0-text-secondary)]">New To N-Zero? </span>
               <Button
                 variant="link"
                 onClick={() => handleModeChange("signup")}
-                className="text-[#192028] underline hover:text-[#435260] font-medium p-0 h-auto"
+                className="text-[var(--n0-text-primary)] underline hover:text-[var(--n0-text-strong)] font-medium p-0 h-auto"
               >
                 Create account
               </Button>
@@ -228,3 +228,4 @@ export function AuthModal({
     </Dialog>
   );
 }
+

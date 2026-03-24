@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, Loader2, X } from "lucide-react";
@@ -89,10 +89,10 @@ export function SignInSSODialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         overlayClassName="bg-black/70 z-[1110]"
-        className="z-[1111] w-[calc(100%-2rem)] max-w-md !rounded-[20px] border border-[#E3ECF5] bg-[linear-gradient(155deg,#EEF0FF_0%,#F4F6FF_48%,#FCFDFF_100%)] p-0 shadow-2xl"
+        className="z-[1111] w-[calc(100%-2rem)] max-w-md !rounded-[20px] border border-[var(--n0-border-primary)] bg-[linear-gradient(155deg,#EEF0FF_0%,#F4F6FF_48%,#FCFDFF_100%)] p-0 shadow-2xl"
       >
         <DialogHeader className="relative px-6 pt-6">
-          <DialogTitle className="text-center text-xl font-semibold leading-none text-[#192028]">
+          <DialogTitle className="text-center text-xl font-semibold leading-none text-[var(--n0-text-primary)]">
             Sign in with SSO
           </DialogTitle>
           <DialogDescription className="sr-only">
@@ -101,7 +101,7 @@ export function SignInSSODialog({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="absolute right-4 top-4 rounded-full p-1 text-[#6A6E72] hover:bg-[#F4F6F9]"
+            className="absolute right-4 top-4 rounded-full p-1 text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
             aria-label="Close sign in with SSO dialog"
           >
             <X className="h-5 w-5" />
@@ -110,7 +110,7 @@ export function SignInSSODialog({
 
         <div className="space-y-4 px-6 py-5">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-[#192028]">Tenant ID</label>
+            <label className="text-sm font-medium text-[var(--n0-text-primary)]">Tenant ID</label>
             <Input
               value={tenantId}
               onChange={(e) => {
@@ -120,17 +120,17 @@ export function SignInSSODialog({
               }}
               placeholder="Enter Tenant ID"
               className={`h-11 rounded-lg text-sm ${
-                hasError ? "border-[#D32822]" : "border-[#E5E7EB]"
-              } bg-white text-[#192028] placeholder:text-[#9AA0A6]`}
+                hasError ? "border-[var(--n0-border-danger)]" : "border-[var(--n0-border-secondary)]"
+              } bg-white text-[var(--n0-text-primary)] placeholder:text-[#9AA0A6]`}
             />
             {fieldError ? (
-              <div className="flex items-center gap-1 text-xs text-[#D32822]">
+              <div className="flex items-center gap-1 text-xs text-[var(--n0-text-danger)]">
                 <AlertCircle className="h-3.5 w-3.5" />
                 <span>{fieldError}</span>
               </div>
             ) : null}
             {providerError ? (
-              <div className="flex items-center gap-1 text-xs text-[#D32822]">
+              <div className="flex items-center gap-1 text-xs text-[var(--n0-text-danger)]">
                 <AlertCircle className="h-3.5 w-3.5" />
                 <span>{providerError}</span>
               </div>
@@ -154,11 +154,11 @@ export function SignInSSODialog({
           </Button>
 
           {providerError.includes("Authentication failed") ? (
-            <p className="text-center text-xs text-[#6A6E72]">
+            <p className="text-center text-xs text-[var(--n0-text-secondary)]">
               Go back to{" "}
               <button
                 type="button"
-                className="font-semibold text-[#192028] underline"
+                className="font-semibold text-[var(--n0-text-primary)] underline"
                 onClick={() => onOpenChange(false)}
               >
                 Log In
@@ -166,7 +166,7 @@ export function SignInSSODialog({
             </p>
           ) : null}
 
-          <p className="text-center text-xs leading-[1.4] text-[#6A6E72]">
+          <p className="text-center text-xs leading-[1.4] text-[var(--n0-text-secondary)]">
             Your Admin or IT team will give you the Tenant ID. This sign-in
             confirms your enterprise user status. For more details, contact your
             team.
@@ -176,3 +176,4 @@ export function SignInSSODialog({
     </Dialog>
   );
 }
+

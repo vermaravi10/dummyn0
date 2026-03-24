@@ -1,4 +1,4 @@
-import {
+﻿import {
   getUnmetRequirementsText,
   PasswordRequirements as PasswordRequirementsType,
 } from "@/lib/validation";
@@ -24,10 +24,11 @@ export function PasswordRequirementsMessage({
   return (
     <p
       className={`text-[clamp(0.688rem,2.5vw,0.75rem)] mt-1 leading-relaxed ${
-        hasError ? "text-red-500" : "text-[#6A6E72]"
+        hasError ? "text-red-500" : "text-[var(--n0-text-secondary)]"
       }`}
     >
       Password must contain {text}
     </p>
   );
 }
+

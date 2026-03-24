@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { usePlaygroundStore } from "@/stores/playground-store";
@@ -51,7 +51,7 @@ export function MultiselectModal() {
 
   return (
     <Dialog open={true} onOpenChange={handleCancel}>
-      <DialogContent className="max-w-md">
+      <DialogContent showCloseButton className="max-w-md">
         <DialogHeader>
           <DialogTitle>{multiselect.title}</DialogTitle>
         </DialogHeader>
@@ -61,7 +61,7 @@ export function MultiselectModal() {
               key={option.id}
               className={cn(
                 "flex items-center gap-3 p-3 rounded-lg border cursor-pointer",
-                "hover:bg-[#F4F6F9] transition-colors",
+                "hover:bg-[var(--n0-bg-hover)] transition-colors",
                 selectedIds.includes(option.id) &&
                   "border-[#435260] bg-[#F2F7FF]"
               )}
@@ -70,7 +70,7 @@ export function MultiselectModal() {
                 checked={selectedIds.includes(option.id)}
                 onCheckedChange={() => handleToggle(option.id)}
               />
-              <span className="text-sm text-[#192028] flex-1">
+              <span className="text-sm text-[var(--n0-text-primary)] flex-1">
                 {option.label}
               </span>
             </label>
@@ -92,3 +92,4 @@ export function MultiselectModal() {
     </Dialog>
   );
 }
+

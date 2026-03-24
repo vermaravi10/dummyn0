@@ -1,4 +1,4 @@
-import { MoreVertical, Trash } from "lucide-react";
+﻿import { MoreVertical, Trash } from "lucide-react";
 import { PeopleMember } from "./types";
 import {
   DropdownMenu,
@@ -31,11 +31,11 @@ export function PeopleActions({ member, onRemove, disableRemove }: Props) {
         side="left"
         sideOffset={0}
         collisionPadding={24}
-        className="z-[1200] w-36 rounded-xl border border-[#E5E7EB] shadow-[0_16px_34px_rgba(0,0,0,0.12)] px-2 py-1 bg-white"
+        className="z-[1200] w-36 rounded-xl border border-[var(--n0-border-secondary)] shadow-[0_16px_34px_rgba(0,0,0,0.12)] px-2 py-1 bg-white"
       >
         <DropdownMenuItem
           disabled={disableRemove}
-          className="flex items-center gap-2 text-sm text-[#192028] hover:bg-[#F5F7FB] rounded-lg px-2 py-2 data-[disabled]:opacity-50 data-[disabled]:cursor-not-allowed"
+          className="flex items-center gap-2 text-sm text-[var(--n0-text-primary)] hover:bg-[#F5F7FB] rounded-lg px-2 py-2 data-[disabled]:opacity-50 data-[disabled]:cursor-not-allowed"
           onSelect={(e) => {
             if (disableRemove) return;
             onRemove?.(member);
@@ -48,3 +48,4 @@ export function PeopleActions({ member, onRemove, disableRemove }: Props) {
     </DropdownMenu>
   );
 }
+

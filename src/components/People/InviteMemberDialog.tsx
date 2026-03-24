@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -113,27 +113,28 @@ export function InviteMemberDialog({
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent
+        showCloseButton
         overlayClassName="bg-black/70 z-[1110]"
-        className="max-w-md w-[calc(100%-2rem)] p-0 z-[1111] !rounded-[20px] border border-[#E3ECF5] shadow-2xl"
+        className="max-w-md w-[calc(100%-2rem)] p-0 z-[1111] !rounded-[20px] border border-[var(--n0-border-primary)] shadow-2xl"
       >
         <DialogHeader className="px-6 pt-6">
-          <DialogTitle className="text-lg font-bold text-[#192028]">
-            Share invite by Email ID
+          <DialogTitle className="text-lg font-bold text-[var(--n0-text-primary)]">
+            Invite Member
           </DialogTitle>
         </DialogHeader>
 
         <div className="px-6 space-y-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-[#192028]">
+            <label className="text-sm font-medium text-[var(--n0-text-primary)]">
               Add Member Email ID
             </label>
-            <div className="min-h-[44px] rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 flex flex-wrap items-center gap-2">
+            <div className="min-h-[44px] rounded-lg border border-[var(--n0-border-secondary)] bg-white px-3 py-2 flex flex-wrap items-center gap-2">
               {emails.map((email) => (
                 <span
                   key={email.value}
                   className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold ${
                     email.valid
-                      ? "bg-[#F3F6FB] text-[#192028] border border-[#E5E7EB]"
+                      ? "bg-[#F3F6FB] text-[var(--n0-text-primary)] border border-[var(--n0-border-secondary)]"
                       : "bg-[#FEEDEC] text-[#B42318] border border-[#F3C5C2]"
                   }`}
                 >
@@ -165,10 +166,10 @@ export function InviteMemberDialog({
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-[#192028]">Role</label>
+            <label className="text-sm font-medium text-[var(--n0-text-primary)]">Role</label>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="w-full h-11 rounded-lg border border-[#E5E7EB] bg-white px-3 flex items-center justify-between text-sm text-[#192028] hover:bg-[#F8FAFF]">
+                <button className="w-full h-11 rounded-lg border border-[var(--n0-border-secondary)] bg-white px-3 flex items-center justify-between text-sm text-[var(--n0-text-primary)] hover:bg-[#F8FAFF]">
                   <span className="truncate">
                     {role ? role : "Select Role"}
                   </span>
@@ -181,25 +182,27 @@ export function InviteMemberDialog({
                 sideOffset={6}
                 collisionPadding={12}
                 style={{ minWidth: "var(--radix-dropdown-menu-trigger-width)" }}
-                className="z-[1300] rounded-xl border border-[#E5E7EB] bg-white shadow-[0_16px_34px_rgba(0,0,0,0.12)] px-2 py-2"
+                className="z-[1300] rounded-xl border border-[var(--n0-border-secondary)] bg-white shadow-[0_16px_34px_rgba(0,0,0,0.12)] px-2 py-2"
               >
                 {roles.map((r) => (
                   <DropdownMenuItem
                     key={r.value}
-                    className="flex items-center justify-between text-sm text-[#192028] rounded-lg px-3 py-3 hover:bg-[#F5F7FB]"
+                    className="flex items-center justify-between text-sm text-[var(--n0-text-primary)] rounded-lg px-3 py-3 hover:bg-[#F5F7FB]"
                     onSelect={(e) => {
                       setRole(r.value);
                       setError(null);
                     }}
                   >
                     <div className="flex flex-col text-left">
-                      <span className="font-semibold text-[#192028]">{r.value}</span>
-                      <span className="text-[12px] text-[#6A6E72]">
+                      <span className="font-semibold text-[var(--n0-text-primary)]">{r.value}</span>
+                      <span className="text-[12px] text-[var(--n0-text-secondary)]">
                         {r.helper}
                       </span>
                     </div>
                     {role === r.value && (
-                      <span className="text-[11px] text-[#6A6E72]">✓</span>
+                      <span className="text-[11px] text-[var(--n0-text-secondary)]">
+                        {"\u2713"}
+                      </span>
                     )}
                   </DropdownMenuItem>
                 ))}
@@ -226,3 +229,4 @@ export function InviteMemberDialog({
     </Dialog>
   );
 }
+

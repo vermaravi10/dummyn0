@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { AuthForm } from "@/components/Auth/AuthForm";
 import { AuthLeftSider } from "@/components/Auth/AuthLeftSider";
@@ -33,7 +33,7 @@ export default function LoginPage() {
             className="p-2 -ml-2 hover:bg-gray-100 rounded-lg transition-colors"
             aria-label="Go back"
           >
-            <ArrowLeft className="h-6 w-6 text-[#192028]" />
+            <ArrowLeft className="h-6 w-6 text-[var(--n0-text-primary)]" />
           </button>
         </Link>
         <Image
@@ -59,3 +59,4 @@ export default function LoginPage() {
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { useWorkspaceStore } from "@/stores/workspace.store";
@@ -53,20 +53,20 @@ export function SyncWorkspaceGithubDialog({
     <div
       className={`fixed inset-0 ${zIndexClassName} bg-black/55 flex items-center justify-center p-4`}
     >
-      <div className="w-full max-w-[390px] rounded-3xl border border-[#E3ECF5] bg-white shadow-2xl">
+      <div className="w-full max-w-[390px] rounded-3xl border border-[var(--n0-border-primary)] bg-white shadow-2xl">
         <div className="flex items-start justify-between px-4 pt-4">
           <div>
-            <p className="text-[16px] leading-[1.2] font-semibold text-[#192028]">
+            <p className="text-[16px] leading-[1.2] font-semibold text-[var(--n0-text-primary)]">
               Sync workspace to GitHub
             </p>
-            <p className="mt-1.5 text-[12px] leading-[1.3] text-[#6A6E72]">
+            <p className="mt-1.5 text-[12px] leading-[1.3] text-[var(--n0-text-secondary)]">
               This allows your Workspace to sync automatically with Github.
             </p>
           </div>
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded-full p-1 text-[#6A6E72] hover:bg-[#F4F6F9]"
+            className="rounded-full p-1 text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
             aria-label="Close sync workspace dialog"
           >
             <X className="h-5 w-5" />
@@ -74,9 +74,9 @@ export function SyncWorkspaceGithubDialog({
         </div>
 
         <div className="px-4 pt-3 pb-4">
-          <div className="rounded-xl bg-[#F3F6FF] px-3 py-3 space-y-4">
+          <div className="rounded-xl bg-[var(--n0-bg-tint)] px-3 py-3 space-y-4">
             <div className="space-y-1.5">
-              <p className="text-sm font-medium text-[#192028]">Sync N0 Workspace</p>
+              <p className="text-sm font-medium text-[var(--n0-text-primary)]">Sync N0 Workspace</p>
               <DropdownMenu
                 open={workspaceMenuOpen}
                 onOpenChange={setWorkspaceMenuOpen}
@@ -84,16 +84,16 @@ export function SyncWorkspaceGithubDialog({
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="w-full h-10 rounded-xl border border-[#E5E7EB] bg-white px-3 flex items-center justify-between"
+                    className="w-full h-10 rounded-xl border border-[var(--n0-border-secondary)] bg-white px-3 flex items-center justify-between"
                   >
                     <span className="flex items-center gap-2">
                       <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#25384C] text-[11px] font-semibold text-white">
                         {selectedWorkspaceInitial}
                       </span>
-                      <span className="text-sm text-[#192028]">{selectedWorkspace}</span>
+                      <span className="text-sm text-[var(--n0-text-primary)]">{selectedWorkspace}</span>
                     </span>
                     <ChevronDown
-                      className={`h-4 w-4 text-[#6A6E72] transition-transform ${workspaceMenuOpen ? "rotate-180" : ""}`}
+                      className={`h-4 w-4 text-[var(--n0-text-secondary)] transition-transform ${workspaceMenuOpen ? "rotate-180" : ""}`}
                     />
                   </button>
                 </DropdownMenuTrigger>
@@ -112,7 +112,7 @@ export function SyncWorkspaceGithubDialog({
                         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#25384C] text-[10px] font-semibold text-white">
                           {option.charAt(0).toUpperCase()}
                         </span>
-                        <span className="text-sm text-[#192028]">{option}</span>
+                        <span className="text-sm text-[var(--n0-text-primary)]">{option}</span>
                       </span>
                     </DropdownMenuItem>
                   ))}
@@ -121,21 +121,21 @@ export function SyncWorkspaceGithubDialog({
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-sm font-medium text-[#192028]">To Github Organisation</p>
+              <p className="text-sm font-medium text-[var(--n0-text-primary)]">To Github Organisation</p>
               <DropdownMenu open={orgMenuOpen} onOpenChange={setOrgMenuOpen}>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="w-full h-10 rounded-xl border border-[#E5E7EB] bg-white px-3 flex items-center justify-between"
+                    className="w-full h-10 rounded-xl border border-[var(--n0-border-secondary)] bg-white px-3 flex items-center justify-between"
                   >
                     <span className="flex items-center gap-2">
                       <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#25384C] text-[11px] font-semibold text-white">
                         {orgInitial}
                       </span>
-                      <span className="text-sm text-[#192028]">{selectedOrg}</span>
+                      <span className="text-sm text-[var(--n0-text-primary)]">{selectedOrg}</span>
                     </span>
                     <ChevronDown
-                      className={`h-4 w-4 text-[#6A6E72] transition-transform ${orgMenuOpen ? "rotate-180" : ""}`}
+                      className={`h-4 w-4 text-[var(--n0-text-secondary)] transition-transform ${orgMenuOpen ? "rotate-180" : ""}`}
                     />
                   </button>
                 </DropdownMenuTrigger>
@@ -151,10 +151,10 @@ export function SyncWorkspaceGithubDialog({
                       className="h-10 rounded-lg px-2 text-left"
                     >
                       <span className="inline-flex items-center gap-2">
-                        <span className="flex h-5 w-5 items-center justify-center rounded bg-[#E7ECF7] text-[10px] font-semibold text-[#435260]">
+                        <span className="flex h-5 w-5 items-center justify-center rounded bg-[#E7ECF7] text-[10px] font-semibold text-[var(--n0-text-strong)]">
                           {option.charAt(0).toUpperCase()}
                         </span>
-                        <span className="text-sm text-[#192028]">{option}</span>
+                        <span className="text-sm text-[var(--n0-text-primary)]">{option}</span>
                       </span>
                     </DropdownMenuItem>
                   ))}
@@ -166,8 +166,8 @@ export function SyncWorkspaceGithubDialog({
                     className="mt-1 h-10 rounded-lg px-2 text-left border-t border-[#EEF2F7]"
                   >
                     <span className="inline-flex items-center gap-2">
-                      <Plus className="h-4 w-4 text-[#435260]" />
-                      <span className="text-sm text-[#192028]">Add GitHub Workspace</span>
+                      <Plus className="h-4 w-4 text-[var(--n0-text-strong)]" />
+                      <span className="text-sm text-[var(--n0-text-primary)]">Add GitHub Workspace</span>
                     </span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -189,3 +189,4 @@ export function SyncWorkspaceGithubDialog({
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   ChatPanel,
@@ -44,14 +44,14 @@ function FloatingDeviceToggle() {
 
   return (
     <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-50">
-      <div className="flex items-center gap-1 bg-white rounded-2xl p-1 shadow-lg border border-[#E3ECF5]">
+      <div className="flex items-center gap-1 bg-white rounded-2xl p-1 shadow-lg border border-[var(--n0-border-primary)]">
         <button
           onClick={() => setDeviceView("desktop")}
           className={cn(
             "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
             deviceView === "desktop"
-              ? "bg-[#F4F6F9] text-[#435260]"
-              : "text-[#6A6E72] hover:text-[#192028]"
+              ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-strong)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
           )}
           aria-label="Desktop view"
           title="Desktop"
@@ -63,8 +63,8 @@ function FloatingDeviceToggle() {
           className={cn(
             "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
             deviceView === "tablet"
-              ? "bg-[#F4F6F9] text-[#435260]"
-              : "text-[#6A6E72] hover:text-[#192028]"
+              ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-strong)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
           )}
           aria-label="Tablet view"
           title="Tablet"
@@ -76,8 +76,8 @@ function FloatingDeviceToggle() {
           className={cn(
             "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
             deviceView === "mobile"
-              ? "bg-[#F4F6F9] text-[#435260]"
-              : "text-[#6A6E72] hover:text-[#192028]"
+              ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-strong)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
           )}
           aria-label="Mobile view"
           title="Mobile"
