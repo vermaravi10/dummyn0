@@ -1,74 +1,127 @@
-@import "../../tokens/design-token.css";
+/**
+ * globals.scss
+ *
+ * Token bridge layer between design-token.css and the application.
+ *
+ * Strategy:
+ *  ✓ MAPPED     — var references the new design-token.css CSS variable
+ *  ⚠ PENDING    — no matching token yet; hardcoded hex preserved intentionally
+ *                 These must be raised with design team for Phase 2 token addition.
+ *
+ * Regenerate design-token.css:
+ *   npm run tokens
+ *   (runs: node transform-tokens.mjs && node generate-css.mjs)
+ */
+
+@import "../../scripts/design-token.css";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ─── Animations ─────────────────────────────────────────── */
+
 @keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
 .animate-shimmer {
   animation: shimmer 2s ease-in-out infinite;
 }
 
+/* ─── Base layer ─────────────────────────────────────────── */
+
 @layer base {
   :root {
-    --background: var(--color-background-bg-primary);
-    --foreground: var(--color-text-text-primary);
-    --border: var(--color-border-borderprimary);
-    --muted-foreground: var(--color-text-text-secondary);
 
-    --font-family-base: var(--font-stack-sans);
+    /* ── shadcn/ui bridge ──────────────────────────────────
+     * Maps shadcn's expected var names to your design tokens.
+     * All components consuming --background, --foreground etc.
+     * will automatically pick up the new token values.
+     * ─────────────────────────────────────────────────── */
+
+    --background:       hsl(var(--color-background-n0-color-bg-primary));    /* ✓ */
+    --foreground:       hsl(var(--color-text-n0-color-text-primary));        /* ✓ */
+    --border:           hsl(var(--color-border-n0-color-borderprimary));     /* ✓ */
+    --muted:            hsl(var(--color-background-n0-color-bg-secondary));  /* ✓ */
+    --muted-foreground: hsl(var(--color-text-n0-color-text-secondary));      /* ✓ */
+    --ring:             hsl(var(--color-border-n0-color-borderprimary-active)); /* ✓ */
+    --destructive:      hsl(var(--color-semantics-error-n0-color-error));    /* ✓ */
+    --primary:          hsl(var(--color-text-n0-color-text-primary));        /* ✓ */
+    --primary-foreground: hsl(var(--color-background-n0-color-bg-primary));  /* ✓ */
+
+    /* ── Font families ─────────────────────────────────────
+     * --font-giest, --font-stackHeadline, --font-IMBmono
+     * are all defined in design-token.css
+     * ─────────────────────────────────────────────────── */
+
+    --font-family-base:     var(--font-giest);                               /* ✓ was: --font-stack-sans */
+    --font-family-display:  var(--font-stackHeadline);                       /* ✓ new */
+    --font-family-mono:     var(--font-IMBmono);                             /* ✓ new */
     --font-family-fallback: system-ui, "Helvetica Neue", Arial, sans-serif;
 
-    /* Alias tokens for component-level migration (kept value-identical) */
-    --n0-white: #ffffff;
-    --n0-black-primary: #192028;
-    --n0-text-primary: #192028;
-    --n0-text-secondary: #6a6e72;
-    --n0-text-muted: #9ca3af;
-    --n0-text-subtle: #48566a;
-    --n0-text-strong: #435260;
-    --n0-text-danger: #d32822;
-    --n0-text-success: #16a34a;
+    /* ── n0 alias tokens ───────────────────────────────────
+     * Component-level aliases used across the codebase.
+     * These are being migrated progressively.
+     * ✓ MAPPED   = now references design-token.css
+     * ⚠ PENDING  = no token yet, hardcoded hex preserved
+     *              → raise with design team for Phase 2
+     * ─────────────────────────────────────────────────── */
 
-    --n0-bg-hover: #f4f6f9;
-    --n0-bg-soft: #f7f9ff;
-    --n0-bg-soft-2: #f8fafc;
-    --n0-bg-tint: #f3f6ff;
-    --n0-bg-tag: #e7eeff;
-    --n0-bg-track: #d7e2ee;
-    --n0-bg-active: #4f6ef7;
+    /* Text */
+    --n0-white:         hsl(var(--color-background-n0-color-bg-primary));    /* ✓ #ffffff */
+    --n0-black-primary: hsl(var(--color-text-n0-color-text-primary));        /* ✓ #192028 */
+    --n0-text-primary:  hsl(var(--color-text-n0-color-text-primary));        /* ✓ #192028 */
+    --n0-text-secondary: #6a6e72;  /* ⚠ PENDING — closest: --color-text-n0-color-text-secondary (#656a6f, diff ~3) */
+    --n0-text-muted:    #9ca3af;   /* ⚠ PENDING — no token, nearest: --color-text-n0-color-text-tertiary (#95989c) */
+    --n0-text-subtle:   #48566a;   /* ⚠ PENDING — no token in system */
+    --n0-text-strong:   #435260;   /* ⚠ PENDING — no token in system */
+    --n0-text-danger:   hsl(var(--color-semantics-error-n0-color-error));    /* ✓ #d32822 */
+    --n0-text-success:  #16a34a;   /* ⚠ PENDING — differs from token #33a258; confirm with design */
 
-    --n0-border-primary: #e3ecf5;
-    --n0-border-secondary: #e5e7eb;
-    --n0-border-tertiary: #e6eef7;
-    --n0-border-danger: #d32822;
-    --n0-border-scroll: #d9e2ec;
-    --n0-border-scroll-hover: #bcc8d6;
+    /* Backgrounds */
+    --n0-bg-hover:   #f4f6f9;      /* ⚠ PENDING — no token; close to bg-secondary #f7f9ff */
+    --n0-bg-soft:    hsl(var(--color-background-n0-color-bg-secondary));     /* ✓ #f7f9ff */
+    --n0-bg-soft-2:  #f8fafc;      /* ⚠ PENDING — no token in system */
+    --n0-bg-tint:    #f3f6ff;      /* ⚠ PENDING — no token in system */
+    --n0-bg-tag:     #e7eeff;      /* ⚠ PENDING — no token in system */
+    --n0-bg-track:   #d7e2ee;      /* ⚠ PENDING — no token in system */
+    --n0-bg-active:  #4f6ef7;      /* ⚠ PENDING — no token; nearest: --color-states-active-n0-color-active (#5a8de6) */
 
-    /* Semantic toast tokens */
-    --toast-success-bg: hsl(var(--color-semantics-color-success-light));
-    --toast-success-fg: #38b261;
-    --toast-warning-bg: #fff7e5;
-    --toast-warning-fg: #b37700;
-    --toast-error-bg: #f8dfde;
-    --toast-error-fg: hsl(var(--color-semantics-color-error));
+    /* Borders */
+    --n0-border-primary:      #e3ecf5;  /* ⚠ PENDING — old border token; new is #e8e9ea (changed in design) */
+    --n0-border-secondary:    #e5e7eb;  /* ⚠ PENDING — no token in system */
+    --n0-border-tertiary:     #e6eef7;  /* ⚠ PENDING — no token in system */
+    --n0-border-danger:       hsl(var(--color-semantics-error-n0-color-error)); /* ✓ #d32822 */
+    --n0-border-scroll:       #d9e2ec;  /* ⚠ PENDING — no token in system */
+    --n0-border-scroll-hover: #bcc8d6;  /* ⚠ PENDING — no token in system */
+
+    /* ── Semantic toast tokens ─────────────────────────────
+     * Updated to reference new token var names.
+     * ─────────────────────────────────────────────────── */
+
+    --toast-success-bg: hsl(var(--color-semantics-success-n0-color-success-light)); /* ✓ */
+    --toast-success-fg: hsl(var(--color-semantics-success-n0-color-success));       /* ✓ was: #38b261 */
+    --toast-warning-bg: hsl(var(--color-semantics-warning-n0-color-warning-light)); /* ✓ was: #fff7e5 */
+    --toast-warning-fg: hsl(var(--color-semantics-warning-n0-color-warning-text));  /* ✓ was: #b37700 */
+    --toast-error-bg:   hsl(var(--color-semantics-error-n0-color-error-light));     /* ✓ was: #f8dfde */
+    --toast-error-fg:   hsl(var(--color-semantics-error-n0-color-error));           /* ✓ */
 
     --toast-shadow:
       0 4px 6px -1px rgba(0, 0, 0, 0.1),
       0 2px 4px -1px rgba(0, 0, 0, 0.06);
 
-    /* Home page */
-    --home-glow-rgb: 99, 102, 241;
-    --home-surface-start: #f8fafc;
-    --home-surface-end: #eef2f7;
+    /* ── Home page ─────────────────────────────────────────
+     * One-off gradient tokens.
+     * ⚠ PENDING — no design tokens exist for these yet.
+     *   Raise for Phase 2 as: page/home/glow-rgb,
+     *   page/home/surface-start, page/home/surface-end
+     * ─────────────────────────────────────────────────── */
+
+    --home-glow-rgb:      99, 102, 241;   /* ⚠ PENDING */
+    --home-surface-start: #f8fafc;        /* ⚠ PENDING */
+    --home-surface-end:   #eef2f7;        /* ⚠ PENDING */
     --home-main-gradient:
       radial-gradient(
         circle at 50% 35%,
@@ -82,11 +135,29 @@
       );
   }
 
+  /* ── Dark mode overrides ─────────────────────────────────
+   * design-token.css already handles all semantic color
+   * overrides via [data-theme="dark"].
+   * Only add overrides here for vars NOT in design-token.css.
+   * ─────────────────────────────────────────────────────── */
+
   [data-theme="dark"] {
-    --background: var(--color-background-bg-primary);
-    --foreground: var(--color-text-text-primary);
+    /* shadcn bridge vars auto-update because they reference
+     * --color-* vars which design-token.css overrides. Nothing
+     * to repeat here for mapped tokens. */
+
+    /* ⚠ PENDING n0 aliases — no dark-mode tokens defined yet.
+     * Uncomment and update once design provides dark values:
+     *
+     * --n0-text-secondary: #a0a4a8;
+     * --n0-bg-hover:       #1e2530;
+     * --n0-bg-soft:        hsl(var(--color-background-n0-color-bg-secondary));
+     * --n0-border-primary: hsl(var(--color-border-n0-color-borderprimary));
+     */
   }
 }
+
+/* ─── Body defaults ──────────────────────────────────────── */
 
 @layer base {
   body {
@@ -95,9 +166,14 @@
   }
 }
 
+/* ─── Home gradient ──────────────────────────────────────── */
+
 .home-main-gradient {
   background: var(--home-main-gradient);
 }
+
+/* ─── Sonner toast styles ────────────────────────────────── */
+/* No changes — these consume --toast-* vars defined above.  */
 
 [data-sonner-toast] {
   border-radius: 8px;
@@ -177,3 +253,82 @@
     align-items: flex-end;
   }
 }
+
+[data-sonner-toast] {
+  border-radius: 8px;
+  padding: 12px;
+  min-width: 300px;
+  max-width: 400px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  box-shadow: var(--toast-shadow);
+}
+
+// [data-sonner-toast][data-type="success"] {
+//   --toast-bg: var(--toast-success-bg);
+//   --toast-fg: var(--toast-success-fg);
+// }
+
+// [data-sonner-toast][data-type="warning"] {
+//   --toast-bg: var(--toast-warning-bg);
+//   --toast-fg: var(--toast-warning-fg);
+// }
+
+// [data-sonner-toast][data-type="error"] {
+//   --toast-bg: var(--toast-error-bg);
+//   --toast-fg: var(--toast-error-fg);
+// }
+
+// [data-sonner-toast][data-variant="solid"] {
+//   background: var(--toast-bg);
+//   color: var(--toast-fg);
+//   border: none;
+// }
+
+// [data-sonner-toast][data-variant="solid"] [data-icon],
+// [data-sonner-toast][data-variant="solid"] [data-close-button] {
+//   color: var(--toast-fg);
+// }
+
+// [data-sonner-toast][data-variant="ghost"] {
+//   background: transparent;
+//   color: var(--toast-fg);
+//   box-shadow: none;
+// }
+
+// [data-sonner-toast][data-variant="ghost"] [data-icon],
+// [data-sonner-toast][data-variant="ghost"] [data-close-button] {
+//   color: var(--toast-fg);
+// }
+
+// @media (max-width: 640px) {
+//   [data-sonner-toast] {
+//     min-width: calc(100vw - 10rem);
+//     max-width: calc(100vw - 10rem);
+//     margin: 0 auto;
+//   }
+// }
+
+// [data-sonner-toaster] {
+//   position: fixed;
+//   z-index: 9999;
+// }
+
+// [data-sonner-toaster][data-position="bottom-right"] {
+//   bottom: 24px;
+//   right: 24px;
+// }
+
+// @media (max-width: 640px) {
+//   [data-sonner-toaster][data-position="bottom-right"] {
+//     bottom: 0.5rem;
+//     left: 0;
+//     right: 0;
+//     display: flex;
+//     justify-content: center;
+//     align-items: flex-end;
+//   }
+// }
