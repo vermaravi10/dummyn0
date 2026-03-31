@@ -27,9 +27,9 @@ const normalizeCreateProjectResult = (
   const result: CreateProjectResult = {
     id: String(raw.id ?? ""),
     chatId: String(raw.chatId ?? raw.chat_id ?? raw.project_chat_id ?? ""),
-    prompt: String(raw.prompt ?? fallbackPrompt),
+    prompt: String(raw.prompt ?? raw.seedPrompt ?? fallbackPrompt),
     name: String(raw.name ?? "Default"),
-    status: String(raw.status ?? "ready"),
+    status: String(raw.status ?? raw.statusId ?? "ready"),
     currentVersion: {
       versionNumber: Number(
         currentVersionRaw.versionNumber ?? currentVersionRaw.version_number ?? 1

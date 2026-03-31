@@ -2,6 +2,7 @@ export const NEST_ENDPOINTS = {
   auth: {
     login: "/api/auth/login",
     signup: "/api/auth/signup",
+    refresh: "/api/auth/refresh",
     oauthGoogle: "/api/auth/google",
     oauthGithub: "/api/auth/github",
     session: "/api/auth/me",
@@ -15,12 +16,12 @@ export const NEST_ENDPOINTS = {
   },
   projects: {
     createFromPrompt: "/projects/from-prompt",
-    create: "/projects",
+    create: "/api/projects",
     createVersion: "/projects/versions",
     chatByProjectId: (projectId: string) => `/projects/${projectId}/chat`,
   },
   projectHistory: {
-    userProjects: "/projects/history",
+    userProjects: "/api/projects/me",
     promptHistory: (projectId: string) => `/projects/${projectId}/prompt-history`,
   },
 } as const;

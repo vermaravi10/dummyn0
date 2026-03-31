@@ -146,7 +146,7 @@ export const createNestAuthService = (http: HttpClient) => ({
     return { data: { session } } satisfies AuthResponse;
   },
 
-  async signup(email: string, password: string, name: string = 'xyz'): Promise<AuthResponse> {
+  async signup(email: string, password: string, name?: string): Promise<AuthResponse> {
     initAuthListener();
     const payload = await http.post<AuthResponse | { data: SessionEnvelope } | Record<string, unknown>>(
       NEST_ENDPOINTS.auth.signup,
