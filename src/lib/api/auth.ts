@@ -318,7 +318,7 @@ export const authApi = {
     }
     const emailRedirectTo =
       typeof window !== "undefined"
-        ? `${window.location.origin}/on-boarding`
+        ? `${window.location.origin}/email-verification`
         : undefined;
     const signupUrl = AUTH_ENDPOINTS.signup;
     const res = await fetch(signupUrl, {

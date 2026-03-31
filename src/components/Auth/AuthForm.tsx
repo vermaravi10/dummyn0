@@ -15,7 +15,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { auth } from "@/lib/auth/auth-service";
-import { notifyKey } from "@/lib/notify";
+import { notify, notifyKey } from "@/lib/notify";
 import { Loader2 } from "lucide-react";
 import { useUserStore } from "@/stores/user.store";
 import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
@@ -187,7 +187,7 @@ export function AuthForm({
         throw new Error("Unable to complete signup. Please try again.");
       }
 
-      notifyKey("auth.signup.success.completeProfile");
+      notify.success("Verification email sent. Please check your inbox.");
       // Defer initialization to onboarding submit.
       if (typeof window !== "undefined") {
         const accessToken = signupRes.data?.session.accessToken;
@@ -201,7 +201,7 @@ export function AuthForm({
         }
         setUser({ userId, email: email ?? null });
       }
-      router.push("/on-boarding");
+      router.push(`/email-verification?email=${encodeURIComponent(email)}`);
     } catch (err: unknown) {
       const normalized = toAppError(err, { scope: "auth" });
       if (normalized.code === "auth_profile_incomplete") {
@@ -216,7 +216,9 @@ export function AuthForm({
         if (userId && typeof window !== "undefined") {
           setUser({ userId, email });
           notifyKey("auth.signup.accountExists.completeProfile");
-          router.push("/on-boarding");
+          router.push(
+            `/email-verification?email=${encodeURIComponent(email || "")}`
+          );
           setIsSubmitting(false);
           return;
         }

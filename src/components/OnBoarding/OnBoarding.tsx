@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,8 +8,6 @@ import { useRouter } from "next/navigation";
 import { auth } from "@/lib/auth/auth-service";
 import { notify } from "@/lib/notify";
 import { Loader2 } from "lucide-react";
-import { useEffect } from "react";
-import { AUTH_ENDPOINTS } from "@/lib/api/endpoint";
 import { useUserStore } from "@/stores/user.store";
 import { appErrorMessage } from "@/lib/errors/app-error";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
@@ -56,8 +54,6 @@ export function OnBoarding() {
   const [nameErrorMessage, setNameErrorMessage] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [emailVerified, setEmailVerified] = useState<boolean | null>(null);
-  const [showVerificationNotice, setShowVerificationNotice] = useState(false);
 
   // Capture OAuth hash params on load and persist to localStorage for onboarding.
   useEffect(() => {
@@ -102,50 +98,6 @@ export function OnBoarding() {
     sessionBoundary.onboardingDraft.set(JSON.stringify(formData));
   }, [formData]);
 
-  useEffect(() => {
-    let isActive = true;
-    const checkEmailVerification = async () => {
-      if (typeof window === "undefined") return;
-      const token = sessionBoundary.auth.getAccessToken();
-      if (!token) {
-        if (isActive) setEmailVerified(false);
-        return;
-      }
-      try {
-        const res = await fetch(AUTH_ENDPOINTS.user, {
-          headers: {
-            apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        const payload = await res.json();
-        if (!res.ok) {
-          if (isActive) setEmailVerified(false);
-          return;
-        }
-        const verified = Boolean(
-          payload?.email_confirmed_at || payload?.user_metadata?.email_verified
-        );
-        if (isActive) setEmailVerified(verified);
-      } catch {
-        if (isActive) setEmailVerified(false);
-      }
-    };
-
-    const handleAuthChanged = () => {
-      checkEmailVerification();
-    };
-
-    checkEmailVerification();
-    const unsubscribe = sessionBoundary.events.addAuthChangedListener(
-      handleAuthChanged as EventListener
-    );
-    return () => {
-      isActive = false;
-      unsubscribe();
-    };
-  }, []);
-
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e?.target?.value;
     setFormData((prev) => ({ ...prev, name: value }));
@@ -178,12 +130,6 @@ export function OnBoarding() {
   const handleContinue = async () => {
     if (isSubmitting) return;
     setSubmitError("");
-    setShowVerificationNotice(false);
-
-    if (!emailVerified) {
-      setShowVerificationNotice(true);
-      return;
-    }
 
     // Validate name (mandatory field)
     if (!formData.name.trim()) {
@@ -237,15 +183,7 @@ export function OnBoarding() {
         sessionBoundary.events.emitAuthChanged();
       }
 
-      const tokenType =
-        typeof window !== "undefined"
-          ? sessionBoundary.auth.getTokenType()
-          : null;
-      const message =
-        tokenType && tokenType.toLowerCase() === "oauth"
-          ? "Profile completed."
-          : "Profile completed. Please verify your email to continue.";
-      notify.success(message);
+      notify.success("Profile completed.");
       router.push("/");
     } catch (err: unknown) {
       setSubmitError(appErrorMessage(err, { scope: "auth" }));
@@ -350,18 +288,8 @@ export function OnBoarding() {
                 "Continue"
               )}
             </Button>
-            </div>
+          </div>
 
-          {showVerificationNotice && emailVerified === false && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
-              Please verify your email to continue.
-            </div>
-          )}
-          {emailVerified === true && (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-              Email verified ✓
-            </div>
-          )}
           {submitError && (
             <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">
               {submitError}
@@ -388,19 +316,12 @@ export function OnBoarding() {
             "Continue"
           )}
         </Button>
-         {showVerificationNotice && emailVerified === false && (
-        <p className="text-center text-sm text-amber-700 mt-2">
-          Please verify your email to continue.
-        </p>
-      )}
-      {emailVerified === true && (
-        <p className="text-center text-sm text-emerald-700 mt-2">Email verified ✓</p>
-      )}
-      {submitError && (
-        <p className="text-center text-sm text-red-500 mt-2">{submitError}</p>
-      )}
+        {submitError && (
+          <p className="text-center text-sm text-red-500 mt-2">{submitError}</p>
+        )}
       </div>
-     
+
     </div>
   );
 }
+

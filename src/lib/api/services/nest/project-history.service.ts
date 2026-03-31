@@ -45,6 +45,21 @@ const normalizeProjectSummary = (value: unknown): ProjectSummary => {
   };
 };
 
+const normalizeProjectSummaryListPayload = (value: unknown): ProjectSummary[] => {
+  if (Array.isArray(value)) {
+    return value.map(normalizeProjectSummary);
+  }
+  const record = (value ?? {}) as Record<string, unknown>;
+  const records = record.records as unknown;
+  const items = record.items as unknown;
+  const list = Array.isArray(records)
+    ? records
+    : Array.isArray(items)
+    ? items
+    : [];
+  return list.map(normalizeProjectSummary);
+};
+
 const normalizePromptHistoryEntry = (value: unknown): PromptHistoryEntry => {
   const row = (value ?? {}) as Record<string, unknown>;
   const id = (row.id as string | undefined) ?? "";
@@ -96,7 +111,7 @@ export const createNestProjectHistoryService = (
       { query: { workspaceId: workspaceId ?? undefined } }
     );
     const data = unwrapData(payload);
-    return Array.isArray(data) ? data.map(normalizeProjectSummary) : [];
+    return normalizeProjectSummaryListPayload(data);
   },
 
   async getProjectPromptHistory(projectId: string): Promise<PromptHistoryEntry[]> {

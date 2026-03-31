@@ -1,5 +1,6 @@
 import { ApiError } from "@/lib/api/client";
 import type { HttpClient, HttpRequestConfig } from "@/lib/api/client/http-client";
+import { NEST_ENDPOINTS } from "@/lib/api/endpoints/endpoints";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { useUserStore } from "@/stores/user.store";
 
@@ -12,10 +13,121 @@ type ResponseInterceptor = <T>(
   request: HttpRequestConfig
 ) => T | Promise<T>;
 
-type ErrorInterceptor = (
+type ErrorInterceptorContext<T> = {
+  retryRequest: (nextConfig?: HttpRequestConfig) => Promise<T>;
+};
+
+type InterceptorRecovery<T> = {
+  recovered: true;
+  payload: T;
+};
+
+type ErrorInterceptor = <T>(
   error: unknown,
-  request: HttpRequestConfig
-) => unknown | Promise<unknown>;
+  request: HttpRequestConfig,
+  context: ErrorInterceptorContext<T>
+) => unknown | InterceptorRecovery<T> | Promise<unknown | InterceptorRecovery<T>>;
+
+const isInterceptorRecovery = <T>(
+  value: unknown
+): value is InterceptorRecovery<T> =>
+  typeof value === "object" &&
+  value !== null &&
+  "recovered" in value &&
+  (value as InterceptorRecovery<T>).recovered === true &&
+  "payload" in value;
+
+const resolveBaseUrl = () => {
+  const base = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (!base) return "";
+  return base.endsWith("/") ? base.slice(0, -1) : base;
+};
+
+const forceLogout = () => {
+  sessionBoundary.auth.logout({ emit: false });
+  useUserStore.getState().clearUser();
+  sessionBoundary.events.emitAuthChanged();
+};
+
+const unwrapPayload = (payload: unknown): Record<string, unknown> => {
+  if (!payload || typeof payload !== "object") return {};
+  const direct = payload as Record<string, unknown>;
+  const data = direct.data;
+  if (data && typeof data === "object") {
+    return data as Record<string, unknown>;
+  }
+  return direct;
+};
+
+const asStringOrNull = (value: unknown): string | null =>
+  typeof value === "string" && value.trim().length > 0 ? value : null;
+
+const extractRefreshedTokens = (
+  rawPayload: unknown
+): { accessToken: string; refreshToken?: string | null; expiresIn?: number | null; expiresAt?: number | null } | null => {
+  const payload = unwrapPayload(rawPayload);
+  const tokenBucket =
+    (payload.tokens as Record<string, unknown> | undefined) ?? payload;
+
+  const accessToken =
+    asStringOrNull(tokenBucket.accessToken) ??
+    asStringOrNull(tokenBucket.access_token);
+  if (!accessToken) return null;
+
+  const refreshToken =
+    asStringOrNull(tokenBucket.refreshToken) ??
+    asStringOrNull(tokenBucket.refresh_token);
+
+  const expiresInRaw = tokenBucket.expiresIn ?? tokenBucket.expires_in;
+  const expiresAtRaw = tokenBucket.expiresAt ?? tokenBucket.expires_at;
+
+  return {
+    accessToken,
+    refreshToken,
+    expiresIn: typeof expiresInRaw === "number" ? expiresInRaw : null,
+    expiresAt: typeof expiresAtRaw === "number" ? expiresAtRaw : null,
+  };
+};
+
+let refreshPromise: Promise<string | null> | null = null;
+
+const refreshAccessToken = async (): Promise<string | null> => {
+  const refreshToken = sessionBoundary.storage.getItem(
+    sessionBoundary.storage.keys.refreshToken
+  );
+  if (!refreshToken) return null;
+
+  const res = await fetch(`${resolveBaseUrl()}${NEST_ENDPOINTS.auth.refresh}`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      refreshToken,
+      refresh_token: refreshToken,
+    }),
+  });
+
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) return null;
+
+  const nextTokens = extractRefreshedTokens(payload);
+  if (!nextTokens) return null;
+
+  sessionBoundary.auth.login({
+    accessToken: nextTokens.accessToken,
+    refreshToken: nextTokens.refreshToken ?? refreshToken,
+    tokenType:
+      sessionBoundary.auth.getTokenType()?.toLowerCase() === "oauth"
+        ? "oauth"
+        : "email",
+    expiresIn: nextTokens.expiresIn ?? undefined,
+    expiresAt: nextTokens.expiresAt ?? undefined,
+  });
+
+  return nextTokens.accessToken;
+};
 
 export const createInterceptedHttpClient = (
   baseClient: HttpClient,
@@ -44,7 +156,14 @@ export const createInterceptedHttpClient = (
     } catch (error) {
       let resolvedError: unknown = error;
       for (const interceptor of errorInterceptors) {
-        resolvedError = await interceptor(resolvedError, resolvedConfig);
+        const output = await interceptor<T>(resolvedError, resolvedConfig, {
+          retryRequest: (nextConfig?: HttpRequestConfig) =>
+            baseClient.request<T>(nextConfig ?? resolvedConfig),
+        });
+        if (isInterceptorRecovery<T>(output)) {
+          return output.payload;
+        }
+        resolvedError = output;
       }
       throw resolvedError;
     }
@@ -89,17 +208,62 @@ const authTokenInterceptor: RequestInterceptor = async (config) => {
   };
 };
 
-const unauthorizedInterceptor: ErrorInterceptor = async (error) => {
-  if (
-    error instanceof ApiError &&
-    error.status === 401 &&
-    sessionBoundary.auth.isAuthenticated()
-  ) {
-    sessionBoundary.auth.logout({ emit: false });
-    useUserStore.getState().clearUser();
-    sessionBoundary.events.emitAuthChanged();
+const unauthorizedInterceptor: ErrorInterceptor = async (
+  error,
+  request,
+  context
+) => {
+  if (!(error instanceof ApiError) || error.status !== 401) {
+    return error;
   }
-  return error;
+
+  const retried =
+    request.headers?.["x-n0-auth-retried"] === "1" ||
+    request.headers?.["X-N0-Auth-Retried"] === "1";
+  const isRefreshPath = request.path.includes(NEST_ENDPOINTS.auth.refresh);
+  const isAuthLogoutPath = request.path.includes("/auth/logout");
+  const isAuthLoginPath = request.path.includes("/auth/login");
+  const hasRefreshToken = Boolean(
+    sessionBoundary.storage.getItem(sessionBoundary.storage.keys.refreshToken)
+  );
+
+  if (retried || isRefreshPath || isAuthLogoutPath || isAuthLoginPath) {
+    if (sessionBoundary.auth.isAuthenticated()) {
+      forceLogout();
+    }
+    return error;
+  }
+
+  if (!hasRefreshToken) {
+    return error;
+  }
+
+  try {
+    if (!refreshPromise) {
+      refreshPromise = refreshAccessToken().finally(() => {
+        refreshPromise = null;
+      });
+    }
+
+    const nextAccessToken = await refreshPromise;
+    if (!nextAccessToken) {
+      forceLogout();
+      return error;
+    }
+
+    const retryPayload = await context.retryRequest({
+      ...request,
+      headers: {
+        ...(request.headers ?? {}),
+        Authorization: `Bearer ${nextAccessToken}`,
+        "x-n0-auth-retried": "1",
+      },
+    });
+    return { recovered: true, payload: retryPayload };
+  } catch {
+    forceLogout();
+    return error;
+  }
 };
 
 export const applyDefaultNestInterceptors = (baseClient: HttpClient): HttpClient =>
@@ -107,4 +271,3 @@ export const applyDefaultNestInterceptors = (baseClient: HttpClient): HttpClient
     requestInterceptors: [authTokenInterceptor],
     errorInterceptors: [unauthorizedInterceptor],
   });
-
