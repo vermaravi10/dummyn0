@@ -21,7 +21,7 @@ export class SSEService {
     projectId: string,
     conversationId?: string,
     prompt?: string,
-    bodyOverride?: Record<string, unknown>
+    bodyOverride?: Record<string, unknown>,
   ): void {
     this.callbacks = callbacks;
     this.disconnect(); // Close any existing connection
@@ -37,7 +37,7 @@ export class SSEService {
           projectId,
           conversationId,
           prompt || "",
-          bodyOverride
+          bodyOverride,
         ).catch((error) => {
           this.isConnected = false;
           const errorMessage =
@@ -52,16 +52,16 @@ export class SSEService {
           ) {
             console.error(
               "CORS Error detected. Backend needs to allow:",
-              window.location.origin
+              window.location.origin,
             );
             this.callbacks.onError?.(
               new Error(
-                `CORS Error: Backend at ${url} needs to allow requests from ${window.location.origin}`
-              )
+                `CORS Error: Backend at ${url} needs to allow requests from ${window.location.origin}`,
+              ),
             );
           } else {
             this.callbacks.onError?.(
-              error instanceof Error ? error : new Error(errorMessage)
+              error instanceof Error ? error : new Error(errorMessage),
             );
           }
         });
@@ -98,7 +98,7 @@ export class SSEService {
           } catch (error) {
             console.error("Failed to parse SSE event:", error);
             this.callbacks.onError?.(
-              error instanceof Error ? error : new Error("Parse error")
+              error instanceof Error ? error : new Error("Parse error"),
             );
           }
         };
@@ -150,14 +150,14 @@ export class SSEService {
               } catch (error) {
                 console.error(`Failed to parse ${eventType} event:`, error);
               }
-            }
+            },
           );
         });
       }
     } catch (error) {
       this.isConnected = false;
       this.callbacks.onError?.(
-        error instanceof Error ? error : new Error("Connection failed")
+        error instanceof Error ? error : new Error("Connection failed"),
       );
     }
   }
@@ -168,7 +168,7 @@ export class SSEService {
     projectId: string,
     conversationId: string | undefined,
     prompt: string,
-    bodyOverride?: Record<string, unknown>
+    bodyOverride?: Record<string, unknown>,
   ): Promise<void> {
     this.abortController = new AbortController();
     this.isConnected = true;
@@ -190,7 +190,7 @@ export class SSEService {
             stream: true,
             project_id: projectId,
             chat_id: conversationId, // conversation_id is chat_id
-          }
+          },
         ),
         signal: this.abortController.signal,
       });
@@ -208,13 +208,13 @@ export class SSEService {
         console.error("API Error:", errorMessage);
         console.error(
           "Response headers:",
-          Object.fromEntries(response.headers.entries())
+          Object.fromEntries(response.headers.entries()),
         );
 
         // Check for CORS issues
         if (response.status === 0 || response.status === 503) {
           throw new Error(
-            `Service unavailable (${response.status}). Check if backend is running and CORS is configured.`
+            `Service unavailable (${response.status}). Check if backend is running and CORS is configured.`,
           );
         }
 
@@ -284,7 +284,7 @@ export class SSEService {
                 "Failed to parse SSE data:",
                 error,
                 "Data:",
-                dataLine
+                dataLine,
               );
             }
           } else {
@@ -309,12 +309,12 @@ export class SSEService {
         ) {
           this.callbacks.onError?.(
             new Error(
-              `Network error: Cannot connect to ${url}. Check CORS configuration and ensure backend is running.`
-            )
+              `Network error: Cannot connect to ${url}. Check CORS configuration and ensure backend is running.`,
+            ),
           );
         } else {
           this.callbacks.onError?.(
-            error instanceof Error ? error : new Error(errorMessage)
+            error instanceof Error ? error : new Error(errorMessage),
           );
         }
       }
@@ -324,6 +324,7 @@ export class SSEService {
   private parseEvent(envelope: SSEEventEnvelope): SSEEvent | null {
     // Map envelope to typed event
     return {
+      ...envelope,
       event_type: envelope.event_type,
       payload: envelope.payload,
     } as SSEEvent;
