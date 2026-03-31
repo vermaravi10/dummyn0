@@ -123,14 +123,13 @@ export function PlaygroundContentArea({
     }
   }, [isStreaming]);
 
-  // Check and rebuild preview when switching to preview view if needed
-  const { buildPreview } = usePreviewStore();
+  // WebContainer preview rebuild is temporarily disabled.
   const { getFilesystemSnapshot } = useCodeStore();
   const prevViewRef = useRef<DesktopContentView | undefined>(activeView);
   const prevMobileViewRef = useRef<PlaygroundView | undefined>(mobileView);
   const hasCheckedRestoreRef = useRef(false);
   
-  // Auto-restore preview on mount if code exists and preview needs rebuilding
+  // Auto-restore via WebContainer is temporarily disabled (backend returns deployed_url on stream.complete).
   useEffect(() => {
     // Only check once on mount (after rehydration)
     if (hasCheckedRestoreRef.current) return;
@@ -158,26 +157,17 @@ export function PlaygroundContentArea({
       // If filesystem exists or snapshot has files, we can restore
       const hasCode = filesystem !== null || snapshot.size > 0;
       const needsRestore =
-        hasCode && // Code exists
-        (currentStatus === "idle" || !currentPreviewUrl); // Preview not ready
+        hasCode && (currentStatus === "idle" || !currentPreviewUrl);
       
       if (needsRestore && snapshot.size > 0) {
         hasCheckedRestoreRef.current = true;
-        console.log(
-          "[PlaygroundContentArea] Restoring preview after refresh",
-          {
-            hasPreviewUrl: !!currentPreviewUrl,
-            status: currentStatus,
-            filesCount: snapshot.size,
-            filesystemExists: !!filesystem,
-          }
-        );
-        buildPreview(snapshot).catch((error) => {
-          console.error(
-            "[PlaygroundContentArea] Failed to restore preview:",
-            error
-          );
-        });
+        console.log("[PlaygroundContentArea] Skipping WebContainer restore (backend deployment mode)");
+        // buildPreview(snapshot).catch((error) => {
+        //   console.error(
+        //     "[PlaygroundContentArea] Failed to restore preview:",
+        //     error
+        //   );
+        // });
       } else if (attempts >= maxAttempts) {
         // Give up after max attempts
         hasCheckedRestoreRef.current = true;
@@ -202,7 +192,7 @@ export function PlaygroundContentArea({
     const timeoutId = setTimeout(checkAndRestore, 200);
     
     return () => clearTimeout(timeoutId);
-  }, [buildPreview, getFilesystemSnapshot]); // Only run once on mount
+  }, [getFilesystemSnapshot]); // Only run once on mount
   
   useEffect(() => {
     // Check for desktop view switch
@@ -227,20 +217,14 @@ export function PlaygroundContentArea({
       
       if (needsRebuild && snapshot.size > 0) {
         console.log(
-          "[PlaygroundContentArea] Switching to preview - rebuilding preview",
-          {
-            isMobile,
-            hasPreviewUrl: !!previewUrl,
-            status,
-            filesCount: snapshot.size,
-          }
+          "[PlaygroundContentArea] Skipping WebContainer rebuild on preview switch (backend deployment mode)"
         );
-        buildPreview(snapshot).catch((error) => {
-          console.error(
-            "[PlaygroundContentArea] Failed to rebuild preview:",
-            error
-          );
-        });
+        // buildPreview(snapshot).catch((error) => {
+        //   console.error(
+        //     "[PlaygroundContentArea] Failed to rebuild preview:",
+        //     error
+        //   );
+        // });
       }
     }
     
@@ -252,7 +236,6 @@ export function PlaygroundContentArea({
     isMobile,
     previewUrl,
     status,
-    buildPreview,
     getFilesystemSnapshot,
   ]);
 
@@ -347,18 +330,19 @@ function PreviewArea({
   isMobile,
   deviceView,
 }: PreviewAreaProps) {
-  const { buildPreview } = usePreviewStore();
   const { getFilesystemSnapshot } = useCodeStore();
   const { isStreaming } = usePlaygroundStore();
-  const [retryCount, setRetryCount] = useState(0);
 
   const handleRetry = useCallback(() => {
     const snapshot = getFilesystemSnapshot();
     if (snapshot.size > 0) {
-      setRetryCount((prev) => prev + 1);
-      buildPreview(snapshot);
+      console.log(
+        "[PreviewArea] Retry requested; waiting for next backend deployed_url event"
+      );
+      // setRetryCount((prev) => prev + 1);
+      // buildPreview(snapshot);
     }
-  }, [buildPreview, getFilesystemSnapshot]);
+  }, [getFilesystemSnapshot]);
 
   // Only show BuildingPreviewModal while actively building (booting/installing/starting)
   // Once URL is ready, show the actual preview immediately, not the modal

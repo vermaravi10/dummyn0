@@ -7,6 +7,16 @@ export interface SSEEventEnvelope {
   project_id: string;
   conversation_id: string;
   payload: Record<string, unknown>;
+  deployed_url?: string;
+  deployment?: {
+    status?: string;
+    project_id?: string;
+    url?: string;
+    error?: string | null;
+    target_url?: string;
+    status_code?: number;
+  };
+  [key: string]: unknown;
 }
 
 // Chat Events
@@ -291,6 +301,12 @@ export interface StreamCompleteEvent {
   event_type: "stream.complete";
   payload: {
     finish_reason?: string;
+  };
+  deployed_url?: string;
+  deployment?: {
+    status?: string;
+    url?: string;
+    error?: string | null;
   };
 }
 

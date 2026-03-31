@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useCallback } from "react";
 import { sseService } from "@/lib/sse-service";
@@ -9,10 +9,10 @@ import {
 } from "@/components/Playground/sse-types";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { useCodeStore } from "@/stores/code-store";
+import { usePreviewStore } from "@/stores/preview-store";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
 
 const DEFAULT_MODEL = "gpt";
-
 
 export function useSSE(projectId: string): {
   startStream: (prompt: string) => Promise<void>;
@@ -78,7 +78,7 @@ export function useSSE(projectId: string): {
       for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
         if (attempt > 0) {
           await new Promise((resolve) =>
-            setTimeout(resolve, delayMs * (attempt + 1))
+            setTimeout(resolve, delayMs * (attempt + 1)),
           );
         } else {
           await new Promise((resolve) => setTimeout(resolve, delayMs));
@@ -91,11 +91,11 @@ export function useSSE(projectId: string): {
             if (latestPromptId) {
               const latest =
                 await promptsHistoryApi.getPromptHistoryByPromptId(
-                  latestPromptId
+                  latestPromptId,
                 );
               setPromptHistory([
                 latest,
-                ...prompts.filter((item:any) => item.id !== latest.id),
+                ...prompts.filter((item: any) => item.id !== latest.id),
               ]);
               continue;
             }
@@ -107,7 +107,7 @@ export function useSSE(projectId: string): {
         }
       }
     },
-    [projectId, setPromptHistory]
+    [projectId, setPromptHistory],
   );
 
   const handleEvent = useCallback(
@@ -123,9 +123,8 @@ export function useSSE(projectId: string): {
       }
 
       switch (event.event_type) {
-        case "chat.message":
-          // Append to last assistant message if streaming, otherwise create new
-          {
+        case "chat.message": // Append to last assistant message if streaming, otherwise create new
+        {
           const chunkText = (event.payload.chunk ??
             event.payload.content) as string;
           if (!chunkText) break;
@@ -165,7 +164,7 @@ export function useSSE(projectId: string): {
             });
           }
           break;
-          }
+        }
 
         case "thinking.start":
           setThinking(true);
@@ -219,12 +218,12 @@ export function useSSE(projectId: string): {
 
           // Check current instance first (most likely)
           const currentInstance = progressStore.progressInstances.find(
-            (inst) => inst.baselineTimestamp === baseline
+            (inst) => inst.baselineTimestamp === baseline,
           );
 
           if (currentInstance) {
             const hasInCurrent = currentInstance.steps.some(
-              (s) => s.id === stepId
+              (s) => s.id === stepId,
             );
             if (hasInCurrent) {
               console.log("Updating progress step in current instance:", {
@@ -256,7 +255,7 @@ export function useSSE(projectId: string): {
                 updateInlineProgressStep(
                   stepId,
                   status,
-                  instance.baselineTimestamp
+                  instance.baselineTimestamp,
                 );
               } else {
                 updateProgressStep(stepId, status, instance.baselineTimestamp);
@@ -268,7 +267,7 @@ export function useSSE(projectId: string): {
 
           if (!found) {
             console.warn(
-              `[useSSE] progress.update: step ${stepId} not found in any progress instance`
+              `[useSSE] progress.update: step ${stepId} not found in any progress instance`,
             );
           }
           break;
@@ -310,7 +309,7 @@ export function useSSE(projectId: string): {
                 path: event.payload.path as string,
                 timestamp: Date.now(),
               },
-              editBaseline
+              editBaseline,
             );
             break;
           }
@@ -368,7 +367,7 @@ export function useSSE(projectId: string): {
             setTimeout(() => {
               const verifyState = usePlaygroundStore.getState();
               const addedEntry = verifyState?.editTimeline?.find(
-                (e) => e.id === newEntry.id
+                (e) => e.id === newEntry.id,
               );
               console.log("edit.start: Verified entry in store:", {
                 entryId: newEntry.id,
@@ -399,7 +398,7 @@ export function useSSE(projectId: string): {
             // Get current state to check for start entries
             const endStoreState = usePlaygroundStore.getState();
             const startEntries = endStoreState.editTimeline.filter(
-              (e) => e.path === endPath && e.type === "start"
+              (e) => e.path === endPath && e.type === "start",
             );
 
             console.log(
@@ -413,7 +412,7 @@ export function useSSE(projectId: string): {
                   contentLength: e.content?.length || 0,
                 })),
                 currentTimelineLength: endStoreState.editTimeline.length,
-              }
+              },
             );
 
             // Remove the start entry for this path and add end entry
@@ -432,7 +431,7 @@ export function useSSE(projectId: string): {
               // Find and update the instance for this baseline
               usePlaygroundStore.setState((state) => {
                 const instance = state.editTimelineInstances.find(
-                  (inst) => inst.baselineTimestamp === baseline
+                  (inst) => inst.baselineTimestamp === baseline,
                 );
                 if (instance) {
                   // Remove start entries for this path and add end entry (deep copy)
@@ -443,11 +442,11 @@ export function useSSE(projectId: string): {
                     (inst) =>
                       inst.baselineTimestamp === baseline
                         ? { ...inst, entries: [...filtered, { ...newEntry }] } // Deep copy
-                        : inst // Keep old instances untouched
+                        : inst, // Keep old instances untouched
                   );
                   // Legacy support - only update if this is the current baseline
                   const allEntries = updatedInstances.flatMap(
-                    (inst) => inst.entries
+                    (inst) => inst.entries,
                   );
                   return {
                     editTimelineInstances: updatedInstances,
@@ -463,7 +462,7 @@ export function useSSE(projectId: string): {
               // Fallback to old method if no baseline
               usePlaygroundStore.setState((state) => {
                 const filtered = state.editTimeline.filter(
-                  (e) => !(e.path === endPath && e.type === "start")
+                  (e) => !(e.path === endPath && e.type === "start"),
                 );
                 const newEntry = {
                   id: `edit_end_${Date.now()}_${Math.random()
@@ -500,7 +499,7 @@ export function useSSE(projectId: string): {
                 status: (event.payload as { status: "passed" | "failed" })
                   .status,
               },
-              securityBaseline
+              securityBaseline,
             );
             break;
           }
@@ -587,14 +586,13 @@ export function useSSE(projectId: string): {
             operation.type === "create_file" ||
             operation.type === "modify_file"
           ) {
-            const language =
-              /\.(tsx?|jsx?)$/i.test(path)
-                ? "typescript"
-                : /\.(css|scss)$/i.test(path)
-                  ? "css"
-                  : /\.json$/i.test(path)
-                    ? "json"
-                    : "text";
+            const language = /\.(tsx?|jsx?)$/i.test(path)
+              ? "typescript"
+              : /\.(css|scss)$/i.test(path)
+                ? "css"
+                : /\.json$/i.test(path)
+                  ? "json"
+                  : "text";
             const codeStore = useCodeStore.getState();
             codeStore.handleFSWrite(path, content, language, true);
             codeStore.openOnlyFile(path);
@@ -609,7 +607,6 @@ export function useSSE(projectId: string): {
               }
               hasSwitchedToCodeRef.current = true;
             }
-
           } else if (operation.type === "delete_file") {
             useCodeStore.getState().handleFSDelete(path);
           }
@@ -677,12 +674,23 @@ export function useSSE(projectId: string): {
 
         case "stream.complete":
         case "stream.done": {
+          const streamEvent = event as SSEEvent & {
+            deployed_url?: string;
+            deployment?: {
+              url?: string;
+              status?: string;
+              error?: string | null;
+            };
+          };
           const finishReason = (event.payload as { finish_reason?: string })
             ?.finish_reason;
           const isFailed = finishReason === "unknown";
+          const deployedUrl =
+            streamEvent.deployed_url || streamEvent.deployment?.url || null;
           console.log("[useSSE] stream complete/done event received", {
             finishReason,
             isFailed,
+            deployedUrl,
           });
           // Mark last streaming message as complete
           const { messages: allMessages } = usePlaygroundStore.getState();
@@ -707,6 +715,18 @@ export function useSSE(projectId: string): {
             setCurrentPromptValue(null);
             collectedEventsRef.current = [];
           } else {
+            if (deployedUrl) {
+              // Backend-managed deployment URL is now the source of truth for preview
+              setPreviewUrl(deployedUrl);
+              usePreviewStore.getState().setPreviewUrl(deployedUrl);
+              usePreviewStore.getState().setStatus("ready");
+              usePreviewStore.getState().setError(null);
+            } else {
+              console.warn(
+                "[useSSE] stream.complete received without deployed_url/deployment.url",
+              );
+            }
+
             const {
               desktopContentView: currentDesktopView,
               mobileView: currentMobileView,
@@ -814,7 +834,7 @@ export function useSSE(projectId: string): {
       setDesktopContentView,
       setMobileView,
       refreshPromptHistory,
-    ]
+    ],
   );
 
   const startStream = useCallback(
@@ -839,7 +859,7 @@ export function useSSE(projectId: string): {
         currentPromptBaselineRef.current = Date.now();
         console.log(
           "[useSSE] ≡ƒôì Baseline timestamp set:",
-          currentPromptBaselineRef.current
+          currentPromptBaselineRef.current,
         );
 
         // Create new instances for edit timeline and progress for this prompt
@@ -849,21 +869,19 @@ export function useSSE(projectId: string): {
           createNewEditTimelineInstance(baseline);
           createNewProgressInstance(baseline);
           console.log(
-            `[useSSE] Γ£à Created new edit timeline and progress instances for prompt (baseline: ${baseline})`
+            `[useSSE] Γ£à Created new edit timeline and progress instances for prompt (baseline: ${baseline})`,
           );
         }
 
         // Don't clear preview URL - keep old preview visible in iframe until new one is ready
         // Only clear the preview snapshot tracking so new preview gets associated with new prompt
         // The preview panel will continue showing the old preview without rerendering
-        console.log(
-        );
+        console.log();
         setIsGenerating(true);
         setIsStreaming(true);
 
         // Get conversation ID or generate one
-        const convId =
-          chatId || conversationId || `conversation_${Date.now()}`;
+        const convId = chatId || conversationId || `conversation_${Date.now()}`;
         setConversationId(convId);
         if (!chatId) {
           setChatId(convId);
@@ -913,7 +931,7 @@ export function useSSE(projectId: string): {
           projectId,
           convId,
           prompt,
-          requestPayload as unknown as Record<string, unknown>
+          requestPayload as unknown as Record<string, unknown>,
         );
       } catch (error) {
         console.error("Failed to start stream:", error);
@@ -943,7 +961,7 @@ export function useSSE(projectId: string): {
       addError,
       clearCurrentPrompt,
       setCurrentPromptValue,
-    ]
+    ],
   );
 
   const sendMessage = useCallback(
@@ -1025,7 +1043,7 @@ export function useSSE(projectId: string): {
           projectId,
           convId,
           undefined,
-          bodyOverride as unknown as Record<string, unknown>
+          bodyOverride as unknown as Record<string, unknown>,
         );
       } catch (error) {
         console.error("Failed to start follow-up stream:", error);
@@ -1049,7 +1067,7 @@ export function useSSE(projectId: string): {
       handleEvent,
       createNewEditTimelineInstance,
       createNewProgressInstance,
-    ]
+    ],
   );
 
   const stopStreaming = useCallback(async () => {
@@ -1071,10 +1089,3 @@ export function useSSE(projectId: string): {
     isConnected: sseService.getIsConnected(),
   };
 }
-
-
-
-
-
-
-
