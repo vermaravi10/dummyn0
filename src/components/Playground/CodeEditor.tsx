@@ -4,8 +4,14 @@ import { useRef, useEffect, useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useCodeStore } from "@/stores/code-store";
 import { usePlaygroundStore } from "@/stores/playground-store";
-import { X, FileCode, Loader2, FileText } from "lucide-react";
+import { usePreviewStore } from "@/stores/preview-store";
+import { X, FileCode, Loader2, FileText, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { createVisualEditSession, initializeVisualEdit } from "@/ast/visual-edit";
+import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
+import { stripN0IdsFromCode } from "@/ast/strip-n0-ids";
+import { runReconciliationAfterEdit } from "@/ast-engine/reconciliation/reconciliationAdapter";
+import { notify } from "@/lib/notify";
 
 // Dynamic import Monaco to avoid SSR issues
 const Editor = dynamic(
@@ -216,14 +222,17 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     activeTab,
     closeTab,
     getNode,
+    handleFSWrite,
     streamingFiles,
     markStreamingComplete,
     currentlyTyping,
   } = useCodeStore();
+  const { updateFile } = usePreviewStore();
   const { isStreaming: isGlobalStreaming } = usePlaygroundStore();
 
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Get active file node
   const activeFileNode = useMemo(() => {
@@ -258,6 +267,41 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     // For non-typing files, use filesystem content
     return activeFileNode.content || "";
   }, [activeFileNode, streamingState, activeTab, currentlyTyping]);
+
+  useEffect(() => {
+    if (!activeTab || !activeFileNode?.content) return;
+    const ext = activeTab.split(".").pop()?.toLowerCase();
+    const shouldParse =
+      ext === "tsx" || ext === "jsx" || ext === "ts" || ext === "js";
+    if (!shouldParse) return;
+    try {
+      const { ast } = runAstPipeline(activeFileNode.content);
+      const session = createVisualEditSession({
+        currentCode: activeFileNode.content,
+        currentAST: ast,
+        currentFilePath: activeTab,
+        selectedNodeId: null,
+      });
+      initializeVisualEdit({
+        session,
+        handlers: {
+          setAST: () => undefined,
+          setCode: () => undefined,
+          updateEditor: (code) =>
+            handleFSWrite(activeTab, code, activeFileNode.language, true),
+          updatePreview: (code) => updateFile(activeTab, code),
+        },
+      });
+    } catch (error) {
+      console.warn("[visual-edit] Failed to parse active file:", error);
+    }
+  }, [
+    activeTab,
+    activeFileNode?.content,
+    activeFileNode?.language,
+    handleFSWrite,
+    updateFile,
+  ]);
 
   // Use typing effect for streaming files
   const displayedContent = useTypingEffect(
@@ -441,6 +485,43 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     [closeTab]
   );
 
+  const handleManualSave = useCallback(async () => {
+    if (!activeTab || !activeFileNode || !editorRef.current?.getValue) return;
+    try {
+      setIsSaving(true);
+      const content = String(editorRef.current.getValue());
+      const { ast } = runAstPipeline(content);
+
+      const reconciliation = await runReconciliationAfterEdit("manual", [
+        {
+          filePath: activeTab,
+          content,
+          ast,
+        },
+      ]);
+
+      const reconciledFile = reconciliation.updatedFiles.find(
+        (file) => file.filePath === activeTab
+      );
+      const finalCode = reconciledFile?.code ?? content;
+      const sanitizedCode = stripN0IdsFromCode(activeTab, finalCode);
+
+      handleFSWrite(activeTab, sanitizedCode, activeFileNode.language, true);
+      updateFile(activeTab, sanitizedCode);
+
+      if (reconciliation.report.errors.length > 0) {
+        notify.error("Saved with reconciliation warnings");
+      } else {
+        notify.success("File saved");
+      }
+    } catch (error) {
+      notify.error("Failed to save file");
+      console.error("[editor] manual save failed", error);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [activeTab, activeFileNode, handleFSWrite, updateFile]);
+
   return (
     <div
       className={cn(
@@ -500,6 +581,15 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
               <span className="text-sm text-black font-mono truncate">
                 {activeTab}
               </span>
+              <button
+                type="button"
+                onClick={handleManualSave}
+                disabled={isStreaming || isSaving}
+                className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-md border border-[#E3ECF5] px-2 text-xs text-[#192028] hover:bg-[#F7F9FF] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Save className="h-3.5 w-3.5" />
+                {isSaving ? "Saving..." : "Save"}
+              </button>
             </div>
             <div className="flex-1 min-h-0 bg-white">
               <Editor

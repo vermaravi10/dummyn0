@@ -3,8 +3,10 @@
 import { useState, useRef, KeyboardEvent, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { usePlaygroundStore } from "@/stores/playground-store";
+import { usePreviewStore } from "@/stores/preview-store";
 import { useSSE } from "@/hooks/useSSE";
-import { Plus, MessageSquare, Mic, Square } from "lucide-react";
+import { setSelectedNodeId } from "@/ast/visual-edit";
+import { Plus, MessageSquare, Mic, Square, PencilRuler } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buildAllQuestionResponses } from "@/lib/utils/question-payload";
 interface ChatInputProps {
@@ -31,10 +33,13 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     setStreamState,
     setIsGenerating,
     setIsStreaming,
+     isVisualEditEnabled,
+    setVisualEditEnabled,
   } = usePlaygroundStore();
   const hasModalProgress = progressMode === "modal";
   const isAwaitingQuestion = streamState === "awaiting_question";
-
+  const previewStatus = usePreviewStore((state) => state.status);
+  const isPreviewReady = previewStatus === "ready";
   // Use projectId from props or generate one
   // Line 27 - Move to useMemo or useState
   const effectiveProjectId = useMemo(
@@ -147,6 +152,26 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     stopStreaming();
   };
 
+  const handleVisualEditToggle = () => {
+    if (!isPreviewReady) {
+      setVisualEditEnabled(false);
+      setSelectedNodeId(null);
+      return;
+    }
+
+    const nextEnabled = !isVisualEditEnabled;
+    setVisualEditEnabled(nextEnabled);
+    if (!nextEnabled) {
+      setSelectedNodeId(null);
+    }
+  };
+
+  useEffect(() => {
+    if (isPreviewReady || !isVisualEditEnabled) return;
+    setVisualEditEnabled(false);
+    setSelectedNodeId(null);
+  }, [isPreviewReady, isVisualEditEnabled, setVisualEditEnabled]);
+
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -208,6 +233,30 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
           <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E3ECF5] text-[#6A6E72] hover:bg-[#F4F6F9] transition-colors text-sm">
             <MessageSquare className="w-4 h-4" />
             <span>Discuss</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleVisualEditToggle}
+            disabled={!isPreviewReady}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-colors text-sm",
+              isVisualEditEnabled
+                ? "border-[#435260] bg-[#F0F5FA] text-[#192028]"
+                : "border-[#E3ECF5] text-[#6A6E72] hover:bg-[#F4F6F9]",
+              !isPreviewReady && "opacity-50 cursor-not-allowed hover:bg-transparent"
+            )}
+            aria-pressed={isVisualEditEnabled}
+            title={
+              !isPreviewReady
+                ? "Load preview to enable visual edits"
+                : isVisualEditEnabled
+                ? "Disable visual edits"
+                : "Enable visual edits"
+            }
+          >
+            <PencilRuler className="w-4 h-4" />
+            <span>Edit</span>
           </button>
         </div>
 
