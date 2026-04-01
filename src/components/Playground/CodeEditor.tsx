@@ -9,6 +9,7 @@ import { X, FileCode, Loader2, FileText, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createVisualEditSession, initializeVisualEdit } from "@/ast/visual-edit";
 import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
+import { stripN0IdsFromCode } from "@/ast/strip-n0-ids";
 import { runReconciliationAfterEdit } from "@/ast-engine/reconciliation/reconciliationAdapter";
 import { notify } from "@/lib/notify";
 
@@ -501,9 +502,10 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
         (file) => file.filePath === activeTab
       );
       const finalCode = reconciledFile?.code ?? content;
+      const sanitizedCode = stripN0IdsFromCode(activeTab, finalCode);
 
-      handleFSWrite(activeTab, finalCode, activeFileNode.language, true);
-      updateFile(activeTab, finalCode);
+      handleFSWrite(activeTab, sanitizedCode, activeFileNode.language, true);
+      updateFile(activeTab, sanitizedCode);
 
       if (reconciliation.report.errors.length > 0) {
         notify.error("Saved with reconciliation warnings");

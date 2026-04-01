@@ -3,11 +3,17 @@
 import { cn } from "@/lib/utils";
 import { useState, useEffect, useRef } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
-import { attachPreviewClickHandler, setSelectedNodeId } from "@/ast/visual-edit";
+import {
+  attachPreviewClickHandler,
+  getSelectedNodeId,
+  onSelectedNodeChange,
+  setSelectedNodeId,
+} from "@/ast/visual-edit";
 
 interface DeviceFrameProps {
   url: string;
   className?: string;
+  isVisualEditEnabled?: boolean;
 }
 
 // Shared iframe component with error handling
@@ -16,11 +22,13 @@ export function SafeIframe({
   className,
   title,
   style,
+  isVisualEditEnabled = false,
 }: {
   url: string;
   className?: string;
   title: string;
   style?: React.CSSProperties;
+  isVisualEditEnabled?: boolean;
 }) {
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -32,6 +40,140 @@ export function SafeIframe({
   const messageHandlerRef = useRef<
     ((event: MessageEvent) => void) | undefined
   >(undefined);
+
+  const VISUAL_EDIT_STYLE_ID = "n0-visual-edit-overlay-style";
+  const VISUAL_EDIT_SELECTED_ATTR = "data-n0-selected";
+
+  const removeVisualEditDecorations = () => {
+    try {
+      const doc = iframeRef.current?.contentDocument;
+      if (!doc) return;
+      const styleTag = doc.getElementById(VISUAL_EDIT_STYLE_ID);
+      if (styleTag) {
+        styleTag.remove();
+      }
+      const selectedEl = doc.querySelector(
+        `[${VISUAL_EDIT_SELECTED_ATTR}='true']`
+      ) as HTMLElement | null;
+      if (selectedEl) {
+        selectedEl.removeAttribute(VISUAL_EDIT_SELECTED_ATTR);
+      }
+    } catch (error) {
+      console.warn("[visual-edit] Unable to remove iframe decorations:", error);
+    }
+  };
+
+  const markSelectedElement = (nodeId: string | null) => {
+    try {
+      const doc = iframeRef.current?.contentDocument;
+      if (!doc) return;
+      const prev = doc.querySelector(
+        `[${VISUAL_EDIT_SELECTED_ATTR}='true']`
+      ) as HTMLElement | null;
+      if (prev) {
+        prev.removeAttribute(VISUAL_EDIT_SELECTED_ATTR);
+      }
+      if (!nodeId) return;
+      const next = doc.querySelector(
+        `[data-n0-id='${CSS.escape(nodeId)}']`
+      ) as HTMLElement | null;
+      if (next) {
+        next.setAttribute(VISUAL_EDIT_SELECTED_ATTR, "true");
+      }
+    } catch (error) {
+      console.warn("[visual-edit] Unable to mark selected node in iframe:", error);
+    }
+  };
+
+  const applyVisualEditDecorations = () => {
+    if (!isVisualEditEnabled) {
+      removeVisualEditDecorations();
+      return;
+    }
+
+    try {
+      const doc = iframeRef.current?.contentDocument;
+      if (!doc) return;
+
+      if (!doc.getElementById(VISUAL_EDIT_STYLE_ID)) {
+        const styleEl = doc.createElement("style");
+        styleEl.id = VISUAL_EDIT_STYLE_ID;
+        styleEl.textContent = `
+          [data-n0-id] {
+            outline: 1px dashed rgba(67, 82, 96, 0.5) !important;
+            outline-offset: 1px !important;
+            position: relative !important;
+            cursor: pointer !important;
+          }
+          [data-n0-id]::after {
+            content: attr(data-n0-id);
+            position: absolute;
+            top: -18px;
+            left: 0;
+            max-width: 220px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: rgba(25, 32, 40, 0.9);
+            color: #FFFFFF;
+            font: 10px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            z-index: 2147483647;
+            pointer-events: none;
+          }
+          [${VISUAL_EDIT_SELECTED_ATTR}='true'] {
+            outline: 2px solid #1D4ED8 !important;
+            box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.45) !important;
+          }
+        `;
+        doc.head.appendChild(styleEl);
+      }
+
+      markSelectedElement(getSelectedNodeId());
+    } catch (error) {
+      console.warn("[visual-edit] Unable to apply iframe decorations:", error);
+    }
+  };
+
+  const rebindSelectionHandlers = () => {
+    if (detachClickHandlerRef.current) {
+      detachClickHandlerRef.current();
+      detachClickHandlerRef.current = null;
+    }
+
+    if (messageHandlerRef.current) {
+      window.removeEventListener("message", messageHandlerRef.current);
+      messageHandlerRef.current = undefined;
+    }
+
+    if (!isVisualEditEnabled) {
+      return;
+    }
+
+    // Attach direct DOM click handler only when same-origin document access exists.
+    if (iframeRef.current?.contentDocument) {
+      detachClickHandlerRef.current = attachPreviewClickHandler(
+        iframeRef.current,
+        setSelectedNodeId
+      );
+    }
+
+    // Always attach postMessage fallback; works even without contentDocument access.
+    messageHandlerRef.current = (event: MessageEvent) => {
+      if (event.source !== iframeRef.current?.contentWindow) {
+        return;
+      }
+      const payload = event.data as { type?: string; nodeId?: string } | null;
+      if (!payload || payload.type !== "n0.preview.click") {
+        return;
+      }
+      if (payload.nodeId) {
+        setSelectedNodeId(payload.nodeId);
+      }
+    };
+    window.addEventListener("message", messageHandlerRef.current);
+  };
 
   useEffect(() => {
     // Reset state when URL changes
@@ -63,8 +205,22 @@ export function SafeIframe({
         window.removeEventListener("message", messageHandlerRef.current);
         messageHandlerRef.current = undefined;
       }
+      removeVisualEditDecorations();
     };
   }, [url]);
+
+  useEffect(() => {
+    applyVisualEditDecorations();
+    rebindSelectionHandlers();
+
+    if (!isVisualEditEnabled) {
+      return;
+    }
+
+    return onSelectedNodeChange((nodeId) => {
+      markSelectedElement(nodeId);
+    });
+  }, [isVisualEditEnabled]);
 
   const handleLoad = () => {
     if (timeoutRef.current) {
@@ -73,34 +229,8 @@ export function SafeIframe({
     setLoading(false);
     setLoadTimeout(false);
     setError(false);
-    if (detachClickHandlerRef.current) {
-      detachClickHandlerRef.current();
-    }
-    detachClickHandlerRef.current = attachPreviewClickHandler(
-      iframeRef.current,
-      setSelectedNodeId
-    );
-    if (messageHandlerRef.current) {
-      window.removeEventListener("message", messageHandlerRef.current);
-    }
-    messageHandlerRef.current = (event: MessageEvent) => {
-      console.log("[preview] message received", {
-        origin: event.origin,
-        data: event.data,
-      });
-      if (event.source !== iframeRef.current?.contentWindow) {
-        return;
-      }
-      const payload = event.data as { type?: string; nodeId?: string } | null;
-      if (!payload || payload.type !== "n0.preview.click") {
-        return;
-      }
-      if (payload.nodeId) {
-        console.log("[preview] selected node", payload.nodeId);
-        setSelectedNodeId(payload.nodeId);
-      }
-    };
-    window.addEventListener("message", messageHandlerRef.current);
+    applyVisualEditDecorations();
+    rebindSelectionHandlers();
   };
 
   const handleError = () => {
@@ -168,7 +298,11 @@ export function SafeIframe({
 // No inline animations - transitions handled by parent component
 
 // Mobile Frame - iPhone-like design with realistic bezels
-export function MobileFrame({ url, className }: DeviceFrameProps) {
+export function MobileFrame({
+  url,
+  className,
+  isVisualEditEnabled = false,
+}: DeviceFrameProps) {
   return (
     <div
       className={cn(
@@ -215,6 +349,7 @@ export function MobileFrame({ url, className }: DeviceFrameProps) {
                 className="absolute inset-0 w-full h-full border-0"
                 style={{ marginTop: "48px" }}
                 title="Mobile Preview"
+                isVisualEditEnabled={isVisualEditEnabled}
               />
             </div>
           </div>
@@ -231,7 +366,11 @@ export function MobileFrame({ url, className }: DeviceFrameProps) {
 }
 
 // Tablet Frame - iPad-like design
-export function TabletFrame({ url, className }: DeviceFrameProps) {
+export function TabletFrame({
+  url,
+  className,
+  isVisualEditEnabled = false,
+}: DeviceFrameProps) {
   return (
     <div
       className={cn(
@@ -272,6 +411,7 @@ export function TabletFrame({ url, className }: DeviceFrameProps) {
                 className="absolute inset-0 w-full h-full border-0"
                 style={{ marginTop: "32px" }}
                 title="Tablet Preview"
+                isVisualEditEnabled={isVisualEditEnabled}
               />
             </div>
           </div>

@@ -84,6 +84,9 @@ interface PlaygroundState {
   // Sidebar state
   isChatSidebarOpen: boolean;
   toggleChatSidebar: () => void;
+  isVisualEditEnabled: boolean;
+  setVisualEditEnabled: (enabled: boolean) => void;
+  toggleVisualEditEnabled: () => void;
 
   // SSE & Stream state
   isStreaming: boolean;
@@ -275,6 +278,10 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         isChatSidebarOpen: true,
         toggleChatSidebar: () =>
           set((state) => ({ isChatSidebarOpen: !state.isChatSidebarOpen })),
+        isVisualEditEnabled: false,
+        setVisualEditEnabled: (enabled) => set({ isVisualEditEnabled: enabled }),
+        toggleVisualEditEnabled: () =>
+          set((state) => ({ isVisualEditEnabled: !state.isVisualEditEnabled })),
 
         // SSE & Stream
         isStreaming: false,
@@ -800,6 +807,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             currentPromptValue: null,
             conversationId: null,
             chatId: null,
+            isVisualEditEnabled: false,
           });
         },
       }),
@@ -814,6 +822,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             desktopContentView: state.desktopContentView,
             deviceView: state.deviceView,
             isChatSidebarOpen: state.isChatSidebarOpen,
+            isVisualEditEnabled: state.isVisualEditEnabled,
 
             // Messages and history
             messages: state.messages,

@@ -35,6 +35,7 @@ export function PlaygroundContentArea({
     previewUrl: storePreviewUrl,
     mobileView,
     setMobileView,
+    isVisualEditEnabled,
   } = usePlaygroundStore();
   const { previewUrl, status, error } = usePreview();
   const { status: previewStatus } = usePreviewStore();
@@ -323,6 +324,7 @@ export function PlaygroundContentArea({
               error={error}
               isMobile={isMobile}
               deviceView={deviceView}
+              isVisualEditEnabled={isVisualEditEnabled}
             />
           </div>
         </>
@@ -339,6 +341,7 @@ interface PreviewAreaProps {
   error: string | null;
   isMobile?: boolean;
   deviceView: "desktop" | "tablet" | "mobile";
+  isVisualEditEnabled: boolean;
 }
 
 function PreviewArea({
@@ -347,6 +350,7 @@ function PreviewArea({
   error,
   isMobile,
   deviceView,
+  isVisualEditEnabled,
 }: PreviewAreaProps) {
   const { buildPreview } = usePreviewStore();
   const { getFilesystemSnapshot } = useCodeStore();
@@ -386,9 +390,11 @@ function PreviewArea({
           />
         ) : url && status === "ready" ? (
           <div className="w-full h-full overflow-hidden relative">
-            <div className="absolute right-4 bottom-4 z-20">
-              <VisualEditPanel />
-            </div>
+            {isVisualEditEnabled ? (
+              <div className="absolute right-4 bottom-4 z-20">
+                <VisualEditPanel />
+              </div>
+            ) : null}
             {isMobile ? (
               // Mobile mode: Show tablet and mobile views with slide animation
               <div
@@ -402,7 +408,11 @@ function PreviewArea({
               >
                 {/* Tablet View */}
                 <div className="w-1/2 flex-shrink-0 h-full">
-                  <TabletFrame url={url} className="w-full h-full" />
+                  <TabletFrame
+                    url={url}
+                    className="w-full h-full"
+                    isVisualEditEnabled={isVisualEditEnabled}
+                  />
                 </div>
                 {/* Mobile View */}
                 <div className="w-1/2 flex-shrink-0 h-full">
@@ -410,6 +420,7 @@ function PreviewArea({
                     url={url}
                     className="w-full h-full border-0"
                     title="Mobile Preview"
+                    isVisualEditEnabled={isVisualEditEnabled}
                   />
                 </div>
               </div>
@@ -433,16 +444,25 @@ function PreviewArea({
                       url={url}
                       className="w-full h-full border-0"
                       title="Desktop Preview"
+                      isVisualEditEnabled={isVisualEditEnabled}
                     />
                   </div>
                 </div>
                 {/* Tablet View */}
                 <div className="w-1/3 flex-shrink-0 h-full">
-                  <TabletFrame url={url} className="w-full h-full" />
+                  <TabletFrame
+                    url={url}
+                    className="w-full h-full"
+                    isVisualEditEnabled={isVisualEditEnabled}
+                  />
                 </div>
                 {/* Mobile View */}
                 <div className="w-1/3 flex-shrink-0 h-full">
-                  <MobileFrame url={url} className="w-full h-full" />
+                  <MobileFrame
+                    url={url}
+                    className="w-full h-full"
+                    isVisualEditEnabled={isVisualEditEnabled}
+                  />
                 </div>
               </div>
             )}
