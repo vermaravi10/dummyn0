@@ -391,7 +391,7 @@ function PreviewArea({
         ) : url && status === "ready" ? (
           <div className="w-full h-full overflow-hidden relative">
             {isVisualEditEnabled ? (
-              <div className="absolute right-4 bottom-4 z-20">
+              <div className="absolute right-3 top-3 bottom-3 z-40 w-[360px] max-w-[34vw] min-w-[300px]">
                 <VisualEditPanel />
               </div>
             ) : null}
