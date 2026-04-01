@@ -1,8 +1,10 @@
 import generate from "@babel/generator";
+import traverse, { NodePath } from "@babel/traverse";
 import * as t from "@babel/types";
 import { useCodeStore } from "@/stores/code-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
+import { stripN0IdsFromCode } from "@/ast/strip-n0-ids";
 import { apply as applyInlineStyle } from "@/ast-engine/visual/inlineStyleTransformer";
 import { findNodeById as findNodeByIdInAst } from "@/ast-engine/visual/nodeFinder";
 import { executeVisualEdit } from "@/ast-engine/visual/visualEditController";
@@ -32,6 +34,7 @@ const runtime: VisualEditRuntime = {
 };
 
 const selectionEmitter = new EventTarget();
+type NodeIdentity = { fingerprint: string };
 
 const getSession = (): VisualEditSession | null => runtime.session;
 
@@ -77,9 +80,158 @@ const isNodeNotFoundResponse = (response: VisualEditResponse): boolean => {
 };
 
 const updateFileInStores = (path: string, code: string): void => {
+  const sanitizedCode = stripN0IdsFromCode(path, code);
   const language = getLanguageFromPath(path);
-  useCodeStore.getState().handleFSWrite(path, code, language, true);
-  usePreviewStore.getState().updateFile(path, code);
+  useCodeStore.getState().handleFSWrite(path, sanitizedCode, language, true);
+  usePreviewStore.getState().updateFile(path, sanitizedCode);
+};
+
+const getJsxTagName = (
+  name: t.JSXIdentifier | t.JSXMemberExpression | t.JSXNamespacedName,
+): string => {
+  if (t.isJSXIdentifier(name)) return name.name;
+  if (t.isJSXMemberExpression(name)) {
+    const objectName = t.isJSXIdentifier(name.object) ? name.object.name : "Member";
+    const propertyName = t.isJSXIdentifier(name.property)
+      ? name.property.name
+      : "Member";
+    return `${objectName}.${propertyName}`;
+  }
+  return `${name.namespace.name}:${name.name.name}`;
+};
+
+const getElementChildren = (
+  element: t.JSXElement,
+): Array<t.JSXElement | t.JSXFragment> => {
+  return element.children.filter(
+    (child): child is t.JSXElement | t.JSXFragment =>
+      t.isJSXElement(child) || t.isJSXFragment(child),
+  );
+};
+
+const getTextContent = (element: t.JSXElement): string | null => {
+  if (element.children.length !== 1) return null;
+  const [first] = element.children;
+  if (!first || !t.isJSXText(first)) return null;
+  const trimmed = first.value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+};
+
+const getParentTag = (path: NodePath<t.JSXOpeningElement>): string | null => {
+  const selfElementPath = path.parentPath;
+  const parentJsxElement = selfElementPath?.findParent((parentPath) =>
+    parentPath.isJSXElement(),
+  ) as NodePath<t.JSXElement> | null;
+
+  if (!parentJsxElement) return null;
+  return getJsxTagName(parentJsxElement.node.openingElement.name);
+};
+
+const getPositionAmongSiblings = (path: NodePath<t.JSXOpeningElement>): number => {
+  const selfElementPath = path.parentPath;
+  if (selfElementPath && selfElementPath.isJSXElement()) {
+    const parentElementPath = selfElementPath.findParent((parentPath) =>
+      parentPath.isJSXElement(),
+    ) as NodePath<t.JSXElement> | null;
+    if (!parentElementPath) return 0;
+
+    const siblings = getElementChildren(parentElementPath.node);
+    const currentElement = selfElementPath.node;
+    const index = siblings.findIndex((sibling) => {
+      if (t.isJSXElement(sibling)) {
+        return sibling === currentElement;
+      }
+      return false;
+    });
+    return index >= 0 ? index : 0;
+  }
+
+  return 0;
+};
+
+const buildNodeFingerprint = (path: NodePath<t.JSXOpeningElement>): string => {
+  const selfElementPath = path.parentPath;
+  const element = selfElementPath?.isJSXElement() ? selfElementPath.node : null;
+  return `${getJsxTagName(path.node.name)}|${getParentTag(path) ?? "root"}|${
+    element ? getElementChildren(element).length : 0
+  }|${element ? getTextContent(element) ?? "" : ""}|${getPositionAmongSiblings(path)}`;
+};
+
+const getNodeIdAttrValue = (path: NodePath<t.JSXOpeningElement>): string | null => {
+  const attrs = path.node.attributes || [];
+  const explicitId = attrs.find(
+    (attr) =>
+      t.isJSXAttribute(attr) &&
+      t.isJSXIdentifier(attr.name) &&
+      attr.name.name === "data-n0-id" &&
+      t.isStringLiteral(attr.value),
+  ) as t.JSXAttribute | undefined;
+
+  if (!explicitId || !t.isStringLiteral(explicitId.value)) return null;
+  return explicitId.value.value;
+};
+
+const getNodeIdentityById = (ast: t.File, nodeId: string): NodeIdentity | null => {
+  let identity: NodeIdentity | null = null;
+
+  traverse(ast, {
+    JSXOpeningElement(path) {
+      const explicitId = getNodeIdAttrValue(path);
+      const meta = (path.node as { _n0Meta?: { id?: string } })._n0Meta?.id;
+      if (explicitId !== nodeId && meta !== nodeId) {
+        return;
+      }
+      identity = { fingerprint: buildNodeFingerprint(path) };
+      path.stop();
+    },
+  });
+
+  return identity;
+};
+
+const findNodeIdByIdentity = (ast: t.File, identity: NodeIdentity): string | null => {
+  let resolvedNodeId: string | null = null;
+
+  traverse(ast, {
+    JSXOpeningElement(path) {
+      if (buildNodeFingerprint(path) !== identity.fingerprint) {
+        return;
+      }
+      const explicitId = getNodeIdAttrValue(path);
+      const meta = (path.node as { _n0Meta?: { id?: string } })._n0Meta?.id ?? null;
+      resolvedNodeId = explicitId ?? meta;
+      path.stop();
+    },
+  });
+
+  return resolvedNodeId;
+};
+
+const preserveSelectionAcrossAstUpdate = (
+  previousSelectedNodeId: string | null,
+  referenceAst: t.File,
+  nextAst: t.File,
+): void => {
+  if (!previousSelectedNodeId) return;
+
+  const currentSelectedNodeId = getSelectedNodeId();
+  if (currentSelectedNodeId && currentSelectedNodeId !== previousSelectedNodeId) {
+    return;
+  }
+
+  const existing = findNodeByIdInAst(nextAst, previousSelectedNodeId);
+  if (existing) {
+    return;
+  }
+
+  const identity = getNodeIdentityById(referenceAst, previousSelectedNodeId);
+  if (!identity) {
+    setSelectedNodeId(null);
+    return;
+  }
+
+  const remappedNodeId = findNodeIdByIdentity(nextAst, identity);
+  setSelectedNodeId(remappedNodeId);
 };
 
 const applyResponse = (
@@ -97,6 +249,8 @@ const applyResponse = (
 
   const targetPath = filePath ?? runtime.session?.currentFilePath ?? null;
   if (!targetPath) return false;
+  const previousSelectedNodeId = getSelectedNodeId();
+  const referenceAst = response.updatedAST;
 
   void runReconciliationAfterEdit("visual", [
     {
@@ -111,33 +265,48 @@ const applyResponse = (
       );
       const nextCode = reconciled?.code ?? response.updatedCode;
       const nextAst = reconciled?.ast ?? response.updatedAST;
+      const sanitizedNextCode = stripN0IdsFromCode(targetPath, nextCode);
+      preserveSelectionAcrossAstUpdate(
+        previousSelectedNodeId,
+        referenceAst,
+        nextAst,
+      );
 
       setSessionAst(nextAst);
-      setSessionCode(nextCode);
+      setSessionCode(sanitizedNextCode);
       setSessionFilePath(targetPath);
 
       if (runtime.handlers && targetPath === runtime.session?.currentFilePath) {
         runtime.handlers.setAST(nextAst);
-        runtime.handlers.setCode(nextCode);
-        runtime.handlers.updateEditor(nextCode);
-        runtime.handlers.updatePreview(nextCode);
+        runtime.handlers.setCode(sanitizedNextCode);
+        runtime.handlers.updateEditor(sanitizedNextCode);
+        runtime.handlers.updatePreview(sanitizedNextCode);
       } else {
-        updateFileInStores(targetPath, nextCode);
+        updateFileInStores(targetPath, sanitizedNextCode);
       }
     })
     .catch((error) => {
       console.warn("[visual-edit] reconciliation failed:", error);
+      const sanitizedFallbackCode = stripN0IdsFromCode(
+        targetPath,
+        response.updatedCode,
+      );
+      preserveSelectionAcrossAstUpdate(
+        previousSelectedNodeId,
+        referenceAst,
+        response.updatedAST,
+      );
       setSessionAst(response.updatedAST);
-      setSessionCode(response.updatedCode);
+      setSessionCode(sanitizedFallbackCode);
       setSessionFilePath(targetPath);
 
       if (runtime.handlers && targetPath === runtime.session?.currentFilePath) {
         runtime.handlers.setAST(response.updatedAST);
-        runtime.handlers.setCode(response.updatedCode);
-        runtime.handlers.updateEditor(response.updatedCode);
-        runtime.handlers.updatePreview(response.updatedCode);
+        runtime.handlers.setCode(sanitizedFallbackCode);
+        runtime.handlers.updateEditor(sanitizedFallbackCode);
+        runtime.handlers.updatePreview(sanitizedFallbackCode);
       } else {
-        updateFileInStores(targetPath, response.updatedCode);
+        updateFileInStores(targetPath, sanitizedFallbackCode);
       }
     });
 
@@ -387,6 +556,12 @@ export const applyPaddingFromUI = (paddingValue: string): void => {
 };
 
 export const applyStyleFromUI = (style: VisualStyleInput): void => {
+  const previewStatus = usePreviewStore.getState().status;
+  if (previewStatus !== "ready") {
+    console.warn("[visual-edit] preview is not ready, skipping style apply");
+    return;
+  }
+
   const selectedNodeId = getSelectedNodeId();
   if (!selectedNodeId) return;
 
