@@ -17,6 +17,7 @@ import { useWorkspaceStore } from "@/stores/workspace.store";
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
 import { replaySnapshot } from "@/lib/replay-service";
+import { ModelFamilySelect } from "@/components/Playground/ModelFamilySelect";
 
 const quickPrompts = [
   {
@@ -586,7 +587,7 @@ const HeroSection = () => {
 
               {/* Bottom Actions */}
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1 md:gap-2">
+                <div className="flex items-center gap-1 md:gap-2 min-w-0">
                   <Button
                     variant="icon-secondary"
                     size="icon-md"
@@ -594,6 +595,11 @@ const HeroSection = () => {
                   >
                     <Plus className="h-4 w-4 md:h-5 md:w-5" />
                   </Button>
+                  <ModelFamilySelect
+                    disabled={isSubmitting}
+                    size="compact"
+                    className="max-w-[110px] md:max-w-[130px] truncate"
+                  />
                   <Button
                     variant="icon-secondary"
                     className="rounded-full h-7 md:h-8 px-2 md:px-3  gap-1"

@@ -257,6 +257,8 @@ export async function replaySnapshot(
       codeStore?.handleFSWrite(file?.path, file?.content, language, true);
     }
 
+    codeStore?.establishEditorSaveBaseline();
+
     // Auto-open first relevant file if available
     const entryFiles = snapshot?.code?.filter(
       (f) =>

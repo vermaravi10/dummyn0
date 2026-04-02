@@ -6,6 +6,7 @@ import {
   PlaygroundView,
   DeviceView,
 } from "@/components/Playground/types";
+import { DEFAULT_MODEL_FAMILY, type ModelFamily } from "@/lib/model-family";
 import {
   ProgressStep,
   ProgressStepStatus,
@@ -73,6 +74,10 @@ interface PlaygroundState {
   setInputValue: (value: string) => void;
   isGenerating: boolean;
   setIsGenerating: (generating: boolean) => void;
+
+  /** Passed to generate/SSE as `model_family` and `requested_model` (case-sensitive). */
+  modelFamily: ModelFamily;
+  setModelFamily: (family: ModelFamily) => void;
 
   // Preview state
   previewUrl: string | null;
@@ -306,6 +311,8 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         setInputValue: (value) => set({ inputValue: value }),
         isGenerating: false,
         setIsGenerating: (generating) => set({ isGenerating: generating }),
+        modelFamily: DEFAULT_MODEL_FAMILY,
+        setModelFamily: (family) => set({ modelFamily: family }),
 
         // Preview
         previewUrl: null,
@@ -1026,6 +1033,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             questions: [],
             questionAnswers: {},
             submittedQuestionIds: {},
+            modelFamily: DEFAULT_MODEL_FAMILY,
           });
         },
       }),
@@ -1071,6 +1079,8 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             editTimeline: state.editTimeline,
             editTimelineInitTimestamp: state.editTimelineInitTimestamp,
             isEditTimelineOpen: state.isEditTimelineOpen,
+
+            modelFamily: state.modelFamily,
           };
         },
         // Handle rehydration
@@ -1083,6 +1093,9 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             state.isThinking = false;
             state.thinkingDuration = null;
             state.inputValue = "";
+            if (!state.modelFamily) {
+              state.modelFamily = DEFAULT_MODEL_FAMILY;
+            }
           }
         },
       }

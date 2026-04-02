@@ -51,6 +51,13 @@ interface CodeState {
   getFilesystemSnapshot: () => Map<string, string>;
   getNode: (path: string) => FileNode | null;
   markStreamingComplete: (path: string) => void;
+
+  /** Snapshot of last saved / last generated build — edits diff against this for Save. */
+  editorSaveBaseline: Map<string, string> | null;
+  establishEditorSaveBaseline: () => void;
+  clearEditorSaveBaseline: () => void;
+  hasDirtyVsBaseline: () => boolean;
+  getDirtyFilesForSave: () => Array<{ path: string; content: string }>;
 }
 
 // Helper to split path into segments
@@ -218,6 +225,31 @@ function shouldAutoOpen(path: string): boolean {
   return AUTO_OPEN_PATTERNS?.some((pattern) => pattern?.test(path));
 }
 
+function collectAllFileContents(root: FileNode | null): Map<string, string> {
+  const snapshot = new Map<string, string>();
+
+  function traverse(node: FileNode) {
+    if (node.kind === "file" && node.content !== undefined) {
+      snapshot.set(node.path, node.content);
+    }
+    if (node.children) {
+      if (node.children instanceof Map) {
+        for (const child of node.children.values()) {
+          traverse(child);
+        }
+      } else if (typeof node.children === "object") {
+        const childrenObj = node.children as Record<string, FileNode>;
+        for (const child of Object.values(childrenObj)) {
+          traverse(child);
+        }
+      }
+    }
+  }
+
+  if (root) traverse(root);
+  return snapshot;
+}
+
 export const useCodeStore = create<CodeState>()(
   devtools(
     persist(
@@ -230,6 +262,42 @@ export const useCodeStore = create<CodeState>()(
         streamingFiles: new Map<string, StreamingFile>(),
         typingQueue: [],
         currentlyTyping: null,
+        editorSaveBaseline: null,
+
+        establishEditorSaveBaseline: () => {
+          const root = get().filesystem;
+          set({ editorSaveBaseline: collectAllFileContents(root) });
+        },
+
+        clearEditorSaveBaseline: () => set({ editorSaveBaseline: null }),
+
+        hasDirtyVsBaseline: () => {
+          const state = get();
+          const baseline = state.editorSaveBaseline;
+          if (!baseline) return false;
+          const current = collectAllFileContents(state.filesystem);
+          for (const [path, content] of current) {
+            if (baseline.get(path) !== content) return true;
+          }
+          for (const path of baseline.keys()) {
+            if (!current.has(path)) return true;
+          }
+          return false;
+        },
+
+        getDirtyFilesForSave: () => {
+          const state = get();
+          const baseline = state.editorSaveBaseline;
+          if (!baseline) return [];
+          const current = collectAllFileContents(state.filesystem);
+          const files: Array<{ path: string; content: string }> = [];
+          for (const [path, content] of current) {
+            if (baseline.get(path) !== content) {
+              files.push({ path, content });
+            }
+          }
+          return files;
+        },
 
         // Create a node in the filesystem tree
         handleFSCreate: (path: string, kind: "folder" | "file") => {
@@ -741,6 +809,7 @@ export const useCodeStore = create<CodeState>()(
             streamingFiles: new Map(),
             typingQueue: [],
             currentlyTyping: null,
+            editorSaveBaseline: null,
           });
         },
 
@@ -872,35 +941,7 @@ export const useCodeStore = create<CodeState>()(
 
         // Get filesystem snapshot for WebContainer compatibility
         getFilesystemSnapshot: (): Map<string, string> => {
-          const state = get();
-          const snapshot = new Map<string, string>();
-
-          function traverse(node: FileNode) {
-            if (node.kind === "file" && node.content !== undefined) {
-              snapshot.set(node?.path, node?.content);
-            }
-
-            if (node.children) {
-              // Handle both Map (from runtime) and object/array (from rehydration)
-              if (node.children instanceof Map) {
-                for (const child of node.children.values()) {
-                  traverse(child);
-                }
-              } else if (typeof node.children === "object") {
-                // Handle object format (from JSON rehydration)
-                const childrenObj = node.children as Record<string, FileNode>;
-                for (const child of Object.values(childrenObj)) {
-                  traverse(child);
-                }
-              }
-            }
-          }
-
-          if (state?.filesystem) {
-            traverse(state?.filesystem);
-          }
-
-          return snapshot;
+          return collectAllFileContents(get().filesystem);
         },
       }),
       {
@@ -1013,6 +1054,13 @@ export const useCodeStore = create<CodeState>()(
             state.streamingFiles = new Map();
             state.typingQueue = [];
             state.currentlyTyping = null;
+
+            // Treat rehydrated filesystem as the save baseline (no false "dirty").
+            if (state.filesystem) {
+              state.editorSaveBaseline = collectAllFileContents(state.filesystem);
+            } else {
+              state.editorSaveBaseline = null;
+            }
           }
         },
       }

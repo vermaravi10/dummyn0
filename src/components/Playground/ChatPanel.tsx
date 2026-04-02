@@ -26,6 +26,7 @@ import { MultiselectModal } from "./MultiselectModal";
 import { ProgressPanel } from "./ProgressPanel";
 import { SuggestionChips } from "./SuggestionChips";
 import { QuestionComponent } from "./QuestionComponents";
+import { QuestionCarouselCard } from "./QuestionCarouselCard";
 
 interface ChatPanelProps {
   isMobile?: boolean;
@@ -108,6 +109,12 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         isSkippable: boolean;
         content: any;
         eventType: "chat.question" | "chat.suggestion";
+      }
+      | {
+        type: "questionCarousel";
+        id: string;
+        timestamp: number;
+        arrivalIndex: number;
       };
 
   const timelineItems: TimelineItem[] = [];
@@ -213,8 +220,15 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     });
   });
 
-  // Add each question as its own timeline item in arrival order
-  questions?.forEach((question) => {
+  const choiceQuestions = (questions || []).filter(
+    (question) => question.type === "mcq" || question.type === "multi_select"
+  );
+  const nonChoiceQuestions = (questions || []).filter(
+    (question) => question.type !== "mcq" && question.type !== "multi_select"
+  );
+
+  // Add non-choice questions in arrival order
+  nonChoiceQuestions.forEach((question) => {
     timelineItems.push({
       type: "question",
       id: question.q_id,
@@ -228,6 +242,16 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       eventType: question.eventType,
     });
   });
+
+  if (choiceQuestions.length > 0) {
+    const firstTimestamp = Math.min(...choiceQuestions.map((question) => question.timestamp));
+    timelineItems.push({
+      type: "questionCarousel",
+      id: "question_carousel",
+      timestamp: Number.isFinite(firstTimestamp) ? firstTimestamp : Date.now(),
+      arrivalIndex: arrivalIndex++,
+    });
+  }
 
   // Sort by timestamp
   timelineItems?.sort((a, b) => {
@@ -355,6 +379,12 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                             content={item?.content}
                             eventType={item?.eventType}
                           />
+                        </div>
+                      );
+                    case "questionCarousel":
+                      return (
+                        <div key={item?.id} className="mb-4">
+                          <QuestionCarouselCard questions={choiceQuestions as any} />
                         </div>
                       );
                     default:
