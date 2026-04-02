@@ -292,7 +292,7 @@ export function QuestionCarouselCard({ questions }: QuestionCarouselCardProps) {
 
   return (
     <div
-      className="w-full rounded-2xl border border-[#DDE3EB] bg-[#F3F5F8] overflow-hidden max-w-full flex flex-col"
+      className="w-full rounded-2xl border border-[#DDE3EB] bg-[#F3F5F8] overflow-hidden max-w-full flex flex-col max-h-[450px]"
       onClick={() => {
         if (submitted) setCollapsed(true);
       }}
@@ -334,7 +334,7 @@ export function QuestionCarouselCard({ questions }: QuestionCarouselCardProps) {
         )}
       </div>
 
-      <div className="px-4 py-4 sm:px-5">
+      <div className="px-4 py-4 sm:px-5 overflow-y-auto">
         {isReviewStep || submitted ? (
           <div className="space-y-2">
             {questions?.map((question) => {
@@ -408,7 +408,7 @@ export function QuestionCarouselCard({ questions }: QuestionCarouselCardProps) {
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
-                <Button
+                {/* <Button
                   type="button"
                   variant="ghost"
                   className="h-8 w-8 rounded-full"
@@ -416,7 +416,7 @@ export function QuestionCarouselCard({ questions }: QuestionCarouselCardProps) {
                   disabled={!canMoveForwardFromCurrent}
                 >
                   <ChevronRight className="h-4 w-4" />
-                </Button>
+                </Button> */}
               </div>
 
               {currentQuestion.isSkippable ? (
@@ -435,7 +435,7 @@ export function QuestionCarouselCard({ questions }: QuestionCarouselCardProps) {
               <Button
                 type="button"
                 variant="primary"
-                className="rounded-full px-5 h-10 text-sm disabled:text-[#6A6E72]"
+                className="rounded-full px-5 h-10 text-sm disabled:text-white"
                 onClick={handleNext}
                 disabled={!canMoveForwardFromCurrent}
               >

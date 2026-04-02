@@ -9,6 +9,14 @@ import {
 import { ChatMessage } from "@/components/Playground/types";
 import { EditTimelineEntry, SuggestionEntry } from "@/stores/playground-store";
 import { ProgressStep } from "@/components/Playground/sse-types";
+import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
+import { trackableTransformer } from "@/ast/pipeline/trackableTransformer";
+import traverse from "@babel/traverse";
+import { injectPreviewBridge } from "@/lib/preview-bridge";
+import {
+  buildPreviewProxyUrl,
+  isLikelyAbsoluteHttpUrl,
+} from "@/lib/preview-proxy";
 
 export type PromptHistorySnapshot = {
   chat: ChatTimelineItem[] | null;
@@ -216,7 +224,8 @@ export async function replaySnapshot(
     // Convert code snapshot to Map for filesystem operations
     const filesystemMap = new Map<string, string>();
     for (const file of snapshot?.code) {
-      filesystemMap.set(file?.path, file?.content || "");
+      const content = file?.content || "";
+      filesystemMap.set(file?.path, content);
     }
 
     // First, create all parent folders
@@ -254,7 +263,8 @@ export async function replaySnapshot(
       }
 
       // Create file in filesystem - skip typing animation when loading from history
-      codeStore?.handleFSWrite(file?.path, file?.content, language, true);
+      const contentToWrite = filesystemMap.get(file?.path) ?? file?.content;
+      codeStore?.handleFSWrite(file?.path, contentToWrite, language, true);
     }
 
     codeStore?.establishEditorSaveBaseline();
@@ -274,23 +284,67 @@ export async function replaySnapshot(
 
     // Handle preview: if previewUrl exists and dev server is running, use it directly
     // Otherwise rebuild with the new code files
-    const previewUrl = snapshot?.preview?.[0]?.url;
+    const snapshotPreviewUrl = snapshot?.preview?.[0]?.url;
+    const projectId = snapshot?.metadata?.project_id || "";
+    const rawPreviewUrl =
+      snapshotPreviewUrl && isLikelyAbsoluteHttpUrl(snapshotPreviewUrl)
+        ? snapshotPreviewUrl
+        : null;
+    const resolvedPreviewUrl =
+      rawPreviewUrl && projectId
+        ? buildPreviewProxyUrl(projectId, rawPreviewUrl) ?? snapshotPreviewUrl
+        : snapshotPreviewUrl;
     const currentPreviewStatus = previewStore?.status;
     const isDevServerRunning =
       currentPreviewStatus === "ready" || currentPreviewStatus === "starting";
 
-    if (previewUrl && isDevServerRunning) {
+    if (resolvedPreviewUrl && isDevServerRunning) {
       // Dev server is running, update files in WebContainer and use existing preview URL
       // Mount files to WebContainer so dev server picks up changes via HMR
       try {
         const { webContainerService } = await import(
           "@/lib/webcontainer-service"
         );
+        const replayTransformer = trackableTransformer(
+          "replay-debug",
+          (ast, helpers) => {
+            traverse(ast, {
+              JSXOpeningElement(path) {
+                helpers.markTransformed(path.node);
+              },
+            });
+          }
+        );
+        const previewFiles = new Map(filesystemMap);
+        for (const [path, content] of previewFiles.entries()) {
+          const ext = path.split(".").pop()?.toLowerCase();
+          const shouldTransform =
+            ext === "tsx" || ext === "jsx" || ext === "ts" || ext === "js";
+          if (shouldTransform && content) {
+            try {
+              const transformed = runAstPipeline(content, [replayTransformer]);
+              previewFiles.set(path, transformed.code);
+              if (transformed.transformations.length > 0) {
+                console.log(
+                  "[replay-service] Transformations:",
+                  transformed.transformations
+                );
+              }
+            } catch (error) {
+              console.warn(
+                "[replay-service] AST transform failed for preview:",
+                error
+              );
+            }
+          }
+        }
         // Mount will replace all files, and the running dev server will pick up changes
-        await webContainerService.mount(filesystemMap);
+        const bridgedFiles = injectPreviewBridge(previewFiles);
+        await webContainerService.mount(bridgedFiles);
         // Wait a bit for HMR to process the changes
         await new Promise((resolve) => setTimeout(resolve, 500));
-        previewStore?.setPreviewUrl(previewUrl);
+        previewStore?.setRawPreviewUrl(rawPreviewUrl);
+        previewStore?.setPreviewUrl(resolvedPreviewUrl);
         previewStore?.setStatus("ready");
         console.log(
           "[replay-service] Files mounted to WebContainer, using existing dev server with HMR"
@@ -309,9 +363,10 @@ export async function replaySnapshot(
           );
         });
       }
-    } else if (previewUrl) {
+    } else if (resolvedPreviewUrl) {
       // Preview URL exists but dev server is not running, set URL directly
-      previewStore?.setPreviewUrl(previewUrl);
+      previewStore?.setRawPreviewUrl(rawPreviewUrl);
+      previewStore?.setPreviewUrl(resolvedPreviewUrl);
       previewStore?.setStatus("ready");
       console.log(
         "[replay-service] Preview URL restored (dev server not running)"
@@ -325,9 +380,19 @@ export async function replaySnapshot(
     }
   } else {
     // No code in snapshot, just handle preview URL if available
-    const previewUrl = snapshot?.preview?.[0]?.url;
-    if (previewUrl) {
-      previewStore?.setPreviewUrl(previewUrl);
+    const snapshotPreviewUrl = snapshot?.preview?.[0]?.url;
+    const projectId = snapshot?.metadata?.project_id || "";
+    const rawPreviewUrl =
+      snapshotPreviewUrl && isLikelyAbsoluteHttpUrl(snapshotPreviewUrl)
+        ? snapshotPreviewUrl
+        : null;
+    const resolvedPreviewUrl =
+      rawPreviewUrl && projectId
+        ? buildPreviewProxyUrl(projectId, rawPreviewUrl) ?? snapshotPreviewUrl
+        : snapshotPreviewUrl;
+    if (resolvedPreviewUrl) {
+      previewStore?.setRawPreviewUrl(rawPreviewUrl);
+      previewStore?.setPreviewUrl(resolvedPreviewUrl);
       previewStore?.setStatus("ready");
     }
   }

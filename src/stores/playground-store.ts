@@ -93,6 +93,9 @@ interface PlaygroundState {
   // Sidebar state
   isChatSidebarOpen: boolean;
   toggleChatSidebar: () => void;
+  isVisualEditEnabled: boolean;
+  setVisualEditEnabled: (enabled: boolean) => void;
+  toggleVisualEditEnabled: () => void;
 
   // SSE & Stream state
   isStreaming: boolean;
@@ -131,7 +134,7 @@ interface PlaygroundState {
       storage_data: any;
       created_at: string;
       updated_at: string;
-    }>
+    }>,
   ) => void;
 
   // Current prompt value - tracks the current user prompt being processed
@@ -149,16 +152,16 @@ interface PlaygroundState {
   setProgress: (
     mode: "modal" | "inline" | null,
     steps?: ProgressStep[],
-    baselineTimestamp?: number
+    baselineTimestamp?: number,
   ) => void;
   updateProgressStep: (
     stepId: string,
     status: ProgressStepStatus,
-    baselineTimestamp?: number
+    baselineTimestamp?: number,
   ) => void;
   transitionProgress: (
     mode: "modal" | "inline",
-    baselineTimestamp?: number
+    baselineTimestamp?: number,
   ) => void;
   createNewProgressInstance: (baselineTimestamp: number) => void;
 
@@ -166,12 +169,12 @@ interface PlaygroundState {
   inlineProgressSteps: ProgressStep[];
   setInlineProgress: (
     steps: ProgressStep[],
-    baselineTimestamp?: number
+    baselineTimestamp?: number,
   ) => void;
   updateInlineProgressStep: (
     stepId: string,
     status: ProgressStepStatus,
-    baselineTimestamp?: number
+    baselineTimestamp?: number,
   ) => void;
 
   // Legacy support - get current instance for backward compatibility
@@ -211,12 +214,14 @@ interface PlaygroundState {
       id: string;
       title: string;
       options: MultiselectOption[];
-    } | null
+    } | null,
   ) => void;
 
   // Question state (LLM Contract)
   streamState: "streaming" | "awaiting_question" | "completed";
-  setStreamState: (state: "streaming" | "awaiting_question" | "completed") => void;
+  setStreamState: (
+    state: "streaming" | "awaiting_question" | "completed",
+  ) => void;
 
   // Active questions from LLM
   questions: Array<{
@@ -255,7 +260,7 @@ interface PlaygroundState {
           type: "form";
           answers: Array<{ label: string; answer: string | string[] }>;
           skipped: boolean;
-        }
+        },
   ) => void;
   clearQuestionAnswers: () => void;
 
@@ -302,7 +307,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         updateMessage: (id, updates) =>
           set((state) => ({
             messages: state.messages.map((msg) =>
-              msg.id === id ? { ...msg, ...updates } : msg
+              msg.id === id ? { ...msg, ...updates } : msg,
             ),
           })),
 
@@ -335,6 +340,11 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         isChatSidebarOpen: true,
         toggleChatSidebar: () =>
           set((state) => ({ isChatSidebarOpen: !state.isChatSidebarOpen })),
+        isVisualEditEnabled: false,
+        setVisualEditEnabled: (enabled) =>
+          set({ isVisualEditEnabled: enabled }),
+        toggleVisualEditEnabled: () =>
+          set((state) => ({ isVisualEditEnabled: !state.isVisualEditEnabled })),
 
         // SSE & Stream
         isStreaming: false,
@@ -413,14 +423,14 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           const baseline = baselineTimestamp;
           if (!baseline) {
             console.warn(
-              "[PlaygroundStore] setProgress called without baselineTimestamp"
+              "[PlaygroundStore] setProgress called without baselineTimestamp",
             );
             return;
           }
           return set((state) => {
             // Find or create instance for this baseline
             let instance = state.progressInstances.find(
-              (inst) => inst.baselineTimestamp === baseline
+              (inst) => inst.baselineTimestamp === baseline,
             );
             if (!instance) {
               // Create completely new instance with deep copy
@@ -465,7 +475,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
                       mode,
                       steps: [...progressSteps], // Deep copy array
                     }
-                  : inst // Keep old instances untouched
+                  : inst, // Keep old instances untouched
             );
             const currentStep =
               progressSteps.find((s) => s.status === "in_progress") ||
@@ -497,30 +507,30 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           const baseline = baselineTimestamp;
           if (!baseline) {
             console.warn(
-              "[PlaygroundStore] updateProgressStep called without baselineTimestamp"
+              "[PlaygroundStore] updateProgressStep called without baselineTimestamp",
             );
             return;
           }
           return set((state) => {
             // Find instance for this baseline
             const instance = state.progressInstances.find(
-              (inst) => inst.baselineTimestamp === baseline
+              (inst) => inst.baselineTimestamp === baseline,
             );
             if (!instance) {
               console.warn(
-                `[PlaygroundStore] No progress instance found for baseline ${baseline}`
+                `[PlaygroundStore] No progress instance found for baseline ${baseline}`,
               );
               return state;
             }
             // Update steps in instance with deep copy
             const updatedSteps = instance.steps.map((step) =>
-              step.id === stepId ? { ...step, status } : { ...step }
+              step.id === stepId ? { ...step, status } : { ...step },
             );
             const updatedInstances = state.progressInstances.map(
               (inst) =>
                 inst.baselineTimestamp === baseline
                   ? { ...inst, steps: updatedSteps } // New array reference
-                  : inst // Keep old instances untouched
+                  : inst, // Keep old instances untouched
             );
             // Update current instance's currentStepId only if this is the current baseline
             let newCurrentStepId = state.currentStepId;
@@ -536,7 +546,8 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             }
             // Legacy support - update current progressSteps if this is the current instance
             const currentInstance = updatedInstances.find(
-              (inst) => inst.baselineTimestamp === state.currentProgressBaseline
+              (inst) =>
+                inst.baselineTimestamp === state.currentProgressBaseline,
             );
             return {
               progressInstances: updatedInstances,
@@ -552,7 +563,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           const baseline = baselineTimestamp;
           if (!baseline) {
             console.warn(
-              "[PlaygroundStore] transitionProgress called without baselineTimestamp"
+              "[PlaygroundStore] transitionProgress called without baselineTimestamp",
             );
             // Fallback to legacy behavior
             return set((state) => {
@@ -591,12 +602,12 @@ export const usePlaygroundStore = create<PlaygroundState>()(
 
             // Find the instance for this baseline
             const instance = state.progressInstances.find(
-              (inst) => inst.baselineTimestamp === baseline
+              (inst) => inst.baselineTimestamp === baseline,
             );
 
             if (!instance) {
               console.warn(
-                `[PlaygroundStore] No progress instance found for baseline ${baseline}`
+                `[PlaygroundStore] No progress instance found for baseline ${baseline}`,
               );
               return state;
             }
@@ -606,12 +617,12 @@ export const usePlaygroundStore = create<PlaygroundState>()(
               (inst) =>
                 inst.baselineTimestamp === baseline
                   ? { ...inst, mode } // Update mode
-                  : inst // Keep old instances untouched
+                  : inst, // Keep old instances untouched
             );
 
             // Legacy support - only update if this is the current baseline
             const updatedInstance = updatedInstances.find(
-              (inst) => inst.baselineTimestamp === baseline
+              (inst) => inst.baselineTimestamp === baseline,
             );
 
             return {
@@ -646,7 +657,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           const baseline = baselineTimestamp;
           if (!baseline) {
             console.warn(
-              "[PlaygroundStore] updateInlineProgressStep called without baselineTimestamp"
+              "[PlaygroundStore] updateInlineProgressStep called without baselineTimestamp",
             );
             return;
           }
@@ -654,29 +665,29 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             // Find instance for this baseline
             const instance = state.progressInstances.find(
               (inst) =>
-                inst.baselineTimestamp === baseline && inst.mode === "inline"
+                inst.baselineTimestamp === baseline && inst.mode === "inline",
             );
             if (!instance) {
               console.warn(
-                `[PlaygroundStore] No inline progress instance found for baseline ${baseline}`
+                `[PlaygroundStore] No inline progress instance found for baseline ${baseline}`,
               );
               return state;
             }
             // Update steps in instance with deep copy
             const updatedSteps = instance.steps.map((step) =>
-              step.id === stepId ? { ...step, status } : { ...step }
+              step.id === stepId ? { ...step, status } : { ...step },
             );
             const updatedInstances = state.progressInstances.map(
               (inst) =>
                 inst.baselineTimestamp === baseline && inst.mode === "inline"
                   ? { ...inst, steps: updatedSteps } // New array reference
-                  : inst // Keep old instances untouched
+                  : inst, // Keep old instances untouched
             );
             // Legacy support - update current inlineProgressSteps only if this is the current baseline
             const currentInstance = updatedInstances.find(
               (inst) =>
                 inst.baselineTimestamp === state.currentProgressBaseline &&
-                inst.mode === "inline"
+                inst.mode === "inline",
             );
             return {
               progressInstances: updatedInstances,
@@ -713,14 +724,14 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           const baseline = baselineTimestamp;
           if (!baseline) {
             console.warn(
-              "[PlaygroundStore] addEditEntry called without baselineTimestamp"
+              "[PlaygroundStore] addEditEntry called without baselineTimestamp",
             );
             return;
           }
           return set((state) => {
             // Find or create instance for this baseline
             let instance = state.editTimelineInstances.find(
-              (inst) => inst.baselineTimestamp === baseline
+              (inst) => inst.baselineTimestamp === baseline,
             );
             if (!instance) {
               // Create completely new instance
@@ -738,7 +749,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
               const finalInstances = updatedInstances.map((inst) =>
                 inst.baselineTimestamp === baseline
                   ? { ...inst, entries: [{ ...newEntry }] } // Deep copy entry
-                  : inst
+                  : inst,
               );
               // Legacy support - only update if this is the current baseline
               const allEntries = finalInstances.flatMap((inst) => inst.entries);
@@ -763,7 +774,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
                       ...inst,
                       entries: [...inst.entries, { ...newEntry }], // Deep copy entry
                     }
-                  : inst // Keep old instances untouched
+                  : inst, // Keep old instances untouched
             );
             // Legacy support - get all entries from all instances
             const allEntries = updatedInstances.flatMap((inst) => inst.entries);
@@ -814,7 +825,10 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         setMultiselect: (multiselect) => set({ multiselect }),
 
         // Question state (LLM Contract)
-        streamState: "completed" as "streaming" | "awaiting_question" | "completed",
+        streamState: "completed" as
+          | "streaming"
+          | "awaiting_question"
+          | "completed",
         setStreamState: (state) => set({ streamState: state }),
 
         // Active questions from LLM
@@ -846,7 +860,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
               nestedQuestion.question_type ??
                 payload.type ??
                 payload.question_type ??
-                "open_ended"
+                "open_ended",
             ).toLowerCase();
             const normalizedType: QuestionType =
               question.event_type === "chat.suggestion"
@@ -861,12 +875,15 @@ export const usePlaygroundStore = create<PlaygroundState>()(
                       ? "form"
                       : "open_ended";
             const label = String(
-              nestedQuestion.question ?? payload.label ?? payload.question ?? ""
+              nestedQuestion.question ??
+                payload.label ??
+                payload.question ??
+                "",
             );
             const isSkippable = Boolean(
               payload.isSkippable ??
-                payload.is_skippable ??
-                !(nestedQuestion.required as boolean | undefined)
+              payload.is_skippable ??
+              !(nestedQuestion.required as boolean | undefined),
             );
 
             const rawContent =
@@ -883,10 +900,13 @@ export const usePlaygroundStore = create<PlaygroundState>()(
                 if (option && typeof option === "object") {
                   const optionObj = option as Record<string, unknown>;
                   const normalizedLabel = String(
-                    optionObj.label ?? optionObj.text ?? optionObj.value ?? ""
+                    optionObj.label ?? optionObj.text ?? optionObj.value ?? "",
                   );
                   const optionId = String(
-                    optionObj.option_id ?? optionObj.id ?? optionObj.value ?? ""
+                    optionObj.option_id ??
+                      optionObj.id ??
+                      optionObj.value ??
+                      "",
                   );
                   if (normalizedLabel && optionId) {
                     optionIdByLabel[normalizedLabel] = optionId;
@@ -955,7 +975,11 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           string,
           | { type: "open_ended"; answer: string; skipped: boolean }
           | { type: "mcq"; selectedOption: string; skipped: boolean }
-          | { type: "multi_select"; selectedOptions: string[]; skipped: boolean }
+          | {
+              type: "multi_select";
+              selectedOptions: string[];
+              skipped: boolean;
+            }
           | {
               type: "form";
               answers: Array<{ label: string; answer: string | string[] }>;
@@ -1034,6 +1058,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             questionAnswers: {},
             submittedQuestionIds: {},
             modelFamily: DEFAULT_MODEL_FAMILY,
+            isVisualEditEnabled: false,
           });
         },
       }),
@@ -1048,6 +1073,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             desktopContentView: state.desktopContentView,
             deviceView: state.deviceView,
             isChatSidebarOpen: state.isChatSidebarOpen,
+            isVisualEditEnabled: state.isVisualEditEnabled,
 
             // Messages and history
             messages: state.messages,
@@ -1098,8 +1124,8 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             }
           }
         },
-      }
+      },
     ),
-    { name: "playground-store" }
-  )
+    { name: "playground-store" },
+  ),
 );

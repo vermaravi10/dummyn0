@@ -3,8 +3,10 @@
 import { useState, useRef, KeyboardEvent, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { usePlaygroundStore } from "@/stores/playground-store";
+import { usePreviewStore } from "@/stores/preview-store";
 import { useSSE } from "@/hooks/useSSE";
-import { Plus, MessageSquare, Mic, Square } from "lucide-react";
+import { setSelectedNodeId } from "@/ast/visual-edit";
+import { Plus, MessageSquare, Mic, Square, PencilRuler } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buildAllQuestionResponses } from "@/lib/utils/question-payload";
 import { ModelFamilySelect } from "@/components/Playground/ModelFamilySelect";
@@ -32,20 +34,25 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     setStreamState,
     setIsGenerating,
     setIsStreaming,
+    isVisualEditEnabled,
+    setVisualEditEnabled,
   } = usePlaygroundStore();
   const hasModalProgress = progressMode === "modal";
   const isAwaitingQuestion = streamState === "awaiting_question";
   const hasChoiceQuestions = questions.some(
-    (q) => q.type === "mcq" || q.type === "multi_select"
+    (q) => q.type === "mcq" || q.type === "multi_select",
   );
 
+  const previewStatus = usePreviewStore((state) => state.status);
+  const isPreviewReady = previewStatus === "ready";
   // Use projectId from props or generate one
   // Line 27 - Move to useMemo or useState
   const effectiveProjectId = useMemo(
     () => projectId || `prj_${Date.now()}`,
-    [projectId]
+    [projectId],
   );
-  const { startStream, stopStreaming, sendMessage } = useSSE(effectiveProjectId);
+  const { startStream, stopStreaming, sendMessage } =
+    useSSE(effectiveProjectId);
 
   const handleSubmit = async () => {
     if (isAwaitingQuestion && hasChoiceQuestions) return;
@@ -63,7 +70,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
       // Validate all non-skippable questions have answers
       const currentAnswers = questionAnswers;
       const unansweredRequired = questions.filter(
-        (q) => !q.isSkippable && !currentAnswers[q.q_id]
+        (q) => !q.isSkippable && !currentAnswers[q.q_id],
       );
 
       if (unansweredRequired.length > 0) {
@@ -78,7 +85,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
         activeProjectId,
         chatId,
         questions,
-        currentAnswers
+        currentAnswers,
       );
 
       // ChatInput is ALWAYS user_prompt
@@ -153,6 +160,26 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     stopStreaming();
   };
 
+  const handleVisualEditToggle = () => {
+    if (!isPreviewReady) {
+      setVisualEditEnabled(false);
+      setSelectedNodeId(null);
+      return;
+    }
+
+    const nextEnabled = !isVisualEditEnabled;
+    setVisualEditEnabled(nextEnabled);
+    if (!nextEnabled) {
+      setSelectedNodeId(null);
+    }
+  };
+
+  useEffect(() => {
+    if (isPreviewReady || !isVisualEditEnabled) return;
+    setVisualEditEnabled(false);
+    setSelectedNodeId(null);
+  }, [isPreviewReady, isVisualEditEnabled, setVisualEditEnabled]);
+
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -169,6 +196,10 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     }
   };
 
+  const actionPillBase =
+    "h-8 inline-flex items-center rounded-full border border-[#E3ECF5] bg-white text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors";
+  const actionIconSize = "w-4 h-4";
+
   return (
     <div
       className={cn(
@@ -177,7 +208,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
           ? "rounded-b-2xl rounded-t-none border-t-0"
           : "rounded-2xl",
 
-        isMobile ? "mx-4 mb-2" : ""
+        isMobile ? "mx-4 mb-2" : "",
       )}
     >
       {/* Input Area */}
@@ -206,19 +237,54 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
       <div className="flex items-center justify-between px-3 pb-3">
         <div className="flex items-center gap-2 min-w-0">
           {/* Add Attachment */}
-          <button className="w-8 h-8 flex items-center justify-center rounded-full border border-[#E3ECF5] text-[#6A6E72] hover:bg-[#F4F6F9] transition-colors">
-            <Plus className="w-4 h-4" />
+          <button
+            type="button"
+            className={cn(actionPillBase, "w-8 justify-center")}
+            aria-label="Add attachment"
+          >
+            <Plus className={actionIconSize} />
           </button>
 
           <ModelFamilySelect
             disabled={isStreaming || isGenerating}
-            className="max-w-[140px] truncate"
+            className={cn(
+              "!h-8 !px-3 !text-sm max-w-[140px] truncate",
+              "hover:!text-[#192028]",
+            )}
           />
 
           {/* Discuss Mode */}
-          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E3ECF5] text-[#6A6E72] hover:bg-[#F4F6F9] transition-colors text-sm">
-            <MessageSquare className="w-4 h-4" />
+          {/* <button
+            type="button"
+            className={cn(actionPillBase, "gap-1.5 px-3 text-sm")}
+          >
+            <MessageSquare className={actionIconSize} />
             <span>Discuss</span>
+          </button> */}
+
+          <button
+            type="button"
+            onClick={handleVisualEditToggle}
+            disabled={!isPreviewReady}
+            className={cn(
+              "h-8 inline-flex items-center gap-1.5 px-3 rounded-full border transition-colors text-sm",
+              isVisualEditEnabled
+                ? "border-[#435260] bg-[#F0F5FA] text-[#192028]"
+                : "border-[#E3ECF5] bg-white text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028]",
+              !isPreviewReady &&
+                "opacity-50 cursor-not-allowed hover:bg-transparent",
+            )}
+            aria-pressed={isVisualEditEnabled}
+            title={
+              !isPreviewReady
+                ? "Load preview to enable visual edits"
+                : isVisualEditEnabled
+                  ? "Disable visual edits"
+                  : "Enable visual edits"
+            }
+          >
+            <PencilRuler className={actionIconSize} />
+            <span>Edit</span>
           </button>
         </div>
 
@@ -248,8 +314,8 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
                   ? hasChoiceQuestions
                     ? true
                     : questions.some(
-                      (q) => !q.isSkippable && !questionAnswers[q.q_id]
-                    ) && !inputValue.trim()
+                        (q) => !q.isSkippable && !questionAnswers[q.q_id],
+                      ) && !inputValue.trim()
                   : !inputValue.trim()
               }
               className="w-8 h-8"

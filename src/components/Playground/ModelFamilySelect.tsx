@@ -53,7 +53,7 @@ export function ModelFamilySelect({
         >
           {MODEL_FAMILY_VALUES.map((value) => (
             <DropdownMenuRadioItem key={value} value={value}>
-              {value}
+              {value.toLocaleUpperCase()}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

@@ -44,13 +44,28 @@ export async function postCodeSaveBuild(
     body: JSON.stringify({
       project_id: body.project_id,
       files,
-      commit_message: body.commit_message ?? "Visual Changes",
+      commit_message: body.commit_message ?? "Code Changes",
     }),
   });
 
   if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Build failed (${res.status}): ${text || res.statusText}`);
+    let parsed: unknown = null;
+    try {
+      parsed = await res.json();
+    } catch {
+      parsed = null;
+    }
+
+    const payload = (parsed ?? {}) as {
+      error?: string | { error?: string; message?: string };
+      message?: string;
+    };
+    const errorMessage =
+      typeof payload.error === "string"
+        ? payload.error
+        : payload.error?.error || payload.error?.message || payload.message;
+
+    throw new Error(errorMessage || `Build failed (${res.status})`);
   }
 
   const data = (await res.json()) as CodeSaveBuildResponse;
