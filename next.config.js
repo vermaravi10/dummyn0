@@ -1,7 +1,4 @@
 /** @type {import('next').NextConfig} */
-const enableWebContainerIsolation =
-  process.env.ENABLE_WEBCONTAINER_ISOLATION === "true";
-
 const nextConfig = {
   reactCompiler: true,
   basePath: "",
@@ -10,10 +7,6 @@ const nextConfig = {
   },
 
   async headers() {
-    if (!enableWebContainerIsolation) {
-      return [];
-    }
-
     return [
       {
         source: "/:path*",
