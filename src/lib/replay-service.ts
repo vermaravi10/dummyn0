@@ -13,6 +13,10 @@ import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
 import { trackableTransformer } from "@/ast/pipeline/trackableTransformer";
 import traverse from "@babel/traverse";
 import { injectPreviewBridge } from "@/lib/preview-bridge";
+import {
+  buildPreviewProxyUrl,
+  isLikelyAbsoluteHttpUrl,
+} from "@/lib/preview-proxy";
 
 export type PromptHistorySnapshot = {
   chat: ChatTimelineItem[] | null;
@@ -278,12 +282,21 @@ export async function replaySnapshot(
 
     // Handle preview: if previewUrl exists and dev server is running, use it directly
     // Otherwise rebuild with the new code files
-    const previewUrl = snapshot?.preview?.[0]?.url;
+    const snapshotPreviewUrl = snapshot?.preview?.[0]?.url;
+    const projectId = snapshot?.metadata?.project_id || "";
+    const rawPreviewUrl =
+      snapshotPreviewUrl && isLikelyAbsoluteHttpUrl(snapshotPreviewUrl)
+        ? snapshotPreviewUrl
+        : null;
+    const resolvedPreviewUrl =
+      rawPreviewUrl && projectId
+        ? buildPreviewProxyUrl(projectId, rawPreviewUrl) ?? snapshotPreviewUrl
+        : snapshotPreviewUrl;
     const currentPreviewStatus = previewStore?.status;
     const isDevServerRunning =
       currentPreviewStatus === "ready" || currentPreviewStatus === "starting";
 
-    if (previewUrl && isDevServerRunning) {
+    if (resolvedPreviewUrl && isDevServerRunning) {
       // Dev server is running, update files in WebContainer and use existing preview URL
       // Mount files to WebContainer so dev server picks up changes via HMR
       try {
@@ -328,7 +341,8 @@ export async function replaySnapshot(
         await webContainerService.mount(bridgedFiles);
         // Wait a bit for HMR to process the changes
         await new Promise((resolve) => setTimeout(resolve, 500));
-        previewStore?.setPreviewUrl(previewUrl);
+        previewStore?.setRawPreviewUrl(rawPreviewUrl);
+        previewStore?.setPreviewUrl(resolvedPreviewUrl);
         previewStore?.setStatus("ready");
         console.log(
           "[replay-service] Files mounted to WebContainer, using existing dev server with HMR"
@@ -347,9 +361,10 @@ export async function replaySnapshot(
           );
         });
       }
-    } else if (previewUrl) {
+    } else if (resolvedPreviewUrl) {
       // Preview URL exists but dev server is not running, set URL directly
-      previewStore?.setPreviewUrl(previewUrl);
+      previewStore?.setRawPreviewUrl(rawPreviewUrl);
+      previewStore?.setPreviewUrl(resolvedPreviewUrl);
       previewStore?.setStatus("ready");
       console.log(
         "[replay-service] Preview URL restored (dev server not running)"
@@ -363,9 +378,19 @@ export async function replaySnapshot(
     }
   } else {
     // No code in snapshot, just handle preview URL if available
-    const previewUrl = snapshot?.preview?.[0]?.url;
-    if (previewUrl) {
-      previewStore?.setPreviewUrl(previewUrl);
+    const snapshotPreviewUrl = snapshot?.preview?.[0]?.url;
+    const projectId = snapshot?.metadata?.project_id || "";
+    const rawPreviewUrl =
+      snapshotPreviewUrl && isLikelyAbsoluteHttpUrl(snapshotPreviewUrl)
+        ? snapshotPreviewUrl
+        : null;
+    const resolvedPreviewUrl =
+      rawPreviewUrl && projectId
+        ? buildPreviewProxyUrl(projectId, rawPreviewUrl) ?? snapshotPreviewUrl
+        : snapshotPreviewUrl;
+    if (resolvedPreviewUrl) {
+      previewStore?.setRawPreviewUrl(rawPreviewUrl);
+      previewStore?.setPreviewUrl(resolvedPreviewUrl);
       previewStore?.setStatus("ready");
     }
   }

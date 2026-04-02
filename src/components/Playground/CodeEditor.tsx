@@ -4,14 +4,18 @@ import { useRef, useEffect, useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useCodeStore } from "@/stores/code-store";
 import { usePlaygroundStore } from "@/stores/playground-store";
-import { usePreviewStore } from "@/stores/preview-store";
 import { X, FileCode, Loader2, FileText, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { createVisualEditSession, initializeVisualEdit } from "@/ast/visual-edit";
+import {
+  createVisualEditSession,
+  getSelectedNodeId,
+  initializeVisualEdit,
+} from "@/ast/visual-edit";
 import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
 import { stripN0IdsFromCode } from "@/ast/strip-n0-ids";
 import { runReconciliationAfterEdit } from "@/ast-engine/reconciliation/reconciliationAdapter";
 import { notify } from "@/lib/notify";
+import { publishPreviewFromFilesystem } from "@/lib/preview-publish";
 
 // Dynamic import Monaco to avoid SSR issues
 const Editor = dynamic(
@@ -227,7 +231,6 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     markStreamingComplete,
     currentlyTyping,
   } = useCodeStore();
-  const { updateFile } = usePreviewStore();
   const { isStreaming: isGlobalStreaming } = usePlaygroundStore();
 
   const editorRef = useRef<any>(null);
@@ -280,16 +283,18 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
         currentCode: activeFileNode.content,
         currentAST: ast,
         currentFilePath: activeTab,
-        selectedNodeId: null,
+        selectedNodeId: getSelectedNodeId(),
       });
       initializeVisualEdit({
         session,
         handlers: {
           setAST: () => undefined,
           setCode: () => undefined,
-          updateEditor: (code) =>
-            handleFSWrite(activeTab, code, activeFileNode.language, true),
-          updatePreview: (code) => updateFile(activeTab, code),
+          updateEditor: (filePath, code) => {
+            const targetNode = getNode(filePath);
+            handleFSWrite(filePath, code, targetNode?.language, true);
+          },
+          updatePreview: () => undefined,
         },
       });
     } catch (error) {
@@ -300,7 +305,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     activeFileNode?.content,
     activeFileNode?.language,
     handleFSWrite,
-    updateFile,
+    getNode,
   ]);
 
   // Use typing effect for streaming files
@@ -507,12 +512,12 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
       const sanitizedCode = stripN0IdsFromCode(activeTab, finalCode);
 
       handleFSWrite(activeTab, sanitizedCode, activeFileNode.language, true);
-      updateFile(activeTab, sanitizedCode);
+      await publishPreviewFromFilesystem({ commitMessage: "Manual Save" });
 
       if (reconciliation.report.errors.length > 0) {
         notify.error("Saved with reconciliation warnings");
       } else {
-        notify.success("File saved");
+        notify.success("File saved and preview updated");
       }
     } catch (error) {
       notify.error("Failed to save file");
@@ -520,7 +525,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     } finally {
       setIsSaving(false);
     }
-  }, [activeTab, activeFileNode, handleFSWrite, updateFile]);
+  }, [activeTab, activeFileNode, handleFSWrite]);
 
   return (
     <div

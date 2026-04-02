@@ -2,15 +2,27 @@
 
 import { useMemo, useState } from "react";
 import {
+  applyTextFromUI,
   applyStyleFromUI,
+  getPendingVisualEditFiles,
+  getVisualEditHistory,
   getSelectedNodeId,
+  onPendingVisualEditFilesChange,
   onSelectedNodeChange,
+  onVisualEditHistoryChange,
+  resetVisualEditHistoryEntry,
+  saveVisualEdits,
+  type VisualEditHistoryEntry,
 } from "@/ast/visual-edit";
 import { useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { Link2, Palette, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronUp, History, Loader2, RotateCcw, Sparkles } from "lucide-react";
+import { notify } from "@/lib/notify";
 
 export function VisualEditPanel() {
+  const [textContent, setTextContent] = useState("");
+  const [fontSize, setFontSize] = useState("");
+  const [fontWeight, setFontWeight] = useState("");
   const [padding, setPadding] = useState("");
   const [paddingTop, setPaddingTop] = useState("");
   const [paddingRight, setPaddingRight] = useState("");
@@ -25,17 +37,63 @@ export function VisualEditPanel() {
   const [backgroundColor, setBackgroundColor] = useState("");
   const [linkPadding, setLinkPadding] = useState(true);
   const [linkMargin, setLinkMargin] = useState(true);
+  const [isSavingVisualEdits, setIsSavingVisualEdits] = useState(false);
+  const [pendingVisualFiles, setPendingVisualFiles] = useState<string[]>(() =>
+    getPendingVisualEditFiles(),
+  );
   const [lastSelected, setLastSelected] = useState<string | null>(() =>
     getSelectedNodeId(),
   );
+  const [isHistoryCollapsed, setIsHistoryCollapsed] = useState(false);
+  const [historyEntries, setHistoryEntries] = useState<VisualEditHistoryEntry[]>(
+    () => getVisualEditHistory(),
+  );
+  const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
 
   useEffect(() => {
     return onSelectedNodeChange(setLastSelected);
   }, []);
 
+  useEffect(() => {
+    return onPendingVisualEditFilesChange((files) => {
+      setPendingVisualFiles(files);
+    });
+  }, []);
+
+  useEffect(() => {
+    return onVisualEditHistoryChange((entries) => {
+      setHistoryEntries(entries);
+      setSelectedHistoryId((prev) => {
+        if (!entries.length) return null;
+        if (prev && entries.some((entry) => entry.id === prev)) return prev;
+        return entries[entries.length - 1]?.id ?? null;
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      const files = getPendingVisualEditFiles();
+      setPendingVisualFiles((prev) => {
+        if (
+          prev.length === files.length &&
+          prev.every((path, index) => path === files[index])
+        ) {
+          return prev;
+        }
+        return files;
+      });
+    }, 400);
+
+    return () => window.clearInterval(interval);
+  }, []);
+
   const canApply = useMemo(() => {
     const hasSelection = Boolean(lastSelected);
     const hasValue = [
+      textContent,
+      fontSize,
+      fontWeight,
       padding,
       paddingTop,
       paddingRight,
@@ -52,6 +110,9 @@ export function VisualEditPanel() {
     return hasSelection && hasValue;
   }, [
     lastSelected,
+    textContent,
+    fontSize,
+    fontWeight,
     padding,
     paddingTop,
     paddingRight,
@@ -65,6 +126,16 @@ export function VisualEditPanel() {
     color,
     backgroundColor,
   ]);
+
+  const selectedHistoryEntry = useMemo(() => {
+    if (!historyEntries.length) return null;
+    if (!selectedHistoryId) return historyEntries[historyEntries.length - 1] ?? null;
+    return (
+      historyEntries.find((entry) => entry.id === selectedHistoryId) ??
+      historyEntries[historyEntries.length - 1] ??
+      null
+    );
+  }, [historyEntries, selectedHistoryId]);
 
   const toColorValue = (value: string): string => {
     const trimmed = value.trim();
@@ -98,21 +169,6 @@ export function VisualEditPanel() {
     setColor("#FFFFFF");
   };
 
-  const resetAll = (): void => {
-    setPadding("");
-    setPaddingTop("");
-    setPaddingRight("");
-    setPaddingBottom("");
-    setPaddingLeft("");
-    setMargin("");
-    setMarginTop("");
-    setMarginRight("");
-    setMarginBottom("");
-    setMarginLeft("");
-    setColor("");
-    setBackgroundColor("");
-  };
-
   const handleApply = () => {
     const selected = getSelectedNodeId();
     setLastSelected(selected);
@@ -127,7 +183,9 @@ export function VisualEditPanel() {
     const payloadMarginBottom = linkMargin ? "" : marginBottom;
     const payloadMarginLeft = linkMargin ? "" : marginLeft;
 
-    applyStyleFromUI({
+    const stylePayload = {
+      fontSize,
+      fontWeight,
       padding,
       paddingTop: payloadPaddingTop,
       paddingRight: payloadPaddingRight,
@@ -140,12 +198,66 @@ export function VisualEditPanel() {
       marginLeft: payloadMarginLeft,
       color,
       backgroundColor,
-    });
+    };
+    const hasStyleValues = Object.values(stylePayload).some(
+      (value) => typeof value === "string" && value.trim().length > 0,
+    );
+    if (hasStyleValues) {
+      applyStyleFromUI(stylePayload);
+    }
+    if (textContent.trim().length > 0) {
+      applyTextFromUI(textContent);
+    }
+
+    window.setTimeout(() => {
+      setPendingVisualFiles(getPendingVisualEditFiles());
+      setLastSelected(getSelectedNodeId());
+    }, 120);
+  };
+
+  const handleSaveVisualEdits = async () => {
+    if (pendingVisualFiles.length === 0 || isSavingVisualEdits) return;
+    try {
+      setIsSavingVisualEdits(true);
+      await saveVisualEdits();
+      notify.success("Visual edits saved and preview updated");
+    } catch (error) {
+      notify.error("Failed to save visual edits");
+      console.error("[visual-edit] save failed", error);
+    } finally {
+      setIsSavingVisualEdits(false);
+    }
+  };
+
+  const handleResetHistoryEntry = (entryId: string): void => {
+    const didReset = resetVisualEditHistoryEntry(entryId);
+    if (didReset) {
+      notify.success("Change reset. Save changes to publish.");
+    } else {
+      notify.error("Unable to reset this change");
+    }
   };
 
   return (
-    <div className="h-full max-h-full w-full overflow-y-auto rounded-2xl border border-[#E3ECF5] bg-white/95 p-3 text-sm shadow-xl backdrop-blur">
-      <div className="mb-3 rounded-xl border border-[#E3ECF5] bg-[#F8FAFC] p-3">
+    <div className="relative isolate h-full max-h-full w-full overflow-y-auto rounded-2xl border border-[#D6E1EE] bg-[#F6F4FA] p-3 text-sm shadow-xl">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-20 -right-14 h-72 w-72 rounded-full bg-[radial-gradient(circle,_rgba(255,186,132,0.82)_0%,_rgba(255,186,132,0.44)_38%,_rgba(255,186,132,0)_74%)] blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-24 -left-20 h-80 w-80 rounded-full bg-[radial-gradient(circle,_rgba(178,154,255,0.78)_0%,_rgba(178,154,255,0.4)_40%,_rgba(178,154,255,0)_76%)] blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute top-[36%] left-[38%] h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,_rgba(218,195,255,0.46)_0%,_rgba(218,195,255,0.24)_42%,_rgba(218,195,255,0)_76%)] blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 rounded-2xl bg-[linear-gradient(180deg,_rgba(255,255,255,0.44)_0%,_rgba(255,255,255,0.2)_100%)]"
+      />
+
+      <div className="relative z-10 mb-3 rounded-xl border border-[#E3ECF5] bg-[#F8FAFC] p-3">
         <div className="flex items-center justify-between gap-2">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-1 text-xs font-semibold text-[#435260]">
             <Sparkles className="h-3.5 w-3.5" />
@@ -160,7 +272,40 @@ export function VisualEditPanel() {
         </p>
       </div>
 
-      <div className="space-y-3">
+      <div className="relative z-10 space-y-3">
+        <section className="rounded-xl border border-[#E3ECF5] p-3">
+          <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#6A6E72]">
+            Text
+          </h4>
+          <textarea
+            value={textContent}
+            onChange={(event) => setTextContent(event.target.value)}
+            rows={3}
+            className="w-full rounded-lg border border-[#E3ECF5] px-3 py-2 text-sm text-[#192028] outline-none placeholder:text-[#9CA3AF] focus:border-[#C8D6E8]"
+            placeholder="Update selected element text"
+          />
+        </section>
+
+        <section className="rounded-xl border border-[#E3ECF5] p-3">
+          <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#6A6E72]">
+            Typography
+          </h4>
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              value={fontSize}
+              onChange={(event) => setFontSize(event.target.value)}
+              className="h-9 rounded-lg border border-[#E3ECF5] px-3 text-sm text-[#192028] outline-none placeholder:text-[#9CA3AF] focus:border-[#C8D6E8]"
+              placeholder="font size (16px)"
+            />
+            <input
+              value={fontWeight}
+              onChange={(event) => setFontWeight(event.target.value)}
+              className="h-9 rounded-lg border border-[#E3ECF5] px-3 text-sm text-[#192028] outline-none placeholder:text-[#9CA3AF] focus:border-[#C8D6E8]"
+              placeholder="font weight (600)"
+            />
+          </div>
+        </section>
+
         <section className="rounded-xl border border-[#E3ECF5] p-3">
           <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#6A6E72]">
             Smart Presets
@@ -228,8 +373,12 @@ export function VisualEditPanel() {
                   : "border-[#E3ECF5] bg-white text-[#6A6E72]",
               )}
             >
-              <Link2 className="h-3 w-3" />
-              Link
+              {linkPadding ? (
+                <ChevronDown className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronUp className="h-3.5 w-3.5" />
+              )}
+              {linkPadding ? "Expand" : "Collapse"}
             </button>
           </div>
           <input
@@ -263,8 +412,12 @@ export function VisualEditPanel() {
                   : "border-[#E3ECF5] bg-white text-[#6A6E72]",
               )}
             >
-              <Link2 className="h-3 w-3" />
-              Link
+              {linkMargin ? (
+                <ChevronDown className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronUp className="h-3.5 w-3.5" />
+              )}
+              {linkMargin ? "Expand" : "Collapse"}
             </button>
           </div>
           <input
@@ -282,23 +435,151 @@ export function VisualEditPanel() {
             </div>
           ) : null}
         </section>
-      </div>
 
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#E3ECF5] pt-3">
-        <button
-          type="button"
-          onClick={resetAll}
-          className="h-9 rounded-lg border border-[#E3ECF5] px-3 text-sm text-[#435260] hover:bg-[#F4F6F9]"
-        >
-          Reset
-        </button>
         <button
           type="button"
           onClick={handleApply}
           disabled={!canApply}
-          className="h-9 rounded-lg bg-[#192028] px-4 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-9 w-full rounded-lg bg-[#192028] px-4 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           Apply Changes
+        </button>
+
+        <section className="rounded-xl border border-[#E3ECF5] p-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h4 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#6A6E72]">
+              <History className="h-3.5 w-3.5" />
+              Edit History
+            </h4>
+            <div className="inline-flex items-center gap-2">
+              <span className="text-xs text-[#6A6E72]">{historyEntries.length} total</span>
+              <button
+                type="button"
+                onClick={() => setIsHistoryCollapsed((value) => !value)}
+                className="inline-flex items-center rounded-md border border-[#E3ECF5] bg-white p-1 text-[#6A6E72] hover:bg-[#F8FAFC]"
+                aria-label={isHistoryCollapsed ? "Expand history" : "Collapse history"}
+                title={isHistoryCollapsed ? "Expand history" : "Collapse history"}
+              >
+                {isHistoryCollapsed ? (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {isHistoryCollapsed ? (
+            <p className="rounded-lg border border-dashed border-[#E3ECF5] px-3 py-2 text-xs text-[#6A6E72]">
+              History collapsed.
+            </p>
+          ) : historyEntries.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-[#E3ECF5] px-3 py-2 text-xs text-[#6A6E72]">
+              No visual edits yet.
+            </p>
+          ) : (
+            <>
+              <div className="max-h-44 space-y-2 overflow-y-auto pr-1">
+                {historyEntries
+                  .slice()
+                  .reverse()
+                  .map((entry) => (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      onClick={() => setSelectedHistoryId(entry.id)}
+                      className={cn(
+                        "w-full rounded-lg border px-2 py-2 text-left",
+                        selectedHistoryEntry?.id === entry.id
+                          ? "border-[#C8D6E8] bg-[#F4F8FD]"
+                          : "border-[#E3ECF5] bg-white hover:bg-[#F8FAFC]",
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="truncate text-xs font-medium text-[#192028]">
+                          {entry.filePath}
+                        </p>
+                        <div className="inline-flex items-center gap-1">
+                          <span
+                            className={cn(
+                              "rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase",
+                              entry.status === "saved"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-amber-50 text-amber-700",
+                            )}
+                          >
+                            {entry.status}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              handleResetHistoryEntry(entry.id);
+                            }}
+                            className="inline-flex items-center rounded-md border border-[#E3ECF5] bg-white p-1 text-[#6A6E72] hover:bg-[#F8FAFC]"
+                            aria-label="Reset this change"
+                            title="Reset this change"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                      <p className="mt-1 truncate font-mono text-[11px] text-[#6A6E72]">
+                        {entry.nodeId}
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#6A6E72]">
+                        {new Date(entry.timestamp).toLocaleTimeString()}
+                      </p>
+                      {entry.revertedAt ? (
+                        <p className="mt-1 text-[11px] text-[#6A6E72]">
+                          Reset {new Date(entry.revertedAt).toLocaleTimeString()}
+                        </p>
+                      ) : null}
+
+                      {selectedHistoryEntry?.id === entry.id ? (
+                        <div className="mt-2 rounded-md border border-[#E3ECF5] bg-[#F8FAFC] p-2">
+                          <p className="mb-1.5 text-[11px] text-[#6A6E72]">
+                            {entry.savedAt
+                              ? `Saved ${new Date(entry.savedAt).toLocaleTimeString()}`
+                              : "Not saved"}
+                          </p>
+                          <div className="max-h-28 space-y-1 overflow-y-auto">
+                            {Object.entries(entry.changes).map(([key, value]) => (
+                              <div
+                                key={key}
+                                className="grid grid-cols-[92px_1fr] items-start gap-2 text-[11px]"
+                              >
+                                <span className="font-mono text-[#6A6E72]">{key}</span>
+                                <span className="break-words font-mono text-[#192028]">
+                                  {value}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+                    </button>
+                  ))}
+              </div>
+            </>
+          )}
+        </section>
+
+        <button
+          type="button"
+          onClick={handleSaveVisualEdits}
+          disabled={pendingVisualFiles.length === 0 || isSavingVisualEdits}
+          className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#192028] px-4 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isSavingVisualEdits ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Saving...
+            </>
+          ) : (
+            `Save Changes (${pendingVisualFiles.length})`
+          )}
         </button>
       </div>
     </div>
