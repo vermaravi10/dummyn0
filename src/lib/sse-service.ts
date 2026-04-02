@@ -1,5 +1,6 @@
 // SSE Service for handling Server-Sent Events
 import { SSEEvent, SSEEventEnvelope } from "@/components/Playground/sse-types";
+import { DEFAULT_MODEL_FAMILY } from "@/lib/model-family";
 
 export interface SSECallbacks {
   onEvent?: (event: SSEEvent) => void;
@@ -115,6 +116,8 @@ export class SSEService {
           "progress.update",
           "progress.transition",
           "fs.create",
+          "fs.add",
+          "fs.patch",
           "fs.write",
           "fs.delete",
           "edit.read",
@@ -185,8 +188,8 @@ export class SSEService {
           bodyOverride ?? {
             prompt: prompt,
             user_input: prompt,
-            model_family: "gpt",
-            requested_model: "gpt",
+            model_family: DEFAULT_MODEL_FAMILY,
+            requested_model: DEFAULT_MODEL_FAMILY,
             stream: true,
             project_id: projectId,
             chat_id: conversationId, // conversation_id is chat_id

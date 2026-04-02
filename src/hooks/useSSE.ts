@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useCallback } from "react";
 import { sseService } from "@/lib/sse-service";
@@ -11,8 +11,7 @@ import { usePlaygroundStore } from "@/stores/playground-store";
 import { useCodeStore } from "@/stores/code-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
-
-const DEFAULT_MODEL = "gpt";
+import { withPreviewCacheBust } from "@/lib/preview-url";
 
 export function useSSE(projectId: string): {
   startStream: (prompt: string) => Promise<void>;
@@ -57,6 +56,7 @@ export function useSSE(projectId: string): {
     addQuestion,
     setStreamState,
     setPromptHistory,
+    modelFamily,
   } = usePlaygroundStore();
 
   // Track if we've already switched to code mode for this stream
@@ -541,7 +541,8 @@ export function useSSE(projectId: string): {
           break;
         }
 
-        case "fs.write": {
+        case "fs.write":
+        case "fs.patch": {
           const path = event.payload.path as string;
           const content = event.payload.content as string;
           const language = (event.payload.language as string) || undefined;
@@ -564,7 +565,7 @@ export function useSSE(projectId: string): {
             hasSwitchedToCodeRef.current = true;
           }
 
-          console.log("FS write:", path, `(${content.length} chars)`);
+          console.log(`${event.event_type}:`, path, `(${content.length} chars)`);
           break;
         }
 
@@ -717,8 +718,9 @@ export function useSSE(projectId: string): {
           } else {
             if (deployedUrl) {
               // Backend-managed deployment URL is now the source of truth for preview
-              setPreviewUrl(deployedUrl);
-              usePreviewStore.getState().setPreviewUrl(deployedUrl);
+              const freshPreviewUrl = withPreviewCacheBust(deployedUrl);
+              setPreviewUrl(freshPreviewUrl);
+              usePreviewStore.getState().setPreviewUrl(freshPreviewUrl);
               usePreviewStore.getState().setStatus("ready");
               usePreviewStore.getState().setError(null);
             } else {
@@ -744,6 +746,8 @@ export function useSSE(projectId: string): {
             collectedEventsRef.current = [];
             setCurrentPromptValue(null);
             refreshPromptHistory(1500, 6);
+
+            useCodeStore.getState().establishEditorSaveBaseline();
           }
           break;
         }
@@ -848,6 +852,7 @@ export function useSSE(projectId: string): {
         collectedEventsRef.current = [];
         // Clear streaming state to ensure files from history don't interfere with new stream typing animation
         useCodeStore.getState().clearStreamingState();
+        useCodeStore.getState().clearEditorSaveBaseline();
 
         // Update current prompt value in store and ref
         setCurrentPromptValue(prompt);
@@ -894,8 +899,8 @@ export function useSSE(projectId: string): {
         const requestPayload = {
           prompt,
           user_input: prompt,
-          model_family: DEFAULT_MODEL,
-          requested_model: DEFAULT_MODEL,
+          model_family: modelFamily,
+          requested_model: modelFamily,
           stream: true,
           project_id: projectId,
           chat_id: convId,
@@ -947,6 +952,7 @@ export function useSSE(projectId: string): {
     [
       projectId,
       conversationId,
+      modelFamily,
       setIsGenerating,
       setIsStreaming,
       setConversationId,
@@ -1008,8 +1014,8 @@ export function useSSE(projectId: string): {
         const bodyOverride = {
           ...input,
           user_input: input.prompt ?? "",
-          model_family: DEFAULT_MODEL,
-          requested_model: DEFAULT_MODEL,
+          model_family: modelFamily,
+          requested_model: modelFamily,
           stream: true,
         } as const;
 
@@ -1059,6 +1065,7 @@ export function useSSE(projectId: string): {
     [
       projectId,
       conversationId,
+      modelFamily,
       setConversationId,
       setIsGenerating,
       setIsStreaming,

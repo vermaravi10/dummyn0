@@ -1,0 +1,63 @@
+"use client";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+import { MODEL_FAMILY_VALUES, type ModelFamily } from "@/lib/model-family";
+import { usePlaygroundStore } from "@/stores/playground-store";
+import { ChevronDown } from "lucide-react";
+
+interface ModelFamilySelectProps {
+  disabled?: boolean;
+  /** Compact trigger for mobile inline row */
+  size?: "default" | "compact";
+  className?: string;
+}
+
+export function ModelFamilySelect({
+  disabled = false,
+  size = "default",
+  className,
+}: ModelFamilySelectProps) {
+  const modelFamily = usePlaygroundStore((s) => s.modelFamily);
+  const setModelFamily = usePlaygroundStore((s) => s.setModelFamily);
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild disabled={disabled}>
+        <button
+          type="button"
+          aria-label="Model family"
+          className={cn(
+            "inline-flex items-center gap-1 rounded-full border border-[#E3ECF5] bg-white text-[#192028] hover:bg-[#F4F6F9] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#D4E4FF]",
+            size === "compact"
+              ? "h-7 md:h-8 px-2 md:px-2.5 text-xs md:text-sm"
+              : "h-8 px-2.5 text-sm",
+            disabled && "opacity-50 pointer-events-none",
+            className,
+          )}
+        >
+          <span className="font-medium tabular-nums">{modelFamily}</span>
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-[8rem]">
+        <DropdownMenuRadioGroup
+          value={modelFamily}
+          onValueChange={(v) => setModelFamily(v as ModelFamily)}
+        >
+          {MODEL_FAMILY_VALUES.map((value) => (
+            <DropdownMenuRadioItem key={value} value={value}>
+              {value}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

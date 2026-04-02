@@ -90,9 +90,19 @@ export interface FSWriteEvent {
   event_type: "fs.write";
   payload: {
     path: string;
-    kind: "file";
+    kind?: "file";
     language?: string;
     content: string;
+  };
+}
+
+export interface FSPatchEvent {
+  event_type: "fs.patch";
+  payload: {
+    path: string;
+    language?: string;
+    content: string;
+    version?: number;
   };
 }
 
@@ -360,6 +370,7 @@ export type SSEEvent =
   | ProgressTransitionEvent
   | FSCreateEvent
   | FSWriteEvent
+  | FSPatchEvent
   | FSDeleteEvent
   | EditReadEvent
   | EditStartEvent

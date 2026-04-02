@@ -5,6 +5,7 @@ import { usePlaygroundStore } from "@/stores/playground-store";
 import { Mic, Plus } from "lucide-react";
 import { KeyboardEvent, useMemo, useRef, useState } from "react";
 import { Button } from "../ui/button";
+import { ModelFamilySelect } from "@/components/Playground/ModelFamilySelect";
 interface MobileChatInputProps {
   projectId?: string;
 }
@@ -74,6 +75,12 @@ export function MobileChatInput({ projectId }: MobileChatInputProps) {
         >
           <Plus className="w-5 h-5 text-[#192028]" strokeWidth={2.5} />
         </Button>
+
+        <ModelFamilySelect
+          disabled={isGenerating || isStreaming}
+          size="compact"
+          className="flex-shrink-0 max-w-[100px] truncate"
+        />
 
         {/* Input Field */}
         <input

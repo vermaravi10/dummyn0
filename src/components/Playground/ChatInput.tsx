@@ -7,6 +7,7 @@ import { useSSE } from "@/hooks/useSSE";
 import { Plus, MessageSquare, Mic, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buildAllQuestionResponses } from "@/lib/utils/question-payload";
+import { ModelFamilySelect } from "@/components/Playground/ModelFamilySelect";
 interface ChatInputProps {
   isMobile?: boolean;
   projectId?: string;
@@ -34,6 +35,9 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
   } = usePlaygroundStore();
   const hasModalProgress = progressMode === "modal";
   const isAwaitingQuestion = streamState === "awaiting_question";
+  const hasChoiceQuestions = questions.some(
+    (q) => q.type === "mcq" || q.type === "multi_select"
+  );
 
   // Use projectId from props or generate one
   // Line 27 - Move to useMemo or useState
@@ -44,6 +48,8 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
   const { startStream, stopStreaming, sendMessage } = useSSE(effectiveProjectId);
 
   const handleSubmit = async () => {
+    if (isAwaitingQuestion && hasChoiceQuestions) return;
+
     // If awaiting questions, validate and submit answers
     if (isAwaitingQuestion) {
       const activeProjectId = projectId || storeProjectId;
@@ -198,11 +204,16 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
 
       {/* Action Bar */}
       <div className="flex items-center justify-between px-3 pb-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           {/* Add Attachment */}
           <button className="w-8 h-8 flex items-center justify-center rounded-full border border-[#E3ECF5] text-[#6A6E72] hover:bg-[#F4F6F9] transition-colors">
             <Plus className="w-4 h-4" />
           </button>
+
+          <ModelFamilySelect
+            disabled={isStreaming || isGenerating}
+            className="max-w-[140px] truncate"
+          />
 
           {/* Discuss Mode */}
           <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E3ECF5] text-[#6A6E72] hover:bg-[#F4F6F9] transition-colors text-sm">
@@ -234,7 +245,9 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
               onClick={handleSubmit}
               disabled={
                 isAwaitingQuestion
-                  ? questions.some(
+                  ? hasChoiceQuestions
+                    ? true
+                    : questions.some(
                       (q) => !q.isSkippable && !questionAnswers[q.q_id]
                     ) && !inputValue.trim()
                   : !inputValue.trim()

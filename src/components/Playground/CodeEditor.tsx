@@ -4,8 +4,13 @@ import { useRef, useEffect, useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useCodeStore } from "@/stores/code-store";
 import { usePlaygroundStore } from "@/stores/playground-store";
-import { X, FileCode, Loader2, FileText } from "lucide-react";
+import { usePreviewStore } from "@/stores/preview-store";
+import { X, FileCode, Loader2, FileText, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { postCodeSaveBuild } from "@/lib/api/code-save-build";
+import { validateDirtyFilesWithMonaco } from "@/lib/monaco-validate";
+import { notify } from "@/lib/notify";
+import { withPreviewCacheBust } from "@/lib/preview-url";
 
 // Dynamic import Monaco to avoid SSR issues
 const Editor = dynamic(
@@ -219,8 +224,18 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     streamingFiles,
     markStreamingComplete,
     currentlyTyping,
+    handleFSWrite,
+    filesystem,
+    editorSaveBaseline,
+    hasDirtyVsBaseline,
+    getDirtyFilesForSave,
+    establishEditorSaveBaseline,
   } = useCodeStore();
-  const { isStreaming: isGlobalStreaming } = usePlaygroundStore();
+  const { isStreaming: isGlobalStreaming, projectId } = usePlaygroundStore();
+  const [saveValidationErrors, setSaveValidationErrors] = useState<string[]>(
+    [],
+  );
+  const [isSavingBuild, setIsSavingBuild] = useState(false);
 
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
@@ -441,6 +456,63 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     [closeTab]
   );
 
+  const hasDirty = useMemo(
+    () => hasDirtyVsBaseline(),
+    [filesystem, editorSaveBaseline, hasDirtyVsBaseline],
+  );
+
+  const handleSaveBuild = useCallback(async () => {
+    if (!projectId || isSavingBuild || isGlobalStreaming) return;
+    const dirty = getDirtyFilesForSave();
+    if (dirty.length === 0) {
+      return;
+    }
+    const monaco = monacoRef.current;
+    if (!monaco) {
+      notify.error("Editor is not ready.");
+      return;
+    }
+
+    setSaveValidationErrors([]);
+    setIsSavingBuild(true);
+    try {
+      const validationErrors = await validateDirtyFilesWithMonaco(
+        monaco,
+        dirty,
+      );
+      if (validationErrors.length > 0) {
+        setSaveValidationErrors(validationErrors.map((e) => e.message));
+        notify.error("Fix syntax errors before saving.");
+        return;
+      }
+
+      const { url } = await postCodeSaveBuild({
+        project_id: projectId,
+        files: dirty,
+        commit_message: "Visual Changes",
+      });
+      const freshPreviewUrl = withPreviewCacheBust(url);
+
+      usePlaygroundStore.getState().setPreviewUrl(freshPreviewUrl);
+      usePreviewStore.getState().setPreviewUrl(freshPreviewUrl);
+      usePreviewStore.getState().setStatus("ready");
+      usePreviewStore.getState().setError(null);
+      establishEditorSaveBaseline();
+      notify.success("Preview updated.");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Save failed";
+      notify.error(msg);
+    } finally {
+      setIsSavingBuild(false);
+    }
+  }, [
+    projectId,
+    isSavingBuild,
+    isGlobalStreaming,
+    getDirtyFilesForSave,
+    establishEditorSaveBaseline,
+  ]);
+
   return (
     <div
       className={cn(
@@ -495,12 +567,46 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
         {activeTab && activeFileNode ? (
           <>
             {/* File Path Header Bar */}
-            <div className="flex items-center gap-2 px-3 py-2 border-b  bg-white">
-              <FileText className="w-4 h-4 text-[#192028] flex-shrink-0" />
-              <span className="text-sm text-black font-mono truncate">
-                {activeTab}
-              </span>
+            <div className="flex items-center justify-between gap-2 px-3 py-2 border-b bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="w-4 h-4 text-[#192028] flex-shrink-0" />
+                <span className="text-sm text-black font-mono truncate">
+                  {activeTab}
+                </span>
+              </div>
+              {hasDirty && (
+                <button
+                  type="button"
+                  onClick={handleSaveBuild}
+                  disabled={
+                    isSavingBuild ||
+                    isGlobalStreaming ||
+                    isStreaming ||
+                    !projectId
+                  }
+                  className={cn(
+                    "inline-flex items-center gap-1.5 shrink-0 rounded-full border border-[#192028] bg-[#192028] px-3 py-1 text-xs font-medium text-white",
+                    "hover:bg-[#2d3748] disabled:opacity-50 disabled:pointer-events-none",
+                  )}
+                >
+                  {isSavingBuild ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Save className="h-3.5 w-3.5" />
+                  )}
+                  Save
+                </button>
+              )}
             </div>
+            {saveValidationErrors.length > 0 && (
+              <div className="px-3 py-2 border-b bg-[#FEF2F2] text-xs text-[#B91C1C] max-h-28 overflow-y-auto">
+                {saveValidationErrors.map((line, i) => (
+                  <div key={i} className="font-mono leading-relaxed">
+                    {line}
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="flex-1 min-h-0 bg-white">
               <Editor
                 key={`${activeTab}-${language}`} // Force re-mount when file or language changes
@@ -699,9 +805,11 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                   }
                 }}
                 onChange={(value) => {
-                  // Allow editing - update file content when user edits
-                  // Note: This is optional - we can make it read-only if needed
-                  // For now, allow editing but it won't sync back to backend
+                  if (!activeTab || isStreaming) return;
+                  const node = getNode(activeTab);
+                  const next = value ?? "";
+                  if (next === (node?.content ?? "")) return;
+                  handleFSWrite(activeTab, next, node?.language, true);
                 }}
                 options={{
                   readOnly: isStreaming, // Read-only during streaming
