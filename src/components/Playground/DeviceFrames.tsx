@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 import { useState, useEffect, useRef } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import {
-  attachPreviewClickHandler,
   getSelectedNodeId,
   onSelectedNodeChange,
+  resolveNodeIdFromFingerprint,
   setSelectedNodeId,
 } from "@/ast/visual-edit";
 
@@ -30,11 +30,31 @@ export function SafeIframe({
   style?: React.CSSProperties;
   isVisualEditEnabled?: boolean;
 }) {
+  type PreviewRect = {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  };
+
+  type HighlightBox = {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    tagName: string;
+    editable: boolean;
+  };
+
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadTimeout, setLoadTimeout] = useState(false);
+  const [hoverBox, setHoverBox] = useState<HighlightBox | null>(null);
+  const [selectedBox, setSelectedBox] = useState<HighlightBox | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const hoverThrottleRef = useRef(0);
   const retryKeyRef = useRef(0);
   const detachClickHandlerRef = useRef<(() => void) | null>(null);
   const messageHandlerRef = useRef<
@@ -151,28 +171,193 @@ export function SafeIframe({
       return;
     }
 
-    // Attach direct DOM click handler only when same-origin document access exists.
-    if (iframeRef.current?.contentDocument) {
-      detachClickHandlerRef.current = attachPreviewClickHandler(
-        iframeRef.current,
-        setSelectedNodeId
-      );
-    }
+    // Direct DOM click binding is intentionally disabled in overlay edit mode.
+    // Selection should come only from boxed hit-test responses.
 
     // Always attach postMessage fallback; works even without contentDocument access.
+    const isSourceInIframeTree = (
+      root: Window | null,
+      source: MessageEventSource | null,
+      depth = 0
+    ): boolean => {
+      if (!root || !source) return false;
+      if (root === source) return true;
+      if (depth > 5) return false;
+
+      try {
+        const frames = root.frames;
+        for (let i = 0; i < frames.length; i += 1) {
+          if (isSourceInIframeTree(frames[i], source, depth + 1)) {
+            return true;
+          }
+        }
+      } catch {
+        // Ignore cross-origin frame traversal errors and continue.
+      }
+
+      return false;
+    };
+
+    const parsePreviewClickMessage = (
+      raw: unknown
+    ): {
+      type?: string;
+      nodeId?: string;
+      node_id?: string;
+      fingerprint?: string;
+      tagName?: string;
+      rect?: PreviewRect | null;
+      editable?: boolean;
+    } | null => {
+      if (!raw) return null;
+      if (typeof raw === "string") {
+        try {
+          return JSON.parse(raw) as {
+            type?: string;
+            nodeId?: string;
+            node_id?: string;
+            fingerprint?: string;
+            tagName?: string;
+            rect?: PreviewRect | null;
+            editable?: boolean;
+          };
+        } catch {
+          return null;
+        }
+      }
+      if (typeof raw === "object") {
+        return raw as {
+          type?: string;
+          nodeId?: string;
+          node_id?: string;
+          fingerprint?: string;
+          tagName?: string;
+          rect?: PreviewRect | null;
+          editable?: boolean;
+        };
+      }
+      return null;
+    };
+
     messageHandlerRef.current = (event: MessageEvent) => {
-      if (event.source !== iframeRef.current?.contentWindow) {
+      const rootWindow = iframeRef.current?.contentWindow ?? null;
+      if (!isSourceInIframeTree(rootWindow, event.source)) {
         return;
       }
-      const payload = event.data as { type?: string; nodeId?: string } | null;
-      if (!payload || payload.type !== "n0.preview.click") {
+
+      const payload = parsePreviewClickMessage(event.data);
+      if (!payload) return;
+
+      const eventType = payload.type ?? "";
+      if (eventType === "hover-result") {
+        if (!payload.rect) {
+          clearHoverBox();
+          return;
+        }
+        setHoverBox(
+          toViewportHighlight(payload.rect, payload.tagName, payload.editable)
+        );
         return;
       }
-      if (payload.nodeId) {
-        setSelectedNodeId(payload.nodeId);
+
+      if (eventType === "hit-test-result") {
+        if (!payload.rect) {
+          setSelectedBox(null);
+          setSelectedNodeId(null);
+          return;
+        }
+        const nextSelected = toViewportHighlight(
+          payload.rect,
+          payload.tagName,
+          payload.editable
+        );
+        setSelectedBox(nextSelected);
+        if (payload.editable === false) {
+          setSelectedNodeId(null);
+          return;
+        }
+        const iframeViewportWidth =
+          iframeRef.current?.clientWidth ||
+          iframeRef.current?.getBoundingClientRect().width ||
+          1;
+        const hitCenterX = payload.rect.left + payload.rect.width / 2;
+        const preferredSide = hitCenterX < iframeViewportWidth / 2 ? "right" : "left";
+        window.dispatchEvent(
+          new CustomEvent("n0:visual-panel-side", {
+            detail: { side: preferredSide },
+          }),
+        );
+        const hitNodeId =
+          payload.nodeId ??
+          payload.node_id ??
+          (payload.fingerprint
+            ? resolveNodeIdFromFingerprint(payload.fingerprint)
+            : null);
+        if (hitNodeId) {
+          setSelectedNodeId(hitNodeId);
+        }
+        return;
+      }
+
+      const isPreviewClickType =
+        eventType === "n0.preview.click" ||
+        eventType === "n0:preview:click" ||
+        eventType === "preview.click";
+
+      if (!isPreviewClickType) {
+        return;
+      }
+
+      const nodeId =
+        payload.nodeId ??
+        payload.node_id ??
+        (payload.fingerprint
+          ? resolveNodeIdFromFingerprint(payload.fingerprint)
+          : null);
+      if (payload.editable === false) {
+        setSelectedNodeId(null);
+        return;
+      }
+      if (nodeId) {
+        setSelectedNodeId(nodeId);
       }
     };
     window.addEventListener("message", messageHandlerRef.current);
+  };
+
+  const clearHoverBox = () => {
+    setHoverBox(null);
+  };
+
+  const toViewportHighlight = (
+    rect: PreviewRect,
+    tagName?: string | null,
+    editable = true
+  ): HighlightBox | null => {
+    const iframeRect = iframeRef.current?.getBoundingClientRect();
+    const containerRect = containerRef.current?.getBoundingClientRect();
+    const iframeEl = iframeRef.current;
+    if (!iframeRect || !containerRect) return null;
+    const iframeViewportWidth = iframeEl?.clientWidth || iframeRect.width || 1;
+    const iframeViewportHeight = iframeEl?.clientHeight || iframeRect.height || 1;
+    const scaleX = iframeRect.width / iframeViewportWidth;
+    const scaleY = iframeRect.height / iframeViewportHeight;
+    return {
+      left: iframeRect.left - containerRect.left + rect.left * scaleX,
+      top: iframeRect.top - containerRect.top + rect.top * scaleY,
+      width: rect.width * scaleX,
+      height: rect.height * scaleY,
+      tagName: (tagName || "element").toLowerCase(),
+      editable,
+    };
+  };
+
+  const postVisualModeMessage = (
+    mode: "visual-hover" | "visual-edit",
+    x: number,
+    y: number
+  ) => {
+    iframeRef.current?.contentWindow?.postMessage({ mode, x, y }, "*");
   };
 
   useEffect(() => {
@@ -206,6 +391,8 @@ export function SafeIframe({
         messageHandlerRef.current = undefined;
       }
       removeVisualEditDecorations();
+      clearHoverBox();
+      setSelectedBox(null);
     };
   }, [url]);
 
@@ -214,8 +401,15 @@ export function SafeIframe({
     rebindSelectionHandlers();
 
     if (!isVisualEditEnabled) {
+      clearHoverBox();
+      setSelectedBox(null);
       return;
     }
+
+    // Reset stale selection; panel should open only after a valid boxed click.
+    setSelectedNodeId(null);
+    clearHoverBox();
+    setSelectedBox(null);
 
     return onSelectedNodeChange((nodeId) => {
       markSelectedElement(nodeId);
@@ -253,6 +447,44 @@ export function SafeIframe({
     }
   };
 
+  const handleOverlayMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!isVisualEditEnabled) return;
+    const now = Date.now();
+    if (now - hoverThrottleRef.current < 30) return;
+    hoverThrottleRef.current = now;
+    const iframeRect = iframeRef.current?.getBoundingClientRect();
+    const iframeEl = iframeRef.current;
+    if (!iframeRect || !iframeEl) return;
+    const scaleX = iframeRect.width / (iframeEl.clientWidth || iframeRect.width || 1);
+    const scaleY =
+      iframeRect.height / (iframeEl.clientHeight || iframeRect.height || 1);
+    postVisualModeMessage(
+      "visual-hover",
+      (event.clientX - iframeRect.left) / scaleX,
+      (event.clientY - iframeRect.top) / scaleY
+    );
+  };
+
+  const handleOverlayMouseLeave = () => {
+    clearHoverBox();
+  };
+
+  const handleOverlayClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!isVisualEditEnabled) return;
+    event.preventDefault();
+    const iframeRect = iframeRef.current?.getBoundingClientRect();
+    const iframeEl = iframeRef.current;
+    if (!iframeRect || !iframeEl) return;
+    const scaleX = iframeRect.width / (iframeEl.clientWidth || iframeRect.width || 1);
+    const scaleY =
+      iframeRect.height / (iframeEl.clientHeight || iframeRect.height || 1);
+    postVisualModeMessage(
+      "visual-edit",
+      (event.clientX - iframeRect.left) / scaleX,
+      (event.clientY - iframeRect.top) / scaleY
+    );
+  };
+
   if (error || loadTimeout) {
     return (
       <div className="flex flex-col items-center justify-center h-full bg-[#F8FAFC] p-4">
@@ -274,9 +506,9 @@ export function SafeIframe({
   }
 
   return (
-    <div className="relative w-full h-full">
+    <div ref={containerRef} className="relative w-full h-full">
       {loading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#F8FAFC] z-10">
+        <div className="absolute inset-0 flex items-center justify-center bg-[#F8FAFC] z-20">
           <div className="text-sm text-[#6A6E72]">Loading preview...</div>
         </div>
       )}
@@ -291,6 +523,81 @@ export function SafeIframe({
         onLoad={handleLoad}
         onError={handleError}
       />
+      <div
+        className={cn(
+          "absolute inset-0 z-10 bg-transparent",
+          isVisualEditEnabled
+            ? "pointer-events-auto cursor-crosshair"
+            : "pointer-events-none"
+        )}
+        onMouseMove={handleOverlayMouseMove}
+        onMouseLeave={handleOverlayMouseLeave}
+        onClick={handleOverlayClick}
+      />
+      {hoverBox ? (
+        <div
+          className={cn(
+            "pointer-events-none absolute z-30 border-2",
+            hoverBox.editable
+              ? "border-blue-500"
+              : "border-red-500 border-dashed",
+          )}
+          style={{
+            left: hoverBox.left,
+            top: hoverBox.top,
+            width: hoverBox.width,
+            height: hoverBox.height,
+          }}
+        >
+          <div
+            className={cn(
+              "absolute -top-6 left-0 rounded px-1.5 py-0.5 text-[11px] font-medium text-white",
+              hoverBox.editable ? "bg-blue-500" : "bg-red-500",
+            )}
+          >
+            {hoverBox.editable
+              ? hoverBox.tagName
+              : `${hoverBox.tagName} non-editable`}
+          </div>
+        </div>
+      ) : null}
+      {selectedBox ? (
+        <div
+          className={cn(
+            "pointer-events-none absolute z-30 border-2",
+            selectedBox.editable
+              ? "border-orange-500"
+              : "border-red-500 border-dashed",
+          )}
+          style={{
+            left: selectedBox.left,
+            top: selectedBox.top,
+            width: selectedBox.width,
+            height: selectedBox.height,
+          }}
+        >
+          <div
+            className={cn(
+              "absolute -top-6 left-0 rounded px-1.5 py-0.5 text-[11px] font-medium text-white",
+              selectedBox.editable ? "bg-orange-500" : "bg-red-500",
+            )}
+          >
+            {selectedBox.editable
+              ? `${selectedBox.tagName} ${Math.round(
+                  selectedBox.width
+                )}x${Math.round(selectedBox.height)}`
+              : `${selectedBox.tagName} non-editable`}
+          </div>
+          {selectedBox.editable ? (
+            <>
+              <span className="absolute -left-1 -top-1 h-2 w-2 rounded-sm bg-orange-500" />
+              <span className="absolute -right-1 -top-1 h-2 w-2 rounded-sm bg-orange-500" />
+              <span className="absolute -bottom-1 -left-1 h-2 w-2 rounded-sm bg-orange-500" />
+              <span className="absolute -bottom-1 -right-1 h-2 w-2 rounded-sm bg-orange-500" />
+            </>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

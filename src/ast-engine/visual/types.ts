@@ -1,6 +1,8 @@
 import * as t from "@babel/types";
 
 export type VisualStyleInput = {
+  fontSize?: string;
+  fontWeight?: string;
   padding?: string;
   paddingTop?: string;
   paddingRight?: string;

@@ -22,11 +22,13 @@ export type PreviewStatus =
 interface PreviewState {
   status: PreviewStatus;
   previewUrl: string | null;
+  rawPreviewUrl: string | null;
   error: string | null;
 
   // Actions
   setStatus: (status: PreviewStatus) => void;
   setPreviewUrl: (url: string | null) => void;
+  setRawPreviewUrl: (url: string | null) => void;
   setError: (error: string | null) => void;
 
   // Build preview from filesystem snapshot (replay-aware)
@@ -86,10 +88,12 @@ export const usePreviewStore = create<PreviewState>()(
       (set, get) => ({
         status: "idle",
         previewUrl: null,
+        rawPreviewUrl: null,
         error: null,
 
         setStatus: (status) => set({ status }),
         setPreviewUrl: (url) => set({ previewUrl: url }),
+        setRawPreviewUrl: (url) => set({ rawPreviewUrl: url }),
         setError: (error) => set({ error }),
 
         reset: () => {
@@ -104,6 +108,7 @@ export const usePreviewStore = create<PreviewState>()(
           set({
             status: "idle",
             previewUrl: null,
+            rawPreviewUrl: null,
             error: null,
           });
         },
@@ -362,6 +367,7 @@ export const usePreviewStore = create<PreviewState>()(
             set({
               status: "ready",
               previewUrl,
+              rawPreviewUrl: previewUrl,
               error: null,
             });
           } catch (error) {
@@ -480,6 +486,7 @@ export const usePreviewStore = create<PreviewState>()(
           // Status will be reset to "idle" on rehydration if WebContainer not ready
           return {
             previewUrl: state.previewUrl,
+            rawPreviewUrl: state.rawPreviewUrl,
           };
         },
         // Handle rehydration - reset status if WebContainer not booted
@@ -488,6 +495,7 @@ export const usePreviewStore = create<PreviewState>()(
             console.log("[PreviewStore] Rehydrating preview state", {
               hasPreviewUrl: !!state.previewUrl,
               previewUrl: state.previewUrl,
+              rawPreviewUrl: state.rawPreviewUrl,
               status: state.status,
             });
 

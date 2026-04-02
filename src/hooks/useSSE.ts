@@ -11,6 +11,7 @@ import { usePlaygroundStore } from "@/stores/playground-store";
 import { useCodeStore } from "@/stores/code-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
+import { buildPreviewProxyUrl } from "@/lib/preview-proxy";
 
 const DEFAULT_MODEL = "gpt";
 
@@ -717,8 +718,11 @@ export function useSSE(projectId: string): {
           } else {
             if (deployedUrl) {
               // Backend-managed deployment URL is now the source of truth for preview
-              setPreviewUrl(deployedUrl);
-              usePreviewStore.getState().setPreviewUrl(deployedUrl);
+              const proxiedPreviewUrl =
+                buildPreviewProxyUrl(projectId, deployedUrl) ?? deployedUrl;
+              setPreviewUrl(proxiedPreviewUrl);
+              usePreviewStore.getState().setRawPreviewUrl(deployedUrl);
+              usePreviewStore.getState().setPreviewUrl(proxiedPreviewUrl);
               usePreviewStore.getState().setStatus("ready");
               usePreviewStore.getState().setError(null);
             } else {
