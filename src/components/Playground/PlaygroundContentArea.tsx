@@ -13,7 +13,13 @@ import { useCodeStore } from "@/stores/code-store";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { MobileFrame, TabletFrame, SafeIframe } from "./DeviceFrames";
 import { BuildingPreviewModal } from "./BuildingPreviewModal";
-import { Tablet, Smartphone } from "lucide-react";
+import { Tablet, Smartphone, X } from "lucide-react";
+import { VisualEditPanel } from "./VisualEditPanel";
+import {
+  getSelectedNodeId,
+  onSelectedNodeChange,
+  setSelectedNodeId as setVisualSelectedNodeId,
+} from "@/ast/visual-edit";
 
 // Horizontal slide transition for device view changes (similar to mobile footer)
 
@@ -34,6 +40,7 @@ export function PlaygroundContentArea({
     previewUrl: storePreviewUrl,
     mobileView,
     setMobileView,
+    isVisualEditEnabled,
   } = usePlaygroundStore();
   const { previewUrl, status, error } = usePreview();
   const { status: previewStatus } = usePreviewStore();
@@ -305,6 +312,7 @@ export function PlaygroundContentArea({
               error={error}
               isMobile={isMobile}
               deviceView={deviceView}
+              isVisualEditEnabled={isVisualEditEnabled}
             />
           </div>
         </>
@@ -321,6 +329,7 @@ interface PreviewAreaProps {
   error: string | null;
   isMobile?: boolean;
   deviceView: "desktop" | "tablet" | "mobile";
+  isVisualEditEnabled: boolean;
 }
 
 function PreviewArea({
@@ -329,9 +338,32 @@ function PreviewArea({
   error,
   isMobile,
   deviceView,
+  isVisualEditEnabled,
 }: PreviewAreaProps) {
   const { getFilesystemSnapshot } = useCodeStore();
   const { isStreaming } = usePlaygroundStore();
+  const [selectedNodeId, setSelectedNodeIdState] = useState<string | null>(() =>
+    getSelectedNodeId(),
+  );
+  const [panelSide, setPanelSide] = useState<"left" | "right">("right");
+
+  useEffect(() => {
+    return onSelectedNodeChange((nodeId) => {
+      setSelectedNodeIdState(nodeId);
+    });
+  }, []);
+
+  useEffect(() => {
+    const handleSide = (event: Event) => {
+      const custom = event as CustomEvent<{ side?: "left" | "right" }>;
+      const side = custom.detail?.side;
+      if (side === "left" || side === "right") {
+        setPanelSide(side);
+      }
+    };
+    window.addEventListener("n0:visual-panel-side", handleSide);
+    return () => window.removeEventListener("n0:visual-panel-side", handleSide);
+  }, []);
 
   const handleRetry = useCallback(() => {
     const snapshot = getFilesystemSnapshot();
@@ -369,6 +401,30 @@ function PreviewArea({
           />
         ) : url && status === "ready" ? (
           <div className="w-full h-full overflow-hidden relative">
+            {isVisualEditEnabled && selectedNodeId ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setVisualSelectedNodeId(null)}
+                  className={cn(
+                    "absolute top-3 z-50 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#D6E1EE] bg-white text-[#6A6E72] shadow-sm hover:bg-[#F4F6F9]",
+                    panelSide === "right" ? "right-3" : "left-3",
+                  )}
+                  aria-label="Close visual editor panel"
+                  title="Close"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+                <div
+                  className={cn(
+                    "absolute top-3 bottom-3 z-40 w-[360px] max-w-[34vw] min-w-[300px]",
+                    panelSide === "right" ? "right-3" : "left-3",
+                  )}
+                >
+                  <VisualEditPanel />
+                </div>
+              </>
+            ) : null}
             {isMobile ? (
               // Mobile mode: Show tablet and mobile views with slide animation
               <div
@@ -382,7 +438,11 @@ function PreviewArea({
               >
                 {/* Tablet View */}
                 <div className="w-1/2 flex-shrink-0 h-full">
-                  <TabletFrame url={url} className="w-full h-full" />
+                  <TabletFrame
+                    url={url}
+                    className="w-full h-full"
+                    isVisualEditEnabled={isVisualEditEnabled}
+                  />
                 </div>
                 {/* Mobile View */}
                 <div className="w-1/2 flex-shrink-0 h-full">
@@ -390,6 +450,7 @@ function PreviewArea({
                     url={url}
                     className="w-full h-full border-0"
                     title="Mobile Preview"
+                    isVisualEditEnabled={isVisualEditEnabled}
                   />
                 </div>
               </div>
@@ -413,16 +474,25 @@ function PreviewArea({
                       url={url}
                       className="w-full h-full border-0"
                       title="Desktop Preview"
+                      isVisualEditEnabled={isVisualEditEnabled}
                     />
                   </div>
                 </div>
                 {/* Tablet View */}
                 <div className="w-1/3 flex-shrink-0 h-full">
-                  <TabletFrame url={url} className="w-full h-full" />
+                  <TabletFrame
+                    url={url}
+                    className="w-full h-full"
+                    isVisualEditEnabled={isVisualEditEnabled}
+                  />
                 </div>
                 {/* Mobile View */}
                 <div className="w-1/3 flex-shrink-0 h-full">
-                  <MobileFrame url={url} className="w-full h-full" />
+                  <MobileFrame
+                    url={url}
+                    className="w-full h-full"
+                    isVisualEditEnabled={isVisualEditEnabled}
+                  />
                 </div>
               </div>
             )}

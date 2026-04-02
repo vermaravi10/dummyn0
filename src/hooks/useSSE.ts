@@ -12,6 +12,9 @@ import { useCodeStore } from "@/stores/code-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
 import { withPreviewCacheBust } from "@/lib/preview-url";
+import { buildPreviewProxyUrl } from "@/lib/preview-proxy";
+
+const DEFAULT_MODEL = "gpt";
 
 export function useSSE(projectId: string): {
   startStream: (prompt: string) => Promise<void>;
@@ -123,8 +126,7 @@ export function useSSE(projectId: string): {
       }
 
       switch (event.event_type) {
-        case "chat.message": // Append to last assistant message if streaming, otherwise create new
-        {
+        case "chat.message": { // Append to last assistant message if streaming, otherwise create new
           const chunkText = (event.payload.chunk ??
             event.payload.content) as string;
           if (!chunkText) break;
@@ -565,7 +567,11 @@ export function useSSE(projectId: string): {
             hasSwitchedToCodeRef.current = true;
           }
 
-          console.log(`${event.event_type}:`, path, `(${content.length} chars)`);
+          console.log(
+            `${event.event_type}:`,
+            path,
+            `(${content.length} chars)`,
+          );
           break;
         }
 
@@ -721,6 +727,11 @@ export function useSSE(projectId: string): {
               const freshPreviewUrl = withPreviewCacheBust(deployedUrl);
               setPreviewUrl(freshPreviewUrl);
               usePreviewStore.getState().setPreviewUrl(freshPreviewUrl);
+              const proxiedPreviewUrl =
+                buildPreviewProxyUrl(projectId, deployedUrl) ?? deployedUrl;
+              setPreviewUrl(proxiedPreviewUrl);
+              usePreviewStore.getState().setRawPreviewUrl(deployedUrl);
+              usePreviewStore.getState().setPreviewUrl(proxiedPreviewUrl);
               usePreviewStore.getState().setStatus("ready");
               usePreviewStore.getState().setError(null);
             } else {
