@@ -208,6 +208,7 @@ export function VisualEditPanel() {
     if (textContent.trim().length > 0) {
       applyTextFromUI(textContent);
     }
+    notify.success("Changes applied. Click Save Changes to update preview.");
 
     window.setTimeout(() => {
       setPendingVisualFiles(getPendingVisualEditFiles());
@@ -239,7 +240,7 @@ export function VisualEditPanel() {
   };
 
   return (
-    <div className="relative isolate h-full max-h-full w-full overflow-y-auto rounded-2xl border border-[#D6E1EE] bg-[#F6F4FA] p-3 text-sm shadow-xl">
+    <div className="relative isolate h-full max-h-full w-full overflow-y-auto overflow-x-hidden rounded-2xl border border-[#D6E1EE] bg-[#F6F4FA] p-3 text-sm shadow-xl [scrollbar-width:thin] [scrollbar-color:#C5CFDC_transparent] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#C5CFDC] [&::-webkit-scrollbar-track]:bg-transparent">
       <div
         aria-hidden
         className="pointer-events-none absolute -top-20 -right-14 h-72 w-72 rounded-full bg-[radial-gradient(circle,_rgba(255,186,132,0.82)_0%,_rgba(255,186,132,0.44)_38%,_rgba(255,186,132,0)_74%)] blur-3xl"
@@ -479,7 +480,7 @@ export function VisualEditPanel() {
             </p>
           ) : (
             <>
-              <div className="max-h-44 space-y-2 overflow-y-auto pr-1">
+              <div className="max-h-44 space-y-2 overflow-y-auto overflow-x-hidden pr-1 [scrollbar-width:thin] [scrollbar-color:#C5CFDC_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#C5CFDC] [&::-webkit-scrollbar-track]:bg-transparent">
                 {historyEntries
                   .slice()
                   .reverse()
