@@ -1,7 +1,7 @@
 import { useCodeStore } from "@/stores/code-store";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
-import { buildPreviewProxyUrl } from "@/lib/preview-proxy";
+import { buildPreviewProxyUrl, isValidPreviewTargetUrl } from "@/lib/preview-proxy";
 
 type PublishOptions = {
   commitMessage?: string;
@@ -60,6 +60,14 @@ export const publishPreviewFromFilesystem = async (
   }
 
   const rawUrl = payload.url;
+  if (!isValidPreviewTargetUrl(rawUrl)) {
+    throw new Error(
+      typeof payload.error === "string" && payload.error.trim()
+        ? payload.error
+        : "Build did not return a valid preview URL",
+    );
+  }
+
   const proxiedBaseUrl = buildPreviewProxyUrl(projectId, rawUrl) ?? rawUrl;
   const refreshNonce = Date.now();
   const proxiedUrl = `${proxiedBaseUrl}${

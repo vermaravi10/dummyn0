@@ -294,7 +294,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       <ScrollArea ref={scrollAreaRef} className="flex-1">
         <div
           ref={scrollRef}
-          className={cn("flex flex-col  p-2", isMobile ? "pb-0" : "")}
+          className={cn("flex flex-col p-2 min-w-0", isMobile ? "pb-0" : "")}
         >
           {(messages?.length ?? 0) === 0 &&
           progressMode !== "inline" &&
@@ -307,31 +307,32 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
             </div>
           ) : (
             <>
+              <div className="space-y-3 min-w-0">
               {(timelineItems ?? []).map((item) => {
+                  let renderedItem: React.ReactNode = null;
                   switch (item?.type) {
                     case "message":
-                      return (
-                        <ChatMessage key={item?.id} message={item?.message} />
-                      );
+                      renderedItem = <ChatMessage message={item?.message} />;
+                      break;
                     case "progress": {
                       // Find the instance for this progress item
                       const instance = progressInstances?.find(
                         (inst) => inst.id === item?.id
                       );
-                      if (!instance || instance.steps.length === 0) return null;
+                      if (!instance || instance.steps.length === 0) break;
                       // Deep copy steps to ensure isolation
                       const isolatedSteps = instance.steps.map((s) => ({
                         ...s,
                       }));
-                      return (
+                      renderedItem = (
                         <ProgressPanel
-                          key={item?.id}
                           mode="inline"
                           instanceId={instance.id}
                           instanceSteps={isolatedSteps}
                           instanceMode={instance.mode}
                         />
                       );
+                      break;
                     }
                     case "editTimeline": {
                       // Find the instance for this edit timeline item
@@ -339,38 +340,42 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                         (inst) => inst.id === item?.id
                       );
                       if (!instance || instance.entries.length === 0)
-                        return null;
+                        break;
                       // Deep copy entries to ensure isolation
                       const isolatedEntries = instance.entries.map((e) => ({
                         ...e,
                       }));
-                      return (
+                      renderedItem = (
                         <EditTimeline
-                          key={item?.id}
                           instanceId={instance.id}
                           instanceEntries={isolatedEntries}
                         />
                       );
+                      break;
                     }
                     case "suggestion":
-                      return (
+                      renderedItem = (
                         <SuggestionChips
-                          key={item?.id}
                           suggestionId={item?.suggestion?.id}
                         />
                       );
+                      break;
                     case "error":
-                      return (
-                        <ErrorCard
-                          key={item?.id}
-                          message={item?.message}
-                          details={item?.details}
-                          isMobile={isMobile}
-                        />
+                      renderedItem = (
+                        <div className="flex w-full justify-start">
+                          <div className="max-w-[85%] min-w-0">
+                            <ErrorCard
+                              message={item?.message}
+                              details={item?.details}
+                              isMobile={isMobile}
+                            />
+                          </div>
+                        </div>
                       );
+                      break;
                     case "question":
-                      return (
-                        <div key={item?.id} className="mb-4">
+                      renderedItem = (
+                        <div>
                           <QuestionComponent
                             q_id={item?.q_id}
                             type={item?.questionType as any}
@@ -381,20 +386,28 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                           />
                         </div>
                       );
+                      break;
                     case "questionCarousel":
-                      return (
-                        <div key={item?.id} className="mb-4">
+                      renderedItem = (
+                        <div>
                           <QuestionCarouselCard questions={choiceQuestions as any} />
                         </div>
                       );
+                      break;
                     default:
-                      return null;
+                      renderedItem = null;
                   }
+                  return renderedItem ? (
+                    <div key={item?.id} className="min-w-0 break-words">
+                      {renderedItem}
+                    </div>
+                  ) : null;
                 })}
+              </div>
 
               {/* Thinking Indicator - show when thinking or after thinking ends */}
               {isThinking && (
-                <div className="flex items-center gap-2 text-[#6A6E72] text-sm">
+                <div className="mt-3 flex items-center gap-2 text-[#6A6E72] text-sm">
                   {!thinkingDuration && (
                     <div className="w-4 h-4 border-2 border-[#435260] border-t-transparent rounded-full animate-spin" />
                   )}
