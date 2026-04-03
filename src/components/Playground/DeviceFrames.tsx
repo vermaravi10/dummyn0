@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 import { useState, useEffect, useRef } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
+import { notify } from "@/lib/notify";
 import {
   getSelectedNodeId,
   onSelectedNodeChange,
@@ -57,6 +58,8 @@ export function SafeIframe({
   const hoverThrottleRef = useRef(0);
   const retryKeyRef = useRef(0);
   const detachClickHandlerRef = useRef<(() => void) | null>(null);
+  const lastNonEditableNoticeAtRef = useRef(0);
+  const lastUnmappedNoticeAtRef = useRef(0);
   const messageHandlerRef = useRef<
     ((event: MessageEvent) => void) | undefined
   >(undefined);
@@ -208,6 +211,7 @@ export function SafeIframe({
       tagName?: string;
       rect?: PreviewRect | null;
       editable?: boolean;
+      nonEditableReason?: string;
     } | null => {
       if (!raw) return null;
       if (typeof raw === "string") {
@@ -220,6 +224,7 @@ export function SafeIframe({
             tagName?: string;
             rect?: PreviewRect | null;
             editable?: boolean;
+            nonEditableReason?: string;
           };
         } catch {
           return null;
@@ -234,6 +239,7 @@ export function SafeIframe({
           tagName?: string;
           rect?: PreviewRect | null;
           editable?: boolean;
+          nonEditableReason?: string;
         };
       }
       return null;
@@ -274,6 +280,13 @@ export function SafeIframe({
         setSelectedBox(nextSelected);
         if (payload.editable === false) {
           setSelectedNodeId(null);
+          const now = Date.now();
+          if (now - lastNonEditableNoticeAtRef.current > 1200) {
+            notify.error(
+              payload.nonEditableReason || "This element is non-editable in visual mode.",
+            );
+            lastNonEditableNoticeAtRef.current = now;
+          }
           return;
         }
         const iframeViewportWidth =
@@ -295,6 +308,15 @@ export function SafeIframe({
             : null);
         if (hitNodeId) {
           setSelectedNodeId(hitNodeId);
+        } else {
+          setSelectedNodeId(null);
+          const now = Date.now();
+          if (now - lastUnmappedNoticeAtRef.current > 1200) {
+            notify.error(
+              "Element detected, but it could not be mapped to source. Try selecting a parent element.",
+            );
+            lastUnmappedNoticeAtRef.current = now;
+          }
         }
         return;
       }
@@ -316,6 +338,13 @@ export function SafeIframe({
           : null);
       if (payload.editable === false) {
         setSelectedNodeId(null);
+        const now = Date.now();
+        if (now - lastNonEditableNoticeAtRef.current > 1200) {
+          notify.error(
+            payload.nonEditableReason || "This element is non-editable in visual mode.",
+          );
+          lastNonEditableNoticeAtRef.current = now;
+        }
         return;
       }
       if (nodeId) {
@@ -401,6 +430,7 @@ export function SafeIframe({
     rebindSelectionHandlers();
 
     if (!isVisualEditEnabled) {
+      setSelectedNodeId(null);
       clearHoverBox();
       setSelectedBox(null);
       return;

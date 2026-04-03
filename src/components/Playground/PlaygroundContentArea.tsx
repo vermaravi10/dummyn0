@@ -354,6 +354,13 @@ function PreviewArea({
   }, []);
 
   useEffect(() => {
+    if (!isVisualEditEnabled) {
+      setSelectedNodeIdState(null);
+      setVisualSelectedNodeId(null);
+    }
+  }, [isVisualEditEnabled]);
+
+  useEffect(() => {
     const handleSide = (event: Event) => {
       const custom = event as CustomEvent<{ side?: "left" | "right" }>;
       const side = custom.detail?.side;
@@ -405,7 +412,12 @@ function PreviewArea({
               <>
                 <button
                   type="button"
-                  onClick={() => setVisualSelectedNodeId(null)}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setSelectedNodeIdState(null);
+                    setVisualSelectedNodeId(null);
+                  }}
                   className={cn(
                     "absolute top-3 z-50 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#D6E1EE] bg-white text-[#6A6E72] shadow-sm hover:bg-[#F4F6F9]",
                     panelSide === "right" ? "right-3" : "left-3",

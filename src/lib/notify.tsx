@@ -46,13 +46,15 @@ function ToastWrapper({
   const Icon = icons[type];
 
   return (
-    <div className="flex items-center   gap-2 w-full" ref={ref}>
-      <div className="flex gap-2 items-center w-4/5">
+    <div className="flex w-full items-start gap-3" ref={ref}>
+      <div className="flex min-w-0 flex-1 items-center gap-2 pr-2">
         <Icon data-icon className="w-5 h-5 flex-shrink-0" />
-        <div className="flex-1">
-          <div data-title>{message}</div>
+        <div className="min-w-0 flex-1">
+          <div data-title className="break-words">
+            {message}
+          </div>
           {description && (
-            <p data-description className="text-sm opacity-90 ">
+            <p data-description className="text-sm opacity-90 break-words">
               {description}
             </p>
           )}
@@ -63,7 +65,7 @@ function ToastWrapper({
         onClick={onDismiss}
         data-close-button
         aria-label="Close"
-        className="flex-shrink-0 fixed right-0 pr-2  "
+        className="ml-1 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-sm"
       >
         <X className="w-4 h-4" />
       </button>

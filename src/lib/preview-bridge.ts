@@ -71,11 +71,7 @@ const PREVIEW_BRIDGE_SCRIPT = `
       tag === "audio" ||
       tag === "source" ||
       tag === "track" ||
-      tag === "iframe" ||
-      tag === "input" ||
-      tag === "textarea" ||
-      tag === "select" ||
-      tag === "option"
+      tag === "iframe"
     );
   }
   function getResolvedTarget(target) {
@@ -94,6 +90,18 @@ const PREVIEW_BRIDGE_SCRIPT = `
     if (isNonEditableTag(tag)) return false;
     if (resolved.closest && resolved.closest("[data-n0-noneditable='true']")) return false;
     return true;
+  }
+  function getNonEditableReason(target) {
+    var resolved = getResolvedTarget(target);
+    if (!resolved || !resolved.tagName) return "Element could not be resolved for editing.";
+    var tag = String(resolved.tagName || "").toLowerCase();
+    if (isNonEditableTag(tag)) {
+      return "This element type is not editable in visual mode.";
+    }
+    if (resolved.closest && resolved.closest("[data-n0-noneditable='true']")) {
+      return "This element is marked as non-editable by the app.";
+    }
+    return "This element is not editable in visual mode.";
   }
   function getElementAtPoint(x, y) {
     if (typeof x !== "number" || typeof y !== "number") return null;
@@ -114,6 +122,7 @@ const PREVIEW_BRIDGE_SCRIPT = `
         tagName: String((resolved && resolved.tagName) || "element").toLowerCase(),
         rect: toRect(resolved),
         editable: editable,
+        nonEditableReason: editable ? undefined : getNonEditableReason(target),
       },
       "*"
     );
@@ -136,6 +145,7 @@ const PREVIEW_BRIDGE_SCRIPT = `
         nodeId: nodeId || undefined,
         fingerprint: fingerprint || undefined,
         editable: editable,
+        nonEditableReason: editable ? undefined : getNonEditableReason(source),
       },
       "*"
     );
@@ -156,7 +166,8 @@ const PREVIEW_BRIDGE_SCRIPT = `
           type: "n0.preview.click",
           nodeId: nodeId || undefined,
           fingerprint: fingerprint || undefined,
-          editable: editable
+          editable: editable,
+          nonEditableReason: editable ? undefined : getNonEditableReason(fingerprintSource),
         },
         "*"
       );

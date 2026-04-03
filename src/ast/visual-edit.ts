@@ -490,6 +490,95 @@ const findNodeIdByIdentity = (ast: t.File, identity: NodeIdentity): string | nul
   return resolvedNodeId;
 };
 
+type ParsedFingerprint = {
+  tag: string;
+  parent: string;
+  childCount: number | null;
+  text: string;
+  index: number | null;
+};
+
+const parseFingerprint = (fingerprint: string): ParsedFingerprint | null => {
+  if (!fingerprint) return null;
+  const parts = fingerprint.split("|");
+  if (parts.length < 5) return null;
+
+  const tag = (parts[0] ?? "").trim();
+  const parent = (parts[1] ?? "").trim();
+  const childCountRaw = Number(parts[2]);
+  const indexRaw = Number(parts[parts.length - 1]);
+  const text = parts.slice(3, parts.length - 1).join("|");
+
+  return {
+    tag,
+    parent,
+    childCount: Number.isFinite(childCountRaw) ? childCountRaw : null,
+    text,
+    index: Number.isFinite(indexRaw) ? indexRaw : null,
+  };
+};
+
+const findNodeIdByFingerprintBestEffort = (
+  ast: t.File,
+  fingerprint: string,
+): string | null => {
+  const target = parseFingerprint(fingerprint);
+  if (!target) return null;
+
+  let bestScore = -1;
+  let bestNodeId: string | null = null;
+
+  traverse(ast, {
+    JSXOpeningElement(path) {
+      const explicitId = getNodeIdAttrValue(path);
+      const metaId = (path.node as { _n0Meta?: { id?: string } })._n0Meta?.id ?? null;
+      const nodeId = explicitId ?? metaId;
+      if (!nodeId) return;
+
+      const current = parseFingerprint(buildNodeFingerprint(path));
+      if (!current) return;
+
+      // Exact match wins immediately.
+      if (
+        current.tag === target.tag &&
+        current.parent === target.parent &&
+        current.childCount === target.childCount &&
+        current.text === target.text &&
+        current.index === target.index
+      ) {
+        bestNodeId = nodeId;
+        bestScore = Number.MAX_SAFE_INTEGER;
+        path.stop();
+        return;
+      }
+
+      let score = 0;
+      if (current.tag === target.tag) score += 6;
+      if (current.parent === target.parent) score += 4;
+      if (target.text && current.text === target.text) score += 5;
+      if (!target.text && !current.text) score += 1;
+      if (
+        target.childCount !== null &&
+        current.childCount !== null &&
+        current.childCount === target.childCount
+      ) {
+        score += 2;
+      }
+      if (target.index !== null && current.index !== null && current.index === target.index) {
+        score += 1;
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestNodeId = nodeId;
+      }
+    },
+  });
+
+  // Threshold avoids selecting weakly-related nodes.
+  return bestScore >= 9 ? bestNodeId : null;
+};
+
 const preserveSelectionAcrossAstUpdate = (
   previousSelectedNodeId: string | null,
   referenceAst: t.File,
@@ -868,7 +957,9 @@ export const resolveNodeIdFromFingerprint = (
     if (!shouldParseFile(path) || !content) continue;
     try {
       const { ast, code } = runAstPipeline(content);
-      const resolved = findNodeIdByIdentity(ast, { fingerprint });
+      const resolved =
+        findNodeIdByIdentity(ast, { fingerprint }) ??
+        findNodeIdByFingerprintBestEffort(ast, fingerprint);
       if (!resolved) continue;
 
       setSession({
