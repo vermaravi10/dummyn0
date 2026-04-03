@@ -29,11 +29,11 @@ export function ChatMessage({ message }: ChatMessageProps) {
 
   return (
     <div
-      className={cn("flex w-full ", isUser ? "justify-end" : "justify-start")}
+      className={cn("flex w-full min-w-0", isUser ? "justify-end" : "justify-start")}
     >
       <div
         className={cn(
-          "max-w-[85%] rounded-2xl px-4 py-3",
+          "max-w-[85%] min-w-0 rounded-2xl px-4 py-3",
           isBuildMessage ? "py-2" : "py-3",
           isUser
             ? "bg-[#D4E4FF] text-[#192028]"
@@ -42,12 +42,12 @@ export function ChatMessage({ message }: ChatMessageProps) {
       >
         {isUser ? (
           // User messages: Simple text display
-          <p className="text-sm leading-relaxed whitespace-pre-wrap">
+          <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
             {message?.content}
           </p>
         ) : (
           // Assistant messages: Event-based rendering
-          <div className="space-y-4">
+          <div className="space-y-4 min-w-0">
             {message?.events?.map((event) => {
               const key = `${message?.id ?? "message"}-event-${
                 event?.type ?? "unknown"
@@ -61,7 +61,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
                   return (
                     <p
                       key={key}
-                      className="text-sm leading-relaxed whitespace-pre-wrap"
+                      className="text-sm leading-relaxed whitespace-pre-wrap break-words"
                     >
                       {event?.content}
                     </p>

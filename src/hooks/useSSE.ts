@@ -12,7 +12,7 @@ import { useCodeStore } from "@/stores/code-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
 import { withPreviewCacheBust } from "@/lib/preview-url";
-import { buildPreviewProxyUrl } from "@/lib/preview-proxy";
+import { buildPreviewProxyUrl, isValidPreviewTargetUrl } from "@/lib/preview-proxy";
 
 const DEFAULT_MODEL = "gpt";
 
@@ -74,6 +74,62 @@ export function useSSE(projectId: string): {
   // Track the current prompt value in a ref to ensure it's available when saving snapshots
   // This prevents issues where the store value might be cleared or not updated yet
   const currentPromptValueRef = useRef<string | null>(null);
+
+  const toUserFriendlyErrorMessage = useCallback((raw: unknown): string => {
+    const fallback = "Build failed. Please fix the code and try again.";
+    if (raw === null || raw === undefined) return fallback;
+
+    const normalize = (value: string) =>
+      value
+        .replace(/\r?\n+/g, " ")
+        .replace(/\s+/g, " ")
+        .replace(/\\n/g, " ")
+        .trim();
+
+    const extractBest = (value: unknown): string | null => {
+      if (!value) return null;
+      if (typeof value === "string") {
+        const trimmed = value.trim();
+        if (!trimmed) return null;
+        try {
+          const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+          return (
+            extractBest(parsed.error) ||
+            extractBest(parsed.message) ||
+            extractBest(parsed.details) ||
+            extractBest(parsed.data) ||
+            normalize(trimmed)
+          );
+        } catch {
+          const concise =
+            trimmed.match(/Build failure:\s*([^]+?)(?:\{"step"|\"logs\"|$)/i)?.[1] ||
+            trimmed.match(/vite build failed:\s*([^]+?)(?:\{"step"|\"logs\"|$)/i)?.[1] ||
+            trimmed.match(/Type error:\s*([^]+?)(?:\{"step"|\"logs\"|$)/i)?.[1] ||
+            trimmed;
+          return normalize(concise);
+        }
+      }
+      if (typeof value === "object") {
+        const obj = value as Record<string, unknown>;
+        return (
+          extractBest(obj.error) ||
+          extractBest(obj.message) ||
+          extractBest(obj.details) ||
+          extractBest(obj.stderr) ||
+          extractBest(obj.stdout) ||
+          null
+        );
+      }
+      return String(value);
+    };
+
+    const extracted = extractBest(raw);
+    if (!extracted) return fallback;
+    if (extracted.length > 220) {
+      return `${extracted.slice(0, 220).trim()}...`;
+    }
+    return extracted;
+  }, []);
 
   const refreshPromptHistory = useCallback(
     async (delayMs = 1500, maxAttempts = 6) => {
@@ -324,9 +380,18 @@ export function useSSE(projectId: string): {
           const editContent =
             (event.payload as { content?: string }).content || "";
 
+          const editBaseline = currentPromptBaselineRef.current;
+          if (!editBaseline) {
+            console.error("[useSSE] edit.start: baseline not set!");
+            break;
+          }
+
           // Check if there's an existing "start" entry for this path
           const editStoreState = usePlaygroundStore.getState();
-          const existingEntry = editStoreState?.editTimeline
+          const instance = editStoreState.editTimelineInstances.find(
+            (inst) => inst.baselineTimestamp === editBaseline,
+          );
+          const existingEntry = instance?.entries
             ?.filter((e) => e.path === editPath && e.type === "start")
             .sort((a, b) => b.timestamp - a.timestamp)[0];
 
@@ -338,16 +403,32 @@ export function useSSE(projectId: string): {
               oldLength: existingEntry.content?.length || 0,
               newLength: updatedContent.length,
             });
-            // Update the entry by removing old and adding new
-            usePlaygroundStore.setState((state) => ({
-              editTimeline: state.editTimeline
-                .filter((e) => e.id !== existingEntry.id)
-                .concat({
-                  ...existingEntry,
-                  content: updatedContent,
-                  timestamp: Date.now(), // Update timestamp to keep it fresh
-                }),
-            }));
+            // Update the entry inside the correct instance baseline
+            usePlaygroundStore.setState((state) => {
+              const updatedInstances = state.editTimelineInstances.map(
+                (inst) => {
+                  if (inst.baselineTimestamp !== editBaseline) return inst;
+                  return {
+                    ...inst,
+                    entries: inst.entries.map((e) =>
+                      e.id === existingEntry.id
+                        ? {
+                            ...existingEntry,
+                            content: updatedContent,
+                            timestamp: Date.now(),
+                          }
+                        : e,
+                    ),
+                  };
+                },
+              );
+
+              return {
+                editTimelineInstances: updatedInstances,
+                currentEditTimelineBaseline: editBaseline,
+                editTimeline: updatedInstances.flatMap((inst) => inst.entries),
+              };
+            });
           } else {
             // Create new entry
             console.log("Creating new edit.start entry:", {
@@ -363,14 +444,16 @@ export function useSSE(projectId: string): {
               timestamp: Date.now(),
               content: editContent,
             };
-            addEditEntry(newEntry);
+            addEditEntry(newEntry, editBaseline);
 
             // Verify entry was added
             setTimeout(() => {
               const verifyState = usePlaygroundStore.getState();
-              const addedEntry = verifyState?.editTimeline?.find(
-                (e) => e.id === newEntry.id,
-              );
+              const addedEntry =
+                verifyState?.editTimeline?.find((e) => e.id === newEntry.id) ??
+                verifyState?.editTimelineInstances
+                  ?.find((inst) => inst.baselineTimestamp === editBaseline)
+                  ?.entries?.find((e) => e.id === newEntry.id);
               console.log("edit.start: Verified entry in store:", {
                 entryId: newEntry.id,
                 found: !!addedEntry,
@@ -528,10 +611,16 @@ export function useSSE(projectId: string): {
           break;
 
         case "error":
+          const runtimeErrorPayload = event.payload as {
+            scope?: string;
+            message?: unknown;
+            details?: unknown;
+          };
           addError({
-            scope: event.payload.scope as string,
-            message: event.payload.message as string,
-            details: event.payload.details as string | undefined,
+            scope: (runtimeErrorPayload.scope as string) || "runtime",
+            message: toUserFriendlyErrorMessage(
+              runtimeErrorPayload.message ?? runtimeErrorPayload.details,
+            ),
           });
           break;
 
@@ -662,10 +751,15 @@ export function useSSE(projectId: string): {
           break;
 
         case "build.error":
+          const buildErrorPayload = event.payload as {
+            message?: unknown;
+            details?: unknown;
+          };
           addError({
             scope: "build",
-            message: (event.payload as { message: string }).message,
-            details: (event.payload as { details?: string }).details,
+            message: toUserFriendlyErrorMessage(
+              buildErrorPayload.message ?? buildErrorPayload.details,
+            ),
           });
           break;
 
@@ -722,18 +816,42 @@ export function useSSE(projectId: string): {
             setCurrentPromptValue(null);
             collectedEventsRef.current = [];
           } else {
-            if (deployedUrl) {
-              // Backend-managed deployment URL is now the source of truth for preview
-              const freshPreviewUrl = withPreviewCacheBust(deployedUrl);
-              setPreviewUrl(freshPreviewUrl);
-              usePreviewStore.getState().setPreviewUrl(freshPreviewUrl);
-              const proxiedPreviewUrl =
-                buildPreviewProxyUrl(projectId, deployedUrl) ?? deployedUrl;
-              setPreviewUrl(proxiedPreviewUrl);
-              usePreviewStore.getState().setRawPreviewUrl(deployedUrl);
-              usePreviewStore.getState().setPreviewUrl(proxiedPreviewUrl);
-              usePreviewStore.getState().setStatus("ready");
-              usePreviewStore.getState().setError(null);
+            const deploymentError = streamEvent.deployment?.error;
+            if (deploymentError && String(deploymentError).trim()) {
+              addError({
+                scope: "build",
+                message: String(deploymentError),
+              });
+            }
+
+            if (deployedUrl && !isValidPreviewTargetUrl(deployedUrl)) {
+              addError({
+                scope: "build",
+                message:
+                  "Preview URL from the server was invalid; check build output.",
+              });
+              console.warn(
+                "[useSSE] Ignoring non-HTTP deployed_url:",
+                deployedUrl,
+              );
+            } else if (deployedUrl) {
+              const proxiedPreviewUrl = buildPreviewProxyUrl(
+                projectId,
+                deployedUrl,
+              );
+              if (!proxiedPreviewUrl) {
+                addError({
+                  scope: "build",
+                  message: "Could not build preview proxy URL.",
+                });
+              } else {
+                const freshPreviewUrl = withPreviewCacheBust(proxiedPreviewUrl);
+                usePreviewStore.getState().setRawPreviewUrl(deployedUrl);
+                usePreviewStore.getState().setPreviewUrl(freshPreviewUrl);
+                usePreviewStore.getState().setStatus("ready");
+                usePreviewStore.getState().setError(null);
+                setPreviewUrl(freshPreviewUrl);
+              }
             } else {
               console.warn(
                 "[useSSE] stream.complete received without deployed_url/deployment.url",
@@ -821,9 +939,12 @@ export function useSSE(projectId: string): {
           setIsGenerating(false);
           addError({
             scope: "runtime",
-            message:
-              (event.payload as { message: string }).message || "Stream error",
-            details: (event.payload as { details?: string }).details,
+            message: toUserFriendlyErrorMessage(
+              (event.payload as { message?: unknown; details?: unknown })
+                .message ||
+                (event.payload as { details?: unknown }).details ||
+                "Stream error",
+            ),
           });
           setCurrentPromptValue(null);
           break;
@@ -849,6 +970,7 @@ export function useSSE(projectId: string): {
       setDesktopContentView,
       setMobileView,
       refreshPromptHistory,
+      toUserFriendlyErrorMessage,
     ],
   );
 

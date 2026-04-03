@@ -42,7 +42,9 @@ export function ModelFamilySelect({
             className,
           )}
         >
-          <span className="font-medium tabular-nums">{modelFamily}</span>
+          <span className="font-medium tabular-nums">
+            {modelFamily.toUpperCase()}
+          </span>
           <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
         </button>
       </DropdownMenuTrigger>

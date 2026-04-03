@@ -100,6 +100,17 @@ const buildLocationNormalizeScript = (
   )};var next=desiredPath+window.location.search+window.location.hash;window.history.replaceState(window.history.state,"",next);}catch(_e){}})();</script>`;
 };
 
+/**
+ * Keep React Router / SPA navigations under the preview proxy path and preserve
+ * the `target` query param so upstream resolution keeps working.
+ */
+const buildSpaNavigationBridgeScript = (projectId: string): string => {
+  const proxyPrefix = `/api/preview/apps/${encodeURIComponent(projectId)}`;
+  return `<script data-n0-proxy-spa-bridge>(function(){try{if(window.__N0_PREVIEW_SPA_BRIDGE__)return;window.__N0_PREVIEW_SPA_BRIDGE__=true;var proxyPrefix=${JSON.stringify(
+    proxyPrefix
+  )};var qs=window.location.search||"";if(qs.indexOf("target=")<0)return;var proxyQuery=qs.charAt(0)==="?"?qs.slice(1):qs;function withProxyQuery(u){if(!u||u.indexOf("target=")>=0)return u;var join=u.indexOf("?")>=0?"&":"?";return u+join+proxyQuery;}function toProxy(urlStr){if(urlStr==null)return urlStr;var s=String(urlStr);if(s.indexOf(proxyPrefix)===0)return withProxyQuery(s);try{var u=new URL(s,window.location.href);if(u.origin!==window.location.origin)return urlStr;if(u.pathname.indexOf(proxyPrefix)===0)return withProxyQuery(u.pathname+u.search+u.hash);if(u.pathname.indexOf("/api/")===0&&u.pathname.indexOf(proxyPrefix)!==0)return urlStr;var rel=u.pathname.replace(/^\\//,"");var out=proxyPrefix+"/"+rel+u.search+u.hash;return withProxyQuery(out);}catch(_e){return urlStr;}}["pushState","replaceState"].forEach(function(name){var orig=history[name];history[name]=function(state,title,url){if(url==null||url==="")return orig.call(history,state,title,url);return orig.call(history,state,title,toProxy(url));};});document.addEventListener("click",function(e){if(e.defaultPrevented)return;var t=e.target;if(!t||!t.closest)return;var a=t.closest("a[href]");if(!a||a.target==="_blank"||a.getAttribute("download"))return;var href=a.getAttribute("href");if(!href||href.charAt(0)==="#")return;if(/^(mailto:|tel:|javascript:)/i.test(href))return;try{var u=new URL(href,window.location.href);if(u.origin!==window.location.origin)return;if(u.pathname.indexOf(proxyPrefix)===0)return;if(u.pathname.indexOf("/api/")===0&&u.pathname.indexOf(proxyPrefix)!==0)return;e.preventDefault();window.location.assign(withProxyQuery(toProxy(u.pathname+u.search+u.hash)));}catch(_err){}}},false);}catch(_e){}})();</script>`;
+};
+
 const rewriteHtmlForProxy = (
   html: string,
   projectId: string,
@@ -124,14 +135,16 @@ const rewriteHtmlForProxy = (
 
   const withBridge = injectPreviewBridgeHtml(rewriteSrcSet);
   const normalizerScript = buildLocationNormalizeScript(projectId, target);
+  const spaBridgeScript = buildSpaNavigationBridgeScript(projectId);
+  const headScripts = `${normalizerScript}\n${spaBridgeScript}`;
 
   if (withBridge.includes("</head>")) {
-    return withBridge.replace("</head>", `${normalizerScript}\n</head>`);
+    return withBridge.replace("</head>", `${headScripts}\n</head>`);
   }
   if (withBridge.includes("<body")) {
-    return withBridge.replace(/<body([^>]*)>/i, `<body$1>\n${normalizerScript}`);
+    return withBridge.replace(/<body([^>]*)>/i, `<body$1>\n${headScripts}`);
   }
-  return `${normalizerScript}\n${withBridge}`;
+  return `${headScripts}\n${withBridge}`;
 };
 
 const makeProxyError = (message: string, status = 400): NextResponse =>
