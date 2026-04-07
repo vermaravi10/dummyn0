@@ -99,7 +99,7 @@ const PREVIEW_BRIDGE_SCRIPT = `
       return "This element type is not editable in visual mode.";
     }
     if (resolved.closest && resolved.closest("[data-n0-noneditable='true']")) {
-      return "This element is marked as non-editable by the app.";
+      return "Dynamic elements can't be edited visually. Use chat to update this section.";
     }
     return "This element is not editable in visual mode.";
   }
@@ -137,6 +137,26 @@ const PREVIEW_BRIDGE_SCRIPT = `
     var nodeId = identified ? identified.getAttribute("data-n0-id") : null;
     var fingerprint = getFingerprint(source);
     var editable = isEditableTarget(source);
+    var styles = null;
+    var textContent = null;
+    if (source && source.nodeType === 1 && window.getComputedStyle) {
+      var computed = window.getComputedStyle(source);
+      styles = {
+        color: computed.color || "",
+        backgroundColor: computed.backgroundColor || "",
+        fontSize: computed.fontSize || "",
+        fontWeight: computed.fontWeight || "",
+        paddingTop: computed.paddingTop || "",
+        paddingRight: computed.paddingRight || "",
+        paddingBottom: computed.paddingBottom || "",
+        paddingLeft: computed.paddingLeft || "",
+        marginTop: computed.marginTop || "",
+        marginRight: computed.marginRight || "",
+        marginBottom: computed.marginBottom || "",
+        marginLeft: computed.marginLeft || "",
+      };
+      textContent = (source.textContent || "").trim();
+    }
     window.parent.postMessage(
       {
         type: "hit-test-result",
@@ -146,6 +166,8 @@ const PREVIEW_BRIDGE_SCRIPT = `
         fingerprint: fingerprint || undefined,
         editable: editable,
         nonEditableReason: editable ? undefined : getNonEditableReason(source),
+        styleSnapshot: styles || undefined,
+        textContent: textContent || undefined,
       },
       "*"
     );

@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { notify } from "@/lib/notify";
 import {
+  getVisualNodeEditability,
   getSelectedNodeId,
   onSelectedNodeChange,
   resolveNodeIdFromFingerprint,
@@ -63,6 +64,8 @@ export function SafeIframe({
   const messageHandlerRef = useRef<
     ((event: MessageEvent) => void) | undefined
   >(undefined);
+  const nonEditableHint =
+    "Dynamic elements can't be edited visually. Use chat to update this section.";
 
   const VISUAL_EDIT_STYLE_ID = "n0-visual-edit-overlay-style";
   const VISUAL_EDIT_SELECTED_ATTR = "data-n0-selected";
@@ -212,6 +215,21 @@ export function SafeIframe({
       rect?: PreviewRect | null;
       editable?: boolean;
       nonEditableReason?: string;
+      styleSnapshot?: {
+        color?: string;
+        backgroundColor?: string;
+        fontSize?: string;
+        fontWeight?: string;
+        paddingTop?: string;
+        paddingRight?: string;
+        paddingBottom?: string;
+        paddingLeft?: string;
+        marginTop?: string;
+        marginRight?: string;
+        marginBottom?: string;
+        marginLeft?: string;
+      };
+      textContent?: string;
     } | null => {
       if (!raw) return null;
       if (typeof raw === "string") {
@@ -225,6 +243,21 @@ export function SafeIframe({
             rect?: PreviewRect | null;
             editable?: boolean;
             nonEditableReason?: string;
+            styleSnapshot?: {
+              color?: string;
+              backgroundColor?: string;
+              fontSize?: string;
+              fontWeight?: string;
+              paddingTop?: string;
+              paddingRight?: string;
+              paddingBottom?: string;
+              paddingLeft?: string;
+              marginTop?: string;
+              marginRight?: string;
+              marginBottom?: string;
+              marginLeft?: string;
+            };
+            textContent?: string;
           };
         } catch {
           return null;
@@ -240,6 +273,21 @@ export function SafeIframe({
           rect?: PreviewRect | null;
           editable?: boolean;
           nonEditableReason?: string;
+          styleSnapshot?: {
+            color?: string;
+            backgroundColor?: string;
+            fontSize?: string;
+            fontWeight?: string;
+            paddingTop?: string;
+            paddingRight?: string;
+            paddingBottom?: string;
+            paddingLeft?: string;
+            marginTop?: string;
+            marginRight?: string;
+            marginBottom?: string;
+            marginLeft?: string;
+          };
+          textContent?: string;
         };
       }
       return null;
@@ -272,18 +320,25 @@ export function SafeIframe({
           setSelectedNodeId(null);
           return;
         }
-        const nextSelected = toViewportHighlight(
-          payload.rect,
-          payload.tagName,
-          payload.editable
-        );
+        const hitNodeId =
+          payload.nodeId ??
+          payload.node_id ??
+          (payload.fingerprint
+            ? resolveNodeIdFromFingerprint(payload.fingerprint)
+            : null);
+        const editability = hitNodeId
+          ? getVisualNodeEditability(hitNodeId)
+          : { editable: payload.editable !== false };
+        const isEditable = payload.editable !== false && editability.editable;
+
+        const nextSelected = toViewportHighlight(payload.rect, payload.tagName, isEditable);
         setSelectedBox(nextSelected);
-        if (payload.editable === false) {
+        if (!isEditable) {
           setSelectedNodeId(null);
           const now = Date.now();
           if (now - lastNonEditableNoticeAtRef.current > 1200) {
             notify.error(
-              payload.nonEditableReason || "This element is non-editable in visual mode.",
+              editability.reason || payload.nonEditableReason || nonEditableHint,
             );
             lastNonEditableNoticeAtRef.current = now;
           }
@@ -300,14 +355,33 @@ export function SafeIframe({
             detail: { side: preferredSide },
           }),
         );
-        const hitNodeId =
-          payload.nodeId ??
-          payload.node_id ??
-          (payload.fingerprint
-            ? resolveNodeIdFromFingerprint(payload.fingerprint)
-            : null);
         if (hitNodeId) {
           setSelectedNodeId(hitNodeId);
+          const domSnapshot = readStyleSnapshotFromIframe(hitNodeId);
+          window.dispatchEvent(
+            new CustomEvent("n0:visual-selected-style", {
+              detail: {
+                nodeId: hitNodeId,
+                styleSnapshot: domSnapshot
+                  ? {
+                      color: domSnapshot.color,
+                      backgroundColor: domSnapshot.backgroundColor,
+                      fontSize: domSnapshot.fontSize,
+                      fontWeight: domSnapshot.fontWeight,
+                      paddingTop: domSnapshot.paddingTop,
+                      paddingRight: domSnapshot.paddingRight,
+                      paddingBottom: domSnapshot.paddingBottom,
+                      paddingLeft: domSnapshot.paddingLeft,
+                      marginTop: domSnapshot.marginTop,
+                      marginRight: domSnapshot.marginRight,
+                      marginBottom: domSnapshot.marginBottom,
+                      marginLeft: domSnapshot.marginLeft,
+                    }
+                  : payload.styleSnapshot ?? {},
+                textContent: domSnapshot?.textContent ?? payload.textContent ?? "",
+              },
+            }),
+          );
         } else {
           setSelectedNodeId(null);
           const now = Date.now();
@@ -336,12 +410,16 @@ export function SafeIframe({
         (payload.fingerprint
           ? resolveNodeIdFromFingerprint(payload.fingerprint)
           : null);
-      if (payload.editable === false) {
+      const editability = nodeId
+        ? getVisualNodeEditability(nodeId)
+        : { editable: payload.editable !== false };
+      const isEditable = payload.editable !== false && editability.editable;
+      if (!isEditable) {
         setSelectedNodeId(null);
         const now = Date.now();
         if (now - lastNonEditableNoticeAtRef.current > 1200) {
           notify.error(
-            payload.nonEditableReason || "This element is non-editable in visual mode.",
+            editability.reason || payload.nonEditableReason || nonEditableHint,
           );
           lastNonEditableNoticeAtRef.current = now;
         }
@@ -379,6 +457,55 @@ export function SafeIframe({
       tagName: (tagName || "element").toLowerCase(),
       editable,
     };
+  };
+
+  const readStyleSnapshotFromIframe = (
+    nodeId: string,
+  ):
+    | {
+        color: string;
+        backgroundColor: string;
+        fontSize: string;
+        fontWeight: string;
+        paddingTop: string;
+        paddingRight: string;
+        paddingBottom: string;
+        paddingLeft: string;
+        marginTop: string;
+        marginRight: string;
+        marginBottom: string;
+        marginLeft: string;
+        textContent: string;
+      }
+    | null => {
+    try {
+      const doc = iframeRef.current?.contentDocument;
+      if (!doc) return null;
+      const el = doc.querySelector(
+        `[data-n0-id='${CSS.escape(nodeId)}']`,
+      ) as HTMLElement | null;
+      if (!el) return null;
+      const computed = doc.defaultView?.getComputedStyle(el);
+      if (!computed) return null;
+
+      return {
+        color: computed.color || "",
+        backgroundColor: computed.backgroundColor || "",
+        fontSize: computed.fontSize || "",
+        fontWeight: computed.fontWeight || "",
+        paddingTop: computed.paddingTop || "",
+        paddingRight: computed.paddingRight || "",
+        paddingBottom: computed.paddingBottom || "",
+        paddingLeft: computed.paddingLeft || "",
+        marginTop: computed.marginTop || "",
+        marginRight: computed.marginRight || "",
+        marginBottom: computed.marginBottom || "",
+        marginLeft: computed.marginLeft || "",
+        textContent: (el.textContent || "").trim(),
+      };
+    } catch {
+      return null;
+    }
   };
 
   const postVisualModeMessage = (
@@ -587,7 +714,7 @@ export function SafeIframe({
           >
             {hoverBox.editable
               ? hoverBox.tagName
-              : `${hoverBox.tagName} non-editable`}
+              : `${hoverBox.tagName} dynamic - use chat`}
           </div>
         </div>
       ) : null}
@@ -616,7 +743,7 @@ export function SafeIframe({
               ? `${selectedBox.tagName} ${Math.round(
                   selectedBox.width
                 )}x${Math.round(selectedBox.height)}`
-              : `${selectedBox.tagName} non-editable`}
+              : `${selectedBox.tagName} dynamic - use chat`}
           </div>
           {selectedBox.editable ? (
             <>

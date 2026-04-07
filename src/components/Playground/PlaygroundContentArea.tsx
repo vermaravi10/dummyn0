@@ -354,6 +354,15 @@ function PreviewArea({
   }, []);
 
   useEffect(() => {
+    if (!isVisualEditEnabled) return;
+    const interval = window.setInterval(() => {
+      const runtimeSelected = getSelectedNodeId();
+      setSelectedNodeIdState((prev) => (prev === runtimeSelected ? prev : runtimeSelected));
+    }, 250);
+    return () => window.clearInterval(interval);
+  }, [isVisualEditEnabled]);
+
+  useEffect(() => {
     if (!isVisualEditEnabled) {
       setSelectedNodeIdState(null);
       setVisualSelectedNodeId(null);
