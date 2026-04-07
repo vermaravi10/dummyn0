@@ -31,3 +31,7 @@ export const buildPreviewProxyUrl = (
 export const isLikelyAbsoluteHttpUrl = (value: string): boolean =>
   /^https?:\/\//i.test(value);
 
+/** True only for http(s) URLs suitable as a preview deployment target. */
+export const isValidPreviewTargetUrl = (value: string | null | undefined): boolean =>
+  Boolean(value && normalizePreviewTargetUrl(value));
+

@@ -1,6 +1,8 @@
 /**
  * POST saved project files to the project-runner build endpoint; returns preview URL.
  */
+import { normalizePreviewTargetUrl } from "@/lib/preview-proxy";
+
 const DEFAULT_BUILD_URL =
   "http://13.126.159.245/realtime/project-runner/react-build-preview";
 
@@ -23,6 +25,7 @@ export interface CodeSaveBuildRequest {
 
 export interface CodeSaveBuildResponse {
   url: string;
+  error?: string;
 }
 
 export async function postCodeSaveBuild(
@@ -70,7 +73,18 @@ export async function postCodeSaveBuild(
 
   const data = (await res.json()) as CodeSaveBuildResponse;
   if (!data?.url || typeof data.url !== "string") {
-    throw new Error("Invalid response: missing url");
+    throw new Error(
+      typeof data.error === "string" && data.error.trim()
+        ? data.error
+        : "Invalid response: missing url",
+    );
+  }
+  if (!normalizePreviewTargetUrl(data.url)) {
+    throw new Error(
+      typeof data.error === "string" && data.error.trim()
+        ? data.error
+        : "Build response was not a valid preview URL",
+    );
   }
   return data;
 }
