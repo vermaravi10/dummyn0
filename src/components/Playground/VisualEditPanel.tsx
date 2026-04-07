@@ -1,25 +1,44 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   applyTextFromUI,
   applyStyleFromUI,
+  getLatestVisualSelectedStyle,
   getPendingVisualEditFiles,
   getVisualEditHistory,
   getSelectedNodeId,
+  setSelectedNodeId,
   onPendingVisualEditFilesChange,
   onSelectedNodeChange,
   onVisualEditHistoryChange,
   resetVisualEditHistoryEntry,
   saveVisualEdits,
   type VisualEditHistoryEntry,
+  type VisualStyleInput,
 } from "@/ast/visual-edit";
-import { useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { ChevronDown, ChevronUp, History, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import { notify } from "@/lib/notify";
 
 export function VisualEditPanel() {
+  const emptyBaseline = {
+    textContent: "",
+    fontSize: "",
+    fontWeight: "",
+    padding: "",
+    paddingTop: "",
+    paddingRight: "",
+    paddingBottom: "",
+    paddingLeft: "",
+    margin: "",
+    marginTop: "",
+    marginRight: "",
+    marginBottom: "",
+    marginLeft: "",
+    color: "",
+    backgroundColor: "",
+  };
   const [textContent, setTextContent] = useState("");
   const [fontSize, setFontSize] = useState("");
   const [fontWeight, setFontWeight] = useState("");
@@ -49,6 +68,96 @@ export function VisualEditPanel() {
     () => getVisualEditHistory(),
   );
   const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
+  const [baselineValues, setBaselineValues] = useState(emptyBaseline);
+
+  const applySelectionSnapshot = (detail?: {
+    nodeId?: string;
+    styleSnapshot?: {
+      color?: string;
+      backgroundColor?: string;
+      fontSize?: string;
+      fontWeight?: string;
+      paddingTop?: string;
+      paddingRight?: string;
+      paddingBottom?: string;
+      paddingLeft?: string;
+      marginTop?: string;
+      marginRight?: string;
+      marginBottom?: string;
+      marginLeft?: string;
+    };
+    textContent?: string;
+  }) => {
+    const snapshot = detail?.styleSnapshot ?? {};
+    setColor(snapshot.color ?? "");
+    setBackgroundColor(snapshot.backgroundColor ?? "");
+    setFontSize(snapshot.fontSize ?? "");
+    setFontWeight(snapshot.fontWeight ?? "");
+    setPaddingTop(snapshot.paddingTop ?? "");
+    setPaddingRight(snapshot.paddingRight ?? "");
+    setPaddingBottom(snapshot.paddingBottom ?? "");
+    setPaddingLeft(snapshot.paddingLeft ?? "");
+    setPadding(
+      buildBoxShorthand(
+        snapshot.paddingTop,
+        snapshot.paddingRight,
+        snapshot.paddingBottom,
+        snapshot.paddingLeft,
+      ),
+    );
+    setMarginTop(snapshot.marginTop ?? "");
+    setMarginRight(snapshot.marginRight ?? "");
+    setMarginBottom(snapshot.marginBottom ?? "");
+    setMarginLeft(snapshot.marginLeft ?? "");
+    setMargin(
+      buildBoxShorthand(
+        snapshot.marginTop,
+        snapshot.marginRight,
+        snapshot.marginBottom,
+        snapshot.marginLeft,
+      ),
+    );
+    const nextText = detail?.textContent ?? "";
+    setTextContent(nextText);
+    setBaselineValues({
+      textContent: nextText,
+      fontSize: snapshot.fontSize ?? "",
+      fontWeight: snapshot.fontWeight ?? "",
+      padding: buildBoxShorthand(
+        snapshot.paddingTop,
+        snapshot.paddingRight,
+        snapshot.paddingBottom,
+        snapshot.paddingLeft,
+      ),
+      paddingTop: snapshot.paddingTop ?? "",
+      paddingRight: snapshot.paddingRight ?? "",
+      paddingBottom: snapshot.paddingBottom ?? "",
+      paddingLeft: snapshot.paddingLeft ?? "",
+      margin: buildBoxShorthand(
+        snapshot.marginTop,
+        snapshot.marginRight,
+        snapshot.marginBottom,
+        snapshot.marginLeft,
+      ),
+      marginTop: snapshot.marginTop ?? "",
+      marginRight: snapshot.marginRight ?? "",
+      marginBottom: snapshot.marginBottom ?? "",
+      marginLeft: snapshot.marginLeft ?? "",
+      color: snapshot.color ?? "",
+      backgroundColor: snapshot.backgroundColor ?? "",
+    });
+  };
+
+  const buildBoxShorthand = (
+    top?: string,
+    right?: string,
+    bottom?: string,
+    left?: string,
+  ): string => {
+    const values = [top, right, bottom, left].map((v) => (v || "").trim());
+    if (values.some((v) => !v)) return "";
+    return values.join(" ");
+  };
 
   useEffect(() => {
     return onSelectedNodeChange(setLastSelected);
@@ -72,6 +181,42 @@ export function VisualEditPanel() {
   }, []);
 
   useEffect(() => {
+    const handler = (
+      event: Event,
+    ): void => {
+      const custom = event as CustomEvent<{
+        nodeId?: string;
+        styleSnapshot?: {
+          color?: string;
+          backgroundColor?: string;
+          fontSize?: string;
+          fontWeight?: string;
+          paddingTop?: string;
+          paddingRight?: string;
+          paddingBottom?: string;
+          paddingLeft?: string;
+          marginTop?: string;
+          marginRight?: string;
+          marginBottom?: string;
+          marginLeft?: string;
+        };
+        textContent?: string;
+      }>;
+      applySelectionSnapshot(custom.detail);
+    };
+    window.addEventListener("n0:visual-selected-style", handler);
+    return () => window.removeEventListener("n0:visual-selected-style", handler);
+  }, []);
+
+  useEffect(() => {
+    const latest = getLatestVisualSelectedStyle();
+    if (!latest) return;
+    const runtimeSelected = getSelectedNodeId();
+    if (latest.nodeId && runtimeSelected && latest.nodeId !== runtimeSelected) return;
+    applySelectionSnapshot(latest);
+  }, []);
+
+  useEffect(() => {
     const interval = window.setInterval(() => {
       const files = getPendingVisualEditFiles();
       setPendingVisualFiles((prev) => {
@@ -90,7 +235,8 @@ export function VisualEditPanel() {
 
   const canApply = useMemo(() => {
     const hasSelection = Boolean(lastSelected);
-    const hasValue = [
+    const normalize = (value: string) => value.trim();
+    const currentValues = [
       textContent,
       fontSize,
       fontWeight,
@@ -106,10 +252,31 @@ export function VisualEditPanel() {
       marginLeft,
       color,
       backgroundColor,
-    ].some((value) => value.trim().length > 0);
-    return hasSelection && hasValue;
+    ];
+    const baselineList = [
+      baselineValues.textContent,
+      baselineValues.fontSize,
+      baselineValues.fontWeight,
+      baselineValues.padding,
+      baselineValues.paddingTop,
+      baselineValues.paddingRight,
+      baselineValues.paddingBottom,
+      baselineValues.paddingLeft,
+      baselineValues.margin,
+      baselineValues.marginTop,
+      baselineValues.marginRight,
+      baselineValues.marginBottom,
+      baselineValues.marginLeft,
+      baselineValues.color,
+      baselineValues.backgroundColor,
+    ];
+    const hasChanges = currentValues.some(
+      (value, index) => normalize(value) !== normalize(baselineList[index] ?? ""),
+    );
+    return hasSelection && hasChanges;
   }, [
     lastSelected,
+    baselineValues,
     textContent,
     fontSize,
     fontWeight,
@@ -140,7 +307,20 @@ export function VisualEditPanel() {
   const toColorValue = (value: string): string => {
     const trimmed = value.trim();
     const isHex = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(trimmed);
-    return isHex ? trimmed : "#111827";
+    if (isHex) return trimmed;
+
+    const rgbMatch = trimmed.match(
+      /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*([0-9.]+))?\s*\)$/i,
+    );
+    if (rgbMatch) {
+      const r = Math.max(0, Math.min(255, Number(rgbMatch[1])));
+      const g = Math.max(0, Math.min(255, Number(rgbMatch[2])));
+      const b = Math.max(0, Math.min(255, Number(rgbMatch[3])));
+      const toHex = (n: number) => n.toString(16).padStart(2, "0");
+      return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+    }
+
+    return "#111827";
   };
 
   const applyPreset = (
@@ -170,7 +350,11 @@ export function VisualEditPanel() {
   };
 
   const handleApply = () => {
-    const selected = getSelectedNodeId();
+    let selected = getSelectedNodeId();
+    if (!selected && lastSelected) {
+      setSelectedNodeId(lastSelected);
+      selected = lastSelected;
+    }
     setLastSelected(selected);
 
     const payloadPaddingTop = linkPadding ? "" : paddingTop;
@@ -183,7 +367,7 @@ export function VisualEditPanel() {
     const payloadMarginBottom = linkMargin ? "" : marginBottom;
     const payloadMarginLeft = linkMargin ? "" : marginLeft;
 
-    const stylePayload = {
+    const stylePayload: VisualStyleInput = {
       fontSize,
       fontWeight,
       padding,
@@ -199,16 +383,54 @@ export function VisualEditPanel() {
       color,
       backgroundColor,
     };
-    const hasStyleValues = Object.values(stylePayload).some(
-      (value) => typeof value === "string" && value.trim().length > 0,
-    );
-    if (hasStyleValues) {
-      applyStyleFromUI(stylePayload);
+    const normalize = (value: string | undefined) => (value ?? "").trim();
+    const changedStylePayload = Object.fromEntries(
+      Object.entries(stylePayload).filter(([key, value]) => {
+        const next = normalize(value);
+        const baseline = normalize(
+          baselineValues[key as keyof typeof baselineValues] as string,
+        );
+        return next.length > 0 && next !== baseline;
+      }),
+    ) as VisualStyleInput;
+
+    const hasStyleChanges = Object.keys(changedStylePayload).length > 0;
+    const hasTextChange =
+      normalize(textContent) !== normalize(baselineValues.textContent) &&
+      normalize(textContent).length > 0;
+
+    if (!hasStyleChanges && !hasTextChange) {
+      notify.warning("No new style changes to apply.");
+      return;
     }
-    if (textContent.trim().length > 0) {
-      applyTextFromUI(textContent);
+
+    const applyFailures: string[] = [];
+    let appliedCount = 0;
+
+    if (hasStyleChanges) {
+      const styleResult = applyStyleFromUI(changedStylePayload);
+      if (styleResult.applied) {
+        appliedCount += 1;
+      } else if (styleResult.reason) {
+        applyFailures.push(styleResult.reason);
+      }
     }
-    notify.success("Changes applied. Click Save Changes to update preview.");
+    if (hasTextChange) {
+      const textResult = applyTextFromUI(textContent);
+      if (textResult.applied) {
+        appliedCount += 1;
+      } else if (textResult.reason) {
+        applyFailures.push(textResult.reason);
+      }
+    }
+
+    if (appliedCount > 0) {
+      notify.success("Changes applied. Click Save Changes to update preview.");
+    } else if (applyFailures.length > 0) {
+      notify.error(`Apply failed: ${applyFailures[0]}`);
+    } else {
+      notify.warning("No changes were applied.");
+    }
 
     window.setTimeout(() => {
       setPendingVisualFiles(getPendingVisualEditFiles());
@@ -222,6 +444,10 @@ export function VisualEditPanel() {
       setIsSavingVisualEdits(true);
       await saveVisualEdits();
       notify.success("Visual edits saved and preview updated");
+      window.setTimeout(() => {
+        setSelectedNodeId(null);
+        setLastSelected(null);
+      }, 250);
     } catch (error) {
       notify.error("Failed to save visual edits");
       console.error("[visual-edit] save failed", error);
@@ -292,6 +518,12 @@ export function VisualEditPanel() {
             Typography
           </h4>
           <div className="grid grid-cols-2 gap-2">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-[#7B8794]">
+              Font Size
+            </p>
+            <p className="text-[11px] font-medium uppercase tracking-wide text-[#7B8794]">
+              Font Weight
+            </p>
             <input
               value={fontSize}
               onChange={(event) => setFontSize(event.target.value)}
@@ -329,6 +561,9 @@ export function VisualEditPanel() {
           <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#6A6E72]">
             Color
           </h4>
+          <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-[#7B8794]">
+            Font Color
+          </p>
           <div className="grid grid-cols-[36px_1fr] gap-2">
             <input
               type="color"
@@ -343,6 +578,9 @@ export function VisualEditPanel() {
               className="h-9 rounded-lg border border-[#E3ECF5] px-3 text-sm text-[#192028] outline-none placeholder:text-[#9CA3AF] focus:border-[#C8D6E8]"
               placeholder="text color (#192028)"
             />
+            <p className="col-span-2 mt-0.5 text-[11px] font-medium uppercase tracking-wide text-[#7B8794]">
+              Background Color
+            </p>
             <input
               type="color"
               value={toColorValue(backgroundColor)}

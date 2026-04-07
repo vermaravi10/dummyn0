@@ -84,19 +84,6 @@ const hasCssModuleClassBinding = (
   return t.isMemberExpression(expr);
 };
 
-const hasStyleAndClassName = (node: NodePath<t.JSXOpeningElement>): boolean => {
-  let hasStyle = false;
-  let hasClassName = false;
-
-  node.node.attributes.forEach((attr) => {
-    if (!t.isJSXAttribute(attr) || !t.isJSXIdentifier(attr.name)) return;
-    if (attr.name.name === "style") hasStyle = true;
-    if (attr.name.name === "className") hasClassName = true;
-  });
-
-  return hasStyle && hasClassName;
-};
-
 export const checkEditSafety = (
   node: NodePath<t.JSXOpeningElement>,
   edit: VisualStyleInput,
@@ -150,25 +137,6 @@ export const checkEditSafety = (
           id: "edit-css-file",
           label: "Edit CSS module",
           description: "Open the CSS module file to edit the class",
-        },
-      ],
-    };
-  }
-
-  if (hasIncomingStyleKeys && hasStyleAndClassName(node)) {
-    return {
-      status: "needs-decision",
-      reason: "Node has both inline style and className",
-      options: [
-        {
-          id: "apply-inline",
-          label: "Apply to inline style",
-          description: "Update the style prop directly",
-        },
-        {
-          id: "apply-classname",
-          label: "Apply to className",
-          description: "Modify the associated class",
         },
       ],
     };

@@ -3,6 +3,7 @@ import traverse, { NodePath } from "@babel/traverse";
 import * as t from "@babel/types";
 import { useCodeStore } from "@/stores/code-store";
 import { usePreviewStore } from "@/stores/preview-store";
+import { usePlaygroundStore } from "@/stores/playground-store";
 import { publishPreviewFromFilesystem } from "@/lib/preview-publish";
 import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
 import { stripN0IdsFromCode } from "@/ast/strip-n0-ids";
@@ -43,6 +44,11 @@ export type VisualEditHistoryEntry = {
   savedAt: number | null;
 };
 
+export type VisualApplyResult = {
+  applied: boolean;
+  reason?: string;
+};
+
 const runtime: VisualEditRuntime = {
   session: null,
   handlers: null,
@@ -51,12 +57,70 @@ const runtime: VisualEditRuntime = {
 const selectionEmitter = new EventTarget();
 const pendingFilesEmitter = new EventTarget();
 const historyEmitter = new EventTarget();
+type VisualSelectedStyleDetail = {
+  nodeId?: string;
+  styleSnapshot?: {
+    color?: string;
+    backgroundColor?: string;
+    fontSize?: string;
+    fontWeight?: string;
+    paddingTop?: string;
+    paddingRight?: string;
+    paddingBottom?: string;
+    paddingLeft?: string;
+    marginTop?: string;
+    marginRight?: string;
+    marginBottom?: string;
+    marginLeft?: string;
+  };
+  textContent?: string;
+};
 type NodeIdentity = { fingerprint: string };
 const pendingVisualEditFiles = new Set<string>();
 const visualEditHistory: VisualEditHistoryEntry[] = [];
 type StylePatch = Record<string, string | null>;
+let latestVisualSelectedStyle: VisualSelectedStyleDetail | null = null;
+let visualSelectionBridgeBound = false;
+let projectScopeBridgeBound = false;
+let unsubscribeProjectScope: (() => void) | null = null;
 
 const getSession = (): VisualEditSession | null => runtime.session;
+
+const bindVisualSelectionBridge = (): void => {
+  if (visualSelectionBridgeBound) return;
+  if (typeof window === "undefined") return;
+  visualSelectionBridgeBound = true;
+  window.addEventListener("n0:visual-selected-style", (event) => {
+    const custom = event as CustomEvent<VisualSelectedStyleDetail>;
+    latestVisualSelectedStyle = custom.detail ?? null;
+  });
+};
+
+bindVisualSelectionBridge();
+
+const clearVisualEditState = (): void => {
+  pendingVisualEditFiles.clear();
+  visualEditHistory.length = 0;
+  latestVisualSelectedStyle = null;
+  runtime.session = null;
+  emitPendingVisualEdits();
+  emitVisualEditHistory();
+  setSelectedNodeId(null);
+};
+
+const bindProjectScopeBridge = (): void => {
+  if (projectScopeBridgeBound) return;
+  if (typeof window === "undefined") return;
+  projectScopeBridgeBound = true;
+  unsubscribeProjectScope = usePlaygroundStore.subscribe((state, prevState) => {
+    const nextProjectId = state.projectId ?? null;
+    const prevProjectId = prevState.projectId ?? null;
+    if (nextProjectId === prevProjectId) return;
+    clearVisualEditState();
+  });
+};
+
+bindProjectScopeBridge();
 
 const setSession = (session: VisualEditSession): void => {
   runtime.session = session;
@@ -349,11 +413,76 @@ const shouldParseFile = (path: string): boolean => {
   return ext === "tsx" || ext === "jsx" || ext === "ts" || ext === "js";
 };
 
+const isStaticExpression = (expression: t.Expression): boolean => {
+  if (
+    t.isStringLiteral(expression) ||
+    t.isNumericLiteral(expression) ||
+    t.isBooleanLiteral(expression) ||
+    t.isNullLiteral(expression)
+  ) {
+    return true;
+  }
+  if (t.isTemplateLiteral(expression) && expression.expressions.length === 0) {
+    return true;
+  }
+  if (t.isObjectExpression(expression)) {
+    return expression.properties.every((property) => {
+      if (!t.isObjectProperty(property)) return false;
+      if (!t.isExpression(property.value)) return false;
+      return isStaticExpression(property.value);
+    });
+  }
+  if (t.isArrayExpression(expression)) {
+    return expression.elements.every((element) => {
+      if (!element) return true;
+      if (!t.isExpression(element)) return false;
+      return isStaticExpression(element);
+    });
+  }
+  return false;
+};
+
+const isStyleRelevantAttribute = (name: string): boolean =>
+  name === "className" || name === "style" || name === "class";
+
+const hasDynamicAttributes = (path: NodePath<t.JSXOpeningElement>): boolean =>
+  path.node.attributes.some((attribute) => {
+    if (t.isJSXSpreadAttribute(attribute)) return false;
+    if (!t.isJSXAttribute(attribute) || !attribute.value) return false;
+    if (!t.isJSXIdentifier(attribute.name)) return false;
+    if (!isStyleRelevantAttribute(attribute.name.name)) return false;
+    if (t.isStringLiteral(attribute.value)) return false;
+    if (!t.isJSXExpressionContainer(attribute.value)) return false;
+    if (t.isJSXEmptyExpression(attribute.value.expression)) return false;
+    if (!t.isExpression(attribute.value.expression)) return true;
+    return !isStaticExpression(attribute.value.expression);
+  });
+
+const isInsideDynamicRender = (path: NodePath<t.JSXOpeningElement>): boolean =>
+  Boolean(
+    path.findParent((parentPath) => {
+      if (parentPath.isCallExpression()) {
+        const callee = parentPath.node.callee;
+        return (
+          t.isMemberExpression(callee) &&
+          t.isIdentifier(callee.property) &&
+          (callee.property.name === "map" || callee.property.name === "filter")
+        );
+      }
+      return parentPath.isConditionalExpression() || parentPath.isLogicalExpression();
+    }),
+  );
+
 const isNodeNotFoundResponse = (response: VisualEditResponse): boolean => {
   return (
     response.status === "blocked" &&
     response.reason.includes("Node not found")
   );
+};
+
+const getFailureReason = (response: VisualEditResponse): string | undefined => {
+  if (response.status === "applied") return undefined;
+  return response.reason;
 };
 
 const updateFileInStores = (path: string, code: string): void => {
@@ -729,6 +858,86 @@ const hydrateSelectionFromFilesystem = (nodeId: string): boolean => {
   return false;
 };
 
+const normalizeSnapshotValue = (value: string | undefined | null): string =>
+  (value ?? "").trim();
+
+const ensureSessionForSelectedNode = (nodeId: string): boolean => {
+  const snapshot = useCodeStore.getState().getFilesystemSnapshot();
+  const selectionSnapshot =
+    latestVisualSelectedStyle?.nodeId === nodeId ? latestVisualSelectedStyle : null;
+  const currentSession = getSession();
+
+  const candidates: VisualEditSession[] = [];
+  for (const [path, content] of snapshot.entries()) {
+    if (!shouldParseFile(path) || !content) continue;
+    try {
+      const { ast, code } = runAstPipeline(content);
+      if (!findNodeByIdInAst(ast, nodeId)) continue;
+      candidates.push({
+        currentAST: ast,
+        currentCode: code,
+        currentFilePath: path,
+        selectedNodeId: nodeId,
+      });
+    } catch {
+      // Ignore parse errors for unrelated files.
+    }
+  }
+
+  if (candidates.length === 0) return false;
+  if (candidates.length === 1) {
+    setSession(candidates[0]);
+    return true;
+  }
+
+  let best = candidates[0];
+  let bestScore = -1;
+  for (const candidate of candidates) {
+    let score = 0;
+
+    if (currentSession?.currentFilePath === candidate.currentFilePath) {
+      score += 1;
+    }
+
+    if (selectionSnapshot) {
+      const selectedText = normalizeSnapshotValue(selectionSnapshot.textContent);
+      const nodeText = normalizeSnapshotValue(
+        readNodeTextContent(candidate.currentAST, nodeId),
+      );
+      if (selectedText && nodeText && selectedText === nodeText) {
+        score += 5;
+      }
+
+      const keys: Array<keyof NonNullable<typeof selectionSnapshot.styleSnapshot>> = [
+        "fontSize",
+        "fontWeight",
+        "color",
+        "backgroundColor",
+      ];
+      const astValues = readNodeStyleValues(
+        candidate.currentAST,
+        nodeId,
+        keys as string[],
+      );
+      for (const key of keys) {
+        const selectedValue = normalizeSnapshotValue(selectionSnapshot.styleSnapshot?.[key]);
+        const astValue = normalizeSnapshotValue(astValues[key] ?? "");
+        if (selectedValue && astValue && selectedValue === astValue) {
+          score += 2;
+        }
+      }
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      best = candidate;
+    }
+  }
+
+  setSession(best);
+  return true;
+};
+
 const applyStyleFromFilesystem = (
   nodeId: string,
   style: VisualStyleInput,
@@ -832,19 +1041,31 @@ const applyTextToAst = (
   };
 };
 
-export const applyTextFromUI = (text: string): void => {
+export const applyTextFromUI = (text: string): VisualApplyResult => {
   const previewStatus = usePreviewStore.getState().status;
-  if (previewStatus !== "ready") return;
+  if (previewStatus !== "ready") {
+    return { applied: false, reason: "Preview is not ready" };
+  }
 
   const selectedNodeId = getSelectedNodeId();
-  if (!selectedNodeId) return;
+  if (!selectedNodeId) {
+    return { applied: false, reason: "No element selected" };
+  }
 
+  const resolved = ensureSessionForSelectedNode(selectedNodeId);
+  if (!resolved) {
+    return { applied: false, reason: "Unable to resolve selected element in filesystem" };
+  }
   let session = getSession();
   if (!session || !session.currentCode || !session.currentFilePath) {
     const hydrated = hydrateSelectionFromFilesystem(selectedNodeId);
-    if (!hydrated) return;
+    if (!hydrated) {
+      return { applied: false, reason: "Unable to resolve selected element in filesystem" };
+    }
     session = getSession();
-    if (!session) return;
+    if (!session) {
+      return { applied: false, reason: "Visual edit session unavailable" };
+    }
   }
 
   const previousText = readNodeTextContent(session.currentAST, selectedNodeId);
@@ -856,13 +1077,16 @@ export const applyTextFromUI = (text: string): void => {
   );
   if (response.status !== "applied") {
     console.warn("[visual-edit] text edit blocked:", response.reason);
-    return;
+    return { applied: false, reason: response.reason };
   }
 
-  applyResponse(response, {}, selectedNodeId, session.currentFilePath, {
+  const applied = applyResponse(response, {}, selectedNodeId, session.currentFilePath, {
     historyChanges: { textContent: text },
     previousText,
   });
+  return applied
+    ? { applied: true }
+    : { applied: false, reason: "Text edit was not applied" };
 };
 
 export const initializeVisualEdit = (options: {
@@ -977,6 +1201,37 @@ export const resolveNodeIdFromFingerprint = (
   return null;
 };
 
+export const getVisualNodeEditability = (
+  nodeId: string,
+): { editable: boolean; reason?: string } => {
+  if (!nodeId) return { editable: false, reason: "No element selected" };
+  const snapshot = useCodeStore.getState().getFilesystemSnapshot();
+
+  for (const [path, content] of snapshot.entries()) {
+    if (!shouldParseFile(path) || !content) continue;
+    try {
+      const { ast } = runAstPipeline(content);
+      const target = findNodeByIdInAst(ast, nodeId);
+      if (!target) continue;
+
+      const isDynamic =
+        hasDynamicAttributes(target) ||
+        isInsideDynamicRender(target);
+      if (isDynamic) {
+        return {
+          editable: false,
+          reason: "Dynamic elements can't be edited visually. Use chat to update this section.",
+        };
+      }
+      return { editable: true };
+    } catch {
+      // ignore parse errors
+    }
+  }
+
+  return { editable: true };
+};
+
 export const onSelectedNodeChange = (
   listener: (nodeId: string | null) => void,
 ): (() => void) => {
@@ -986,6 +1241,11 @@ export const onSelectedNodeChange = (
   };
   selectionEmitter.addEventListener("n0:selected-node", handler);
   return () => selectionEmitter.removeEventListener("n0:selected-node", handler);
+};
+
+export const getLatestVisualSelectedStyle = (): VisualSelectedStyleDetail | null => {
+  bindVisualSelectionBridge();
+  return latestVisualSelectedStyle ? { ...latestVisualSelectedStyle } : null;
 };
 
 export const getPendingVisualEditFiles = (): string[] =>
@@ -1256,25 +1516,39 @@ export const applyPaddingFromUI = (paddingValue: string): void => {
   applyStyleFromUI({ padding: paddingValue });
 };
 
-export const applyStyleFromUI = (style: VisualStyleInput): void => {
+export const applyStyleFromUI = (style: VisualStyleInput): VisualApplyResult => {
   const previewStatus = usePreviewStore.getState().status;
   if (previewStatus !== "ready") {
     console.warn("[visual-edit] preview is not ready, skipping style apply");
-    return;
+    return { applied: false, reason: "Preview is not ready" };
   }
 
   const selectedNodeId = getSelectedNodeId();
-  if (!selectedNodeId) return;
+  if (!selectedNodeId) {
+    return { applied: false, reason: "No element selected" };
+  }
+
+  const resolved = ensureSessionForSelectedNode(selectedNodeId);
+  if (!resolved) {
+    const fallbackApplied = applyStyleFromFilesystem(selectedNodeId, style);
+    return fallbackApplied
+      ? { applied: true }
+      : { applied: false, reason: "Unable to resolve selected element in filesystem" };
+  }
 
   let session = getSession();
   if (!session || !session.currentCode || !session.currentFilePath) {
     const hydrated = hydrateSelectionFromFilesystem(selectedNodeId);
     if (!hydrated) {
-      applyStyleFromFilesystem(selectedNodeId, style);
-      return;
+      const fallbackApplied = applyStyleFromFilesystem(selectedNodeId, style);
+      return fallbackApplied
+        ? { applied: true }
+        : { applied: false, reason: "Unable to resolve selected element in filesystem" };
     }
     session = getSession();
-    if (!session) return;
+    if (!session) {
+      return { applied: false, reason: "Visual edit session unavailable" };
+    }
   }
 
   const request: VisualEditRequest = {
@@ -1293,24 +1567,30 @@ export const applyStyleFromUI = (style: VisualStyleInput): void => {
   if (isNodeNotFoundResponse(response)) {
     const hydrated = hydrateSelectionFromFilesystem(selectedNodeId);
     if (!hydrated) {
-      applyStyleFromFilesystem(selectedNodeId, style);
-      return;
+      const fallbackApplied = applyStyleFromFilesystem(selectedNodeId, style);
+      return fallbackApplied
+        ? { applied: true }
+        : { applied: false, reason: "Node not found in current session or filesystem" };
     }
     const hydratedSession = getSession();
-    if (!hydratedSession) return;
+    if (!hydratedSession) {
+      return { applied: false, reason: "Visual edit session unavailable" };
+    }
     response = executeVisualEdit(hydratedSession, {
       ...request,
       fileId: hydratedSession.currentFilePath,
     });
   }
 
-  if (
-    !applyResponse(response, style, selectedNodeId, session.currentFilePath, {
-      previousValues,
-    })
-  ) {
-    applyStyleFromFilesystem(selectedNodeId, style);
-  }
+  const applied = applyResponse(response, style, selectedNodeId, session.currentFilePath, {
+    previousValues,
+  });
+  if (applied) return { applied: true };
+
+  const fallbackApplied = applyStyleFromFilesystem(selectedNodeId, style);
+  return fallbackApplied
+    ? { applied: true }
+    : { applied: false, reason: getFailureReason(response) ?? "Style edit was not applied" };
 };
 
 export type { VisualStyleInput };

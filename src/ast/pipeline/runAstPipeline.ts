@@ -7,6 +7,7 @@ import {
 } from "../core/transformationTracker";
 import type { AstTransformer } from "./trackableTransformer";
 import { injectJsxNodeIds } from "../transformers/injectJsxNodeIds";
+import { injectNonEditableDynamicMarkers } from "../transformers/injectNonEditableDynamicMarkers";
 
 export function runAstPipeline(code: string, transformers: AstTransformer[] = []) {
   resetTransformationLog();
@@ -22,6 +23,7 @@ export function runAstPipeline(code: string, transformers: AstTransformer[] = []
   if (injectedNodes.length > 0) {
     console.log("[ast] Injected data-n0-id nodes:", injectedNodes);
   }
+  injectNonEditableDynamicMarkers(withIds);
   transformers.forEach((transformer) => transformer(withIds));
 
   const output = generate(withIds, {}, code);

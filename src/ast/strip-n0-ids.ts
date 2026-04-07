@@ -26,7 +26,8 @@ export const stripN0IdsFromCode = (path: string, code: string): string => {
             !(
               t.isJSXAttribute(attr) &&
               t.isJSXIdentifier(attr.name) &&
-              attr.name.name === "data-n0-id"
+              (attr.name.name === "data-n0-id" ||
+                attr.name.name === "data-n0-noneditable")
             ),
         );
       },

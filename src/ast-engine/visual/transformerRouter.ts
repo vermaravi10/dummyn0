@@ -1,4 +1,5 @@
 import { apply as applyInlineStyle } from "./inlineStyleTransformer";
+import { apply as applyClassNameStyle } from "./classNameTransformer";
 import {
   StyleStrategyResult,
   VisualEditResponse,
@@ -12,23 +13,6 @@ const blockedNotImplemented = (
   status: "blocked",
   reason: `${transformerName} not yet implemented`,
   suggestion: "Use inline style edits for now",
-});
-
-const mixedNeedsDecisionResponse = (): VisualEditResponse => ({
-  status: "needs-decision",
-  reason: "Mixed style system requires explicit target",
-  options: [
-    {
-      id: "apply-inline",
-      label: "Apply to inline style",
-      description: "Update the style prop directly",
-    },
-    {
-      id: "apply-classname",
-      label: "Apply to className",
-      description: "Modify the associated class",
-    },
-  ],
 });
 
 export const routeTransformer = (
@@ -55,11 +39,12 @@ export const routeTransformer = (
     }
 
     if (strategy.system === "mixed") {
-      if (decision === "apply-classname") {
-        return mixedNeedsDecisionResponse();
-      }
       if (decision === "apply-inline") {
         return applyInlineStyle(session, edit);
+      }
+      const classResult = applyClassNameStyle(session, edit);
+      if (classResult.status === "applied") {
+        return classResult;
       }
       return applyInlineStyle(session, edit);
     }
