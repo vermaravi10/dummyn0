@@ -351,12 +351,17 @@ export function QuestionCarouselCard({ questions }: QuestionCarouselCardProps) {
                       : [""];
               return (
                 <div key={question.q_id} className="space-y-1">
-                  <p className="text-[13px] font-semibold leading-7 text-[#192028]">
+                  <p className="text-[13px] font-semibold leading-7 text-[#192028] break-words">
                     {question?.label}
                   </p>
-                  <ul className="list-disc pl-6 text-[12px] leading-7 text-[#192028]">
+                  <ul className="list-disc pl-6 text-[12px] leading-7 text-[#192028] break-words">
                     {answerLines.map((line, index) => (
-                      <li key={`${question.q_id}_answer_${index}`}>{line}</li>
+                      <li
+                        key={`${question.q_id}_answer_${index}`}
+                        className="break-words"
+                      >
+                        {line}
+                      </li>
                     ))}
                   </ul>
                 </div>
