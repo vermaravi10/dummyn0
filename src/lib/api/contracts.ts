@@ -15,6 +15,31 @@ import type { Result } from "./result";
 import type { AppError } from "@/lib/errors/app-error";
 
 export type AuthApi = {
+  savePersonalization: (input: {
+    name: string;
+    platforms: string[];
+    projectType: string;
+    isEmailVerified: boolean;
+  }) => Promise<
+    Result<
+      {
+        data: {
+          saved: boolean;
+          user?: {
+            id: string;
+            email: string | null;
+            displayName: string | null;
+            isEmailVerified: boolean | null;
+            metadata?: {
+              platforms?: string[];
+              projectType?: string | null;
+            } | null;
+          };
+        };
+      },
+      AppError
+    >
+  >;
   login: (email: string, password: string) => Promise<Result<AuthResponse, AppError>>;
   signup: (
     email: string,
@@ -32,18 +57,6 @@ export type AuthApi = {
   ) => Promise<
     Result<
       { status: "missing" | "incomplete" | "complete"; profile: Session["profile"] | null },
-      AppError
-    >
-  >;
-  initializeUser: (
-    userId: string,
-    fullName?: string,
-    email?: string,
-    platformPreferences?: string[],
-    projectType?: string | null
-  ) => Promise<
-    Result<
-      { data: { initialized: boolean; profile?: Session["profile"]; workspaceName?: string | null } },
       AppError
     >
   >;

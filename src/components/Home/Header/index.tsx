@@ -42,6 +42,7 @@ export function Header() {
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
   const setUser = useUserStore((state) => state.setUser);
   const clearUser = useUserStore((state) => state.clearUser);
+  const userName = useUserStore((state) => state.name);
   const { setWorkspaces, clearWorkspaces } = useWorkspaceStore();
   const oauthGateRan = useRef(false);
 
@@ -194,7 +195,7 @@ export function Header() {
   }, []);
 
   useEffect(() => {
-    if (!userLoggedIn) return;
+    if (!userLoggedIn || !userName?.trim()) return;
     let isActive = true;
     const loadWorkspaces = async () => {
       const result = await api.workspaces.getUserWorkspaces();
@@ -210,7 +211,7 @@ export function Header() {
     return () => {
       isActive = false;
     };
-  }, [userLoggedIn, setWorkspaces]);
+  }, [userLoggedIn, userName, setWorkspaces]);
 
   return (
     <CustomHeader>

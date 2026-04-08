@@ -1,11 +1,13 @@
 type AuthTokenType = "oauth" | "email";
 type AuthMode = "login" | "signup";
+type AuthFlow = "login" | "signup";
 
 export const SESSION_STORAGE_KEYS = {
   accessToken: "n0_access_token",
   refreshToken: "n0_refresh_token",
   tokenType: "n0_token_type",
   tokenExpiry: "n0_token_expiry",
+  authFlow: "n0_auth_flow",
   promptDraft: "n0_prompt_draft",
   onboardingDraft: "n0_onboarding_draft",
   onboardingCompleted: "n0_onboarding_completed",
@@ -105,6 +107,7 @@ const logout = (opts: LogoutOptions = {}) => {
   removeItem(SESSION_STORAGE_KEYS.refreshToken);
   removeItem(SESSION_STORAGE_KEYS.tokenType);
   removeItem(SESSION_STORAGE_KEYS.tokenExpiry);
+  removeItem(SESSION_STORAGE_KEYS.authFlow);
   if (opts.emit !== false) {
     emitAuthChanged();
   }
@@ -154,6 +157,8 @@ export const sessionBoundary = {
     getTokenSnapshot,
     getAccessToken: () => getItem(SESSION_STORAGE_KEYS.accessToken),
     getTokenType: () => getItem(SESSION_STORAGE_KEYS.tokenType),
+    setAuthFlow: (flow: AuthFlow) => setItem(SESSION_STORAGE_KEYS.authFlow, flow),
+    getAuthFlow: () => getItem(SESSION_STORAGE_KEYS.authFlow) as AuthFlow | null,
     isAuthenticated: () => Boolean(getItem(SESSION_STORAGE_KEYS.accessToken)),
   },
   promptDraft: {
@@ -169,4 +174,4 @@ export const sessionBoundary = {
   },
 };
 
-export type { AuthMode, AuthTokenType };
+export type { AuthFlow, AuthMode, AuthTokenType };

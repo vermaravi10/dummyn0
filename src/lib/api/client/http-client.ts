@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api/client";
+import { resolveApiBaseUrlForPath } from "@/lib/api/base-url";
 
 type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -43,12 +44,6 @@ export type HttpClient = {
 
 const DEFAULT_HEADERS: Record<string, string> = {
   "Content-Type": "application/json",
-};
-
-const resolveBaseUrl = () => {
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (!base) return "";
-  return base.endsWith("/") ? base.slice(0, -1) : base;
 };
 
 const withQuery = (
@@ -103,7 +98,7 @@ export const createNestHttpClient = (): HttpClient => {
     };
 
     const requestPath = withQuery(config.path, config.query);
-    const res = await fetch(`${resolveBaseUrl()}${requestPath}`, {
+    const res = await fetch(`${resolveApiBaseUrlForPath(config.path)}${requestPath}`, {
       method: config.method,
       headers: { ...DEFAULT_HEADERS, ...(config.headers ?? {}) },
       body: config.body !== undefined ? JSON.stringify(config.body) : undefined,

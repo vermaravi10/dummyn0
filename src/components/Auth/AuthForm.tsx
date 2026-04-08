@@ -149,6 +149,7 @@ export function AuthForm({
               tokenType: "email",
             });
           }
+          sessionBoundary.auth.setAuthFlow("login");
           setUser({
             userId,
             email: email ?? null,
@@ -199,6 +200,7 @@ export function AuthForm({
             tokenType: "email",
           });
         }
+        sessionBoundary.auth.setAuthFlow("signup");
         setUser({ userId, email: email ?? null });
       }
       router.push(`/email-verification?email=${encodeURIComponent(email)}`);

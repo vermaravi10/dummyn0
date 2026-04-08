@@ -26,6 +26,7 @@ export type Profile = {
   email?: string | null;
   platform_preferences?: string[] | null;
   project_type?: string | null;
+  is_email_verified?: boolean | null;
 };
 
 export type Session = {

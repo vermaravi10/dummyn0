@@ -39,6 +39,36 @@ const attempt = async <T>(run: () => Promise<T>, scope: ErrorScope) => {
 
 export const supabaseApi: ApiLayer = {
   auth: {
+    savePersonalization: (input) =>
+      attempt(
+        async () => {
+          const session = await authApi.getSession();
+          const userId = session.data.session.userId;
+          await authApi.initializeUser(
+            userId,
+            input.name,
+            session.data.session.email ?? undefined,
+            input.platforms,
+            input.projectType
+          );
+          return {
+            data: {
+              saved: true,
+              user: {
+                id: userId,
+                email: session.data.session.email ?? null,
+                displayName: input.name,
+                isEmailVerified: input.isEmailVerified,
+                metadata: {
+                  platforms: input.platforms,
+                  projectType: input.projectType,
+                },
+              },
+            },
+          };
+        },
+        "auth"
+      ),
     login: (email, password) =>
       guard(() => authApi.login(email, password), parseAuthResponse, "auth"),
     signup: (email, password, name) =>
@@ -56,18 +86,6 @@ export const supabaseApi: ApiLayer = {
     logout: () => attempt(() => authApi.logout(), "auth"),
     getSession: () => guard(() => authApi.getSession(), parseAuthResponse, "auth"),
     checkProfileGate: (userId) => attempt(() => authApi.checkProfileGate(userId), "auth"),
-    initializeUser: (userId, fullName, email, platformPreferences, projectType) =>
-      attempt(
-        () =>
-          authApi.initializeUser(
-            userId,
-            fullName,
-            email,
-            platformPreferences,
-            projectType
-          ),
-        "auth"
-      ),
   },
   projects: {
     getProjectChatId: (projectId) =>

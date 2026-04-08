@@ -35,8 +35,6 @@ const PROJECT_TYPE_OPTIONS = ["Personal", "Work", "Just Exploring"];
 export function OnBoarding() {
   const router = useRouter();
   const userName = useUserStore((state) => state.name);
-  const userIdFromStore = useUserStore((state) => state.userId);
-  const userEmailFromStore = useUserStore((state) => state.email);
   const setUser = useUserStore((state) => state.setUser);
   const [formData, setFormData] = useState<OnBoardingFormData>(() => {
     if (typeof window !== "undefined") {
@@ -148,36 +146,27 @@ export function OnBoarding() {
 
     setIsSubmitting(true);
     try {
-      let userId: string | null = null;
-      let email: string | null = null;
-
-      if (typeof window !== "undefined") {
-        userId = userIdFromStore;
-        email = userEmailFromStore;
-      }
-
-      if (!userId) {
-        const sessionRes = await auth.getSession();
-        userId = sessionRes.data?.session.userId ?? null;
-        email = sessionRes.data?.session.email ?? null;
-      }
-
-      if (!userId) {
-        throw new Error("Session not found. Please login again.");
-      }
-
-      const projectType = formData.projectTypes[0] ?? null;
-
-      await auth.initializeUser(userId, formData.name.trim(), email ?? undefined, formData.platformTypes, projectType);
+      const projectType = formData.projectTypes[0] ?? "Just Exploring";
+      const saveResult = await auth.savePersonalization({
+        name: formData.name.trim(),
+        platforms: formData.platformTypes,
+        projectType,
+        isEmailVerified: true,
+      });
+      const savedUser = saveResult?.data?.user;
+      const savedEmail = savedUser?.email ?? null;
+      const savedUserId = savedUser?.id ?? null;
+      const savedName = savedUser?.displayName ?? formData.name.trim();
 
       if (typeof window !== "undefined") {
         sessionBoundary.onboardingDraft.clear();
         sessionBoundary.onboardingDraft.markCompleted();
         setUser({
-          name: formData.name.trim(),
-          email: email ?? null,
+          userId: savedUserId,
+          name: savedName,
+          email: savedEmail,
         });
-        const firstName = formData.name.trim().split(" ")[0] || formData.name.trim();
+        const firstName = savedName.split(" ")[0] || savedName;
         const workspaceName = firstName ? `${firstName}'s Workspace` : "My Workspace";
         setUser({ workspaceName });
         sessionBoundary.events.emitAuthChanged();
