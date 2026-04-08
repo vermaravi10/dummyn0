@@ -1,6 +1,7 @@
 import { ApiError } from "@/lib/api/client";
 import type { HttpClient, HttpRequestConfig } from "@/lib/api/client/http-client";
 import { NEST_ENDPOINTS } from "@/lib/api/endpoints/endpoints";
+import { resolveAuthApiBaseUrl } from "@/lib/api/base-url";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { useUserStore } from "@/stores/user.store";
 
@@ -36,12 +37,6 @@ const isInterceptorRecovery = <T>(
   "recovered" in value &&
   (value as InterceptorRecovery<T>).recovered === true &&
   "payload" in value;
-
-const resolveBaseUrl = () => {
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (!base) return "";
-  return base.endsWith("/") ? base.slice(0, -1) : base;
-};
 
 const forceLogout = () => {
   sessionBoundary.auth.logout({ emit: false });
@@ -97,7 +92,7 @@ const refreshAccessToken = async (): Promise<string | null> => {
   );
   if (!refreshToken) return null;
 
-  const res = await fetch(`${resolveBaseUrl()}${NEST_ENDPOINTS.auth.refresh}`, {
+  const res = await fetch(`${resolveAuthApiBaseUrl()}${NEST_ENDPOINTS.auth.refresh}`, {
     method: "POST",
     credentials: "include",
     headers: {
@@ -223,13 +218,16 @@ const unauthorizedInterceptor: ErrorInterceptor = async (
   const isRefreshPath = request.path.includes(NEST_ENDPOINTS.auth.refresh);
   const isAuthLogoutPath = request.path.includes("/auth/logout");
   const isAuthLoginPath = request.path.includes("/auth/login");
+  const isAuthSessionPath = request.path.includes(NEST_ENDPOINTS.auth.session);
   const hasRefreshToken = Boolean(
     sessionBoundary.storage.getItem(sessionBoundary.storage.keys.refreshToken)
   );
 
-  if (retried || isRefreshPath || isAuthLogoutPath || isAuthLoginPath) {
+  if (retried || isRefreshPath || isAuthLogoutPath || isAuthLoginPath || isAuthSessionPath) {
     if (sessionBoundary.auth.isAuthenticated()) {
-      forceLogout();
+      if (!isAuthSessionPath) {
+        forceLogout();
+      }
     }
     return error;
   }
@@ -247,7 +245,9 @@ const unauthorizedInterceptor: ErrorInterceptor = async (
 
     const nextAccessToken = await refreshPromise;
     if (!nextAccessToken) {
-      forceLogout();
+      if (!isAuthSessionPath) {
+        forceLogout();
+      }
       return error;
     }
 
@@ -261,7 +261,9 @@ const unauthorizedInterceptor: ErrorInterceptor = async (
     });
     return { recovered: true, payload: retryPayload };
   } catch {
-    forceLogout();
+    if (!isAuthSessionPath) {
+      forceLogout();
+    }
     return error;
   }
 };

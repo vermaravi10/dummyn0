@@ -5,6 +5,13 @@ import { unwrapResult } from "@/lib/api/result";
 export type { Session };
 
 export const auth = {
+  savePersonalization: async (input: {
+    name: string;
+    platforms: string[];
+    projectType: string;
+    isEmailVerified: boolean;
+  }) =>
+    unwrapResult(await api.auth.savePersonalization(input)),
   login: async (email: string, password: string) =>
     unwrapResult(await api.auth.login(email, password)),
   signup: async (email: string, password: string, name?: string) =>
@@ -13,22 +20,6 @@ export const auth = {
     unwrapResult(await api.auth.oauthLogin(provider, redirectTo)),
   logout: async () => unwrapResult(await api.auth.logout()),
   getSession: async () => unwrapResult(await api.auth.getSession()),
-  initializeUser: async (
-    userId: string,
-    fullName?: string,
-    email?: string,
-    platformPreferences?: string[],
-    projectType?: string | null
-  ) =>
-    unwrapResult(
-      await api.auth.initializeUser(
-        userId,
-        fullName,
-        email,
-        platformPreferences,
-        projectType
-      )
-    ),
   checkProfileGate: async (userId?: string) =>
     unwrapResult(await api.auth.checkProfileGate(userId)),
 };

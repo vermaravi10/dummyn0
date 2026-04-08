@@ -11,12 +11,18 @@ import { AUTH_ENDPOINTS } from "@/lib/api/endpoint";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { useUserStore } from "@/stores/user.store";
 import { AuthLeftSider } from "@/components/Auth/AuthLeftSider";
+import { auth } from "@/lib/auth/auth-service";
 
 const REDIRECT_DELAY_MS = 1800;
 const POLL_INTERVAL_MS = 4000;
 
 const isEmailVerifiedPayload = (payload: any) =>
-  Boolean(payload?.email_confirmed_at || payload?.user_metadata?.email_verified);
+  Boolean(
+    payload?.is_email_verified ??
+      payload?.isEmailVerified ??
+      payload?.email_confirmed_at ??
+      payload?.user_metadata?.email_verified
+  );
 
 export function EmailVerificationFlow() {
   const router = useRouter();
@@ -82,16 +88,11 @@ export function EmailVerificationFlow() {
       if (!accessToken || cancelled) return;
 
       try {
-        const res = await fetch(AUTH_ENDPOINTS.user, {
-          headers: {
-            apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
-            Authorization: `Bearer ${accessToken}`,
-          },
-        });
-        const payload = await res.json();
-        if (!res.ok || cancelled) return;
+        const sessionRes = await auth.getSession();
+        const profile = sessionRes?.data?.session?.profile;
+        if (cancelled) return;
 
-        if (isEmailVerifiedPayload(payload)) {
+        if (isEmailVerifiedPayload(profile)) {
           setIsVerified(true);
           setStatusMessage("");
           if (intervalId) {

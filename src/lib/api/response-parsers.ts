@@ -71,6 +71,12 @@ const parseProfile = (input: unknown): Profile | null => {
       profile.project_type === null || typeof profile.project_type === "string"
         ? profile.project_type
         : null,
+    is_email_verified:
+      profile.is_email_verified === null || typeof profile.is_email_verified === "boolean"
+        ? (profile.is_email_verified as boolean | null)
+        : typeof profile.isEmailVerified === "boolean"
+        ? (profile.isEmailVerified as boolean)
+        : null,
   };
 };
 

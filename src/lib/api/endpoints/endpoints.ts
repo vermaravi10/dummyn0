@@ -6,6 +6,7 @@ export const NEST_ENDPOINTS = {
     oauthGoogle: "/api/auth/google",
     oauthGithub: "/api/auth/github",
     session: "/api/auth/me",
+    personalization: "/api/auth/me/personalization",
     updateUser: (userId: string) => `/api/users/${userId}`,
   },
   workspaces: {

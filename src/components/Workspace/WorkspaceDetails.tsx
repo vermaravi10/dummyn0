@@ -11,6 +11,7 @@ import { notify } from "@/lib/notify";
 import { Upload } from "lucide-react";
 import axios from "axios";
 import { cn } from "@/lib/utils";
+import { resolveApiBaseUrlForPath } from "@/lib/api/base-url";
 
 interface WorkspaceDetailsProps {
   workspace: Workspace;
@@ -125,9 +126,8 @@ export function WorkspaceDetails({
       formData.append("icon", file);
       formData.append("workspaceId", workspace?.id);
 
-      const apiUrl = `${
-        process.env.NEXT_PUBLIC_API_BASE_URL || ""
-      }/api/workspaces/${workspace?.id}/icon`;
+      const apiPath = `/api/workspaces/${workspace?.id}/icon`;
+      const apiUrl = `${resolveApiBaseUrlForPath(apiPath)}${apiPath}`;
       const response = await axios.post(apiUrl, formData, {
         headers: { "Content-Type": "multipart/form-data" },
         timeout: 30000,

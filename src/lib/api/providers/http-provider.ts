@@ -47,6 +47,8 @@ const attempt = async <T>(run: () => Promise<T>, scope: ErrorScope) => {
 
 export const nestApi: ApiLayer = {
   auth: {
+    savePersonalization: (input) =>
+      attempt(() => authService.savePersonalization(input), "auth"),
     login: (email, password) =>
       guard(() => authService.login(email, password), parseAuthResponse, "auth"),
     signup: (email, password, name) =>
@@ -60,18 +62,6 @@ export const nestApi: ApiLayer = {
     logout: () => attempt(() => authService.logout(), "auth"),
     getSession: () => guard(() => authService.getSession(), parseAuthResponse, "auth"),
     checkProfileGate: (userId) => attempt(() => authService.checkProfileGate(userId), "auth"),
-    initializeUser: (userId, fullName, email, platformPreferences, projectType) =>
-      attempt(
-        () =>
-          authService.initializeUser(
-            userId,
-            fullName,
-            email,
-            platformPreferences,
-            projectType
-          ),
-        "auth"
-      ),
   },
   projects: {
     getProjectChatId: (projectId) =>

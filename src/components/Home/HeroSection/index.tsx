@@ -13,10 +13,11 @@ import { useRouter } from "next/navigation";
 import { AuthResolverLoader } from "@/components/Auth/AuthResolverLoader";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { useWorkspaceStore } from "@/stores/workspace.store";
+import { useUserStore } from "@/stores/user.store";
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
 import { replaySnapshot } from "@/lib/replay-service";
-import { appErrorMessage } from "@/lib/errors/app-error";
+import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 const quickPrompts = [
@@ -262,6 +263,7 @@ const HeroSection = () => {
   const currentWorkspaceId = useWorkspaceStore(
     (state) => state.currentWorkspaceId
   );
+  const userName = useUserStore((state) => state.name);
   const { setCurrentPromptValue, setProjectId, setChatId, setPromptHistory } =
     usePlaygroundStore(); const router = useRouter();
   const recentProject =
@@ -368,24 +370,44 @@ const HeroSection = () => {
   }, []);
 
   useEffect(() => {
-    if (!isLoggedIn) return;
+    const authFlow =
+      typeof window !== "undefined" ? sessionBoundary.auth.getAuthFlow() : null;
+    if (!isLoggedIn || !userName?.trim() || authFlow === "signup") return;
     let isActive = true;
     const loadProjects = async () => {
       setProjectsLoading(true);
       try {
         const rows = await api.projectHistory.getUserProjects(currentWorkspaceId);
         if (!rows.ok) {
-          throw rows.error;
+          const normalizedError = toAppError(rows.error, { scope: "project" });
+          if (
+            normalizedError.code === "resource_not_found" ||
+            normalizedError.status === 404
+          ) {
+            if (isActive) {
+              setUserProjects([]);
+              setProjectPreviews({});
+            }
+            return;
+          }
+          throw normalizedError;
         }
-        console.log(rows.data, 'projects');
         if (isActive) {
           setUserProjects(rows.data);
           setProjectPreviews({});
         }
       } catch (err) {
         if (isActive) {
-          // notify.error(getReadableError(err));
-          notifyKey("generic.retry.error");
+          const normalizedError = toAppError(err, { scope: "project" });
+          if (
+            normalizedError.code === "resource_not_found" ||
+            normalizedError.status === 404
+          ) {
+            setUserProjects([]);
+            setProjectPreviews({});
+            return;
+          }
+          notify.error(appErrorMessage(normalizedError, { scope: "project" }));
         }
       } finally {
         if (isActive) {
@@ -397,7 +419,7 @@ const HeroSection = () => {
     return () => {
       isActive = false;
     };
-  }, [isLoggedIn, currentWorkspaceId]);
+  }, [isLoggedIn, userName, currentWorkspaceId]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -414,6 +436,9 @@ const HeroSection = () => {
     const checkOnboarding = async () => {
       setIsCheckingOnboarding(true);
       try {
+        if (userName?.trim()) {
+          return;
+        }
         const sessionRes = await auth.getSession();
         const fullName = sessionRes.data?.session?.profile?.full_name;
         if (!fullName) {
@@ -432,7 +457,7 @@ const HeroSection = () => {
     return () => {
       isMounted = false;
     };
-  }, [router]);
+  }, [router, userName]);
 
   const isSubmittingRef = useRef(false);
 
