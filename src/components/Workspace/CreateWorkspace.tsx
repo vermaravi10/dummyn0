@@ -106,7 +106,7 @@ export function CreateWorkspace({
         overlayClassName="bg-black/40 z-[1350]"
         showCloseButton={false}
         className={cn(
-          "w-full max-w-sm md:max-w-md p-6 !rounded-[24px] bg-white border border-[#E3ECF5] shadow-lg z-[1351] "
+          "w-full max-w-sm md:max-w-md p-6 !rounded-[24px] bg-white border border-[var(--n0-border-primary)] shadow-lg z-[1351] "
         )}
       >
         {/* Header with Close Button */}
@@ -116,10 +116,10 @@ export function CreateWorkspace({
           </DialogTitle>
           <button
             onClick={handleCancel}
-            className="absolute right-0 top-0 p-1 hover:bg-[#F4F6F9] rounded-lg transition-colors  "
+            className="absolute right-0 top-0 p-1 hover:bg-[var(--n0-bg-hover)] rounded-lg transition-colors  "
             aria-label="Close dialog"
           >
-            <X className="w-5 h-5 text-[#192028]" />
+            <X className="w-5 h-5 text-[var(--n0-text-primary)]" />
           </button>
         </DialogHeader>
 
@@ -149,7 +149,7 @@ export function CreateWorkspace({
                   "w-full h-10 px-3 pr-16 rounded-md border text-sm text-[#21293B]",
                   "focus-visible:outline-none",
                   inputBorderColor,
-                  "bg-white placeholder:text-[#9CA3AF]"
+                  "bg-white placeholder:text-[var(--n0-text-muted)]"
                 )}
                 aria-invalid={hasError}
                 aria-describedby={hasError ? "workspace-name-error" : undefined}
@@ -198,3 +198,4 @@ export function CreateWorkspace({
     </Dialog>
   );
 }
+

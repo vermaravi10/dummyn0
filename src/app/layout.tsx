@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Stack_Sans_Notch } from "next/font/google";
-import "./globals.css";
+import "./globals.scss";
 import StyledComponentsRegistry from "@/lib/registry";
 import { NotificationProvider } from "@/components/Notification/NotificationProvider";
 

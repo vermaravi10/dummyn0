@@ -486,15 +486,17 @@ const HeroSection = () => {
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
-      const project = await api.projects.createProjectFromPrompt(trimmed);
-      if (!project.ok) {
-        throw project.error;
-      }
-      console.log(project.data, 'project response');
-      // Store project ID, chat ID, and initial prompt in stores
-      setCurrentProjectId(project.data?.id);
-      setProjectId(project.data?.id);
-      setChatId(project.data?.chatId);
+      // Home seed prompts should enter playground generation flow directly.
+      // This ensures the stream is started from ProjectPage via useSSE.startStream,
+      // which posts to NEXT_PUBLIC_SSE_ENDPOINT (/generate in handshake flow).
+      const generatedProjectId =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? `prj_${crypto.randomUUID()}`
+          : `prj_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+
+      setCurrentProjectId(generatedProjectId);
+      setProjectId(generatedProjectId);
+      setChatId(null);
       setCurrentPromptValue(trimmed);
 
       // Clear input
@@ -505,8 +507,8 @@ const HeroSection = () => {
 
       notifyKey("project.create.success");
 
-      // Redirect to project page
-      router.push(`/project/${project.data?.id}`);
+      // Redirect to project page where initial stream bootstraps.
+      router.push(`/project/${generatedProjectId}`);
     } catch (err) {
       notify.error(appErrorMessage(err, { scope: "project" }));
     } finally {

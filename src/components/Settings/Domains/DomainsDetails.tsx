@@ -98,45 +98,45 @@ export function DomainsDetails() {
         onOpenChange={setConnectDomainOpen}
       />
       <div className="w-full px-4 py-5 sm:px-6 space-y-6">
-        <h1 className="text-xl font-semibold text-[#192028]">Domains</h1>
+        <h1 className="text-xl font-semibold text-[var(--n0-text-primary)]">Domains</h1>
         <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-[#192028]">
+          <span className="text-sm font-medium text-[var(--n0-text-primary)]">
             Project URL
           </span>
-          <span className="rounded-full bg-[#DDF8E8] px-2 py-0.5 text-xs font-medium text-[#16A34A]">
+          <span className="rounded-full bg-[#DDF8E8] px-2 py-0.5 text-xs font-medium text-[var(--n0-text-success)]">
             Live
           </span>
         </div>
         {/* Project URL */}
 
         <div className="flex flex-col gap-3">
-          <div className="flex flex-1 min-w-[200px] justify-between items-center gap-2 rounded-lg border border-[#E3ECF5]  px-3 py-2.5 text-sm text-[#192028]">
+          <div className="flex flex-1 min-w-[200px] justify-between items-center gap-2 rounded-lg border border-[var(--n0-border-primary)]  px-3 py-2.5 text-sm text-[var(--n0-text-primary)]">
             <div className="flex items-center gap-2">
               {" "}
-              <Link className="w-4 h-4 shrink-0 text-[#6A6E72]" />
+              <Link className="w-4 h-4 shrink-0 text-[var(--n0-text-secondary)]" />
               <span className="truncate">{projectUrl}</span>
               <button
                 type="button"
                 onClick={() => copyToClipboard(projectUrl, "project-url")}
-                className="h-10 w-10 shrink-0 rounded-lg flex items-center justify-center text-[#6A6E72] hover:bg-[#F4F6F9]"
+                className="h-10 w-10 shrink-0 rounded-lg flex items-center justify-center text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
                 aria-label="Copy URL"
               >
                 {copiedKey === "project-url" ? (
-                  <Check className="w-4 h-4 text-[#16A34A]" />
+                  <Check className="w-4 h-4 text-[var(--n0-text-success)]" />
                 ) : (
                   <Copy className="w-4 h-4" />
                 )}
               </button>
             </div>
             <div className="flex items-center">
-              <span className="rounded-full bg-[#DDF8E8] px-3 py-1.5 text-xs font-medium text-[#16A34A]">
+              <span className="rounded-full bg-[#DDF8E8] px-3 py-1.5 text-xs font-medium text-[var(--n0-text-success)]">
                 Connected
               </span>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="h-10 w-10 shrink-0 rounded-lg   bg-white flex items-center justify-center text-[#6A6E72] hover:bg-[#F4F6F9]"
+                    className="h-10 w-10 shrink-0 rounded-lg   bg-white flex items-center justify-center text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
                     aria-label="Options"
                   >
                     <MoreVertical className="w-4 h-4" />
@@ -156,53 +156,53 @@ export function DomainsDetails() {
 
         {/* Connected Domains */}
 
-        <h2 className="text-sm font-medium text-[#192028]">
+        <h2 className="text-sm font-medium text-[var(--n0-text-primary)]">
           Connected Domains
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <button
             type="button"
-            className="relative flex items-start gap-3 rounded-xl border border-[#E3ECF5]  p-4 text-left hover:border-[#C8D6F2] hover:bg-[#F4F6FB] transition-colors"
+            className="relative flex items-start gap-3 rounded-xl border border-[var(--n0-border-primary)]  p-4 text-left hover:border-[#C8D6F2] hover:bg-[#F4F6FB] transition-colors"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E3ECF5] bg-white">
-              <ShoppingCart className="w-5 h-5 text-[#435260]" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--n0-border-primary)] bg-white">
+              <ShoppingCart className="w-5 h-5 text-[var(--n0-text-strong)]" />
             </div>
             <div className="min-w-0 flex-1 pr-6">
-              <p className="text-sm font-medium text-[#192028]">
+              <p className="text-sm font-medium text-[var(--n0-text-primary)]">
                 Buy a New Domain
               </p>
-              <p className="mt-1 text-xs text-[#6A6E72]">
+              <p className="mt-1 text-xs text-[var(--n0-text-secondary)]">
                 Find and purchase the perfect web address for your site.
               </p>
             </div>
-            <ExternalLink className="absolute top-3 right-3 w-4 h-4 shrink-0 text-[#6A6E72]" />
+            <ExternalLink className="absolute top-3 right-3 w-4 h-4 shrink-0 text-[var(--n0-text-secondary)]" />
           </button>
           <button
             type="button"
             onClick={() => setConnectDomainOpen(true)}
-            className="relative flex items-start gap-3 rounded-xl border border-[#E3ECF5]  p-4 text-left hover:border-[#C8D6F2] hover:bg-[#F4F6FB] transition-colors"
+            className="relative flex items-start gap-3 rounded-xl border border-[var(--n0-border-primary)]  p-4 text-left hover:border-[#C8D6F2] hover:bg-[#F4F6FB] transition-colors"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E3ECF5] bg-white">
-              <Unplug className="w-5 h-5 text-[#435260]" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--n0-border-primary)] bg-white">
+              <Unplug className="w-5 h-5 text-[var(--n0-text-strong)]" />
             </div>
             <div className="min-w-0 flex-1 pr-6">
-              <p className="text-sm font-medium text-[#192028]">
+              <p className="text-sm font-medium text-[var(--n0-text-primary)]">
                 Connect Existing Domain
               </p>
-              <p className="mt-1 text-xs text-[#6A6E72]">
+              <p className="mt-1 text-xs text-[var(--n0-text-secondary)]">
                 Connect your domain to the project and launch it online.
               </p>
             </div>
-            <ExternalLink className="absolute top-3 right-3 w-4 h-4 shrink-0 text-[#6A6E72]" />
+            <ExternalLink className="absolute top-3 right-3 w-4 h-4 shrink-0 text-[var(--n0-text-secondary)]" />
           </button>
         </div>
 
         <div className="my-6 h-px bg-[#E3ECF5]" role="separator" />
 
-        {/* Website Fav Icon & Tab Title — two columns: label+desc left, Generate+control right */}
+        {/* Website Fav Icon & Tab Title â€” two columns: label+desc left, Generate+control right */}
 
         <div>
-          <h2 className="text-sm font-medium text-[#192028]">
+          <h2 className="text-sm font-medium text-[var(--n0-text-primary)]">
             Website Fav Icon & Tab Title
           </h2>
         </div>
@@ -211,7 +211,7 @@ export function DomainsDetails() {
         <div className="grid grid-cols-1 gap-y-2 md:grid-cols-[1fr_minmax(240px,280px)] md:gap-x-6 md:items-start">
           <div className="space-y-1 ">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-[#192028]">
+              <span className="text-sm font-medium text-[var(--n0-text-primary)]">
                 Fav Icon
               </span>
               <button
@@ -226,7 +226,7 @@ export function DomainsDetails() {
                 <span>Generate</span>
               </button>
             </div>
-            <p className="text-xs text-[#6A6E72]">
+            <p className="text-xs text-[var(--n0-text-secondary)]">
               This will be visible at your browser tab.
             </p>
           </div>
@@ -241,7 +241,7 @@ export function DomainsDetails() {
             <button
               type="button"
               onClick={() => favIconInputRef.current?.click()}
-              className="group relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-[#D8DEE8] bg-[#F4F6FB] text-[#6A6E72] hover:border-[#C8D6F2] hover:bg-[#EDEFF8]"
+              className="group relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-[#D8DEE8] bg-[#F4F6FB] text-[var(--n0-text-secondary)] hover:border-[#C8D6F2] hover:bg-[#EDEFF8]"
               aria-label="Upload favicon"
             >
               {favIconPreview ? (
@@ -266,7 +266,7 @@ export function DomainsDetails() {
         <div className="grid grid-cols-1 gap-y-2 md:grid-cols-[1fr_minmax(240px,280px)] md:gap-x-6 md:items-start">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-[#192028]">
+              <span className="text-sm font-medium text-[var(--n0-text-primary)]">
                 Title Text
               </span>
               <button
@@ -277,7 +277,7 @@ export function DomainsDetails() {
                 <span>Generate</span>
               </button>
             </div>
-            <p className="text-xs text-[#6A6E72]">
+            <p className="text-xs text-[var(--n0-text-secondary)]">
               This will be the label for your browser tab and Open graph.
             </p>
           </div>
@@ -286,7 +286,7 @@ export function DomainsDetails() {
               value={titleText}
               onChange={(e) => setTitleText(e.target.value)}
               placeholder="Enter your Placeholder.."
-              className={`h-10 rounded-lg border border-[#E3ECF5] text-sm ${CONTROL_COL}`}
+              className={`h-10 rounded-lg border border-[var(--n0-border-primary)] text-sm ${CONTROL_COL}`}
             />
           </div>
         </div>
@@ -295,7 +295,7 @@ export function DomainsDetails() {
         <div className="grid grid-cols-1 gap-y-2 md:grid-cols-[1fr_minmax(240px,280px)] md:gap-x-6 md:items-start">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-[#192028]">
+              <span className="text-sm font-medium text-[var(--n0-text-primary)]">
                 Description
               </span>
               <button
@@ -306,7 +306,7 @@ export function DomainsDetails() {
                 <span>Generate</span>
               </button>
             </div>
-            <p className="text-xs text-[#6A6E72]">
+            <p className="text-xs text-[var(--n0-text-secondary)]">
               It will be visible in the OG description whenever you share
               project link in a chat.
             </p>
@@ -320,9 +320,9 @@ export function DomainsDetails() {
                   setDescription(e.target.value.slice(0, descriptionMax))
                 }
                 placeholder="Type a description"
-                className="w-full rounded-lg border border-[#E3ECF5] text-sm resize-none pr-12"
+                className="w-full rounded-lg border border-[var(--n0-border-primary)] text-sm resize-none pr-12"
               />
-              <span className="absolute bottom-2 right-3 text-xs text-[#9CA3AF]">
+              <span className="absolute bottom-2 right-3 text-xs text-[var(--n0-text-muted)]">
                 {String(descriptionCount).padStart(2, "0")}/{descriptionMax}
               </span>
             </div>
@@ -333,7 +333,7 @@ export function DomainsDetails() {
         <div className="grid grid-cols-1 gap-y-2 md:grid-cols-[1fr_minmax(240px,280px)] md:gap-x-6 md:items-start">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-[#192028]">
+              <span className="text-sm font-medium text-[var(--n0-text-primary)]">
                 Share Image
               </span>
               <button
@@ -344,7 +344,7 @@ export function DomainsDetails() {
                 <span>Generate</span>
               </button>
             </div>
-            <p className="text-xs text-[#6A6E72]">
+            <p className="text-xs text-[var(--n0-text-secondary)]">
               The OG thumbnail which will be displayed whenever project link is
               shared in chat.
             </p>
@@ -381,11 +381,11 @@ export function DomainsDetails() {
                 </>
               ) : (
                 <>
-                  <Upload className="w-5 h-5 text-[#6A6E72]" />
-                  <p className="text-sm font-medium text-[#192028]">
+                  <Upload className="w-5 h-5 text-[var(--n0-text-secondary)]" />
+                  <p className="text-sm font-medium text-[var(--n0-text-primary)]">
                     Click to Upload
                   </p>
-                  <p className="text-xs text-[#6A6E72]">
+                  <p className="text-xs text-[var(--n0-text-secondary)]">
                     By default a screenshot of the app is used.
                   </p>
                 </>
@@ -396,20 +396,20 @@ export function DomainsDetails() {
 
         {/* Keywords (tags) */}
 
-        <h2 className="text-sm font-medium text-[#192028]">Keywords (tags)</h2>
+        <h2 className="text-sm font-medium text-[var(--n0-text-primary)]">Keywords (tags)</h2>
         <Input
           placeholder="Enter Keywords separated by comma"
-          className="h-10 w-full  rounded-lg border border-[#E3ECF5]  text-sm"
+          className="h-10 w-full  rounded-lg border border-[var(--n0-border-primary)]  text-sm"
         />
 
         {/* Project Visibility */}
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-medium text-[#192028]">
+            <p className="text-sm font-medium text-[var(--n0-text-primary)]">
               Project Visibility
             </p>
-            <p className="mt-1 text-xs text-[#6A6E72]">
+            <p className="mt-1 text-xs text-[var(--n0-text-secondary)]">
               Maintain confidentiality around your project to prevent
               unauthorized modifications.
             </p>
@@ -418,10 +418,10 @@ export function DomainsDetails() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 min-w-[140px] shrink-0 items-center justify-between rounded-lg border border-[#E3ECF5] bg-[#F4F6FB] px-3 text-sm text-[#192028]"
+                className="inline-flex h-10 min-w-[140px] shrink-0 items-center justify-between rounded-lg border border-[var(--n0-border-primary)] bg-[#F4F6FB] px-3 text-sm text-[var(--n0-text-primary)]"
               >
                 <span>{projectVisibility}</span>
-                <ChevronDown className="w-4 h-4 text-[#6A6E72]" />
+                <ChevronDown className="w-4 h-4 text-[var(--n0-text-secondary)]" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -449,10 +449,10 @@ export function DomainsDetails() {
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-medium text-[#192028]">
+            <p className="text-sm font-medium text-[var(--n0-text-primary)]">
               Share Source Code (remixable)
             </p>
-            <p className="mt-1 text-xs text-[#6A6E72]">
+            <p className="mt-1 text-xs text-[var(--n0-text-secondary)]">
               Others can take your project and create something new from it.
             </p>
           </div>
@@ -460,10 +460,10 @@ export function DomainsDetails() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 min-w-[140px] shrink-0 items-center justify-between rounded-lg border border-[#E3ECF5] bg-[#F4F6FB] px-3 text-sm text-[#192028]"
+                className="inline-flex h-10 min-w-[140px] shrink-0 items-center justify-between rounded-lg border border-[var(--n0-border-primary)] bg-[#F4F6FB] px-3 text-sm text-[var(--n0-text-primary)]"
               >
                 <span>{shareSourceCode}</span>
-                <ChevronDown className="w-4 h-4 text-[#6A6E72]" />
+                <ChevronDown className="w-4 h-4 text-[var(--n0-text-secondary)]" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -486,8 +486,8 @@ export function DomainsDetails() {
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-medium text-[#192028]">Show Branding</p>
-            <p className="mt-1 text-xs text-[#6A6E72]">
+            <p className="text-sm font-medium text-[var(--n0-text-primary)]">Show Branding</p>
+            <p className="mt-1 text-xs text-[var(--n0-text-secondary)]">
               Incorporate our branding tag to enhance your website's identity.
             </p>
           </div>
@@ -495,10 +495,10 @@ export function DomainsDetails() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 min-w-[140px] shrink-0 items-center justify-between rounded-lg border border-[#E3ECF5] bg-[#F4F6FB] px-3 text-sm text-[#192028]"
+                className="inline-flex h-10 min-w-[140px] shrink-0 items-center justify-between rounded-lg border border-[var(--n0-border-primary)] bg-[#F4F6FB] px-3 text-sm text-[var(--n0-text-primary)]"
               >
                 <span>{showBranding}</span>
-                <ChevronDown className="w-4 h-4 text-[#6A6E72]" />
+                <ChevronDown className="w-4 h-4 text-[var(--n0-text-secondary)]" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -518,3 +518,4 @@ export function DomainsDetails() {
     </div>
   );
 }
+

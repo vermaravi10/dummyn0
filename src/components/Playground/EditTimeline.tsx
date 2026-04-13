@@ -24,7 +24,7 @@ const Editor = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex items-center justify-center h-[120px] bg-[#1E1E1E]">
-        <div className="text-[#9CA3AF] text-sm">Loading editor...</div>
+        <div className="text-[var(--n0-text-muted)] text-sm">Loading editor...</div>
       </div>
     ),
   }
@@ -126,7 +126,7 @@ function TypingCode({
   }
   const monacoPath = monacoPathRef.current;
 
-  // 🔒 HARD GUARD — prevents Monaco crashes with Haiku
+  // ðŸ”’ HARD GUARD â€” prevents Monaco crashes with Haiku
   // Early return AFTER hooks
   if (!filePath || typeof content !== "string") {
     return null;
@@ -136,7 +136,7 @@ function TypingCode({
 
   return (
     <div
-      className="mt-3 bg-white border border-[#E3ECF5] rounded-lg overflow-hidden relative"
+      className="mt-3 bg-white border border-[var(--n0-border-primary)] rounded-lg overflow-hidden relative"
       style={{ pointerEvents: "none", userSelect: "none" }}
       onMouseDown={(e) => e.preventDefault()}
       onMouseMove={(e) => e.preventDefault()}
@@ -284,25 +284,25 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
   if (entries.length === 0) return null;
 
   return (
-    <div className="mb-2 bg-white rounded-lg border border-[#E3ECF5]">
+    <div className="mb-2 bg-white rounded-lg border border-[var(--n0-border-primary)]">
       <button
         onClick={toggleEditTimeline}
-        className="w-full flex items-center justify-between p-3 border-b border-[#E3ECF5] hover:bg-[#F4F6F9]"
+        className="w-full flex items-center justify-between p-3 border-b border-[var(--n0-border-primary)] hover:bg-[var(--n0-bg-hover)]"
       >
         <div className="flex items-center gap-2">
-          <SquareDashedBottomCode className="w-4 h-4 text-[#6A6E72]" />
-          <span className="text-sm font-bold text-[#192028]">
+          <SquareDashedBottomCode className="w-4 h-4 text-[var(--n0-text-secondary)]" />
+          <span className="text-sm font-bold text-[var(--n0-text-primary)]">
             {entries.length} Edit Made
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-[#6A6E72]">
+          <span className="text-xs font-bold text-[var(--n0-text-secondary)]">
             {isEditTimelineOpen ? "Hide" : "Show all"}
           </span>
           {isEditTimelineOpen ? (
-            <ChevronUp className="w-4 h-4 text-[#6A6E72]" />
+            <ChevronUp className="w-4 h-4 text-[var(--n0-text-secondary)]" />
           ) : (
-            <ChevronDown className="w-4 h-4 text-[#6A6E72]" />
+            <ChevronDown className="w-4 h-4 text-[var(--n0-text-secondary)]" />
           )}
         </div>
       </button>
@@ -340,13 +340,13 @@ function EditTimelineContent({
 
         return (
           <div key={entry.id} className="space-y-2">
-            <div className="flex items-center gap-3 text-sm text-[#6A6E72]">
+            <div className="flex items-center gap-3 text-sm text-[var(--n0-text-secondary)]">
               {getIcon(entry.type)}
-              <span className="text-[#192028]">{getLabel(entry)}</span>
+              <span className="text-[var(--n0-text-primary)]">{getLabel(entry)}</span>
               <span className="ml-2 bg-[#E3ECF5] px-1 rounded text-xs font-mono">
                 {getFileName(entry.path)}
               </span>
-              <span className="ml-auto text-xs text-[#9CA3AF]">
+              <span className="ml-auto text-xs text-[var(--n0-text-muted)]">
                 {formatTimeAgo(entry.timestamp)}
               </span>
             </div>
@@ -363,3 +363,4 @@ function EditTimelineContent({
     </div>
   );
 }
+

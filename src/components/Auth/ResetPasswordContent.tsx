@@ -102,7 +102,7 @@ export default function ResetPasswordPage() {
   if (isValidToken === null) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#E8ECF0]">
-        <div className="animate-pulse text-[#192028]">Loading...</div>
+        <div className="animate-pulse text-[var(--n0-text-primary)]">Loading...</div>
       </div>
     );
   }
@@ -114,10 +114,10 @@ export default function ResetPasswordPage() {
         {/* Content */}
         <div className="min-h-screen flex items-center justify-center p-4 ">
           <div className="w-full max-w-[min(90vw,520px)] bg-white rounded-[clamp(1rem,3vw,1.5rem)] shadow-lg p-[clamp(2rem,6vw,3rem)] flex flex-col items-center text-center space-y-[clamp(1.5rem,4vw,2rem)]">
-            <h1 className="text-[#192028] font-stackSans text-[clamp(1.25rem,5vw,1.75rem)] font-medium">
+            <h1 className="text-[var(--n0-text-primary)] font-[var(--font-family-base)] text-[clamp(1.25rem,5vw,1.75rem)] font-medium">
               Invalid link
             </h1>
-            <p className="text-[#6A6E72] text-[clamp(0.875rem,3.5vw,1rem)]">
+            <p className="text-[var(--n0-text-secondary)] text-[clamp(0.875rem,3.5vw,1rem)]">
               Your link has been expired, please reset password again
             </p>
             <Button
@@ -162,10 +162,10 @@ export default function ResetPasswordPage() {
             </div>
 
             <div className="space-y-2">
-              <h1 className="text-[#192028] font-stackSans text-[clamp(1.25rem,5vw,1.75rem)] font-medium">
+              <h1 className="text-[var(--n0-text-primary)] font-[var(--font-family-base)] text-[clamp(1.25rem,5vw,1.75rem)] font-medium">
                 Password reset successful.
               </h1>
-              <p className="text-[#192028] font-stackSans text-[clamp(1.25rem,5vw,1.75rem)] font-medium">
+              <p className="text-[var(--n0-text-primary)] font-[var(--font-family-base)] text-[clamp(1.25rem,5vw,1.75rem)] font-medium">
                 Redirecting...
               </p>
             </div>
@@ -181,7 +181,7 @@ export default function ResetPasswordPage() {
       {/* Content */}
       <div className="min-h-screen flex items-center justify-center p-4 ">
         <div className="w-full max-w-[min(90vw,520px)] bg-white rounded-[clamp(1rem,3vw,1.5rem)] shadow-lg p-[clamp(2rem,6vw,3rem)]">
-          <h1 className="text-[#192028] text-center font-stackSans text-[clamp(1.25rem,5vw,1.75rem)] font-medium mb-[clamp(1.5rem,5vh,2rem)]">
+          <h1 className="text-[var(--n0-text-primary)] text-center font-[var(--font-family-base)] text-[clamp(1.25rem,5vw,1.75rem)] font-medium mb-[clamp(1.5rem,5vh,2rem)]">
             Reset password
           </h1>
 
@@ -190,7 +190,7 @@ export default function ResetPasswordPage() {
             <div className="space-y-2">
               <label
                 htmlFor="newPassword"
-                className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[#192028]"
+                className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[var(--n0-text-primary)]"
               >
                 New Password
               </label>
@@ -226,7 +226,7 @@ export default function ResetPasswordPage() {
             <div className="space-y-2">
               <label
                 htmlFor="confirmPassword"
-                className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[#192028]"
+                className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[var(--n0-text-primary)]"
               >
                 Confirm Password
               </label>
@@ -257,3 +257,4 @@ export default function ResetPasswordPage() {
     </div>
   );
 }
+
