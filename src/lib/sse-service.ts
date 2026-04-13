@@ -1,5 +1,6 @@
 // SSE Service for handling Server-Sent Events
 import { SSEEvent, SSEEventEnvelope } from "@/components/Playground/sse-types";
+import { DEFAULT_MODEL_FAMILY } from "@/lib/model-family";
 
 export interface SSECallbacks {
   onEvent?: (event: SSEEvent) => void;
@@ -20,7 +21,8 @@ export class SSEService {
     callbacks: SSECallbacks,
     projectId: string,
     conversationId?: string,
-    prompt?: string
+    prompt?: string,
+    bodyOverride?: Record<string, unknown>,
   ): void {
     this.callbacks = callbacks;
     this.disconnect(); // Close any existing connection
@@ -28,14 +30,15 @@ export class SSEService {
     try {
       // If prompt is provided, use fetch with ReadableStream (POST request)
       // Otherwise use EventSource (GET request)
-      if (prompt) {
+      if (prompt || bodyOverride) {
         // Handle async connectWithPost - catch errors properly
         this.connectWithPost(
           url,
           callbacks,
           projectId,
           conversationId,
-          prompt
+          prompt || "",
+          bodyOverride,
         ).catch((error) => {
           this.isConnected = false;
           const errorMessage =
@@ -50,16 +53,16 @@ export class SSEService {
           ) {
             console.error(
               "CORS Error detected. Backend needs to allow:",
-              window.location.origin
+              window.location.origin,
             );
             this.callbacks.onError?.(
               new Error(
-                `CORS Error: Backend at ${url} needs to allow requests from ${window.location.origin}`
-              )
+                `CORS Error: Backend at ${url} needs to allow requests from ${window.location.origin}`,
+              ),
             );
           } else {
             this.callbacks.onError?.(
-              error instanceof Error ? error : new Error(errorMessage)
+              error instanceof Error ? error : new Error(errorMessage),
             );
           }
         });
@@ -96,7 +99,7 @@ export class SSEService {
           } catch (error) {
             console.error("Failed to parse SSE event:", error);
             this.callbacks.onError?.(
-              error instanceof Error ? error : new Error("Parse error")
+              error instanceof Error ? error : new Error("Parse error"),
             );
           }
         };
@@ -104,12 +107,17 @@ export class SSEService {
         // Listen for specific event types
         const eventTypes = [
           "chat.message",
+          "chat.question",
+          "chat.suggestion",
+          "chat.operation",
           "thinking.start",
           "thinking.end",
           "progress.init",
           "progress.update",
           "progress.transition",
           "fs.create",
+          "fs.add",
+          "fs.patch",
           "fs.write",
           "fs.delete",
           "edit.read",
@@ -126,6 +134,7 @@ export class SSEService {
           "ui.multiselect",
           "error",
           "stream.complete",
+          "stream.done",
           "stream.await_input",
           "stream.failed",
           "stream.error",
@@ -144,14 +153,14 @@ export class SSEService {
               } catch (error) {
                 console.error(`Failed to parse ${eventType} event:`, error);
               }
-            }
+            },
           );
         });
       }
     } catch (error) {
       this.isConnected = false;
       this.callbacks.onError?.(
-        error instanceof Error ? error : new Error("Connection failed")
+        error instanceof Error ? error : new Error("Connection failed"),
       );
     }
   }
@@ -161,13 +170,13 @@ export class SSEService {
     callbacks: SSECallbacks,
     projectId: string,
     conversationId: string | undefined,
-    prompt: string
+    prompt: string,
+    bodyOverride?: Record<string, unknown>,
   ): Promise<void> {
     this.abortController = new AbortController();
     this.isConnected = true;
 
     try {
-      console.log("hey deployed v1 ❌X");
       // Call API with POST request containing prompt, model info, and project_id
       const response = await fetch(url, {
         method: "POST",
@@ -175,12 +184,17 @@ export class SSEService {
           "Content-Type": "application/json",
           Accept: "text/event-stream",
         },
-        body: JSON.stringify({
-          prompt,
-          model_family: "Google",
-          model_name: "gemini-3-pro-preview",
-          project_id: projectId,
-        }),
+        body: JSON.stringify(
+          bodyOverride ?? {
+            prompt: prompt,
+            user_input: prompt,
+            model_family: DEFAULT_MODEL_FAMILY,
+            requested_model: DEFAULT_MODEL_FAMILY,
+            stream: true,
+            project_id: projectId,
+            chat_id: conversationId, // conversation_id is chat_id
+          },
+        ),
         signal: this.abortController.signal,
       });
       console.log(response);
@@ -197,13 +211,13 @@ export class SSEService {
         console.error("API Error:", errorMessage);
         console.error(
           "Response headers:",
-          Object.fromEntries(response.headers.entries())
+          Object.fromEntries(response.headers.entries()),
         );
 
         // Check for CORS issues
         if (response.status === 0 || response.status === 503) {
           throw new Error(
-            `Service unavailable (${response.status}). Check if backend is running and CORS is configured.`
+            `Service unavailable (${response.status}). Check if backend is running and CORS is configured.`,
           );
         }
 
@@ -273,7 +287,7 @@ export class SSEService {
                 "Failed to parse SSE data:",
                 error,
                 "Data:",
-                dataLine
+                dataLine,
               );
             }
           } else {
@@ -298,12 +312,12 @@ export class SSEService {
         ) {
           this.callbacks.onError?.(
             new Error(
-              `Network error: Cannot connect to ${url}. Check CORS configuration and ensure backend is running.`
-            )
+              `Network error: Cannot connect to ${url}. Check CORS configuration and ensure backend is running.`,
+            ),
           );
         } else {
           this.callbacks.onError?.(
-            error instanceof Error ? error : new Error(errorMessage)
+            error instanceof Error ? error : new Error(errorMessage),
           );
         }
       }
@@ -313,6 +327,7 @@ export class SSEService {
   private parseEvent(envelope: SSEEventEnvelope): SSEEvent | null {
     // Map envelope to typed event
     return {
+      ...envelope,
       event_type: envelope.event_type,
       payload: envelope.payload,
     } as SSEEvent;

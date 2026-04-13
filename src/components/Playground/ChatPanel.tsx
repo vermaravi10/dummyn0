@@ -25,6 +25,8 @@ import { MobileChatInput } from "./MobileChatInput";
 import { MultiselectModal } from "./MultiselectModal";
 import { ProgressPanel } from "./ProgressPanel";
 import { SuggestionChips } from "./SuggestionChips";
+import { QuestionComponent } from "./QuestionComponents";
+import { QuestionCarouselCard } from "./QuestionCarouselCard";
 
 interface ChatPanelProps {
   isMobile?: boolean;
@@ -45,6 +47,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     errors,
     progressInstances,
     editTimelineInstances,
+    questions,
   } = usePlaygroundStore();
 
   // Set projectId in store when available
@@ -63,35 +66,59 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         type: "message";
         id: string;
         timestamp: number;
+        arrivalIndex: number;
         message: ChatMessageType;
       }
     | {
         type: "progress";
         id: string;
         timestamp: number;
+        arrivalIndex: number;
         baselineTimestamp?: number;
       }
     | {
         type: "editTimeline";
         id: string;
         timestamp: number;
+        arrivalIndex: number;
         baselineTimestamp?: number;
       }
     | {
         type: "suggestion";
         id: string;
         timestamp: number;
+        arrivalIndex: number;
         suggestion: SuggestionEntry;
       }
-    | {
+      | {
         type: "error";
         id: string;
         timestamp: number;
+        arrivalIndex: number;
         message: string;
         details?: string;
+      }
+      | {
+        type: "question";
+        id: string;
+        timestamp: number;
+        arrivalIndex: number;
+        q_id: string;
+        questionType: string;
+        label: string;
+        isSkippable: boolean;
+        content: any;
+        eventType: "chat.question" | "chat.suggestion";
+      }
+      | {
+        type: "questionCarousel";
+        id: string;
+        timestamp: number;
+        arrivalIndex: number;
       };
 
   const timelineItems: TimelineItem[] = [];
+  let arrivalIndex = 0;
 
   // Add messages
   messages?.forEach((message) => {
@@ -99,6 +126,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       type: "message",
       id: message.id,
       timestamp: message.timestamp,
+      arrivalIndex: arrivalIndex++,
       message,
     });
   });
@@ -112,6 +140,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         type: "progress",
         id: instance.id,
         timestamp: instance.initTimestamp, // Use initTimestamp for ordering
+        arrivalIndex: arrivalIndex++,
         baselineTimestamp: instance.baselineTimestamp,
       });
     }
@@ -128,6 +157,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         type: "editTimeline",
         id: instance.id,
         timestamp: firstEntryTimestamp, // Use actual entry timestamp for ordering
+        arrivalIndex: arrivalIndex++,
         baselineTimestamp: instance.baselineTimestamp,
       });
     }
@@ -145,6 +175,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         type: "progress",
         id: "progress_inline_legacy",
         timestamp: progressInitTimestamp,
+        arrivalIndex: arrivalIndex++,
       });
     }
   }
@@ -161,6 +192,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         type: "editTimeline",
         id: "edit_timeline_legacy",
         timestamp: editTimelineInitTimestamp,
+        arrivalIndex: arrivalIndex++,
       });
     }
   }
@@ -171,6 +203,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       type: "suggestion",
       id: suggestion?.id,
       timestamp: suggestion?.timestamp,
+      arrivalIndex: arrivalIndex++,
       suggestion,
     });
   });
@@ -181,13 +214,52 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       type: "error",
       id: error?.id,
       timestamp: error?.timestamp,
+      arrivalIndex: arrivalIndex++,
       message: error?.message,
       details: error?.details,
     });
   });
 
+  const choiceQuestions = (questions || []).filter(
+    (question) => question.type === "mcq" || question.type === "multi_select"
+  );
+  const nonChoiceQuestions = (questions || []).filter(
+    (question) => question.type !== "mcq" && question.type !== "multi_select"
+  );
+
+  // Add non-choice questions in arrival order
+  nonChoiceQuestions.forEach((question) => {
+    timelineItems.push({
+      type: "question",
+      id: question.q_id,
+      timestamp: question.timestamp,
+      arrivalIndex: arrivalIndex++,
+      q_id: question.q_id,
+      questionType: question.type,
+      label: question.label,
+      isSkippable: question.isSkippable,
+      content: question.content,
+      eventType: question.eventType,
+    });
+  });
+
+  if (choiceQuestions.length > 0) {
+    const firstTimestamp = Math.min(...choiceQuestions.map((question) => question.timestamp));
+    timelineItems.push({
+      type: "questionCarousel",
+      id: "question_carousel",
+      timestamp: Number.isFinite(firstTimestamp) ? firstTimestamp : Date.now(),
+      arrivalIndex: arrivalIndex++,
+    });
+  }
+
   // Sort by timestamp
-  timelineItems?.sort((a, b) => a.timestamp - b.timestamp);
+  timelineItems?.sort((a, b) => {
+    const ta = Number.isFinite(a.timestamp) ? a.timestamp : Number.MAX_SAFE_INTEGER;
+    const tb = Number.isFinite(b.timestamp) ? b.timestamp : Number.MAX_SAFE_INTEGER;
+    if (ta !== tb) return ta - tb;
+    return a.arrivalIndex - b.arrivalIndex;
+  });
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -202,7 +274,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     }, 50); // Small delay to ensure content is rendered
 
     return () => clearTimeout(timeoutId);
-  }, [messages, progressMode, editTimeline, suggestions, errors, isThinking]);
+  }, [messages, progressMode, editTimeline, suggestions, errors, questions, isThinking]);
 
   return (
     <div
@@ -222,75 +294,45 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       <ScrollArea ref={scrollAreaRef} className="flex-1">
         <div
           ref={scrollRef}
-          className={cn("flex flex-col  p-2", isMobile ? "pb-0" : "")}
+          className={cn("flex flex-col p-2 min-w-0", isMobile ? "pb-0" : "")}
         >
           {(messages?.length ?? 0) === 0 &&
           progressMode !== "inline" &&
           (editTimeline?.length ?? 0) === 0 &&
           (suggestions?.length ?? 0) === 0 &&
-          (errors?.length ?? 0) === 0 ? (
+          (errors?.length ?? 0) === 0 &&
+          (questions?.length ?? 0) === 0 ? (
             <div className="flex-1 flex items-center justify-center text-[var(--n0-text-muted)] text-sm py-8">
               Start a conversation to begin building...
             </div>
           ) : (
             <>
-              {(timelineItems ?? [])
-                ?.slice()
-                ?.sort((a, b) => {
-                  const ta = Number.isFinite(a?.timestamp)
-                    ? a.timestamp
-                    : Infinity;
-                  const tb = Number.isFinite(b?.timestamp)
-                    ? b.timestamp
-                    : Infinity;
-
-                  // If timestamps are equal (or very close), prioritize order:
-                  // 1. progress (inline) should come before editTimeline
-                  // 2. messages come first
-                  // 3. editTimeline comes after progress
-                  if (Math.abs(ta - tb) < 1000) {
-                    // Timestamps are within 1 second, use type priority
-                    const typePriority: Record<string, number> = {
-                      message: 0,
-                      progress: 1,
-                      editTimeline: 2,
-                      suggestion: 3,
-                      error: 4,
-                    };
-                    const priorityA = typePriority[a?.type || ""] ?? 999;
-                    const priorityB = typePriority[b?.type || ""] ?? 999;
-                    if (priorityA !== priorityB) {
-                      return priorityA - priorityB;
-                    }
-                  }
-
-                  return ta - tb;
-                })
-                .map((item) => {
+              <div className="space-y-3 min-w-0">
+              {(timelineItems ?? []).map((item) => {
+                  let renderedItem: React.ReactNode = null;
                   switch (item?.type) {
                     case "message":
-                      return (
-                        <ChatMessage key={item?.id} message={item?.message} />
-                      );
+                      renderedItem = <ChatMessage message={item?.message} />;
+                      break;
                     case "progress": {
                       // Find the instance for this progress item
                       const instance = progressInstances?.find(
                         (inst) => inst.id === item?.id
                       );
-                      if (!instance || instance.steps.length === 0) return null;
+                      if (!instance || instance.steps.length === 0) break;
                       // Deep copy steps to ensure isolation
                       const isolatedSteps = instance.steps.map((s) => ({
                         ...s,
                       }));
-                      return (
+                      renderedItem = (
                         <ProgressPanel
-                          key={item?.id}
                           mode="inline"
                           instanceId={instance.id}
                           instanceSteps={isolatedSteps}
                           instanceMode={instance.mode}
                         />
                       );
+                      break;
                     }
                     case "editTimeline": {
                       // Find the instance for this edit timeline item
@@ -298,39 +340,70 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                         (inst) => inst.id === item?.id
                       );
                       if (!instance || instance.entries.length === 0)
-                        return null;
+                        break;
                       // Deep copy entries to ensure isolation
                       const isolatedEntries = instance.entries.map((e) => ({
                         ...e,
                       }));
-                      return (
+                      renderedItem = (
                         <EditTimeline
-                          key={item?.id}
                           instanceId={instance.id}
                           instanceEntries={isolatedEntries}
                         />
                       );
+                      break;
                     }
                     case "suggestion":
-                      return (
+                      renderedItem = (
                         <SuggestionChips
-                          key={item?.id}
                           suggestionId={item?.suggestion?.id}
                         />
                       );
+                      break;
                     case "error":
-                      return (
-                        <ErrorCard
-                          key={item?.id}
-                          message={item?.message}
-                          details={item?.details}
-                          isMobile={isMobile}
-                        />
+                      renderedItem = (
+                        <div className="flex w-full justify-start">
+                          <div className="max-w-[85%] min-w-0">
+                            <ErrorCard
+                              message={item?.message}
+                              details={item?.details}
+                              isMobile={isMobile}
+                            />
+                          </div>
+                        </div>
                       );
+                      break;
+                    case "question":
+                      renderedItem = (
+                        <div>
+                          <QuestionComponent
+                            q_id={item?.q_id}
+                            type={item?.questionType as any}
+                            label={item?.label}
+                            isSkippable={item?.isSkippable}
+                            content={item?.content}
+                            eventType={item?.eventType}
+                          />
+                        </div>
+                      );
+                      break;
+                    case "questionCarousel":
+                      renderedItem = (
+                        <div>
+                          <QuestionCarouselCard questions={choiceQuestions as any} />
+                        </div>
+                      );
+                      break;
                     default:
-                      return null;
+                      renderedItem = null;
                   }
+                  return renderedItem ? (
+                    <div key={item?.id} className="min-w-0 break-words">
+                      {renderedItem}
+                    </div>
+                  ) : null;
                 })}
+              </div>
 
               {/* Thinking Indicator - show when thinking or after thinking ends */}
               {isThinking && (

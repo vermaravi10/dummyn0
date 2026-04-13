@@ -13,7 +13,13 @@ import { useCodeStore } from "@/stores/code-store";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { MobileFrame, TabletFrame, SafeIframe } from "./DeviceFrames";
 import { BuildingPreviewModal } from "./BuildingPreviewModal";
-import { Tablet, Smartphone } from "lucide-react";
+import { Tablet, Smartphone, X } from "lucide-react";
+import { VisualEditPanel } from "./VisualEditPanel";
+import {
+  getSelectedNodeId,
+  onSelectedNodeChange,
+  setSelectedNodeId as setVisualSelectedNodeId,
+} from "@/ast/visual-edit";
 
 // Horizontal slide transition for device view changes (similar to mobile footer)
 
@@ -34,6 +40,7 @@ export function PlaygroundContentArea({
     previewUrl: storePreviewUrl,
     mobileView,
     setMobileView,
+    isVisualEditEnabled,
   } = usePlaygroundStore();
   const { previewUrl, status, error } = usePreview();
   const { status: previewStatus } = usePreviewStore();
@@ -123,14 +130,13 @@ export function PlaygroundContentArea({
     }
   }, [isStreaming]);
 
-  // Check and rebuild preview when switching to preview view if needed
-  const { buildPreview } = usePreviewStore();
+  // WebContainer preview rebuild is temporarily disabled.
   const { getFilesystemSnapshot } = useCodeStore();
   const prevViewRef = useRef<DesktopContentView | undefined>(activeView);
   const prevMobileViewRef = useRef<PlaygroundView | undefined>(mobileView);
   const hasCheckedRestoreRef = useRef(false);
   
-  // Auto-restore preview on mount if code exists and preview needs rebuilding
+  // Auto-restore via WebContainer is temporarily disabled (backend returns deployed_url on stream.complete).
   useEffect(() => {
     // Only check once on mount (after rehydration)
     if (hasCheckedRestoreRef.current) return;
@@ -158,26 +164,17 @@ export function PlaygroundContentArea({
       // If filesystem exists or snapshot has files, we can restore
       const hasCode = filesystem !== null || snapshot.size > 0;
       const needsRestore =
-        hasCode && // Code exists
-        (currentStatus === "idle" || !currentPreviewUrl); // Preview not ready
+        hasCode && (currentStatus === "idle" || !currentPreviewUrl);
       
       if (needsRestore && snapshot.size > 0) {
         hasCheckedRestoreRef.current = true;
-        console.log(
-          "[PlaygroundContentArea] Restoring preview after refresh",
-          {
-            hasPreviewUrl: !!currentPreviewUrl,
-            status: currentStatus,
-            filesCount: snapshot.size,
-            filesystemExists: !!filesystem,
-          }
-        );
-        buildPreview(snapshot).catch((error) => {
-          console.error(
-            "[PlaygroundContentArea] Failed to restore preview:",
-            error
-          );
-        });
+        console.log("[PlaygroundContentArea] Skipping WebContainer restore (backend deployment mode)");
+        // buildPreview(snapshot).catch((error) => {
+        //   console.error(
+        //     "[PlaygroundContentArea] Failed to restore preview:",
+        //     error
+        //   );
+        // });
       } else if (attempts >= maxAttempts) {
         // Give up after max attempts
         hasCheckedRestoreRef.current = true;
@@ -202,7 +199,7 @@ export function PlaygroundContentArea({
     const timeoutId = setTimeout(checkAndRestore, 200);
     
     return () => clearTimeout(timeoutId);
-  }, [buildPreview, getFilesystemSnapshot]); // Only run once on mount
+  }, [getFilesystemSnapshot]); // Only run once on mount
   
   useEffect(() => {
     // Check for desktop view switch
@@ -227,20 +224,14 @@ export function PlaygroundContentArea({
       
       if (needsRebuild && snapshot.size > 0) {
         console.log(
-          "[PlaygroundContentArea] Switching to preview - rebuilding preview",
-          {
-            isMobile,
-            hasPreviewUrl: !!previewUrl,
-            status,
-            filesCount: snapshot.size,
-          }
+          "[PlaygroundContentArea] Skipping WebContainer rebuild on preview switch (backend deployment mode)"
         );
-        buildPreview(snapshot).catch((error) => {
-          console.error(
-            "[PlaygroundContentArea] Failed to rebuild preview:",
-            error
-          );
-        });
+        // buildPreview(snapshot).catch((error) => {
+        //   console.error(
+        //     "[PlaygroundContentArea] Failed to rebuild preview:",
+        //     error
+        //   );
+        // });
       }
     }
     
@@ -252,7 +243,6 @@ export function PlaygroundContentArea({
     isMobile,
     previewUrl,
     status,
-    buildPreview,
     getFilesystemSnapshot,
   ]);
 
@@ -322,6 +312,7 @@ export function PlaygroundContentArea({
               error={error}
               isMobile={isMobile}
               deviceView={deviceView}
+              isVisualEditEnabled={isVisualEditEnabled}
             />
           </div>
         </>
@@ -338,6 +329,7 @@ interface PreviewAreaProps {
   error: string | null;
   isMobile?: boolean;
   deviceView: "desktop" | "tablet" | "mobile";
+  isVisualEditEnabled: boolean;
 }
 
 function PreviewArea({
@@ -346,19 +338,59 @@ function PreviewArea({
   error,
   isMobile,
   deviceView,
+  isVisualEditEnabled,
 }: PreviewAreaProps) {
-  const { buildPreview } = usePreviewStore();
   const { getFilesystemSnapshot } = useCodeStore();
   const { isStreaming } = usePlaygroundStore();
-  const [retryCount, setRetryCount] = useState(0);
+  const [selectedNodeId, setSelectedNodeIdState] = useState<string | null>(() =>
+    getSelectedNodeId(),
+  );
+  const [panelSide, setPanelSide] = useState<"left" | "right">("right");
+
+  useEffect(() => {
+    return onSelectedNodeChange((nodeId) => {
+      setSelectedNodeIdState(nodeId);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isVisualEditEnabled) return;
+    const interval = window.setInterval(() => {
+      const runtimeSelected = getSelectedNodeId();
+      setSelectedNodeIdState((prev) => (prev === runtimeSelected ? prev : runtimeSelected));
+    }, 250);
+    return () => window.clearInterval(interval);
+  }, [isVisualEditEnabled]);
+
+  useEffect(() => {
+    if (!isVisualEditEnabled) {
+      setSelectedNodeIdState(null);
+      setVisualSelectedNodeId(null);
+    }
+  }, [isVisualEditEnabled]);
+
+  useEffect(() => {
+    const handleSide = (event: Event) => {
+      const custom = event as CustomEvent<{ side?: "left" | "right" }>;
+      const side = custom.detail?.side;
+      if (side === "left" || side === "right") {
+        setPanelSide(side);
+      }
+    };
+    window.addEventListener("n0:visual-panel-side", handleSide);
+    return () => window.removeEventListener("n0:visual-panel-side", handleSide);
+  }, []);
 
   const handleRetry = useCallback(() => {
     const snapshot = getFilesystemSnapshot();
     if (snapshot.size > 0) {
-      setRetryCount((prev) => prev + 1);
-      buildPreview(snapshot);
+      console.log(
+        "[PreviewArea] Retry requested; waiting for next backend deployed_url event"
+      );
+      // setRetryCount((prev) => prev + 1);
+      // buildPreview(snapshot);
     }
-  }, [buildPreview, getFilesystemSnapshot]);
+  }, [getFilesystemSnapshot]);
 
   // Only show BuildingPreviewModal while actively building (booting/installing/starting)
   // Once URL is ready, show the actual preview immediately, not the modal
@@ -385,6 +417,35 @@ function PreviewArea({
           />
         ) : url && status === "ready" ? (
           <div className="w-full h-full overflow-hidden relative">
+            {isVisualEditEnabled && selectedNodeId ? (
+              <>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setSelectedNodeIdState(null);
+                    setVisualSelectedNodeId(null);
+                  }}
+                  className={cn(
+                    "absolute top-3 z-50 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#D6E1EE] bg-white text-[#6A6E72] shadow-sm hover:bg-[#F4F6F9]",
+                    panelSide === "right" ? "right-3" : "left-3",
+                  )}
+                  aria-label="Close visual editor panel"
+                  title="Close"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+                <div
+                  className={cn(
+                    "absolute top-3 bottom-3 z-40 w-[360px] max-w-[34vw] min-w-[300px]",
+                    panelSide === "right" ? "right-3" : "left-3",
+                  )}
+                >
+                  <VisualEditPanel />
+                </div>
+              </>
+            ) : null}
             {isMobile ? (
               // Mobile mode: Show tablet and mobile views with slide animation
               <div
@@ -398,7 +459,11 @@ function PreviewArea({
               >
                 {/* Tablet View */}
                 <div className="w-1/2 flex-shrink-0 h-full">
-                  <TabletFrame url={url} className="w-full h-full" />
+                  <TabletFrame
+                    url={url}
+                    className="w-full h-full"
+                    isVisualEditEnabled={isVisualEditEnabled}
+                  />
                 </div>
                 {/* Mobile View */}
                 <div className="w-1/2 flex-shrink-0 h-full">
@@ -406,6 +471,7 @@ function PreviewArea({
                     url={url}
                     className="w-full h-full border-0"
                     title="Mobile Preview"
+                    isVisualEditEnabled={isVisualEditEnabled}
                   />
                 </div>
               </div>
@@ -429,16 +495,25 @@ function PreviewArea({
                       url={url}
                       className="w-full h-full border-0"
                       title="Desktop Preview"
+                      isVisualEditEnabled={isVisualEditEnabled}
                     />
                   </div>
                 </div>
                 {/* Tablet View */}
                 <div className="w-1/3 flex-shrink-0 h-full">
-                  <TabletFrame url={url} className="w-full h-full" />
+                  <TabletFrame
+                    url={url}
+                    className="w-full h-full"
+                    isVisualEditEnabled={isVisualEditEnabled}
+                  />
                 </div>
                 {/* Mobile View */}
                 <div className="w-1/3 flex-shrink-0 h-full">
-                  <MobileFrame url={url} className="w-full h-full" />
+                  <MobileFrame
+                    url={url}
+                    className="w-full h-full"
+                    isVisualEditEnabled={isVisualEditEnabled}
+                  />
                 </div>
               </div>
             )}
