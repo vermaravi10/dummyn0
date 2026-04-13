@@ -221,7 +221,7 @@ export function SettingsDrawer({
           ?.filter((section) => section.id === "projects")
           ?.map((section) => (
             <div key={section.id} className="space-y-2">
-              <h3 className="text-xs font-semibold text-[#6A6E72] uppercase px-2">
+              <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
                 {section.title}
               </h3>
               <div className="space-y-1">
@@ -236,8 +236,8 @@ export function SettingsDrawer({
                       className={cn(
                         "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                         isSelected
-                          ? "bg-[#F4F6F9] text-[#192028]"
-                          : "text-[#192028] hover:bg-[#F4F6F9]",
+                          ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
+                          : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]",
                       )}
                     >
                       <item.icon className="w-4 h-4" />
@@ -253,7 +253,7 @@ export function SettingsDrawer({
 
         {/* WORKSPACES Section */}
         <div className="space-y-2">
-          <h3 className="text-xs font-semibold text-[#6A6E72] uppercase px-2">
+          <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
             WORKSPACES
           </h3>
           <div className="space-y-1">
@@ -267,8 +267,8 @@ export function SettingsDrawer({
                   className={cn(
                     "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                     isSelected
-                      ? "bg-[#F4F6F9] text-[#192028]"
-                      : "text-[#192028] hover:bg-[#F4F6F9]",
+                      ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
+                      : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]",
                   )}
                 >
                   <div
@@ -296,8 +296,8 @@ export function SettingsDrawer({
                     className={cn(
                       "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                       isSelected
-                        ? "bg-[#F4F6F9] text-[#192028]"
-                        : "text-[#192028] hover:bg-[#F4F6F9]",
+                        ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
+                        : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]",
                     )}
                   >
                     <item.icon className="w-4 h-4" />
@@ -315,7 +315,7 @@ export function SettingsDrawer({
           ?.filter((section) => section?.id === "account")
           ?.map((section) => (
             <div key={section?.id} className="space-y-2">
-              <h3 className="text-xs font-semibold text-[#6A6E72] uppercase px-2">
+              <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
                 {section?.title}
               </h3>
               <div className="space-y-1">
@@ -330,8 +330,8 @@ export function SettingsDrawer({
                       className={cn(
                         "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                         isSelected
-                          ? "bg-[#F4F6F9] text-[#192028]"
-                          : "text-[#192028] hover:bg-[#F4F6F9]",
+                          ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
+                          : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]",
                       )}
                     >
                       <item.icon className="w-4 h-4" />
@@ -356,30 +356,31 @@ export function SettingsDrawer({
                 <>
                   <button
                     onClick={handleBack}
-                    className="p-2 hover:bg-[#F4F6F9] rounded-lg transition-colors -ml-2 flex-shrink-0"
+                    className="p-2 hover:bg-[var(--n0-bg-hover)] rounded-lg transition-colors -ml-2 flex-shrink-0"
                     aria-label="Go back"
                   >
-                    <ArrowLeft className="w-5 h-5 text-[#192028]" />
+                    <ArrowLeft className="w-5 h-5 text-[var(--n0-text-primary)]" />
                   </button>
                   {isSubPage && (
-                    <span className="text-sm text-[#6A6E72] truncate">
+                    <span className="text-sm text-[var(--n0-text-secondary)] truncate">
                       Settings
                     </span>
                   )}
                 </>
               )}
             </div>
-            <DrawerTitle className="text-lg font-semibold text-[#192028] text-center justify-self-center">
+            <DrawerTitle className="text-lg font-semibold text-[var(--n0-text-primary)] text-center justify-self-center">
               {getTitle()}
             </DrawerTitle>
             <div className="w-full" aria-hidden />
           </div>
         </DrawerHeader>
 
-        <div className="overflow-y-auto flex-1 pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC] [&::-webkit-scrollbar-thumb:hover]:bg-[#BCC8D6] [&::-webkit-scrollbar-track]:bg-transparent">
+        <div className="overflow-y-auto flex-1 pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
           {renderContent()}
         </div>
       </DrawerContent>
     </Drawer>
   );
 }
+

@@ -4,8 +4,24 @@ import { useRef, useEffect, useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useCodeStore } from "@/stores/code-store";
 import { usePlaygroundStore } from "@/stores/playground-store";
-import { X, FileCode, Loader2, FileText } from "lucide-react";
+import { usePreviewStore } from "@/stores/preview-store";
+import { X, FileCode, Loader2, FileText, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { postCodeSaveBuild } from "@/lib/api/code-save-build";
+import { validateDirtyFilesWithMonaco } from "@/lib/monaco-validate";
+
+import { withPreviewCacheBust } from "@/lib/preview-url";
+
+import {
+  createVisualEditSession,
+  getSelectedNodeId,
+  initializeVisualEdit,
+} from "@/ast/visual-edit";
+import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
+import { stripN0IdsFromCode } from "@/ast/strip-n0-ids";
+import { runReconciliationAfterEdit } from "@/ast-engine/reconciliation/reconciliationAdapter";
+import { notify } from "@/lib/notify";
+import { publishPreviewFromFilesystem } from "@/lib/preview-publish";
 
 // Dynamic import Monaco to avoid SSR issues
 const Editor = dynamic(
@@ -14,13 +30,13 @@ const Editor = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex items-center justify-center h-full bg-white">
-        <div className="flex flex-col items-center gap-3 text-[#192028]">
-          <div className="w-6 h-6 border-2 border-[#E3ECF5] border-t-[#192028] rounded-full animate-spin" />
+        <div className="flex flex-col items-center gap-3 text-[var(--n0-text-primary)]">
+          <div className="w-6 h-6 border-2 border-[var(--n0-border-primary)] border-t-[#192028] rounded-full animate-spin" />
           <span className="text-sm">Loading editor...</span>
         </div>
       </div>
     ),
-  }
+  },
 );
 
 interface CodeEditorProps {
@@ -103,16 +119,16 @@ function FileTab({
   return (
     <div
       className={cn(
-        "flex items-center gap-1.5 px-3 py-2 text-sm cursor-pointer border-r border-[#E3ECF5] transition-colors",
-        "hover:bg-[#F7F9FF]",
-        isActive ? "bg-[#E3ECF5]" : "bg-white ]"
+        "flex items-center gap-1.5 px-3 py-2 text-sm cursor-pointer border-r border-[var(--n0-border-primary)] transition-colors",
+        "hover:bg-[var(--n0-bg-soft)]",
+        isActive ? "bg-[#E3ECF5]" : "bg-white"
       )}
       onClick={onSelect}
     >
       {isStreaming ? (
-        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#192028]" />
+        <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--n0-text-primary)]" />
       ) : (
-        <FileCode className="w-3.5 h-3.5 text-[#6A6E72]" />
+        <FileCode className="w-3.5 h-3.5 text-[var(--n0-text-secondary)]" />
       )}
       <span className="truncate max-w-[200px]">{fileName}</span>
       {isStreaming && (
@@ -125,7 +141,7 @@ function FileTab({
         }}
         className="ml-1 p-0.5 rounded hover:bg-[#E3ECF5] opacity-60 hover:opacity-100 transition-opacity"
       >
-        <X className="w-3 h-3 text-[#6A6E72]" />
+        <X className="w-3 h-3 text-[var(--n0-text-secondary)]" />
       </button>
     </div>
   );
@@ -135,7 +151,7 @@ function FileTab({
 function useTypingEffect(
   targetContent: string,
   isStreaming: boolean,
-  enabled: boolean
+  enabled: boolean,
 ): string {
   const [displayedContent, setDisplayedContent] = useState("");
   const animationRef = useRef<number | null>(null);
@@ -162,23 +178,28 @@ function useTypingEffect(
 
       // If new content is longer, animate the new part
       if (newContent.length > previousContent.length) {
-        const addedContent = newContent.slice(previousContent.length);
         let currentIndex = previousContent.length;
-        const charsToAdd = addedContent.split("");
 
         const animate = () => {
           if (currentIndex < newContent.length) {
-            // Add characters in chunks for performance
-            const chunkSize = Math.max(1, Math.floor(charsToAdd.length / 20));
+            // Prefer line-wise reveal for IDE-like feel.
+            const remaining = newContent.slice(currentIndex);
+            let chunkSize = 2;
+            const newlineIndex = remaining.indexOf("\n");
+            if (newlineIndex >= 0 && newlineIndex <= 80) {
+              chunkSize = newlineIndex + 1;
+            } else if (remaining.length > 160) {
+              chunkSize = 6;
+            }
             const endIndex = Math.min(
               currentIndex + chunkSize,
-              newContent.length
+              newContent.length,
             );
             setDisplayedContent(newContent.slice(0, endIndex));
             currentIndex = endIndex;
 
             // Schedule next chunk
-            animationRef.current = window.setTimeout(animate, 15); // ~60fps
+            animationRef.current = window.setTimeout(animate, 18);
           } else {
             setDisplayedContent(newContent);
             lastContentRef.current = newContent;
@@ -214,14 +235,26 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     activeTab,
     closeTab,
     getNode,
+    handleFSWrite,
     streamingFiles,
     markStreamingComplete,
     currentlyTyping,
+
+    filesystem,
+    editorSaveBaseline,
+    hasDirtyVsBaseline,
+    getDirtyFilesForSave,
+    establishEditorSaveBaseline,
   } = useCodeStore();
-  const { isStreaming: isGlobalStreaming } = usePlaygroundStore();
+  const { isStreaming: isGlobalStreaming, projectId } = usePlaygroundStore();
+  const [saveValidationErrors, setSaveValidationErrors] = useState<string[]>(
+    [],
+  );
+  const [isSavingBuild, setIsSavingBuild] = useState(false);
 
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Get active file node
   const activeFileNode = useMemo(() => {
@@ -257,11 +290,48 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     return activeFileNode.content || "";
   }, [activeFileNode, streamingState, activeTab, currentlyTyping]);
 
+  useEffect(() => {
+    if (!activeTab || !activeFileNode?.content) return;
+    const ext = activeTab.split(".").pop()?.toLowerCase();
+    const shouldParse =
+      ext === "tsx" || ext === "jsx" || ext === "ts" || ext === "js";
+    if (!shouldParse) return;
+    try {
+      const { ast } = runAstPipeline(activeFileNode.content);
+      const session = createVisualEditSession({
+        currentCode: activeFileNode.content,
+        currentAST: ast,
+        currentFilePath: activeTab,
+        selectedNodeId: getSelectedNodeId(),
+      });
+      initializeVisualEdit({
+        session,
+        handlers: {
+          setAST: () => undefined,
+          setCode: () => undefined,
+          updateEditor: (filePath, code) => {
+            const targetNode = getNode(filePath);
+            handleFSWrite(filePath, code, targetNode?.language, true);
+          },
+          updatePreview: () => undefined,
+        },
+      });
+    } catch (error) {
+      console.warn("[visual-edit] Failed to parse active file:", error);
+    }
+  }, [
+    activeTab,
+    activeFileNode?.content,
+    activeFileNode?.language,
+    handleFSWrite,
+    getNode,
+  ]);
+
   // Use typing effect for streaming files
   const displayedContent = useTypingEffect(
     fileContent,
     isStreaming,
-    isStreaming && activeTab !== null
+    isStreaming && activeTab !== null,
   );
 
   // Get language for Monaco
@@ -436,14 +506,107 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     (path: string) => {
       closeTab(path);
     },
-    [closeTab]
+    [closeTab],
   );
+
+  const hasDirty = useMemo(
+    () => hasDirtyVsBaseline(),
+    [filesystem, editorSaveBaseline, hasDirtyVsBaseline],
+  );
+
+  const handleSaveBuild = useCallback(async () => {
+    if (!projectId || isSavingBuild || isGlobalStreaming) return;
+    const dirty = getDirtyFilesForSave();
+    if (dirty.length === 0) {
+      return;
+    }
+    const monaco = monacoRef.current;
+    if (!monaco) {
+      notify.error("Editor is not ready.");
+      return;
+    }
+
+    setSaveValidationErrors([]);
+    setIsSavingBuild(true);
+    try {
+      const validationErrors = await validateDirtyFilesWithMonaco(
+        monaco,
+        dirty,
+      );
+      if (validationErrors.length > 0) {
+        setSaveValidationErrors(validationErrors.map((e) => e.message));
+        notify.error("Fix syntax errors before saving.");
+        return;
+      }
+
+      const { url } = await postCodeSaveBuild({
+        project_id: projectId,
+        files: dirty,
+        commit_message: "Code Changes",
+      });
+      const freshPreviewUrl = withPreviewCacheBust(url);
+
+      usePlaygroundStore.getState().setPreviewUrl(freshPreviewUrl);
+      usePreviewStore.getState().setPreviewUrl(freshPreviewUrl);
+      usePreviewStore.getState().setStatus("ready");
+      usePreviewStore.getState().setError(null);
+      establishEditorSaveBaseline();
+      notify.success("Preview updated.");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Save failed";
+      notify.error(msg);
+    } finally {
+      setIsSavingBuild(false);
+    }
+  }, [
+    projectId,
+    isSavingBuild,
+    isGlobalStreaming,
+    getDirtyFilesForSave,
+    establishEditorSaveBaseline,
+  ]);
+  const handleManualSave = useCallback(async () => {
+    if (!activeTab || !activeFileNode || !editorRef.current?.getValue) return;
+    try {
+      setIsSaving(true);
+      const content = String(editorRef.current.getValue());
+      const { ast } = runAstPipeline(content);
+
+      const reconciliation = await runReconciliationAfterEdit("manual", [
+        {
+          filePath: activeTab,
+          content,
+          ast,
+        },
+      ]);
+
+      const reconciledFile = reconciliation.updatedFiles.find(
+        (file) => file.filePath === activeTab,
+      );
+      const finalCode = reconciledFile?.code ?? content;
+      const sanitizedCode = stripN0IdsFromCode(activeTab, finalCode);
+
+      handleFSWrite(activeTab, sanitizedCode, activeFileNode.language, true);
+      await publishPreviewFromFilesystem({ commitMessage: "Manual Save" });
+
+      if (reconciliation.report.errors.length > 0) {
+        notify.error("Saved with reconciliation warnings");
+      } else {
+        notify.success("File saved and preview updated");
+      }
+    } catch (error) {
+      notify.error("Failed to save file");
+      console.error("[editor] manual save failed", error);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [activeTab, activeFileNode, handleFSWrite]);
 
   return (
     <div
       className={cn(
         "flex rounded-r-2xl flex-col min-w-0",
-        isMobile ? "h-full" : "flex-1"
+        isMobile ? "h-full" : "flex-1",
       )}
     >
       {/* Tabs - Hidden on mobile */}
@@ -457,7 +620,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
               : openTabs || [];
 
           return tabsToShow.length > 0 ? (
-            <div className="flex rounded-r-2xl rounded-b-none bg-white border-b border-[#E3ECF5] overflow-x-auto">
+            <div className="flex rounded-r-2xl rounded-b-none bg-white border-b border-[var(--n0-border-primary)] overflow-x-auto">
               {tabsToShow.map((path) => {
                 // Only show streaming indicator for currently typing file
                 const tabStreaming =
@@ -487,18 +650,52 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
           "relative flex flex-col bg-white",
           isMobile
             ? "h-full flex-1"
-            : "flex-1 min-h-0 p-2 m-2 border rounded-xl"
+            : "flex-1 min-h-0 p-2 m-2 border rounded-xl",
         )}
       >
         {activeTab && activeFileNode ? (
           <>
             {/* File Path Header Bar */}
-            <div className="flex items-center gap-2 px-3 py-2 border-b  bg-white">
-              <FileText className="w-4 h-4 text-[#192028] flex-shrink-0" />
-              <span className="text-sm text-black font-mono truncate">
-                {activeTab}
-              </span>
+            <div className="flex items-center justify-between gap-2 px-3 py-2 border-b bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="w-4 h-4 text-[#192028] flex-shrink-0" />
+                <span className="text-sm text-black font-mono truncate">
+                  {activeTab}
+                </span>
+              </div>
+              {hasDirty && (
+                <button
+                  type="button"
+                  onClick={handleSaveBuild}
+                  disabled={
+                    isSavingBuild ||
+                    isGlobalStreaming ||
+                    isStreaming ||
+                    !projectId
+                  }
+                  className={cn(
+                    "inline-flex items-center gap-1.5 shrink-0 rounded-full border border-[#192028] bg-[#192028] px-3 py-1 text-xs font-medium text-white",
+                    "hover:bg-[#2d3748] disabled:opacity-50 disabled:pointer-events-none",
+                  )}
+                >
+                  {isSavingBuild ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Save className="h-3.5 w-3.5" />
+                  )}
+                  Save
+                </button>
+              )}
             </div>
+            {saveValidationErrors.length > 0 && (
+              <div className="px-3 py-2 border-b bg-[#FEF2F2] text-xs text-[#B91C1C] max-h-28 overflow-y-auto">
+                {saveValidationErrors.map((line, i) => (
+                  <div key={i} className="font-mono leading-relaxed">
+                    {line}
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="flex-1 min-h-0 bg-white">
               <Editor
                 key={`${activeTab}-${language}`} // Force re-mount when file or language changes
@@ -518,10 +715,10 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                     if (monaco.languages.typescript) {
                       // This ensures Monaco knows .tsx files should use TypeScript language service
                       monaco.languages.typescript.typescriptDefaults.setEagerModelSync(
-                        true
+                        true,
                       );
                       monaco.languages.typescript.javascriptDefaults.setEagerModelSync(
-                        true
+                        true,
                       );
                     }
                   }
@@ -548,7 +745,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                         allowSyntheticDefaultImports: true,
                         resolveJsonModule: true,
                         strict: false, // Set to false to allow more flexibility for generated code
-                      }
+                      },
                     );
 
                     // Configure JavaScript defaults - this applies to .js and .jsx files
@@ -569,7 +766,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                         allowSyntheticDefaultImports: true,
                         resolveJsonModule: true,
                         checkJs: false, // JavaScript files should NOT allow TypeScript features
-                      }
+                      },
                     );
 
                     // Set diagnostics options - disable semantic validation for generated code
@@ -579,7 +776,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                         noSemanticValidation: true, // Disable semantic validation to avoid false errors
                         noSyntaxValidation: false, // Keep syntax validation
                         noSuggestionDiagnostics: true, // Disable suggestion diagnostics
-                      }
+                      },
                     );
 
                     monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions(
@@ -587,16 +784,16 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                         noSemanticValidation: true, // Disable semantic validation
                         noSyntaxValidation: false, // Keep syntax validation
                         noSuggestionDiagnostics: true, // Disable suggestion diagnostics
-                      }
+                      },
                     );
 
                     // IMPORTANT: Set file associations to ensure .tsx files use TypeScript language service
                     // This ensures Monaco knows .tsx files are TypeScript, not JavaScript
                     monaco.languages.typescript.typescriptDefaults.setEagerModelSync(
-                      true
+                      true,
                     );
                     monaco.languages.typescript.javascriptDefaults.setEagerModelSync(
-                      true
+                      true,
                     );
                   }
 
@@ -675,14 +872,14 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                           const content = model.getValue();
                           // Create new URI with correct extension
                           const newUri = monaco.Uri.parse(
-                            `file:///${activeTab.replace(/^\/+/, "")}`
+                            `file:///${activeTab.replace(/^\/+/, "")}`,
                           );
                           // Dispose old model and create new one with correct language
                           model.dispose();
                           const newModel = monaco.editor.createModel(
                             content,
                             "typescript",
-                            newUri
+                            newUri,
                           );
                           editor.setModel(newModel);
                         }
@@ -697,9 +894,11 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                   }
                 }}
                 onChange={(value) => {
-                  // Allow editing - update file content when user edits
-                  // Note: This is optional - we can make it read-only if needed
-                  // For now, allow editing but it won't sync back to backend
+                  if (!activeTab || isStreaming) return;
+                  const node = getNode(activeTab);
+                  const next = value ?? "";
+                  if (next === (node?.content ?? "")) return;
+                  handleFSWrite(activeTab, next, node?.language, true);
                 }}
                 options={{
                   readOnly: isStreaming, // Read-only during streaming
@@ -724,11 +923,11 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
             </div>
           </>
         ) : (
-          <div className="flex items-center justify-center h-full text-[#192028] opacity-70 bg-[#F8FAFC]">
+          <div className="flex items-center justify-center h-full text-[var(--n0-text-primary)] opacity-70 bg-[var(--n0-bg-soft-2)]">
             <div className="text-center">
-              <FileCode className="w-12 h-12 mx-auto mb-4 opacity-40 text-[#9CA3AF]" />
-              <p className="text-sm text-[#192028]">No file selected</p>
-              <p className="text-xs mt-2 text-[#9CA3AF]">
+              <FileCode className="w-12 h-12 mx-auto mb-4 opacity-40 text-[var(--n0-text-muted)]" />
+              <p className="text-sm text-[var(--n0-text-primary)]">No file selected</p>
+              <p className="text-xs mt-2 text-[var(--n0-text-muted)]">
                 Select a file from the explorer to view its contents
               </p>
             </div>
@@ -738,3 +937,4 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     </div>
   );
 }
+

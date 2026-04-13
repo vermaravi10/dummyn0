@@ -70,7 +70,7 @@ export async function callAiStream(
     method: "POST",
     headers: buildProviderHeaders(),
     body: JSON.stringify({
-      prompt: request.prompt,
+      user_input: request.prompt,
       model_family: request.modelFamily,
       model_name: request.modelName,
       project_id: request.projectId,

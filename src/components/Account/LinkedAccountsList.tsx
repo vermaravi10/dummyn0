@@ -50,17 +50,17 @@ export function LinkedAccountsList({
           return (
             <div
               key={account.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-[#E5E7EB] bg-white px-4 py-3"
+              className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-[var(--n0-border-secondary)] bg-white px-4 py-3"
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E7EB] bg-[#F7F9FF]">
-                  <Icon className="h-4 w-4 text-[#6A6E72]" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--n0-border-secondary)] bg-[var(--n0-bg-soft)]">
+                  <Icon className="h-4 w-4 text-[var(--n0-text-secondary)]" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-[#192028]">
+                  <p className="text-sm font-medium text-[var(--n0-text-primary)]">
                     {account.label}
                   </p>
-                  <p className="text-xs text-[#6A6E72]">{account.email}</p>
+                  <p className="text-xs text-[var(--n0-text-secondary)]">{account.email}</p>
                 </div>
               </div>
               <Button
@@ -78,27 +78,27 @@ export function LinkedAccountsList({
         return (
           <div
             key={account.id}
-            className="flex items-center justify-between gap-3 rounded-xl border border-[#E6EEF7] bg-[#F7F9FF] px-4 py-3"
+            className="flex items-center justify-between gap-3 rounded-xl border border-[var(--n0-border-tertiary)] bg-[var(--n0-bg-soft)] px-4 py-3"
           >
             <div className="flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-full border border-white/70 bg-white">
-                <Icon className="h-4 w-4 text-[#192028]" />
+                <Icon className="h-4 w-4 text-[var(--n0-text-primary)]" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium text-[#192028]">
+                  <p className="text-sm font-medium text-[var(--n0-text-primary)]">
                     {account.label}
                   </p>
                   {account.isPrimary && (
                     <Badge
                       variant="secondary"
-                      className="border border-[#E5E7EB] bg-white text-[10px] font-semibold uppercase tracking-wide text-[#6A6E72]"
+                      className="border border-[var(--n0-border-secondary)] bg-white text-[10px] font-semibold uppercase tracking-wide text-[var(--n0-text-secondary)]"
                     >
                       Primary
                     </Badge>
                   )}
                 </div>
-                <p className="text-xs text-[#6A6E72]">{account.email}</p>
+                <p className="text-xs text-[var(--n0-text-secondary)]">{account.email}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -106,7 +106,7 @@ export function LinkedAccountsList({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 rounded-full border-[#E56A67] px-3 text-xs text-[#D32822]"
+                  className="h-7 rounded-full border-[#E56A67] px-3 text-xs text-[var(--n0-text-danger)]"
                   onClick={() => onDelinkAccount?.(account.id)}
                 >
                   Delink
@@ -116,7 +116,7 @@ export function LinkedAccountsList({
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6A6E72] hover:text-[#192028]"
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--n0-border-secondary)] bg-white text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
                     aria-label="Linked account options"
                   >
                     <MoreVertical className="h-4 w-4" />
@@ -127,10 +127,10 @@ export function LinkedAccountsList({
                   side="bottom"
                   sideOffset={6}
                   collisionPadding={12}
-                  className="z-[1300] w-44 rounded-xl border border-[#E5E7EB] bg-white shadow-[0_16px_34px_rgba(0,0,0,0.12)]"
+                  className="z-[1300] w-44 rounded-xl border border-[var(--n0-border-secondary)] bg-white shadow-[0_16px_34px_rgba(0,0,0,0.12)]"
                 >
                   {/* <DropdownMenuItem
-                    className="text-[#D32822] focus:text-[#D32822]"
+                    className="text-[var(--n0-text-danger)] focus:text-[var(--n0-text-danger)]"
                     onSelect={() => onDelinkAccount?.(account.id)}
                   >
                     Delink
@@ -154,3 +154,4 @@ export function LinkedAccountsList({
     </div>
   );
 }
+

@@ -59,7 +59,7 @@ export function MobilePlaygroundHeader({
 
   return (
     <header
-      className="h-14 flex-shrink-0 border-b border-[#E3ECF5] px-4 flex items-center justify-between"
+      className="h-14 flex-shrink-0 border-b border-[var(--n0-border-primary)] px-4 flex items-center justify-between"
       style={{ backgroundColor: "#F7F9FF" }}
     >
       {/* Left - Profile */}
@@ -89,10 +89,10 @@ export function MobilePlaygroundHeader({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[#F4F6F9] transition-colors text-sm font-medium text-[#192028] max-w-[240px]"
+            className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-sm font-medium text-[var(--n0-text-primary)] max-w-[240px]"
           >
             <span className="truncate">{project?.name}</span>
-            <ChevronDown className="w-4 h-4 flex-shrink-0 text-[#6A6E72]" />
+            <ChevronDown className="w-4 h-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" className="w-72">
@@ -107,7 +107,7 @@ export function MobilePlaygroundHeader({
         <MobileShareProject />
         {/* <button
           type="button"
-          className="w-8 h-8 flex items-center justify-center text-[#6A6E72] hover:text-[#192028] transition-colors"
+          className="w-8 h-8 flex items-center justify-center text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)] transition-colors"
         >
           <Share2 className="w-5 h-5" />
         </button> */}
@@ -127,3 +127,4 @@ export function MobilePlaygroundHeader({
     </header>
   );
 }
+

@@ -47,17 +47,17 @@ export function KnowledgeBaseDetails() {
   return (
     <div className="flex h-full flex-col bg-white md:bg-transparent pb-24 md:pb-6 overflow-hidden">
       <div className="mx-auto w-full max-w-[380px] md:max-w-5xl flex flex-col h-full">
-        <h2 className="hidden md:block text-lg font-semibold text-[#192028]">
+        <h2 className="hidden md:block text-lg font-semibold text-[var(--n0-text-primary)]">
           Knowledge Base
         </h2>
 
-        <div className="flex-1 md:mt-4 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC] [&::-webkit-scrollbar-thumb:hover]:bg-[#BCC8D6] [&::-webkit-scrollbar-track]:bg-transparent">
+        <div className="flex-1 md:mt-4 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
           {/* Instructions & Guidelines */}
           <section>
-            <h3 className="text-sm font-semibold text-[#192028]">
+            <h3 className="text-sm font-semibold text-[var(--n0-text-primary)]">
               Instructions &amp; Guidelines
             </h3>
-            <p className="mt-1 text-xs text-[#6A6E72] leading-relaxed">
+            <p className="mt-1 text-xs text-[var(--n0-text-secondary)] leading-relaxed">
               Provide your AI with clear guidelines on how to write, design, and
               maintain your project.
             </p>
@@ -66,10 +66,10 @@ export function KnowledgeBaseDetails() {
               {GUIDELINE_ITEMS?.map((item) => (
                 <li key={item} className="flex items-start gap-2">
                   <Check
-                    className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#16A34A]"
+                    className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--n0-text-success)]"
                     strokeWidth={2.5}
                   />
-                  <span className="text-xs text-[#192028] leading-relaxed">
+                  <span className="text-xs text-[var(--n0-text-primary)] leading-relaxed">
                     {item}
                   </span>
                 </li>
@@ -80,10 +80,10 @@ export function KnowledgeBaseDetails() {
           {/* Description */}
           <section className="mt-6">
             <div className="flex items-center gap-1.5">
-              <h3 className="text-sm font-semibold text-[#192028]">
+              <h3 className="text-sm font-semibold text-[var(--n0-text-primary)]">
                 Description
               </h3>
-              <HelpCircle className="h-3.5 w-3.5 text-[#9CA3AF]" />
+              <HelpCircle className="h-3.5 w-3.5 text-[var(--n0-text-muted)]" />
             </div>
 
             <div className="mt-3 relative">
@@ -92,12 +92,12 @@ export function KnowledgeBaseDetails() {
                 value={state?.description ?? ""}
                 onChange={handleDescriptionChange}
                 className={cn(
-                  "w-full h-[240px] resize-none overflow-y-auto rounded-xl border bg-white p-4 text-sm text-[#192028] leading-relaxed outline-none transition-colors",
-                  "placeholder:text-[#9CA3AF]",
-                  "[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC] [&::-webkit-scrollbar-track]:bg-transparent",
+                  "w-full h-[240px] resize-none overflow-y-auto rounded-xl border bg-white p-4 text-sm text-[var(--n0-text-primary)] leading-relaxed outline-none transition-colors",
+                  "placeholder:text-[var(--n0-text-muted)]",
+                  "[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-track]:bg-transparent",
                   isOverLimit
                     ? "border-[#DC2626] focus:border-[#DC2626]"
-                    : "border-[#E5E7EB] focus:border-[#435260]",
+                    : "border-[var(--n0-border-secondary)] focus:border-[#435260]",
                 )}
                 placeholder="Describe your project's coding standards, design guidelines, and best practices..."
               />
@@ -106,7 +106,7 @@ export function KnowledgeBaseDetails() {
                 <span
                   className={cn(
                     "text-xs font-medium tabular-nums",
-                    isOverLimit ? "text-[#DC2626]" : "text-[#9CA3AF]",
+                    isOverLimit ? "text-[#DC2626]" : "text-[var(--n0-text-muted)]",
                   )}
                 >
                   {charCount}/{MAX_DESCRIPTION_LENGTH}
@@ -142,3 +142,4 @@ export function KnowledgeBaseDetails() {
     </div>
   );
 }
+

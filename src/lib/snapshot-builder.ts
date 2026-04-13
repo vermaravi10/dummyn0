@@ -265,12 +265,13 @@ export function buildCodeSnapshot(
 export function buildPreviewSnapshot(
   baselineTimestamp?: number | null
 ): PreviewEntry[] {
-  const { previewUrl } = usePreviewStore?.getState();
+  const { previewUrl, rawPreviewUrl } = usePreviewStore?.getState();
+  const snapshotPreviewUrl = rawPreviewUrl || previewUrl;
   // For now, include preview URL if it exists
   // The baseline filtering is handled by tracking which preview URL was last updated
   // in the useSSE hook via lastUpdatedPreviewUrlRef
-  if (previewUrl) {
-    return [{ url: previewUrl }];
+  if (snapshotPreviewUrl) {
+    return [{ url: snapshotPreviewUrl }];
   }
   return [];
 }

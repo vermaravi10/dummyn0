@@ -247,7 +247,7 @@ export function AuthForm({
   return (
     <div className="w-full max-w-[440px] mx-auto px-4 sm:px-0">
       {/* Title */}
-      <h1 className="text-[#192028] text-center font-stackSans text-[clamp(20px,5vw,24px)] sm:text-[clamp(24px,5vw,28px)] leading-normal tracking-[-0.4px] mb-[clamp(1.25rem,4vh,1.5rem)]">
+      <h1 className="text-[var(--n0-text-primary)] text-center font-[var(--font-family-base)] text-[clamp(20px,5vw,24px)] sm:text-[clamp(24px,5vw,28px)] leading-normal tracking-[-0.4px] mb-[clamp(1.25rem,4vh,1.5rem)]">
         {isSignup ? (
           <span className="font-medium">Create your N-Zero account</span>
         ) : (
@@ -364,7 +364,7 @@ export function AuthForm({
               <div className="space-y-2">
                 <label
                   htmlFor="email"
-                  className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[#192028]"
+                  className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[var(--n0-text-primary)]"
                 >
                   Email ID
                 </label>
@@ -377,7 +377,7 @@ export function AuthForm({
                   className={`h-[clamp(2.75rem,6vh,3rem)] rounded-[clamp(0.5rem,2vw,0.75rem)] border text-[clamp(0.813rem,3vw,1rem)] ${
                     emailError
                       ? "border-red-500 focus-visible:ring-red-500"
-                      : "border-[#E5E7EB]"
+                      : "border-[var(--n0-border-secondary)]"
                   }`}
                 />
                 {emailError && emailErrorMessage && (
@@ -392,7 +392,7 @@ export function AuthForm({
                 <div className="space-y-2">
                   <label
                     htmlFor="password"
-                    className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[#192028]"
+                    className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[var(--n0-text-primary)]"
                   >
                     Password
                   </label>
@@ -471,22 +471,22 @@ export function AuthForm({
       <div className="text-center mt-[clamp(1.25rem,4vh,1.5rem)] text-[clamp(0.75rem,3vw,0.875rem)]">
         {isSignup ? (
           <>
-            <span className="text-[#6A6E72]">Already have an account? </span>
+            <span className="text-[var(--n0-text-secondary)]">Already have an account? </span>
             <Button
               variant="link"
               onClick={() => handleModeChange("login")}
-              className="text-[#192028]  hover:text-[#435260] font-medium transition-colors p-0 h-auto"
+              className="text-[var(--n0-text-primary)]  hover:text-[var(--n0-text-strong)] font-medium transition-colors p-0 h-auto"
             >
               Log In
             </Button>
           </>
         ) : (
           <>
-            <span className="text-[#6A6E72]">New To N-Zero? </span>
+            <span className="text-[var(--n0-text-secondary)]">New To N-Zero? </span>
             <Button
               variant="link"
               onClick={() => handleModeChange("signup")}
-              className="text-[#192028] hover:text-[#435260] font-medium transition-colors p-0 h-auto"
+              className="text-[var(--n0-text-primary)] hover:text-[var(--n0-text-strong)] font-medium transition-colors p-0 h-auto"
             >
               Create account
             </Button>
@@ -496,18 +496,18 @@ export function AuthForm({
 
       {/* Terms of Service - Only for signup */}
       {isSignup && showEmailSection && (
-        <div className="text-center mt-[clamp(1.5rem,5vh,2rem)] text-[clamp(0.688rem,2.5vw,0.75rem)] text-[#6A6E72] px-4">
+        <div className="text-center mt-[clamp(1.5rem,5vh,2rem)] text-[clamp(0.688rem,2.5vw,0.75rem)] text-[var(--n0-text-secondary)] px-4">
           By continuing, you agree to the{" "}
           <Link
             href="/terms-of-service"
-            className="text-[#192028] underline hover:text-[#435260]"
+            className="text-[var(--n0-text-primary)] underline hover:text-[var(--n0-text-strong)]"
           >
             Terms of Service
           </Link>{" "}
           and{" "}
           <Link
             href="/privacy-policy"
-            className="text-[#192028] underline hover:text-[#435260]"
+            className="text-[var(--n0-text-primary)] underline hover:text-[var(--n0-text-strong)]"
           >
             Privacy Policy
           </Link>
@@ -517,3 +517,4 @@ export function AuthForm({
     </div>
   );
 }
+

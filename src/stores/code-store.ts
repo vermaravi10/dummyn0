@@ -43,6 +43,7 @@ interface CodeState {
   ) => void;
   handleFSDelete: (path: string) => void;
   openFile: (path: string) => void;
+  openOnlyFile: (path: string) => void;
   closeTab: (path: string) => void;
   toggleFolder: (path: string) => void;
   clearFilesystem: () => void;
@@ -50,6 +51,13 @@ interface CodeState {
   getFilesystemSnapshot: () => Map<string, string>;
   getNode: (path: string) => FileNode | null;
   markStreamingComplete: (path: string) => void;
+
+  /** Snapshot of last saved / last generated build — edits diff against this for Save. */
+  editorSaveBaseline: Map<string, string> | null;
+  establishEditorSaveBaseline: () => void;
+  clearEditorSaveBaseline: () => void;
+  hasDirtyVsBaseline: () => boolean;
+  getDirtyFilesForSave: () => Array<{ path: string; content: string }>;
 }
 
 // Helper to split path into segments
@@ -64,6 +72,148 @@ function getParentPath(path: string): string {
   return segments?.slice(0, -1).join("/");
 }
 
+function inferContentKind(path: string, language?: string): "json" | "css" | "code" {
+  const lowerPath = path.toLowerCase();
+  const lowerLang = (language || "").toLowerCase();
+  if (lowerLang === "json" || lowerPath.endsWith(".json")) return "json";
+  if (lowerLang === "css" || lowerPath.endsWith(".css") || lowerPath.endsWith(".scss")) return "css";
+  return "code";
+}
+
+function decodeEscapedCodePayload(raw: string): string {
+  let normalized = raw.replace(/\r\n/g, "\n");
+
+  // Some payloads arrive as a JSON-encoded string literal of file content.
+  const trimmed = normalized.trim();
+  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (typeof parsed === "string") {
+        normalized = parsed;
+      }
+    } catch {
+      // Fall back to heuristic decoding below.
+    }
+  }
+
+  const hasEscapedSignals =
+    /\\n|\\t|\\"|\\\//.test(normalized) &&
+    (/className=\\\"|path=\\\"|import\s+.+from\s+\\\"|\\{\\\"name\\\":/.test(
+      normalized
+    ) ||
+      (normalized.match(/\\"/g) || []).length >= 3);
+
+  if (hasEscapedSignals) {
+    normalized = normalized
+      .replace(/\\r\\n/g, "\n")
+      .replace(/\\n/g, "\n")
+      .replace(/\\t/g, "\t")
+      .replace(/\\"/g, '"')
+      .replace(/\\\//g, "/");
+  }
+
+  return normalized;
+}
+
+function prettyPrintJson(content: string): string {
+  try {
+    const parsed = JSON.parse(content);
+    return `${JSON.stringify(parsed, null, 2)}\n`;
+  } catch {
+    return content;
+  }
+}
+
+function prettyPrintCss(content: string): string {
+  let output = "";
+  let indent = 0;
+  let i = 0;
+  let inString: '"' | "'" | null = null;
+
+  const indentText = () => "  ".repeat(Math.max(0, indent));
+
+  while (i < content.length) {
+    const ch = content[i];
+
+    if (inString) {
+      output += ch;
+      if (ch === "\\" && i + 1 < content.length) {
+        output += content[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === inString) inString = null;
+      i += 1;
+      continue;
+    }
+
+    if (ch === '"' || ch === "'") {
+      inString = ch;
+      output += ch;
+      i += 1;
+      continue;
+    }
+
+    if (/\s/.test(ch)) {
+      const prev = output[output.length - 1];
+      if (
+        prev &&
+        !/\s/.test(prev) &&
+        prev !== "{" &&
+        prev !== ";" &&
+        prev !== "}"
+      ) {
+        output += " ";
+      }
+      i += 1;
+      continue;
+    }
+
+    if (ch === "{") {
+      output = `${output.trimEnd()} {\n`;
+      indent += 1;
+      output += indentText();
+      i += 1;
+      continue;
+    }
+
+    if (ch === ";") {
+      output += ";\n";
+      output += indentText();
+      i += 1;
+      continue;
+    }
+
+    if (ch === "}") {
+      output = output.trimEnd();
+      indent = Math.max(0, indent - 1);
+      output += `\n${indentText()}}\n`;
+      if (i + 1 < content.length) output += indentText();
+      i += 1;
+      continue;
+    }
+
+    output += ch;
+    i += 1;
+  }
+
+  return output.trimEnd() + "\n";
+}
+
+function normalizeIncomingFileContent(
+  path: string,
+  content: string,
+  language?: string
+): string {
+  if (!content) return "";
+  const decoded = decodeEscapedCodePayload(content);
+  const kind = inferContentKind(path, language);
+
+  if (kind === "json") return prettyPrintJson(decoded);
+  if (kind === "css") return prettyPrintCss(decoded);
+  return decoded;
+}
+
 // Common entry points that should auto-open
 const AUTO_OPEN_PATTERNS = [
   /^src\/(main|index|App)\.(tsx?|jsx?)$/i,
@@ -73,6 +223,31 @@ const AUTO_OPEN_PATTERNS = [
 
 function shouldAutoOpen(path: string): boolean {
   return AUTO_OPEN_PATTERNS?.some((pattern) => pattern?.test(path));
+}
+
+function collectAllFileContents(root: FileNode | null): Map<string, string> {
+  const snapshot = new Map<string, string>();
+
+  function traverse(node: FileNode) {
+    if (node.kind === "file" && node.content !== undefined) {
+      snapshot.set(node.path, node.content);
+    }
+    if (node.children) {
+      if (node.children instanceof Map) {
+        for (const child of node.children.values()) {
+          traverse(child);
+        }
+      } else if (typeof node.children === "object") {
+        const childrenObj = node.children as Record<string, FileNode>;
+        for (const child of Object.values(childrenObj)) {
+          traverse(child);
+        }
+      }
+    }
+  }
+
+  if (root) traverse(root);
+  return snapshot;
 }
 
 export const useCodeStore = create<CodeState>()(
@@ -87,6 +262,42 @@ export const useCodeStore = create<CodeState>()(
         streamingFiles: new Map<string, StreamingFile>(),
         typingQueue: [],
         currentlyTyping: null,
+        editorSaveBaseline: null,
+
+        establishEditorSaveBaseline: () => {
+          const root = get().filesystem;
+          set({ editorSaveBaseline: collectAllFileContents(root) });
+        },
+
+        clearEditorSaveBaseline: () => set({ editorSaveBaseline: null }),
+
+        hasDirtyVsBaseline: () => {
+          const state = get();
+          const baseline = state.editorSaveBaseline;
+          if (!baseline) return false;
+          const current = collectAllFileContents(state.filesystem);
+          for (const [path, content] of current) {
+            if (baseline.get(path) !== content) return true;
+          }
+          for (const path of baseline.keys()) {
+            if (!current.has(path)) return true;
+          }
+          return false;
+        },
+
+        getDirtyFilesForSave: () => {
+          const state = get();
+          const baseline = state.editorSaveBaseline;
+          if (!baseline) return [];
+          const current = collectAllFileContents(state.filesystem);
+          const files: Array<{ path: string; content: string }> = [];
+          for (const [path, content] of current) {
+            if (baseline.get(path) !== content) {
+              files.push({ path, content });
+            }
+          }
+          return files;
+        },
 
         // Create a node in the filesystem tree
         handleFSCreate: (path: string, kind: "folder" | "file") => {
@@ -186,6 +397,11 @@ export const useCodeStore = create<CodeState>()(
           language?: string,
           skipTyping?: boolean
         ) => {
+          const normalizedContent = normalizeIncomingFileContent(
+            path,
+            content,
+            language
+          );
           set((state) => {
             // Ensure file exists in tree
             const segments = splitPath(path);
@@ -257,14 +473,20 @@ export const useCodeStore = create<CodeState>()(
             }
 
             // Update tree with new Map instances
-            root = updateTreeWithFile(root, segments, 0, content, language);
+            root = updateTreeWithFile(
+              root,
+              segments,
+              0,
+              normalizedContent,
+              language
+            );
 
             // If skipTyping is true (e.g., loading from history), skip all typing animation logic
             if (skipTyping) {
               const streamingFiles = new Map(state.streamingFiles);
               // Mark as complete immediately (no typing animation)
               streamingFiles?.set(path, {
-                content: content,
+                content: normalizedContent,
                 isComplete: true,
                 startedAt: Date.now(),
               });
@@ -310,6 +532,34 @@ export const useCodeStore = create<CodeState>()(
             let currentlyTyping = state.currentlyTyping;
             let openTabs = [...state.openTabs];
             let activeTab = state.activeTab;
+            const hasSameContent = existing?.content === normalizedContent;
+
+            // Avoid replaying typing animation for identical payloads.
+            if (
+              existing &&
+              hasSameContent &&
+              existing.isComplete &&
+              currentlyTyping !== path &&
+              !typingQueue.includes(path)
+            ) {
+              const parentPath = getParentPath(path);
+              const expandedFolders = new Set(state.expandedFolders);
+              if (parentPath) {
+                expandedFolders.add(parentPath);
+              }
+              if (segments?.length === 1) {
+                expandedFolders.add("");
+              }
+              return {
+                filesystem: root,
+                streamingFiles,
+                openTabs,
+                activeTab,
+                expandedFolders,
+                typingQueue,
+                currentlyTyping,
+              };
+            }
 
             // If no file is currently typing, start this one
             if (!currentlyTyping && isNewFile) {
@@ -343,7 +593,7 @@ export const useCodeStore = create<CodeState>()(
                 const store = get();
                 if (store?.currentlyTyping === path) {
                   const node = store.getNode(path);
-                  const fullContent = node?.content || content;
+                  const fullContent = node?.content || normalizedContent;
                   if (fullContent) {
                     store?.streamingFiles?.set(path, {
                       content: fullContent, // Set full content - useTypingEffect will animate from empty
@@ -361,22 +611,27 @@ export const useCodeStore = create<CodeState>()(
             } else if (currentlyTyping === path) {
               // File is currently typing - update streaming content
               // useTypingEffect will animate the difference
-              streamingFiles?.set(path, {
-                content: content, // Update to new content (typing effect will animate the difference)
-                isComplete: false,
-                startedAt: existing?.startedAt || now,
-              });
+              if (!hasSameContent) {
+                streamingFiles?.set(path, {
+                  content: normalizedContent, // Update to new content (typing effect will animate the difference)
+                  isComplete: false,
+                  startedAt: existing?.startedAt || now,
+                });
+              }
             } else {
               // Another file is typing - queue this one
               if (isNewFile && !typingQueue?.includes(path)) {
                 typingQueue?.push(path);
               }
               // Update streaming files with full content (will be typed when it's this file's turn)
-              streamingFiles?.set(path, {
-                content,
-                isComplete: false,
-                startedAt: existing?.startedAt || now,
-              });
+              // Keep completed state if payload content did not change.
+              if (!hasSameContent || !existing?.isComplete) {
+                streamingFiles?.set(path, {
+                  content: normalizedContent,
+                  isComplete: false,
+                  startedAt: existing?.startedAt || now,
+                });
+              }
             }
 
             // Auto-open file if it matches auto-open pattern (but don't switch if another is typing)
@@ -483,6 +738,22 @@ export const useCodeStore = create<CodeState>()(
           });
         },
 
+        // Keep only one tab open and focus it
+        openOnlyFile: (path: string) => {
+          set((state) => {
+            const parentPath = getParentPath(path);
+            const expandedFolders = new Set(state.expandedFolders);
+            if (parentPath) {
+              expandedFolders.add(parentPath);
+            }
+            return {
+              openTabs: [path],
+              activeTab: path,
+              expandedFolders,
+            };
+          });
+        },
+
         // Close a tab
         closeTab: (path: string) => {
           set((state) => {
@@ -538,6 +809,7 @@ export const useCodeStore = create<CodeState>()(
             streamingFiles: new Map(),
             typingQueue: [],
             currentlyTyping: null,
+            editorSaveBaseline: null,
           });
         },
 
@@ -669,35 +941,7 @@ export const useCodeStore = create<CodeState>()(
 
         // Get filesystem snapshot for WebContainer compatibility
         getFilesystemSnapshot: (): Map<string, string> => {
-          const state = get();
-          const snapshot = new Map<string, string>();
-
-          function traverse(node: FileNode) {
-            if (node.kind === "file" && node.content !== undefined) {
-              snapshot.set(node?.path, node?.content);
-            }
-
-            if (node.children) {
-              // Handle both Map (from runtime) and object/array (from rehydration)
-              if (node.children instanceof Map) {
-                for (const child of node.children.values()) {
-                  traverse(child);
-                }
-              } else if (typeof node.children === "object") {
-                // Handle object format (from JSON rehydration)
-                const childrenObj = node.children as Record<string, FileNode>;
-                for (const child of Object.values(childrenObj)) {
-                  traverse(child);
-                }
-              }
-            }
-          }
-
-          if (state?.filesystem) {
-            traverse(state?.filesystem);
-          }
-
-          return snapshot;
+          return collectAllFileContents(get().filesystem);
         },
       }),
       {
@@ -810,6 +1054,13 @@ export const useCodeStore = create<CodeState>()(
             state.streamingFiles = new Map();
             state.typingQueue = [];
             state.currentlyTyping = null;
+
+            // Treat rehydrated filesystem as the save baseline (no false "dirty").
+            if (state.filesystem) {
+              state.editorSaveBaseline = collectAllFileContents(state.filesystem);
+            } else {
+              state.editorSaveBaseline = null;
+            }
           }
         },
       }

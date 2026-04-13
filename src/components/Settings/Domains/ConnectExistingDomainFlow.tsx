@@ -38,18 +38,18 @@ interface ConnectExistingDomainFlowProps {
 
 function LogoPair({ variant = "arrow" }: { variant?: "arrow" | "equals" }) {
   return (
-    <div className="inline-flex items-center justify-center gap-3 rounded-2xl bg-[#F4F6F9] px-8 py-8">
+    <div className="inline-flex items-center justify-center gap-3 rounded-2xl bg-[var(--n0-bg-hover)] px-8 py-8">
       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-white shadow-sm">
         <span className="text-base font-bold tracking-tight text-[#7C3AED]">
           No
         </span>
       </div>
       {variant === "arrow" ? (
-        <div className="flex shrink-0 items-center justify-center text-[#192028]">
+        <div className="flex shrink-0 items-center justify-center text-[var(--n0-text-primary)]">
           <ArrowLeftRight className="h-6 w-6" strokeWidth={2} />
         </div>
       ) : (
-        <span className="shrink-0 text-[#6A6E72] font-medium">=</span>
+        <span className="shrink-0 text-[var(--n0-text-secondary)] font-medium">=</span>
       )}
       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#0D9488] shadow-sm">
         <span className="text-base font-bold tracking-tight text-white">
@@ -138,7 +138,7 @@ export function ConnectExistingDomainFlow({
       <DialogContent
         showCloseButton={false}
         overlayClassName="z-[1399] bg-black/30 backdrop-blur-sm"
-        className="z-[1400] w-[calc(100vw-1.25rem)] sm:w-[95vw] max-w-lg min-h-[460px] sm:min-h-[500px] max-h-[90vh] flex flex-col rounded-[32px] sm:rounded-[32px] border border-[#E3ECF5] bg-white p-0 shadow-xl"
+        className="z-[1400] w-[calc(100vw-1.25rem)] sm:w-[95vw] max-w-lg min-h-[460px] sm:min-h-[500px] max-h-[90vh] flex flex-col rounded-[32px] sm:rounded-[32px] border border-[var(--n0-border-primary)] bg-white p-0 shadow-xl"
       >
         <DialogTitle className="sr-only">Connect existing domain</DialogTitle>
 
@@ -153,7 +153,7 @@ export function ConnectExistingDomainFlow({
                   else if (step === "connect-method") setStep("add-domain");
                   else if (step === "share-dev") setStep("connect-method");
                 }}
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-[#192028] hover:bg-[#F4F6F9]"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
                 aria-label="Back"
               >
                 <ArrowLeft className="h-5 w-5" />
@@ -163,7 +163,7 @@ export function ConnectExistingDomainFlow({
           <button
             type="button"
             onClick={() => handleClose(false)}
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] ml-auto"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] ml-auto"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
@@ -175,33 +175,33 @@ export function ConnectExistingDomainFlow({
           {step === "intro" && (
             <div className="flex flex-1 flex-col justify-between">
               <div>
-                <div className="w-full mt-1 rounded-2xl bg-[#F4F6F9] px-5 py-4 flex justify-center">
+                <div className="w-full mt-1 rounded-2xl bg-[var(--n0-bg-hover)] px-5 py-4 flex justify-center">
                   <LogoPair />
                 </div>
-                <h2 className="mt-6 text-center text-xl font-semibold text-[#192028] sm:text-2xl">
+                <h2 className="mt-6 text-center text-xl font-semibold text-[var(--n0-text-primary)] sm:text-2xl">
                   Connect your domain with n0.app
                 </h2>
                 <ul className="mt-6 space-y-4">
                   <li className="flex gap-1">
                     <div className="flex h-10 w-10 shrink-0 items-start justify-end rounded-lg ">
-                      <Lock className="h-5 w-5 text-[#6A6E72] pt-1" />
+                      <Lock className="h-5 w-5 text-[var(--n0-text-secondary)] pt-1" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-[#192028]">
+                      <p className="text-sm font-medium text-[var(--n0-text-primary)]">
                         Secure
                       </p>
-                      <p className="mt-0.5 text-xs text-[#6A6E72]">
+                      <p className="mt-0.5 text-xs text-[var(--n0-text-secondary)]">
                         Encrypted login protects your personal data.
                       </p>
                     </div>
                   </li>
                   <li className="flex gap-1">
                     <div className="flex h-10 w-10 shrink-0 items-start justify-end rounded-lg">
-                      <CircleCheckBig className="h-5 w-5 text-[#6A6E72] pt-1" />
+                      <CircleCheckBig className="h-5 w-5 text-[var(--n0-text-secondary)] pt-1" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-[#192028]">Easy</p>
-                      <p className="mt-0.5 text-xs text-[#6A6E72]">
+                      <p className="text-sm font-medium text-[var(--n0-text-primary)]">Easy</p>
+                      <p className="mt-0.5 text-xs text-[var(--n0-text-secondary)]">
                         No developer needed, automatically configure your domain
                         settings to work.
                       </p>
@@ -223,15 +223,15 @@ export function ConnectExistingDomainFlow({
           {step === "add-domain" && (
             <div className="flex flex-1 flex-col justify-between">
               <div>
-                <div className="w-full mt-1 rounded-2xl bg-[#F4F6F9] px-5 py-4 flex justify-center">
+                <div className="w-full mt-1 rounded-2xl bg-[var(--n0-bg-hover)] px-5 py-4 flex justify-center">
                   <LogoPair />
                 </div>
-                <h2 className="mt-6 text-center text-lg font-semibold text-[#192028] sm:text-xl">
+                <h2 className="mt-6 text-center text-lg font-semibold text-[var(--n0-text-primary)] sm:text-xl">
                   Please add your Domain
                 </h2>
                 <div className="mt-6 space-y-4">
                   <div>
-                    <label className="text-sm font-medium text-[#192028]">
+                    <label className="text-sm font-medium text-[var(--n0-text-primary)]">
                       Domain
                     </label>
                     <Input
@@ -244,11 +244,11 @@ export function ConnectExistingDomainFlow({
                       className={cn(
                         "mt-1.5 h-11 rounded-xl border bg-white text-sm",
                         domainError &&
-                          "border-[#D32822] focus-visible:ring-[#D32822]",
+                          "border-[var(--n0-border-danger)] focus-visible:ring-[#D32822]",
                       )}
                     />
                     {domainError === "already-used" && (
-                      <p className="mt-1.5 flex items-center gap-2 text-xs text-[#D32822]">
+                      <p className="mt-1.5 flex items-center gap-2 text-xs text-[var(--n0-text-danger)]">
                         <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#D32822] text-white text-[10px]">
                           !
                         </span>
@@ -256,7 +256,7 @@ export function ConnectExistingDomainFlow({
                       </p>
                     )}
                     {domainError === "not-root-domain" && (
-                      <p className="mt-1.5 flex items-center gap-2 text-xs text-[#D32822]">
+                      <p className="mt-1.5 flex items-center gap-2 text-xs text-[var(--n0-text-danger)]">
                         <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#D32822] text-white text-[10px]">
                           !
                         </span>
@@ -265,7 +265,7 @@ export function ConnectExistingDomainFlow({
                       </p>
                     )}
                     {!domainError && (
-                      <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#6A6E72]">
+                      <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[var(--n0-text-secondary)]">
                         <Info className="h-3.5 w-3.5" />
                         Check the box below if you want a subdomain.
                       </p>
@@ -278,7 +278,7 @@ export function ConnectExistingDomainFlow({
                       onChange={(e) => setUseSubdomain(e.target.checked)}
                       className="h-4 w-4 rounded border-[#D8DEE8] text-[#3C6FC8]"
                     />
-                    <span className="text-sm text-[#192028]">
+                    <span className="text-sm text-[var(--n0-text-primary)]">
                       I want to use a subdomain
                     </span>
                   </label>
@@ -298,7 +298,7 @@ export function ConnectExistingDomainFlow({
           {step === "connect-method" && (
             <div className="flex flex-1 flex-col justify-between">
               <div>
-                <div className="flex gap-2 rounded-xl bg-[#F4F6F9] p-1">
+                <div className="flex gap-2 rounded-xl bg-[var(--n0-bg-hover)] p-1">
                   <button
                     type="button"
                     onClick={() => setConnectMode("auto")}
@@ -306,7 +306,7 @@ export function ConnectExistingDomainFlow({
                       "flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition-colors",
                       connectMode === "auto"
                         ? "bg-white text-[#3C6FC8] shadow-sm"
-                        : "text-[#6A6E72] hover:text-[#192028]",
+                        : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
                     )}
                   >
                     <Sparkles className="h-4 w-4" />
@@ -319,7 +319,7 @@ export function ConnectExistingDomainFlow({
                       "flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition-colors",
                       connectMode === "manual"
                         ? "bg-white text-[#3C6FC8] shadow-sm"
-                        : "text-[#6A6E72] hover:text-[#192028]",
+                        : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
                     )}
                   >
                     <Wrench className="h-4 w-4" />
@@ -329,23 +329,23 @@ export function ConnectExistingDomainFlow({
 
                 {connectMode === "auto" && (
                   <>
-                    <h2 className="mt-6 text-center text-lg font-semibold text-[#192028]">
+                    <h2 className="mt-6 text-center text-lg font-semibold text-[var(--n0-text-primary)]">
                       Connect your Domain
                       <br />
                       Automatically
                     </h2>
-                    <p className="mt-2 text-center text-sm text-[#6A6E72] max-w-sm mx-auto">
+                    <p className="mt-2 text-center text-sm text-[var(--n0-text-secondary)] max-w-sm mx-auto">
                       Once you log in with the required credentials, you will be
                       automatically connected to your domain provider.
                     </p>
-                    <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#E3ECF5] bg-[#F4F6FB] px-3 py-2.5">
-                      <Link className="h-4 w-4 shrink-0 text-[#6A6E72]" />
-                      <span className="text-sm text-[#192028] truncate">
+                    <div className="mt-4 flex items-center gap-2 rounded-xl border border-[var(--n0-border-primary)] bg-[#F4F6FB] px-3 py-2.5">
+                      <Link className="h-4 w-4 shrink-0 text-[var(--n0-text-secondary)]" />
+                      <span className="text-sm text-[var(--n0-text-primary)] truncate">
                         {displayDomain}
                       </span>
                     </div>
-                    <p className="mt-3 text-center font-bold text-xs text-[#6A6E72] max-w-sm mx-auto">
-                      No manual DNS edits • Takes ~30 seconds • Safe &
+                    <p className="mt-3 text-center font-bold text-xs text-[var(--n0-text-secondary)] max-w-sm mx-auto">
+                      No manual DNS edits â€¢ Takes ~30 seconds â€¢ Safe &
                       reversible anytime.
                     </p>
                   </>
@@ -353,31 +353,31 @@ export function ConnectExistingDomainFlow({
 
                 {connectMode === "manual" && (
                   <>
-                    <h2 className="mt-6 text-center text-lg font-semibold text-[#192028]">
+                    <h2 className="mt-6 text-center text-lg font-semibold text-[var(--n0-text-primary)]">
                       Please add these records
                     </h2>
-                    <p className="mt-1 text-center text-sm text-[#6A6E72]">
+                    <p className="mt-1 text-center text-sm text-[var(--n0-text-secondary)]">
                       You are trying to add records for{" "}
                       <strong>{rootDomain}</strong>
                     </p>
-                    <div className="mt-4 overflow-hidden rounded-xl border border-[#E3ECF5]">
+                    <div className="mt-4 overflow-hidden rounded-xl border border-[var(--n0-border-primary)]">
                       <table className="w-full text-left text-sm">
                         <thead>
-                          <tr className="border-b border-[#E3ECF5] bg-[#F8FAFF]">
-                            <th className="px-3 py-2.5 font-medium text-[#192028]">
+                          <tr className="border-b border-[var(--n0-border-primary)] bg-[#F8FAFF]">
+                            <th className="px-3 py-2.5 font-medium text-[var(--n0-text-primary)]">
                               Record Type
                             </th>
-                            <th className="px-3 py-2.5 font-medium text-[#192028]">
+                            <th className="px-3 py-2.5 font-medium text-[var(--n0-text-primary)]">
                               Host Name
                             </th>
-                            <th className="px-3 py-2.5 font-medium text-[#192028]">
+                            <th className="px-3 py-2.5 font-medium text-[var(--n0-text-primary)]">
                               Required Value
                             </th>
                           </tr>
                         </thead>
                         <tbody>
-                          <tr className="border-b border-[#E3ECF5]">
-                            <td className="px-3 py-2.5 text-[#192028]">A</td>
+                          <tr className="border-b border-[var(--n0-border-primary)]">
+                            <td className="px-3 py-2.5 text-[var(--n0-text-primary)]">A</td>
                             <td className="px-3 py-2.5">
                               <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#F4F6FB] px-2 py-1 font-mono text-xs">
                                 www.
@@ -386,11 +386,11 @@ export function ConnectExistingDomainFlow({
                                   onClick={() =>
                                     copyToClipboard("www.", "dns-host-www")
                                   }
-                                  className="text-[#6A6E72] hover:text-[#192028]"
+                                  className="text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
                                   aria-label="Copy"
                                 >
                                   {copiedKey === "dns-host-www" ? (
-                                    <Check className="h-3.5 w-3.5 text-[#16A34A]" />
+                                    <Check className="h-3.5 w-3.5 text-[var(--n0-text-success)]" />
                                   ) : (
                                     <Copy className="h-3.5 w-3.5" />
                                   )}
@@ -408,11 +408,11 @@ export function ConnectExistingDomainFlow({
                                       "dns-value-1",
                                     )
                                   }
-                                  className="text-[#6A6E72] hover:text-[#192028]"
+                                  className="text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
                                   aria-label="Copy"
                                 >
                                   {copiedKey === "dns-value-1" ? (
-                                    <Check className="h-3.5 w-3.5 text-[#16A34A]" />
+                                    <Check className="h-3.5 w-3.5 text-[var(--n0-text-success)]" />
                                   ) : (
                                     <Copy className="h-3.5 w-3.5" />
                                   )}
@@ -420,8 +420,8 @@ export function ConnectExistingDomainFlow({
                               </span>
                             </td>
                           </tr>
-                          <tr className="border-b border-[#E3ECF5]">
-                            <td className="px-3 py-2.5 text-[#192028]">A</td>
+                          <tr className="border-b border-[var(--n0-border-primary)]">
+                            <td className="px-3 py-2.5 text-[var(--n0-text-primary)]">A</td>
                             <td className="px-3 py-2.5">
                               <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#F4F6FB] px-2 py-1 font-mono text-xs">
                                 @
@@ -430,11 +430,11 @@ export function ConnectExistingDomainFlow({
                                   onClick={() =>
                                     copyToClipboard("@", "dns-host-at")
                                   }
-                                  className="text-[#6A6E72] hover:text-[#192028]"
+                                  className="text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
                                   aria-label="Copy"
                                 >
                                   {copiedKey === "dns-host-at" ? (
-                                    <Check className="h-3.5 w-3.5 text-[#16A34A]" />
+                                    <Check className="h-3.5 w-3.5 text-[var(--n0-text-success)]" />
                                   ) : (
                                     <Copy className="h-3.5 w-3.5" />
                                   )}
@@ -452,11 +452,11 @@ export function ConnectExistingDomainFlow({
                                       "dns-value-2",
                                     )
                                   }
-                                  className="text-[#6A6E72] hover:text-[#192028]"
+                                  className="text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
                                   aria-label="Copy"
                                 >
                                   {copiedKey === "dns-value-2" ? (
-                                    <Check className="h-3.5 w-3.5 text-[#16A34A]" />
+                                    <Check className="h-3.5 w-3.5 text-[var(--n0-text-success)]" />
                                   ) : (
                                     <Copy className="h-3.5 w-3.5" />
                                   )}
@@ -474,7 +474,7 @@ export function ConnectExistingDomainFlow({
                         onChange={(e) => setRecordsConfirmed(e.target.checked)}
                         className="mt-1 h-4 w-4 rounded border-[#D8DEE8] text-[#3C6FC8]"
                       />
-                      <span className="text-sm text-[#192028]">
+                      <span className="text-sm text-[var(--n0-text-primary)]">
                         I&apos;ve updated both records in the provider&apos;s
                         domain portal.
                       </span>
@@ -518,18 +518,18 @@ export function ConnectExistingDomainFlow({
           {step === "share-dev" && (
             <div className="flex flex-1 flex-col justify-between pt-6 sm:pt-8">
               <div className="space-y-3">
-                <h2 className="text-center text-2xl font-semibold text-[#192028] sm:text-[28px]">
+                <h2 className="text-center text-2xl font-semibold text-[var(--n0-text-primary)] sm:text-[28px]">
                   Share this link with Developer
                 </h2>
-                <p className="text-center text-base text-[#6A6E72] sm:text-[18px]">
+                <p className="text-center text-base text-[var(--n0-text-secondary)] sm:text-[18px]">
                   Share this link to your developer to complete the setup.
                 </p>
               </div>
 
-              <div className="mt-6 rounded-2xl border border-[#E3ECF5] bg-[#F8FAFF] px-4 py-4 sm:px-5">
+              <div className="mt-6 rounded-2xl border border-[var(--n0-border-primary)] bg-[#F8FAFF] px-4 py-4 sm:px-5">
                 <div className="flex items-center gap-3">
-                  <Link className="h-5 w-5 shrink-0 text-[#6A6E72]" />
-                  <span className="min-w-0 flex-1 truncate text-base text-[#192028] sm:text-[18px]">
+                  <Link className="h-5 w-5 shrink-0 text-[var(--n0-text-secondary)]" />
+                  <span className="min-w-0 flex-1 truncate text-base text-[var(--n0-text-primary)] sm:text-[18px]">
                     {shareLink}
                   </span>
                 </div>
@@ -538,12 +538,12 @@ export function ConnectExistingDomainFlow({
               <div className="mt-6 flex justify-end">
                 <Button
                   variant="secondary"
-                  className="h-11 rounded-full border border-[#E3ECF5] bg-white px-6 text-base font-medium text-[#192028] hover:bg-[#F4F6F9]"
+                  className="h-11 rounded-full border border-[var(--n0-border-primary)] bg-white px-6 text-base font-medium text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
                   onClick={() => copyToClipboard(shareLink, "share-link")}
                 >
                   {copiedKey === "share-link" ? (
                     <>
-                      <Check className="h-5 w-5 text-[#16A34A]" />
+                      <Check className="h-5 w-5 text-[var(--n0-text-success)]" />
                       Copied
                     </>
                   ) : (
@@ -557,10 +557,10 @@ export function ConnectExistingDomainFlow({
           {/* Step: Analysing */}
           {step === "analysing" && (
             <div className="flex flex-1 flex-col justify-center">
-              <div className="w-full mt-1 rounded-2xl bg-[#F4F6F9] px-5 py-4 flex justify-center">
+              <div className="w-full mt-1 rounded-2xl bg-[var(--n0-bg-hover)] px-5 py-4 flex justify-center">
                 <LogoPair variant="equals" />
               </div>
-              <h2 className="mt-6 text-center text-lg font-semibold text-[#192028]">
+              <h2 className="mt-6 text-center text-lg font-semibold text-[var(--n0-text-primary)]">
                 Analysing your domain
               </h2>
               <ul className="mt-6 space-y-3 flex flex-col items-center">
@@ -585,14 +585,14 @@ export function ConnectExistingDomainFlow({
                       <div className="h-5 w-5 animate-pulse rounded-full border-2 border-[#3C6FC8] bg-white" />
                     )}
                     {item.status === "pending" && (
-                      <div className="h-5 w-5 rounded-full border-2 border-[#E3ECF5] bg-white" />
+                      <div className="h-5 w-5 rounded-full border-2 border-[var(--n0-border-primary)] bg-white" />
                     )}
                     <span
                       className={cn(
                         "text-sm text-center",
                         item.status === "done"
-                          ? "text-[#6A6E72]"
-                          : "text-[#192028]",
+                          ? "text-[var(--n0-text-secondary)]"
+                          : "text-[var(--n0-text-primary)]",
                       )}
                     >
                       {item.label}
@@ -607,13 +607,13 @@ export function ConnectExistingDomainFlow({
           {step === "success" && (
             <div className="flex flex-1 flex-col justify-between">
               <div>
-                <div className="w-full mt-1 rounded-2xl bg-[#F4F6F9] px-5 py-4 flex justify-center">
+                <div className="w-full mt-1 rounded-2xl bg-[var(--n0-bg-hover)] px-5 py-4 flex justify-center">
                   <LogoPair />
                 </div>
-                <h2 className="mt-6 text-center text-xl font-semibold text-[#192028] sm:text-2xl">
+                <h2 className="mt-6 text-center text-xl font-semibold text-[var(--n0-text-primary)] sm:text-2xl">
                   You&apos;re All set
                 </h2>
-                <p className="mt-3 text-center text-sm text-[#6A6E72] max-w-sm mx-auto">
+                <p className="mt-3 text-center text-sm text-[var(--n0-text-secondary)] max-w-sm mx-auto">
                   After your DNS records are confirmed by your provider,{" "}
                   <span className="font-medium text-[#3C6FC8] underline">
                     {displayDomain}
@@ -635,3 +635,4 @@ export function ConnectExistingDomainFlow({
     </Dialog>
   );
 }
+

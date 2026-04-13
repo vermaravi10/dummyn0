@@ -121,7 +121,7 @@ export function LeaveWorkspaceDialog({
   const [selectedOwner, setSelectedOwner] = useState<WorkspaceMember | null>(
     null
   );
-  console.log("🚀 ~ LeaveWorkspaceDialog ~ selectedOwner:", selectedOwner);
+  console.log("ðŸš€ ~ LeaveWorkspaceDialog ~ selectedOwner:", selectedOwner);
   const [searchQuery, setSearchQuery] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [dropdownPosition, setDropdownPosition] = useState({
@@ -272,10 +272,10 @@ export function LeaveWorkspaceDialog({
     return (
       <div className="px-6 pb-6 space-y-4">
         <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-[#192028]">
+          <h3 className="text-sm font-semibold text-[var(--n0-text-primary)]">
             As a solo owner
           </h3>
-          <p className="text-sm text-[#192028]">
+          <p className="text-sm text-[var(--n0-text-primary)]">
             You can't leave yet because you're the solo owner.
           </p>
         </div>
@@ -284,7 +284,7 @@ export function LeaveWorkspaceDialog({
           <Button
             variant="secondary"
             onClick={handleSoloOwnerClose}
-            className="w-full sm:w-auto border-[#E3ECF5] bg-white hover:bg-[#F4F6F9] text-[#192028]"
+            className="w-full sm:w-auto border-[var(--n0-border-primary)] bg-white hover:bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
           >
             Ok, Got it!
           </Button>
@@ -299,10 +299,10 @@ export function LeaveWorkspaceDialog({
         return (
           <div className="px-6 pb-6 space-y-4">
             <div>
-              <h3 className="text-sm font-semibold text-[#192028] mb-3">
+              <h3 className="text-sm font-semibold text-[var(--n0-text-primary)] mb-3">
                 Things you need to consider
               </h3>
-              <ul className="space-y-2 pl-4 list-disc list-outside text-sm text-[#192028]">
+              <ul className="space-y-2 pl-4 list-disc list-outside text-sm text-[var(--n0-text-primary)]">
                 <li>
                   You will lose access to all of workspace projects & data.
                 </li>
@@ -314,7 +314,7 @@ export function LeaveWorkspaceDialog({
               <Button
                 variant="secondary"
                 onClick={handleClose}
-                className="w-full sm:w-auto border-[#E3ECF5] bg-white hover:bg-[#F4F6F9] text-[#192028]"
+                className="w-full sm:w-auto border-[var(--n0-border-primary)] bg-white hover:bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
               >
                 Cancel
               </Button>
@@ -332,7 +332,7 @@ export function LeaveWorkspaceDialog({
         return (
           <div className="px-6 pb-6 space-y-4">
             <div className="space-y-3">
-              <label className="text-sm font-medium text-[#192028]">
+              <label className="text-sm font-medium text-[var(--n0-text-primary)]">
                 Choose Owner
               </label>
 
@@ -346,11 +346,11 @@ export function LeaveWorkspaceDialog({
                       setIsDropdownOpen(true);
                     }}
                   >
-                    <div className="w-full h-11 border border-[#E3ECF5] rounded-md px-3 flex items-center gap-2 bg-white">
+                    <div className="w-full h-11 border border-[var(--n0-border-primary)] rounded-md px-3 flex items-center gap-2 bg-white">
                       <div className="w-6 h-6 rounded-full bg-[#435260] flex items-center justify-center text-white text-xs font-medium flex-shrink-0">
                         {selectedOwner?.name?.charAt(0)}
                       </div>
-                      <span className="text-sm text-[#192028] flex-1">
+                      <span className="text-sm text-[var(--n0-text-primary)] flex-1">
                         {selectedOwner?.name}
                       </span>
                       <button
@@ -360,9 +360,9 @@ export function LeaveWorkspaceDialog({
                           setSearchQuery("");
                           setIsDropdownOpen(true);
                         }}
-                        className="p-1 hover:bg-[#F4F6F9] rounded"
+                        className="p-1 hover:bg-[var(--n0-bg-hover)] rounded"
                       >
-                        <X className="w-3 h-3 text-[#6A6E72]" />
+                        <X className="w-3 h-3 text-[var(--n0-text-secondary)]" />
                       </button>
                     </div>
                   </div>
@@ -383,9 +383,9 @@ export function LeaveWorkspaceDialog({
                         setIsDropdownOpen(true);
                       }}
                       placeholder="Search by name"
-                      className="w-full h-11 border-[#E3ECF5] focus-visible:ring-2 focus-visible:ring-[#435260] focus-visible:border-[#435260] text-sm pl-10 pr-10"
+                      className="w-full h-11 border-[var(--n0-border-primary)] focus-visible:ring-2 focus-visible:ring-[#435260] focus-visible:border-[#435260] text-sm pl-10 pr-10"
                     />
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6A6E72] pointer-events-none z-10" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--n0-text-secondary)] pointer-events-none z-10" />
                     <button
                       type="button"
                       onClick={(e) => {
@@ -396,7 +396,7 @@ export function LeaveWorkspaceDialog({
                     >
                       <ChevronDown
                         className={cn(
-                          "w-4 h-4 text-[#6A6E72] transition-transform",
+                          "w-4 h-4 text-[var(--n0-text-secondary)] transition-transform",
                           isDropdownOpen && "rotate-180"
                         )}
                       />
@@ -408,7 +408,7 @@ export function LeaveWorkspaceDialog({
                   typeof window !== "undefined" &&
                   createPortal(
                     <div
-                      className="dropdown-portal fixed bg-white border border-[#E3ECF5] rounded-md shadow-lg flex flex-col"
+                      className="dropdown-portal fixed bg-white border border-[var(--n0-border-primary)] rounded-md shadow-lg flex flex-col"
                       style={{
                         top: `${dropdownPosition?.top}px`,
                         left: `${dropdownPosition?.left}px`,
@@ -463,7 +463,7 @@ export function LeaveWorkspaceDialog({
                                 e.preventDefault();
                                 handleOwnerSelect(member);
                               }}
-                              className="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-[#F4F6F9] active:bg-[#E5E7EB] rounded-md transition-colors touch-manipulation"
+                              className="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-[var(--n0-bg-hover)] active:bg-[#E5E7EB] rounded-md transition-colors touch-manipulation"
                               style={{
                                 WebkitTapHighlightColor: "transparent",
                                 touchAction: "manipulation",
@@ -473,28 +473,28 @@ export function LeaveWorkspaceDialog({
                                 {member?.name?.charAt(0)}
                               </div>
                               <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium text-[#192028] truncate">
+                                <p className="text-sm font-medium text-[var(--n0-text-primary)] truncate">
                                   {member?.name}
                                 </p>
-                                <p className="text-xs text-[#6A6E72] truncate">
+                                <p className="text-xs text-[var(--n0-text-secondary)] truncate">
                                   {member?.email}
                                 </p>
                               </div>
                               <Badge
                                 variant="outline"
-                                className="ml-auto bg-[#F4F6F9] border-[#E3ECF5] text-[#192028] text-xs px-2 py-0.5"
+                                className="ml-auto bg-[var(--n0-bg-hover)] border-[var(--n0-border-primary)] text-[var(--n0-text-primary)] text-xs px-2 py-0.5"
                               >
                                 {member?.role}
                               </Badge>
                               {selectedOwner &&
                                 selectedOwner?.id === member?.id && (
-                                  <Check className="w-4 h-4 text-[#435260] ml-2" />
+                                  <Check className="w-4 h-4 text-[var(--n0-text-strong)] ml-2" />
                                 )}
                             </div>
                           ))}
                         </div>
                       ) : (
-                        <div className="px-3 py-2 text-sm text-[#6A6E72] text-center">
+                        <div className="px-3 py-2 text-sm text-[var(--n0-text-secondary)] text-center">
                           No members found
                         </div>
                       )}
@@ -530,10 +530,10 @@ export function LeaveWorkspaceDialog({
         return (
           <div className="px-6 pb-6 space-y-4">
             <div>
-              <h3 className="text-sm font-semibold text-[#192028] mb-3">
+              <h3 className="text-sm font-semibold text-[var(--n0-text-primary)] mb-3">
                 Things you need to consider
               </h3>
-              <ul className="space-y-2 pl-4 list-disc list-outside text-sm text-[#192028]">
+              <ul className="space-y-2 pl-4 list-disc list-outside text-sm text-[var(--n0-text-primary)]">
                 <li>
                   You will lose access to all of workspace projects & data.
                 </li>
@@ -543,19 +543,19 @@ export function LeaveWorkspaceDialog({
 
             {selectedOwner && (
               <div>
-                <p className="text-sm font-semibold text-[#192028] mb-3">
+                <p className="text-sm font-semibold text-[var(--n0-text-primary)] mb-3">
                   The New owner for {workspaceName} will be
                 </p>
-                <div className="p-3 bg-white border border-[#E3ECF5] rounded-lg">
+                <div className="p-3 bg-white border border-[var(--n0-border-primary)] rounded-lg">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-[#435260] flex items-center justify-center text-white text-sm font-medium flex-shrink-0">
                       {selectedOwner?.name.charAt(0)}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-[#192028] truncate">
+                      <p className="text-sm font-medium text-[var(--n0-text-primary)] truncate">
                         {selectedOwner?.name}
                       </p>
-                      <p className="text-xs text-[#6A6E72] truncate">
+                      <p className="text-xs text-[var(--n0-text-secondary)] truncate">
                         {selectedOwner?.email}
                       </p>
                     </div>
@@ -568,7 +568,7 @@ export function LeaveWorkspaceDialog({
               <Button
                 variant="secondary"
                 onClick={() => setCurrentStep("selectOwner")}
-                className="w-full sm:w-auto border-[#E3ECF5] bg-white hover:bg-[#F4F6F9] text-[#192028]"
+                className="w-full sm:w-auto border-[var(--n0-border-primary)] bg-white hover:bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
               >
                 Cancel
               </Button>
@@ -590,13 +590,13 @@ export function LeaveWorkspaceDialog({
       <DialogContent
         overlayClassName="bg-black/80 z-[1110]"
         className={cn(
-          "max-w-md w-[calc(100%-2rem)] z-[1110] p-0 !rounded-[24px] bg-white border border-[#E3ECF5] shadow-2xl overflow-hidden flex flex-col",
+          "max-w-md w-[calc(100%-2rem)] z-[1110] p-0 !rounded-[24px] bg-white border border-[var(--n0-border-primary)] shadow-2xl overflow-hidden flex flex-col",
           "fixed left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%]",
           "max-h-[90vh] overflow-y-auto"
         )}
       >
         <DialogHeader className="px-6 pt-6 ">
-          <DialogTitle className="text-lg font-semibold text-[#192028] text-left">
+          <DialogTitle className="text-lg font-semibold text-[var(--n0-text-primary)] text-left">
             Leave Workspace
           </DialogTitle>
         </DialogHeader>
@@ -605,10 +605,10 @@ export function LeaveWorkspaceDialog({
         <div className="absolute top-4 right-4 z-10">
           <button
             onClick={isSoloOwner ? handleSoloOwnerClose : handleClose}
-            className="p-2 hover:bg-[#F4F6F9] rounded-lg transition-colors"
+            className="p-2 hover:bg-[var(--n0-bg-hover)] rounded-lg transition-colors"
             aria-label="Close"
           >
-            <X className="w-5 h-5 text-[#192028]" />
+            <X className="w-5 h-5 text-[var(--n0-text-primary)]" />
           </button>
         </div>
 
@@ -617,3 +617,4 @@ export function LeaveWorkspaceDialog({
     </Dialog>
   );
 }
+
