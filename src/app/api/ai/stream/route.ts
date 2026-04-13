@@ -386,22 +386,32 @@ const createSnapshotBuilder = (prompt: string, timestamp?: string) => {
 export async function POST(request: NextRequest) {
   let payload: {
     project_id?: string;
-    conversation_id?: string;
+    chat_id?: string;
     prompt?: string;
     model_family?: string;
     model_name?: string;
   } | null = null;
 
+  const corsHeaders = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+  };
+
+
   try {
     payload = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid JSON body" },
+      { status: 400, headers: corsHeaders }
+    );
   }
 
   if (!payload?.project_id || !payload?.prompt) {
     return NextResponse.json(
       { error: "Missing required fields: project_id, prompt" },
-      { status: 400 }
+      { status: 400, headers: corsHeaders }
     );
   }
 
@@ -416,7 +426,7 @@ export async function POST(request: NextRequest) {
     );
   const providerResponse = await callAiStream({
     projectId: payload.project_id,
-    conversationId: payload.conversation_id,
+    conversationId: payload.chat_id,
     prompt: payload.prompt,
     modelFamily: payload.model_family,
     modelName: payload.model_name,
@@ -426,14 +436,14 @@ export async function POST(request: NextRequest) {
     const details = await providerResponse.text();
     return NextResponse.json(
       { error: "AI provider error", details },
-      { status: providerResponse.status }
+      { status: providerResponse.status, headers: corsHeaders }
     );
   }
 
   if (!providerResponse.body) {
     return NextResponse.json(
       { error: "AI provider did not return a stream" },
-      { status: 502 }
+      { status: 502, headers: corsHeaders }
     );
   }
 
@@ -441,36 +451,46 @@ export async function POST(request: NextRequest) {
   const decoder = new TextDecoder();
   let buffer = "";
   let shouldPersist = false;
+  let streamClosedNormally = false;
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
         while (true) {
           const { done, value } = await reader.read();
-          if (done) break;
+          if (done) {
+            streamClosedNormally = true;
+            break;
+          }
           if (value) {
-            controller.enqueue(value);
-            buffer += decoder.decode(value, { stream: true });
+            try {
+              controller.enqueue(value);
+              buffer += decoder.decode(value, { stream: true });
 
-            const parts = buffer.split("\n\n");
-            buffer = parts.pop() ?? "";
+              const parts = buffer.split("\n\n");
+              buffer = parts.pop() ?? "";
 
-            for (const part of parts) {
-              if (!part.trim()) continue;
-              const envelope = parseSseMessage(part);
-              if (!envelope) continue;
-              snapshotBuilder.handleEvent(envelope);
-              if (
-                envelope.event_type === "stream.complete" ||
-                envelope.event_type === "stream.failed" ||
-                envelope.event_type === "stream.error"
-              ) {
-                shouldPersist = true;
+              for (const part of parts) {
+                if (!part.trim()) continue;
+                const envelope = parseSseMessage(part);
+                if (!envelope) continue;
+                snapshotBuilder.handleEvent(envelope);
+                if (
+                  envelope.event_type === "stream.complete" ||
+                  envelope.event_type === "stream.failed" ||
+                  envelope.event_type === "stream.error"
+                ) {
+                  shouldPersist = true;
+                }
               }
+            } catch (enqueueError) {
+              console.error("[ai/stream] Error enqueueing chunk:", enqueueError);
+              // Continue processing even if one chunk fails
             }
           }
         }
 
+        // Process remaining buffer
         if (buffer.trim()) {
           const envelope = parseSseMessage(buffer);
           if (envelope) {
@@ -485,34 +505,89 @@ export async function POST(request: NextRequest) {
           }
         }
 
-        const projectId = payload.project_id ?? "";
-        const resolvedChatId = await getProjectChatId(projectId);
-        const snapshot = snapshotBuilder.build(projectId, resolvedChatId);
-        if (shouldPersist || snapshotBuilder.hasUpdates()) {
+        // Persist snapshot if needed
+        const projectId = payload?.project_id ?? "";
+        if (projectId) {
           try {
-            if (!resolvedChatId) {
-              console.error(
-                "[ai/stream] Missing project_chat_id; skipping snapshot persist"
-              );
-              return;
+            const resolvedChatId = await getProjectChatId(projectId);
+            const snapshot = snapshotBuilder.build(projectId, resolvedChatId);
+            if (shouldPersist || snapshotBuilder.hasUpdates()) {
+              if (resolvedChatId) {
+                await persistPromptHistory({
+                  projectId,
+                  projectChatId: resolvedChatId,
+                  storageData: snapshot,
+                });
+              } else {
+                console.error(
+                  "[ai/stream] Missing project_chat_id; skipping snapshot persist"
+                );
+              }
             }
-            await persistPromptHistory({
-              projectId,
-              projectChatId: resolvedChatId,
-              storageData: snapshot,
-            });
           } catch (persistError) {
             console.error("[ai/stream] Failed to persist snapshot:", persistError);
           }
         }
       } catch (error) {
-        controller.error(error);
+        const errorMessage = error instanceof Error ? error.message : "Stream error";
+        const errorDetails =
+          error instanceof Error && error.cause ? String(error.cause) : undefined;
+        const errorCode =
+          error instanceof Error && (error.cause as { code?: string } | undefined)?.code
+            ? (error.cause as { code?: string }).code
+            : undefined;
+        const isSocketTermination =
+          errorCode === "UND_ERR_SOCKET" ||
+          errorMessage.toLowerCase().includes("terminated") ||
+          (errorDetails ?? "").toLowerCase().includes("other side closed");
+
+        if (isSocketTermination) {
+          streamClosedNormally = true;
+          console.warn("[ai/stream] Provider closed stream early.");
+          return;
+        }
+
+        console.error("[ai/stream] Stream processing error:", error);
+
+        // Try to send error as SSE event before closing
+        try {
+          const errorEvent = `event: stream.error\ndata: ${JSON.stringify({
+            event_type: "stream.error",
+            payload: {
+              message: errorMessage,
+              details: errorDetails,
+              scope: "runtime",
+            },
+            timestamp: new Date().toISOString(),
+          })}\n\n`;
+          controller.enqueue(new TextEncoder().encode(errorEvent));
+        } catch (sendError) {
+          console.error("[ai/stream] Failed to send error event:", sendError);
+        }
+
+        // Don't call controller.error() - instead close gracefully
+        // This allows the client to receive the error event
       } finally {
+        try {
+          if (!streamClosedNormally) {
+            reader.cancel().catch(() => {
+              // Ignore cancel errors
+            });
+          }
+        } catch {
+          // Ignore cleanup errors
+        }
         controller.close();
       }
     },
     cancel() {
-      reader.cancel();
+      try {
+        reader.cancel().catch(() => {
+          // Ignore cancel errors
+        });
+      } catch {
+        // Ignore cancel errors
+      }
     },
   });
 
@@ -520,6 +595,9 @@ export async function POST(request: NextRequest) {
     headers: {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
+      ...corsHeaders,
+      
+      "X-Accel-Buffering": "no",
       Connection: "keep-alive",
     },
   });
@@ -530,7 +608,20 @@ export async function POST(request: NextRequest) {
     console.error("[ai/stream] Failed:", message, err);
     return NextResponse.json(
       { error: message, cause },
-      { status: 500 }
+      { status: 500, headers: corsHeaders }
     );
   }
+}
+
+// Add OPTIONS handler for CORS preflight
+export async function OPTIONS() {
+  return new NextResponse(null, {
+    status: 200,
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      Connection: "keep-alive"
+    },
+  });
 }

@@ -17,6 +17,7 @@ import { useWorkspaceStore } from "@/stores/workspace.store";
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
 import { replaySnapshot } from "@/lib/replay-service";
+import { ModelFamilySelect } from "@/components/Playground/ModelFamilySelect";
 
 const quickPrompts = [
   {
@@ -467,7 +468,7 @@ const HeroSection = () => {
         : null;
     if (!token) {
       if (typeof window !== "undefined") {
-        console.log(prompt, 'prompt');
+        console.log(prompt, "prompt");
         if (prompt.trim().length > 0) {
           localStorage.setItem("n0_prompt_draft", prompt.trim());
         }
@@ -586,13 +587,23 @@ const HeroSection = () => {
 
               {/* Bottom Actions */}
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1 md:gap-2">
-                  <Button variant="icon-secondary" size="icon-md">
+                <div className="flex items-center gap-1 md:gap-2 min-w-0">
+                  <Button
+                    variant="icon-secondary"
+                    size="icon-md"
+                    aria-label="Add Attachments"
+                  >
                     <Plus className="h-4 w-4 md:h-5 md:w-5" />
                   </Button>
+                  <ModelFamilySelect
+                    disabled={isSubmitting}
+                    size="compact"
+                    className="max-w-[110px] md:max-w-[130px] truncate"
+                  />
                   <Button
                     variant="icon-secondary"
                     className="rounded-full h-7 md:h-8 px-2 md:px-3  gap-1"
+                    aria-label="Attach Files"
                   >
                     <Paperclip className="h-3 w-3 md:h-4 md:w-4" />
                     <span className="text-xs md:text-sm text-black">
@@ -602,7 +613,11 @@ const HeroSection = () => {
                 </div>
 
                 <div className="flex items-center gap-1 md:gap-2">
-                  <Button variant="icon-secondary" size="icon">
+                  <Button
+                    variant="icon-secondary"
+                    size="icon"
+                    aria-label="Voice Input"
+                  >
                     <AudioLines className="h-4 w-4 md:h-5 md:w-5" />
                   </Button>
                   <Button
@@ -610,6 +625,7 @@ const HeroSection = () => {
                     size="icon"
                     onClick={handleSend}
                     disabled={isSubmitting || prompt.trim().length === 0}
+                    aria-label="Send prompt"
                   >
                     <ArrowUp className="h-4 w-4 md:h-5 md:w-5" />
                   </Button>
@@ -622,7 +638,7 @@ const HeroSection = () => {
         </div>
 
         <div className="flex h-auto md:h-8 flex-wrap items-center justify-center gap-2 px-4 md:px-0">
-          {quickPrompts.map(
+          {quickPrompts?.map(
             (quickPrompt: { label: string; content: string }) => (
               <Button
                 variant="outline"
@@ -630,7 +646,7 @@ const HeroSection = () => {
                 onClick={() => setPrompt(quickPrompt.content)}
                 className="px-3 md:px-4 py-1.5 md:py-2 bg-white rounded-full text-xs md:text-sm text-[var(--n0-text-primary)] hover:bg-[#F3F4F6] transition-colors shadow-sm border border-[var(--n0-border-secondary)]"
               >
-                {quickPrompt.label}
+                {quickPrompt?.label}
               </Button>
             ),
           )}

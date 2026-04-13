@@ -302,7 +302,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
       </button>
 
       {isEditTimelineOpen && (
-        <EditTimelineContent editTimeline={editTimeline} />
+        <EditTimelineContent editTimeline={entries} />
       )}
     </div>
   );
