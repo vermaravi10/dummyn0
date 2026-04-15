@@ -18,6 +18,7 @@ import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
 import { replaySnapshot } from "@/lib/replay-service";
 import { ModelFamilySelect } from "@/components/Playground/ModelFamilySelect";
+import { ManageCookiesButton } from "@/components/cookies/ManageCookiesButton";
 
 const quickPrompts = [
   {
@@ -197,6 +198,14 @@ const LandingFooter = () => {
                 {label}
               </a>
             ))}
+            <ManageCookiesButton
+              style={{
+                color: "#192028",
+                textDecoration: "none",
+                transition: "color 0.2s",
+              }}
+              className="footer-link hover:underline"
+            />
           </div>
           <div style={{ display: "flex", gap: "18px", marginTop: "8px" }}>
             <a
