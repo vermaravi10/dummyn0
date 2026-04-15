@@ -4,7 +4,8 @@ import "./globals.scss";
 import StyledComponentsRegistry from "@/lib/registry";
 import { NotificationProvider } from "@/components/Notification/NotificationProvider";
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const rawBasePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const basePath = rawBasePath.trim().replace(/\/+$/, "");
 const withBasePath = (path: string) => `${basePath}${path}`;
 
 const geistSans = Geist({

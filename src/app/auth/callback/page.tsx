@@ -38,7 +38,11 @@ function OAuthCallbackContent() {
       try {
         await auth.oauthExchange(code);
         sessionBoundary.auth.setAuthFlow("login");
-        router.replace("/");
+        const onboarding = await auth.getOnboardingCurrent();
+        const onboardingStatus = onboarding?.data?.session?.status;
+        const needsOnboarding =
+          onboardingStatus === "not_started" || onboardingStatus === "in_progress";
+        router.replace(needsOnboarding ? "/on-boarding" : "/");
       } catch (err) {
         if (!isMounted) return;
         setError(appErrorMessage(err, { scope: "auth" }));
