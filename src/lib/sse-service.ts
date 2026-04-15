@@ -177,27 +177,41 @@ export class SSEService {
     this.isConnected = true;
 
     try {
+      const requestBody =
+        bodyOverride ?? {
+          prompt: prompt,
+          user_input: prompt,
+          model_family: DEFAULT_MODEL_FAMILY,
+          requested_model: DEFAULT_MODEL_FAMILY,
+          stream: true,
+          project_id: projectId,
+          chat_id: conversationId,
+        };
+      const isSeedFlowProject =
+        typeof projectId === "string" && projectId.startsWith("prj_");
+      if (isSeedFlowProject) {
+        console.info("[N0 Seed Debug] /generate request starting", {
+          projectId,
+          endpoint: url,
+        });
+      }
       // Call API with POST request containing prompt, model info, and project_id
       const response = await fetch(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Accept: "text/event-stream",
+          ...(isSeedFlowProject ? { "X-N0-Seed-Flow": "1" } : {}),
         },
-        body: JSON.stringify(
-          bodyOverride ?? {
-            prompt: prompt,
-            user_input: prompt,
-            model_family: DEFAULT_MODEL_FAMILY,
-            requested_model: DEFAULT_MODEL_FAMILY,
-            stream: true,
-            project_id: projectId,
-            chat_id: conversationId, // conversation_id is chat_id
-          },
-        ),
+        body: JSON.stringify(requestBody),
         signal: this.abortController.signal,
       });
-      console.log(response);
+      if (isSeedFlowProject) {
+        console.info("[N0 Seed Debug] /generate response", {
+          status: response.status,
+          ok: response.ok,
+        });
+      }
       if (!response.ok) {
         // Get error details if available
         let errorDetails = "";

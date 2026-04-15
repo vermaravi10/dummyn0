@@ -15,6 +15,8 @@ import { withPreviewCacheBust } from "@/lib/preview-url";
 import { buildPreviewProxyUrl, isValidPreviewTargetUrl } from "@/lib/preview-proxy";
 
 const DEFAULT_MODEL = "gpt";
+const isEphemeralSeedProject = (id?: string | null) =>
+  typeof id === "string" && id.startsWith("prj_");
 
 export function useSSE(projectId: string): {
   startStream: (prompt: string) => Promise<void>;
@@ -134,6 +136,7 @@ export function useSSE(projectId: string): {
   const refreshPromptHistory = useCallback(
     async (delayMs = 1500, maxAttempts = 6) => {
       if (!projectId) return;
+      if (isEphemeralSeedProject(projectId)) return;
       for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
         if (attempt > 0) {
           await new Promise((resolve) =>
@@ -143,23 +146,12 @@ export function useSSE(projectId: string): {
           await new Promise((resolve) => setTimeout(resolve, delayMs));
         }
 
-        try {
+      try {
           const prompts = await promptsHistoryApi.getProjectPrompts(projectId);
-          if (prompts && prompts.length > 0) {
-            const latestPromptId = prompts[0]?.prompt_id;
-            if (latestPromptId) {
-              const latest =
-                await promptsHistoryApi.getPromptHistoryByPromptId(
-                  latestPromptId,
-                );
-              setPromptHistory([
-                latest,
-                ...prompts.filter((item: any) => item.id !== latest.id),
-              ]);
-              continue;
-            }
-          }
           setPromptHistory(prompts || []);
+          if ((prompts?.length ?? 0) > 0) {
+            return;
+          }
         } catch (error) {
           console.error("[useSSE] Failed to refresh prompt history:", error);
           return;
@@ -877,6 +869,15 @@ export function useSSE(projectId: string): {
             refreshPromptHistory(1500, 6);
 
             useCodeStore.getState().establishEditorSaveBaseline();
+          }
+          if (typeof window !== "undefined") {
+            const seedDebug = (window as any).__N0_SEED_DEBUG as
+              | { projectId?: string }
+              | undefined;
+            if (seedDebug?.projectId === projectId) {
+              delete (window as any).__N0_SEED_DEBUG;
+              console.info("[N0 Seed Debug] Seed flow trace ended", { projectId });
+            }
           }
           break;
         }
