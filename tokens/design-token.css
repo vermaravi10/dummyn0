@@ -1,0 +1,68 @@
+:root {
+  --color-background-bg-primary: 210 22% 91%;      /* #E3E8ED */
+  --color-background-bg-secondary: 210 33% 97%;    /* #f5f7fa */
+
+  --color-text-text-primary: 212 24% 13%;          /* #192028 */
+  --color-text-text-secondary: 213 23% 35%;        /* #47586e */
+  --color-text-text-tertiary: 213 20% 60%;         /* #8596ab */
+  --color-text-text-disabled: 211 45% 92%;         /* #e3ecf5 */
+
+  --color-border-borderprimary: 211 45% 92%;       /* #e3ecf5 */
+  --color-border-borderprimary-hover: 213 22% 30%; /* #3c4a5c */
+  --color-border-borderprimary-active: 217 100% 70%; /* #649dff */
+
+  --color-border-bordersecondary: 213 22% 30%;     /* #3c4a5c */
+  --color-border-bordersecondary-hover: 212 24% 13%; /* #192028 */
+  --color-border-bordersecondary-active: 217 100% 70%; /* #649dff */
+
+  --color-semantics-color-success: 143 52% 42%;    /* #33a258 */
+  --color-semantics-color-success-light: 143 48% 94%; /* #ebf7ef */
+  --color-semantics-color-success-text: 143 52% 32%; /* #287e45 */
+
+  --color-semantics-color-warning: 48 95% 47%;     /* #e8bb06 */
+  --color-semantics-color-warning-light: 48 100% 95%; /* #fffae6 */
+  --color-semantics-color-warning-text: 48 92% 36%; /* #b59205 */
+
+  --color-semantics-color-error: 2 73% 48%;        /* #d32822 */
+  --color-semantics-color-error-light: 4 78% 95%;  /* #fbeae9 */
+  --color-semantics-color-error-text: 2 73% 44%;   /* #c0241f */
+
+  --color-icon-icon-default: 213 23% 35%;          /* #47586e */
+  --color-icon-icon-hover: 213 20% 60%;            /* #8596ab */
+  --color-icon-icon-disabled: 211 45% 92%;         /* #e3ecf5 */
+}
+
+
+[data-theme="dark"] {
+  --color-background-bg-primary: 0 0% 100%;        /* #ffffff */
+  --color-background-bg-secondary: 210 33% 97%;    /* #f5f7fa */
+
+  --color-text-text-primary: 212 24% 13%;
+  --color-text-text-secondary: 213 23% 35%;
+  --color-text-text-tertiary: 213 20% 60%;
+  --color-text-text-disabled: 211 45% 92%;
+
+  --color-border-borderprimary: 211 45% 92%;
+  --color-border-borderprimary-hover: 213 22% 30%;
+  --color-border-borderprimary-active: 217 100% 70%;
+
+  --color-border-bordersecondary: 213 22% 30%;
+  --color-border-bordersecondary-hover: 212 24% 13%;
+  --color-border-bordersecondary-active: 217 100% 70%;
+
+  --color-semantics-color-success: 143 52% 42%;
+  --color-semantics-color-success-light: 143 48% 94%;
+  --color-semantics-color-success-text: 143 52% 32%;
+
+  --color-semantics-color-warning: 48 95% 47%;
+  --color-semantics-color-warning-light: 48 100% 95%;
+  --color-semantics-color-warning-text: 48 92% 36%;
+
+  --color-semantics-color-error: 2 73% 48%;
+  --color-semantics-color-error-light: 4 78% 95%;
+  --color-semantics-color-error-text: 2 73% 44%;
+
+  --color-icon-icon-default: 213 23% 35%;
+  --color-icon-icon-hover: 213 20% 60%;
+  --color-icon-icon-disabled: 211 45% 92%;
+}

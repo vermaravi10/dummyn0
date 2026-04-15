@@ -1,0 +1,366 @@
+"use client";
+
+import {
+  selectCurrentEditTimelineInstance,
+  usePlaygroundStore,
+  EditTimelineEntry,
+} from "@/stores/playground-store";
+import {
+  CheckCircle,
+  ChevronDown,
+  ChevronUp,
+  Edit,
+  FileText,
+  Shield,
+  SquareDashedBottomCode,
+} from "lucide-react";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
+
+// Dynamic import Monaco to avoid SSR issues
+const Editor = dynamic(
+  () => import("@monaco-editor/react").then((mod) => mod.Editor),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex items-center justify-center h-[120px] bg-[#1E1E1E]">
+        <div className="text-[var(--n0-text-muted)] text-sm">Loading editor...</div>
+      </div>
+    ),
+  }
+);
+
+// Simple time formatter
+const formatTimeAgo = (timestamp: number): string => {
+  const seconds = Math.floor((Date.now() - timestamp) / 1000);
+  if (seconds < 60) return `${seconds}s ago`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ${seconds % 60}s ago`;
+  const hours = Math.floor(minutes / 60);
+  return `${hours}h ${minutes % 60}m ago`;
+};
+
+// Get Monaco language from file extension
+function getMonacoLanguage(path: string): string {
+  const ext = path.split(".").pop()?.toLowerCase() || "";
+  const languageMap: Record<string, string> = {
+    ts: "typescript",
+    tsx: "typescript",
+    js: "javascript",
+    jsx: "javascript",
+    json: "json",
+    css: "css",
+    scss: "scss",
+    html: "html",
+    sql: "sql",
+    md: "markdown",
+    yaml: "yaml",
+    yml: "yaml",
+    xml: "xml",
+  };
+  return languageMap[ext] || "plaintext";
+}
+
+// Helper functions for timeline entries
+function getIcon(type: string) {
+  switch (type) {
+    case "read":
+      return <FileText className="w-4 h-4" />;
+    case "start":
+      return <Edit className="w-4 h-4" />;
+    case "end":
+      return <CheckCircle className="w-4 h-4" />;
+    case "security_check":
+      return <Shield className="w-4 h-4" />;
+    default:
+      return <FileText className="w-4 h-4" />;
+  }
+}
+
+function getLabel(entry: EditTimelineEntry) {
+  switch (entry.type) {
+    case "read":
+      return "Read";
+    case "start":
+      return "Editing";
+    case "end":
+      return "Edited";
+    case "security_check":
+      return "Security Check";
+    default:
+      return entry.type;
+  }
+}
+
+function getFileName(path: string) {
+  return path.split("/").pop() || path;
+}
+
+// Typing animation component for code using Monaco Editor
+function TypingCode({
+  content,
+  filePath,
+}: {
+  content: string;
+  filePath: string;
+}) {
+  // All hooks must be at the top before any early returns
+  const [displayedContent, setDisplayedContent] = useState("");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const editorRef = useRef<any>(null);
+  const monacoPathRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    setDisplayedContent(content);
+  }, [content]);
+
+  // Initialize monacoPath once using ref
+  if (!monacoPathRef.current) {
+    const uuid =
+      typeof globalThis !== "undefined" &&
+      globalThis.crypto &&
+      typeof globalThis.crypto.randomUUID === "function"
+        ? globalThis.crypto.randomUUID()
+        : `fallback-${Math.random().toString(16).slice(2)}-${Date.now()}`;
+    monacoPathRef.current = `edit-timeline://${uuid}`;
+  }
+  const monacoPath = monacoPathRef.current;
+
+  // ðŸ”’ HARD GUARD â€” prevents Monaco crashes with Haiku
+  // Early return AFTER hooks
+  if (!filePath || typeof content !== "string") {
+    return null;
+  }
+
+  const codeToDisplay = displayedContent || content;
+
+  return (
+    <div
+      className="mt-3 bg-white border border-[var(--n0-border-primary)] rounded-lg overflow-hidden relative"
+      style={{ pointerEvents: "none", userSelect: "none" }}
+      onMouseDown={(e) => e.preventDefault()}
+      onMouseMove={(e) => e.preventDefault()}
+      onWheel={(e) => e.preventDefault()}
+    >
+      {/* Gradient blur overlay */}
+      {codeToDisplay && (
+        <div
+          className="absolute inset-0 pointer-events-none z-10"
+          style={{
+            background:
+              "linear-gradient(to bottom, transparent 0%, rgba(255,255,255,0.15) 40%, rgba(255,255,255,0.5) 70%, rgba(255,255,255,0.85) 100%)",
+            backdropFilter: "blur(0.5px)",
+            WebkitBackdropFilter: "blur(0.5px)",
+          }}
+        />
+      )}
+
+      <Editor
+        height="120px"
+        language={getMonacoLanguage(filePath)}
+        value={codeToDisplay}
+        path={monacoPath}
+        theme="vs"
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        beforeMount={(monaco: any) => {
+          monaco.editor.defineTheme("custom-light", {
+            base: "vs",
+            inherit: true,
+            rules: [],
+            colors: {
+              "editor.background": "#FFFFFF",
+              "editor.foreground": "#192028",
+              "editorLineNumber.foreground": "#9CA3AF",
+              "editorLineNumber.activeForeground": "#192028",
+              "editor.selectionBackground": "#E3ECF5",
+              "editor.lineHighlightBackground": "#F7F9FF",
+              "editorCursor.foreground": "#192028",
+            },
+          });
+        }}
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        onMount={(editor: any, monaco: any) => {
+          editorRef.current = editor;
+          monaco.editor.setTheme("custom-light");
+
+          editor.updateOptions({
+            readOnly: true,
+            domReadOnly: true,
+          });
+
+          const domNode = editor.getDomNode();
+          if (domNode) {
+            domNode.style.pointerEvents = "none";
+            domNode.style.userSelect = "none";
+            domNode.style.cursor = "default";
+
+            const scrollables = domNode.querySelectorAll(
+              ".monaco-scrollable-element"
+            );
+            scrollables.forEach((el: HTMLElement) => {
+              el.style.overflow = "hidden";
+              el.style.pointerEvents = "none";
+            });
+          }
+        }}
+        options={{
+          readOnly: true,
+          minimap: { enabled: false },
+          fontSize: 13,
+          lineNumbers: "off",
+          scrollBeyondLastLine: false,
+          automaticLayout: true,
+          wordWrap: "on",
+          folding: false,
+          lineDecorationsWidth: 0,
+          renderLineHighlight: "none",
+          scrollbar: {
+            vertical: "hidden",
+            horizontal: "hidden",
+            verticalScrollbarSize: 0,
+            horizontalScrollbarSize: 0,
+            useShadows: false,
+          },
+          cursorBlinking: "solid",
+          padding: { top: 12, bottom: 12 },
+          domReadOnly: true,
+          contextmenu: false,
+          links: false,
+          mouseWheelZoom: false,
+          quickSuggestions: false,
+          suggestOnTriggerCharacters: false,
+          acceptSuggestionOnEnter: "off",
+          tabCompletion: "off",
+          wordBasedSuggestions: "off",
+        }}
+      />
+    </div>
+  );
+}
+
+interface EditTimelineProps {
+  instanceId?: string; // Optional: render specific instance instead of current
+  instanceEntries?: Array<{
+    id: string;
+    type: "read" | "start" | "end" | "security_check";
+    path: string;
+    timestamp: number;
+    duration_ms?: number;
+    status?: "passed" | "failed";
+    content?: string;
+  }>; // Optional: entries for this instance
+}
+
+export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps = {}) {
+  const isEditTimelineOpen = usePlaygroundStore(
+    (state) => state.isEditTimelineOpen
+  );
+  const toggleEditTimeline = usePlaygroundStore(
+    (state) => state.toggleEditTimeline
+  );
+  const currentInstance = usePlaygroundStore(selectCurrentEditTimelineInstance);
+  
+  // If instance data is provided, use it exclusively; otherwise use current store state
+  // Deep copy to ensure isolation
+  const entries = instanceEntries 
+    ? instanceEntries.map((e) => ({ ...e })) // Deep copy for isolation
+    : currentInstance?.entries?.map((e) => ({ ...e })) || [];
+
+  useEffect(() => {
+    const styleId = "typing-animations-style";
+    if (!document.getElementById(styleId)) {
+      const style = document.createElement("style");
+      style.id = styleId;
+      style.textContent = `
+        @keyframes fadeInOut {
+          0% { opacity: 0.3; }
+          100% { opacity: 0.6; }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+  }, []);
+
+  if (entries.length === 0) return null;
+
+  return (
+    <div className="mb-2 bg-white rounded-lg border border-[var(--n0-border-primary)]">
+      <button
+        onClick={toggleEditTimeline}
+        className="w-full flex items-center justify-between p-3 border-b border-[var(--n0-border-primary)] hover:bg-[var(--n0-bg-hover)]"
+      >
+        <div className="flex items-center gap-2">
+          <SquareDashedBottomCode className="w-4 h-4 text-[var(--n0-text-secondary)]" />
+          <span className="text-sm font-bold text-[var(--n0-text-primary)]">
+            {entries.length} Edit Made
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold text-[var(--n0-text-secondary)]">
+            {isEditTimelineOpen ? "Hide" : "Show all"}
+          </span>
+          {isEditTimelineOpen ? (
+            <ChevronUp className="w-4 h-4 text-[var(--n0-text-secondary)]" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-[var(--n0-text-secondary)]" />
+          )}
+        </div>
+      </button>
+
+      {isEditTimelineOpen && (
+        <EditTimelineContent editTimeline={entries} />
+      )}
+    </div>
+  );
+}
+
+function EditTimelineContent({
+  editTimeline,
+}: {
+  editTimeline: EditTimelineEntry[];
+}) {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    requestAnimationFrame(() => {
+      scrollContainerRef.current?.scrollTo({
+        top: scrollContainerRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    });
+  }, [editTimeline]);
+
+  return (
+    <div
+      ref={scrollContainerRef}
+      className="p-2 space-y-3 max-h-[300px] overflow-y-auto"
+    >
+      {editTimeline.map((entry) => {
+        const isEditing = entry.type === "start";
+
+        return (
+          <div key={entry.id} className="space-y-2">
+            <div className="flex items-center gap-3 text-sm text-[var(--n0-text-secondary)]">
+              {getIcon(entry.type)}
+              <span className="text-[var(--n0-text-primary)]">{getLabel(entry)}</span>
+              <span className="ml-2 bg-[#E3ECF5] px-1 rounded text-xs font-mono">
+                {getFileName(entry.path)}
+              </span>
+              <span className="ml-auto text-xs text-[var(--n0-text-muted)]">
+                {formatTimeAgo(entry.timestamp)}
+              </span>
+            </div>
+
+            {isEditing && (
+              <TypingCode
+                content={entry.content || ""}
+                filePath={entry.path || ""}
+              />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+

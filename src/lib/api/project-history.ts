@@ -1,0 +1,15 @@
+export type ProjectSummary = {
+  id: string;
+  name: string | null;
+  created_at: string;
+};
+
+export type PromptHistoryEntry = {
+  id: string;
+  project_id: string;
+  project_chat_id: string;
+  prompt_id: string | null;
+  storage_data: unknown;
+  created_at: string;
+  updated_at: string;
+};

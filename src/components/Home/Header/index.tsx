@@ -1,0 +1,492 @@
+"use client";
+
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { useState, useEffect, useRef } from "react";
+import { Bell, Gift, Menu, X } from "lucide-react";
+import { AuthModal } from "@/components/Auth/AuthModal";
+
+import {
+  CustomHeader,
+  NavigationButton,
+  NavigationContainer,
+  NavigationItemContainer,
+  MobileMenuOverlay,
+  MobileMenuContainer,
+} from "./style";
+import Image from "next/image";
+import { assetPath } from "@/lib/assetPath";
+import { ProfileMenu } from "@/components/Profile/ProfileMenu";
+import { SettingsModal } from "@/components/Settings/SettingsModal";
+import { CreateWorkspace } from "@/components/Workspace/CreateWorkspace";
+import { notify, notifyKey } from "../../../lib/notify";
+import { UserProfile } from "@/components/Profile/types";
+import { auth } from "@/lib/auth/auth-service";
+import { useUserStore } from "@/stores/user.store";
+import { useWorkspaceStore } from "@/stores/workspace.store";
+import { useRouter } from "next/navigation";
+import { api } from "@/lib/api";
+import { appErrorMessage } from "@/lib/errors/app-error";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
+
+export function Header() {
+  const router = useRouter();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [authModalOpen, setauthModalOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [userLoggedIn, setUserLoggedIn] = useState(false);
+  const [profile, setProfile] = useState<UserProfile | undefined>(undefined);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
+  const setUser = useUserStore((state) => state.setUser);
+  const clearUser = useUserStore((state) => state.clearUser);
+  const userName = useUserStore((state) => state.name);
+  const { setWorkspaces, clearWorkspaces } = useWorkspaceStore();
+  const oauthGateRan = useRef(false);
+  const decodeAccessTokenPayload = (token: string) => {
+    try {
+      const [, payloadPart] = token.split(".");
+      if (!payloadPart) return null;
+      const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+      return JSON.parse(atob(normalized)) as Record<string, unknown>;
+    } catch {
+      return null;
+    }
+  };
+  const deriveDisplayName = (nameValue: string, emailValue: string) => {
+    const normalizedName = nameValue.trim();
+    if (normalizedName) return normalizedName;
+    const normalizedEmail = emailValue.trim();
+    if (!normalizedEmail) return "User";
+    const [localPart] = normalizedEmail.split("@");
+    return localPart?.trim() || normalizedEmail;
+  };
+  const fallbackProfile: UserProfile = {
+    name: "User",
+    email: "user@n0.app",
+    initials: "U",
+    workspaceName: null,
+  };
+
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleAuthOpen = (event: Event) => {
+      const {detail} = (event as CustomEvent<{ mode?: "login" | "signup" }>);
+      setMode(detail?.mode ?? "login");
+      setauthModalOpen(true);
+    };
+    return sessionBoundary.events.addAuthOpenListener(
+      handleAuthOpen as EventListener
+    );
+  }, []);
+
+  useEffect(() => {
+    const runProfileGate = async (force = false) => {
+      if (typeof window === "undefined") return;
+      const token = sessionBoundary.auth.getAccessToken();
+      const tokenType = sessionBoundary.auth.getTokenType();
+      if (!token || tokenType !== "oauth") return;
+      if (oauthGateRan.current && !force) return;
+      oauthGateRan.current = true;
+      try {
+        const onboarding = await auth.getOnboardingCurrent();
+        const onboardingStatus = onboarding?.data?.session?.status;
+        const path = window.location.pathname;
+        if (onboardingStatus === "completed" || onboardingStatus === "skipped") {
+          if (path === "/on-boarding") {
+            router.replace("/");
+          }
+          return;
+        }
+        if (path !== "/on-boarding") {
+          notifyKey("auth.profile.complete.warning");
+          router.replace("/on-boarding");
+        }
+      } catch (error) {
+        console.warn("[Header] OAuth profile gate failed:", error);
+      }
+    };
+
+    // Capture OAuth hash params (if landing on / with tokens) and persist.
+    if (typeof window !== "undefined") {
+      const synced = sessionBoundary.auth.syncFromOAuthHash();
+      if (synced?.accessToken) {
+        try {
+          const payload = JSON.parse(
+            atob(
+              synced.accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")
+            )
+          );
+          const fullName =
+            payload?.user_metadata?.full_name ||
+            payload?.user_metadata?.name ||
+            payload?.full_name ||
+            payload?.name ||
+            "";
+          const emailFromToken =
+            payload?.email || payload?.user_metadata?.email || "";
+          const userIdFromToken = payload?.sub || payload?.user_id;
+
+          setUser({
+            name: fullName || null,
+            email: emailFromToken || null,
+            userId: userIdFromToken || null,
+          });
+        } catch (err) {
+          console.warn("Failed to decode OAuth token payload", err);
+        }
+
+        // Remove hash for cleanliness
+        window.history.replaceState(
+          null,
+          "",
+          window.location.pathname + window.location.search
+        );
+        oauthGateRan.current = false;
+        void runProfileGate(true);
+      }
+    }
+
+    const syncAuthState = async () => {
+      if (typeof window === "undefined") return;
+      const token = sessionBoundary.auth.getAccessToken();
+      const storeSnapshot = useUserStore.getState();
+      let uid = storeSnapshot.userId;
+      let email = storeSnapshot.email ?? "";
+      let name = storeSnapshot.name ?? "";
+      let workspaceNameStored = storeSnapshot.workspaceName;
+
+      if (token && !uid) {
+        const payload = decodeAccessTokenPayload(token);
+        if (payload) {
+          uid =
+            (payload.sub as string | undefined) ??
+            (payload.user_id as string | undefined) ??
+            uid;
+          email =
+            (payload.email as string | undefined) ??
+            (payload.user_metadata as { email?: string } | undefined)?.email ??
+            email;
+          name =
+            (payload.user_metadata as { full_name?: string; name?: string } | undefined)
+              ?.full_name ??
+            (payload.user_metadata as { full_name?: string; name?: string } | undefined)
+              ?.name ??
+            (payload.full_name as string | undefined) ??
+            (payload.name as string | undefined) ??
+            name;
+          if (uid || email || name) {
+            setUser({
+              userId: uid ?? null,
+              email: email || null,
+              name: name || null,
+              workspaceName: workspaceNameStored ?? null,
+            });
+          }
+        }
+      }
+
+      const loggedIn = Boolean(token && uid);
+      setUserLoggedIn(loggedIn);
+      if (loggedIn) {
+        const displayName = deriveDisplayName(name, email);
+        const firstName = displayName.split(" ")[0] || displayName;
+        const initials =
+          displayName
+            .split(" ")
+            .map((p) => p[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase() || "U";
+        setProfile({
+          name: displayName,
+          email: email || "user@n0.com",
+          initials,
+          workspaceName:
+            workspaceNameStored ||
+            (firstName ? `${firstName}'s Workspace` : null),
+        });
+      } else {
+        setProfile(undefined);
+        clearWorkspaces();
+      }
+    };
+    syncAuthState();
+    void runProfileGate();
+    const handleAuthChanged = () => {
+      void syncAuthState();
+      void runProfileGate();
+    };
+    return sessionBoundary.events.addAuthChangedListener(
+      handleAuthChanged as EventListener
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!userLoggedIn || !userName?.trim()) return;
+    let isActive = true;
+    const loadWorkspaces = async () => {
+      const result = await api.workspaces.getUserWorkspaces();
+      if (!result.ok) {
+        console.warn("[Header] Failed to load workspaces:", result.error);
+        return;
+      }
+      if (isActive) {
+        setWorkspaces(result.data);
+      }
+    };
+    loadWorkspaces();
+    return () => {
+      isActive = false;
+    };
+  }, [userLoggedIn, userName, setWorkspaces]);
+
+  return (
+    <CustomHeader>
+      {/* Mobile Menu Button - Only visible on mobile */}
+      <button
+        onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+        className="md:hidden p-2 -ml-2 hover:opacity-70 transition-opacity"
+        aria-label="Menu"
+      >
+        <Menu className="h-6 w-6 text-[var(--n0-text-primary)]" />
+      </button>
+
+      {/* Logo */}
+      <Image
+        src={assetPath("/assets/YottaLogo.svg")}
+        width={53.619}
+        height={34.869}
+        alt="Yotta logo"
+        className="md:justify-self-start"
+        loading="eager"
+      />
+
+      {/* Desktop Navigation */}
+      <NavigationContainer>
+        <Link href={"/"}>
+          <NavigationItemContainer>Solutions</NavigationItemContainer>
+        </Link>
+
+        <Link href={"/"}>
+          <NavigationItemContainer>Pricing</NavigationItemContainer>
+        </Link>
+
+        <Link href={"/"}>
+          <NavigationItemContainer>Enterprise</NavigationItemContainer>
+        </Link>
+
+        <Link href={"/"}>
+          <NavigationItemContainer>Community</NavigationItemContainer>
+        </Link>
+      </NavigationContainer>
+
+      {/* Buttons */}
+      <NavigationButton>
+        {userLoggedIn ? (
+          <>
+            <div className="flex items-center gap-2 justify-center">
+              <Gift />
+              <Bell />
+              <ProfileMenu
+                user={profile ?? fallbackProfile}
+                onSettingsClick={() => setSettingsModalOpen(true)}
+                onSignOut={async () => {
+                  try {
+                    await auth.logout();
+                  } catch (err) {
+                    console.warn("Logout error", err);
+                  } finally {
+                    sessionBoundary.auth.logout();
+                    clearUser();
+                    setUserLoggedIn(false);
+                    notifyKey("auth.logout.success");
+                  }
+                }}
+                onCreateWorkspace={() => setCreateWorkspaceOpen(true)}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => {
+                setMode("login");
+                setauthModalOpen(true);
+              }}
+            >
+              Log In
+            </Button>
+            <Button
+              onClick={() => {
+                setMode("signup");
+                setauthModalOpen(true);
+              }}
+            >
+              Get Started
+            </Button>
+          </>
+        )}
+      </NavigationButton>
+
+      {/* Mobile Menu Overlay */}
+      {mobileMenuOpen && (
+        <>
+          <MobileMenuOverlay onClick={() => setMobileMenuOpen(false)} />
+          <MobileMenuContainer>
+            <div className="flex justify-between items-center pb-4 border-b border-[var(--n0-border-secondary)]">
+              <Image
+                src={assetPath("/assets/YottaLogo.svg")}
+                width={53.619}
+                height={34.869}
+                alt="Yotta logo"
+                loading="eager"
+              />
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-2 hover:opacity-70 transition-opacity"
+              >
+                <X className="h-6 w-6 text-[var(--n0-text-primary)]" />
+              </button>
+            </div>
+            <nav className="flex flex-col gap-2 flex-1">
+              <Link href={"/"} onClick={() => setMobileMenuOpen(false)}>
+                <div className="py-3 px-4 text-[var(--n0-text-primary)] hover:bg-[#F3F4F6] rounded-lg transition-colors">
+                  Solutions
+                </div>
+              </Link>
+
+              <Link href={"/"} onClick={() => setMobileMenuOpen(false)}>
+                <div className="py-3 px-4 text-[var(--n0-text-primary)] hover:bg-[#F3F4F6] rounded-lg transition-colors">
+                  Pricing
+                </div>
+              </Link>
+
+              <Link href={"/"} onClick={() => setMobileMenuOpen(false)}>
+                <div className="py-3 px-4 text-[var(--n0-text-primary)] hover:bg-[#F3F4F6] rounded-lg transition-colors">
+                  Enterprise
+                </div>
+              </Link>
+
+              <Link
+                href={"/"}
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Go to solutions page"
+              >
+                <div className="py-3 px-4 text-[var(--n0-text-primary)] hover:bg-[#F3F4F6] rounded-lg transition-colors">
+                  Community
+                </div>
+              </Link>
+            </nav>
+            <div className="pt-4 border-t border-[var(--n0-border-secondary)] space-y-3">
+              {!userLoggedIn ? (
+                <>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => {
+                      setauthModalOpen(true);
+                      setMode("login");
+                      setMobileMenuOpen(false);
+                    }}
+                  >
+                    Log In
+                  </Button>
+                  <Button
+                    variant="primary"
+                    className="w-full"
+                    onClick={() => {
+                      setauthModalOpen(true);
+                      setMode("signup");
+                      setMobileMenuOpen(false);
+                    }}
+                  >
+                    Get Started
+                  </Button>
+                </>
+              ) : (
+                <div className="flex items-center gap-2 justify-center">
+                  <Gift />
+                  <Bell />
+                  <ProfileMenu
+                    user={profile ?? fallbackProfile}
+                    onSettingsClick={() => {
+                      setSettingsModalOpen(true);
+                      setMobileMenuOpen(false);
+                    }}
+                    onSignOut={() => {
+                      auth.logout().finally(() => {
+                        sessionBoundary.auth.logout();
+                        clearUser();
+                        setUserLoggedIn(false);
+                        setMobileMenuOpen(false);
+                        notifyKey("auth.logout.success");
+                      });
+                      setMobileMenuOpen(false);
+                    }}
+                    onCreateWorkspace={() => {
+                      setCreateWorkspaceOpen(true);
+                      setMobileMenuOpen(false);
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          </MobileMenuContainer>
+        </>
+      )}
+
+      {/* Login Modal */}
+      <AuthModal
+        mode={mode}
+        open={authModalOpen}
+        onOpenChange={setauthModalOpen}
+        isMobile={isMobile}
+      />
+
+      {/* Settings Modal */}
+      <SettingsModal
+        open={settingsModalOpen}
+        onOpenChange={setSettingsModalOpen}
+      />
+
+      {/* Create Workspace Modal */}
+      <CreateWorkspace
+        open={createWorkspaceOpen}
+        onOpenChange={setCreateWorkspaceOpen}
+        onCreate={async (workspaceName) => {
+          const createResult = await api.workspaces.createWorkspace({
+            name: workspaceName,
+          });
+          if (!createResult.ok) {
+            notify.error(appErrorMessage(createResult.error, { scope: "workspace" }));
+            return;
+          }
+          const workspacesResult = await api.workspaces.getUserWorkspaces();
+          if (!workspacesResult.ok) {
+            notify.error(appErrorMessage(workspacesResult.error, { scope: "workspace" }));
+            return;
+          }
+          setWorkspaces(workspacesResult.data);
+          notifyKey("workspace.create.success");
+          setCreateWorkspaceOpen(false);
+        }}
+      />
+    </CustomHeader>
+  );
+}
+

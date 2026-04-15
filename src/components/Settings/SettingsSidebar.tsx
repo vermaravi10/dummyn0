@@ -1,0 +1,178 @@
+"use client";
+
+import { SettingsMenuItemId, settingsSidebarConfig } from "./menu-config";
+import { Workspace } from "@/components/Workspace/types";
+import { cn } from "@/lib/utils";
+import { Separator } from "@/components/ui/separator";
+import { useWorkspaceStore } from "@/stores/workspace.store";
+import { useUserStore } from "@/stores/user.store";
+
+interface SettingsSidebarProps {
+  selectedItemId?: SettingsMenuItemId | "workspace";
+  selectedWorkspace?: Workspace;
+  onItemSelect: (itemId: SettingsMenuItemId) => void;
+  onWorkspaceSelect: (workspace: Workspace | undefined) => void;
+}
+
+export function SettingsSidebar({
+  selectedItemId,
+  selectedWorkspace,
+  onItemSelect,
+  onWorkspaceSelect,
+}: SettingsSidebarProps) {
+  const { workspaces, setCurrentWorkspaceId } = useWorkspaceStore();
+  const userId = useUserStore((state) => state.userId);
+  const workspaceList: Workspace[] = workspaces.map((workspace, index) => {
+    const colors = ["#D32822", "#2F80ED", "#7D4AEA", "#0E9F6E", "#B45309"];
+    return {
+      id: workspace.id,
+      name: workspace.name,
+      description: "",
+      icon: workspace.name?.charAt(0).toUpperCase(),
+      iconColor: colors[index % colors.length],
+      isOwner: workspace.owner_id === userId,
+      createdAt: workspace.created_at,
+    };
+  });
+
+  return (
+    <div className="w-56 border-r border-[var(--n0-border-secondary)] bg-white flex-shrink-0 h-full overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
+      <div className="p-4 space-y-6 min-h-full">
+        {/* PROJECTS Section */}
+        {settingsSidebarConfig
+          .filter((section) => section.id === "projects")
+          .map((section) => (
+            <div key={section.id} className="space-y-2">
+              <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
+                {section.title}
+              </h3>
+              <div className="space-y-1">
+                {section.items.map((item) => {
+                  const isSelected = selectedItemId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => onItemSelect(item.id as SettingsMenuItemId)}
+                      className={cn(
+                        "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                        isSelected
+                          ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
+                          : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+                      )}
+                    >
+                      <item.icon className="w-4 h-4" />
+                      <span className="text-sm font-medium">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
+        <Separator className="bg-[#E5E7EB]" />
+
+        {/* WORKSPACES Section */}
+        <div className="space-y-2">
+          <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
+            WORKSPACES
+          </h3>
+          <div className="space-y-1">
+            {/* Dynamic Workspace Items */}
+            {workspaceList.length > 0 ? (
+              workspaceList.map((workspace) => {
+              const isSelected =
+                selectedItemId === "workspace" &&
+                selectedWorkspace?.id === workspace.id;
+              return (
+                <button
+                  key={workspace.id}
+                  onClick={() => {
+                    setCurrentWorkspaceId(workspace.id);
+                    onWorkspaceSelect(workspace);
+                  }}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                    isSelected
+                      ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
+                      : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+                  )}
+                >
+                  <div
+                    className="w-4 h-4 rounded flex items-center justify-center text-white text-[10px] font-medium flex-shrink-0"
+                    style={{ backgroundColor: workspace.iconColor }}
+                  >
+                    {workspace.icon}
+                  </div>
+                  <span className="text-sm font-medium">{workspace.name}</span>
+                </button>
+              );
+              })
+            ) : (
+              <div className="px-2 py-1.5 text-sm text-[var(--n0-text-secondary)]">
+                No workspaces yet.
+              </div>
+            )}
+
+            {/* Menu Items from Config */}
+            {settingsSidebarConfig
+              .find((section) => section.id === "workspaces")
+              ?.items.map((item) => {
+                const isSelected = selectedItemId === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onItemSelect(item.id as SettingsMenuItemId)}
+                    className={cn(
+                      "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                      isSelected
+                        ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
+                        : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+                    )}
+                  >
+                    <item.icon className="w-4 h-4" />
+                    <span className="text-sm font-medium">{item.label}</span>
+                  </button>
+                );
+              })}
+          </div>
+        </div>
+
+        <Separator className="bg-[#E5E7EB]" />
+
+        {/* ACCOUNT Section */}
+        {settingsSidebarConfig
+          .filter((section) => section.id === "account")
+          .map((section) => (
+            <div key={section.id} className="space-y-2">
+              <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
+                {section.title}
+              </h3>
+              <div className="space-y-1">
+                {section.items.map((item) => {
+                  const isSelected = selectedItemId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() =>
+                        onItemSelect(item.id as SettingsMenuItemId)
+                      }
+                      className={cn(
+                        "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                        isSelected
+                          ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
+                          : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+                      )}
+                    >
+                      <item.icon className="w-4 h-4" />
+                      <span className="text-sm font-medium">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+      </div>
+    </div>
+  );
+}
+

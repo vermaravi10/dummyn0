@@ -1,57 +1,206 @@
-import * as React from "react"
-import { Slot } from "@radix-ui/react-slot"
-import { cva, type VariantProps } from "class-variance-authority"
+"use client";
 
-import { cn } from "@/lib/utils"
+import * as React from "react";
+import { Slot } from "@radix-ui/react-slot";
+import { cva, type VariantProps } from "class-variance-authority";
+
+import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  // Base styles shared by all buttons
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
+        primary:
+          "text-white " +
+          "bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] " +
+          "shadow-[inset_0_4px_4px_rgba(32,46,60,0.70)] " +
+          "hover:bg-[linear-gradient(180deg,#536372_0%,#1F2D3A_100%)] " +
+          "hover:shadow-[inset_0_4px_4px_rgba(63,79,95,0.70)] " +
+          "active:bg-[linear-gradient(180deg,#2B3947_0%,#010911_100%)] " +
+          "disabled:bg-[#EFF8FF] disabled:shadow-none disabled:text-[var(--n0-text-strong)]",
+
         default:
-          "bg-primary text-primary-foreground shadow hover:bg-primary/90",
-        destructive:
-          "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
-        outline:
-          "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
+          "text-white " +
+          "bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] " +
+          "shadow-[inset_0_4px_4px_rgba(32,46,60,0.70)] " +
+          "hover:bg-[linear-gradient(180deg,#536372_0%,#1F2D3A_100%)] " +
+          "hover:shadow-[inset_0_4px_4px_rgba(63,79,95,0.70)] " +
+          "active:bg-[linear-gradient(180deg,#2B3947_0%,#010911_100%)] " +
+          "disabled:bg-[#EFF8FF] disabled:shadow-none disabled:text-[var(--n0-text-strong)]",
+
         secondary:
-          "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+          "border border-[var(--n0-border-primary)] bg-[var(--n0-white)] text-[var(--n0-text-primary)] " +
+          "hover:border-[#192028] hover:bg-[var(--n0-bg-hover)] " +
+          "active:border-[var(--n0-border-primary)] active:bg-[#EFF8FF] " +
+          "disabled:border-[var(--n0-border-primary)] disabled:bg-[#EFF8FF] disabled:text-[var(--n0-text-secondary)]",
+
+        outline:
+          "border border-[#303E4C] bg-transparent text-[var(--n0-text-primary)] " +
+          "hover:bg-[var(--n0-bg-hover)] " +
+          "active:bg-[#EFF8FF] " +
+          "disabled:bg-[#EFF8FF] disabled:text-[var(--n0-text-secondary)]",
+
+        delete:
+          "border border-[var(--n0-border-danger)] text-[var(--n0-text-danger)] bg-transparent " +
+          "hover:bg-[#FFF5F5] " +
+          "active:bg-[#FFEFEF] " +
+          "disabled:bg-[#FFEFEF]",
+
+        destructive: "bg-[#D32822] text-white hover:bg-[#B71C1A]",
+        ghost: "bg-transparent hover:bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]",
+        link: "bg-transparent ",
+
+        "icon-primary":
+          "text-white " +
+          "bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] " +
+          "hover:bg-[linear-gradient(180deg,#2B3947_0%,#010911_100%)] " +
+          "data-[state=stop]:bg-[linear-gradient(180deg,#2B3947_0%,#010911_100%)]",
+
+        "icon-secondary":
+          "border border-[var(--n0-border-primary)] bg-[var(--n0-white)] text-[var(--n0-text-primary)] " +
+          "hover:bg-[#F4F6F8] " +
+          "data-[state=stop]:bg-[#F4F6F8]",
+
+        // click-chip: single layout with default/hover/active (selected)
+        "click-chip":
+          "border border-[var(--n0-border-primary)] bg-[var(--n0-white)] text-[var(--n0-text-primary)] " +
+          "hover:bg-[var(--n0-bg-soft)] ",
       },
+
       size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
-        lg: "h-10 rounded-md px-8",
-        icon: "h-9 w-9",
+        default: "h-10 px-4 rounded-[12px]", // medium
+        md: "h-10 px-4 rounded-[12px]",
+        lg: "h-12 px-4 rounded-[12px]", // 48px
+        sm: "h-9 px-3 rounded-[8px]", // ~36px
+
+        // Icon buttons
+        "icon-md": "h-8 w-8 rounded-[99px] p-0", // 32x32, radius 99px
+        "icon-sm": "h-6 w-6 rounded-[74.25px] p-0", // 24x24, radius 74.25px
+        icon: "h-8 w-8 rounded-[99px] p-0", // alias to icon-md
+
+        // click-chip single size
+        "click-chip": "h-[32px] px-[12px] py-[16px] rounded-[99px] gap-2",
+      },
+
+      // loading: global interaction lock / cursor; real visual variants handled by compoundVariants as needed
+      loading: {
+        true: "cursor-wait pointer-events-none",
+        false: "",
+      },
+
+      // checked/selected for toggle-like buttons (used for click-chip)
+      checked: {
+        true: "",
+        false: "",
       },
     },
+
+    compoundVariants: [
+      // PRIMARY LOADING -> same visual as hover per design
+      {
+        variant: "primary",
+        loading: true,
+        className:
+          "bg-[linear-gradient(180deg,#536372_0%,#1F2D3A_100%)] " +
+          "shadow-[inset_0_4px_4px_rgba(63,79,95,0.70)]",
+      },
+      {
+        variant: "default",
+        loading: true,
+        className:
+          "bg-[linear-gradient(180deg,#536372_0%,#1F2D3A_100%)] " +
+          "shadow-[inset_0_4px_4px_rgba(63,79,95,0.70)]",
+      },
+
+      // ICON PRIMARY shadows (size specific)
+      {
+        variant: "icon-primary",
+        size: "icon-md",
+        className:
+          "shadow-[inset_0_4px_4px_rgba(0,0,0,0.25)] hover:shadow-[inset_0_4px_4px_rgba(0,0,0,0.25)] data-[state=stop]:shadow-[inset_0_4px_4px_rgba(0,0,0,0.25)]",
+      },
+      {
+        variant: "icon-primary",
+        size: "icon",
+        className:
+          "shadow-[inset_0_4px_4px_rgba(0,0,0,0.25)] hover:shadow-[inset_0_4px_4px_rgba(0,0,0,0.25)] data-[state=stop]:shadow-[inset_0_4px_4px_rgba(0,0,0,0.25)]",
+      },
+      {
+        variant: "icon-primary",
+        size: "icon-sm",
+        className:
+          "shadow-[inset_0_3px_3px_rgba(0,0,0,0.25)] hover:shadow-[inset_0_3px_3px_rgba(0,0,0,0.25)] data-[state=stop]:shadow-[inset_0_3px_3px_rgba(0,0,0,0.25)]",
+      },
+
+      // CLICK-CHIP checked -> apply primary gradient + white text (selected)
+      {
+        variant: "click-chip",
+        checked: true,
+        className:
+          "bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] text-white shadow-[inset_0_4px_4px_rgba(32,46,60,0.70)]",
+      },
+    ],
+
     defaultVariants: {
-      variant: "default",
+      variant: "default", // alias to primary
       size: "default",
+      loading: false,
+      checked: false,
     },
   }
-)
+);
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
-  asChild?: boolean
+  asChild?: boolean;
+  loading?: boolean;
+  checked?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button"
+  (
+    {
+      className,
+      variant,
+      size,
+      loading = false,
+      checked = false,
+      asChild = false,
+      disabled,
+      ...props
+    },
+    ref
+  ) => {
+    const Comp = asChild ? Slot : "button";
+
+    // IMPORTANT: Chips should never show "loading" visuals â€” if caller passes loading for click-chip, ignore it.
+    const effectiveLoading = variant === "click-chip" ? false : loading;
+
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
+        disabled={disabled || effectiveLoading}
+        data-checked={checked ? "true" : undefined}
+        aria-pressed={checked}
+        className={cn(
+          buttonVariants({
+            variant,
+            size,
+            loading: effectiveLoading,
+            checked,
+            className,
+          })
+        )}
         {...props}
       />
-    )
+    );
   }
-)
-Button.displayName = "Button"
+);
 
-export { Button, buttonVariants }
+Button.displayName = "Button";
+
+export { Button, buttonVariants };
+

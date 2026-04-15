@@ -1,12 +1,21 @@
-import { SidebarToggle } from "@/components/layout/sidebar-toggle";
+"use client";
+
+import { Header } from "@/components/Home/Header";
+import HeroSection from "@/components/Home/HeroSection";
+import { HomeAnimation } from "@/components/Home/HomeAnimation";
+import { useEffect } from "react";
+import { clearPlaygroundStores } from "@/lib/store-cleanup";
 
 export default function Home() {
+  // Clear playground stores when navigating to home
+  useEffect(() => {
+    clearPlaygroundStores();
+  }, []);
+
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-900">
-      <div className="space-y-4 text-center text-white">
-        <h1 className="text-3xl font-semibold">Zustand + shadcn test</h1>
-        <SidebarToggle />
-      </div>
+    <main className="home-main-gradient relative min-h-screen overflow-x-hidden bg-background">
+      <Header />
+      <HeroSection />
     </main>
   );
 }
