@@ -436,12 +436,11 @@ const HeroSection = () => {
     const checkOnboarding = async () => {
       setIsCheckingOnboarding(true);
       try {
-        if (userName?.trim()) {
-          return;
-        }
-        const sessionRes = await auth.getSession();
-        const fullName = sessionRes.data?.session?.profile?.full_name;
-        if (!fullName) {
+        const onboarding = await auth.getOnboardingCurrent();
+        const onboardingStatus = onboarding?.data?.session?.status;
+        const needsOnboarding =
+          onboardingStatus === "not_started" || onboardingStatus === "in_progress";
+        if (needsOnboarding) {
           router.push("/on-boarding");
         }
       } catch {

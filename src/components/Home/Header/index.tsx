@@ -45,6 +45,14 @@ export function Header() {
   const userName = useUserStore((state) => state.name);
   const { setWorkspaces, clearWorkspaces } = useWorkspaceStore();
   const oauthGateRan = useRef(false);
+  const deriveDisplayName = (nameValue: string, emailValue: string) => {
+    const normalizedName = nameValue.trim();
+    if (normalizedName) return normalizedName;
+    const normalizedEmail = emailValue.trim();
+    if (!normalizedEmail) return "User";
+    const [localPart] = normalizedEmail.split("@");
+    return localPart?.trim() || normalizedEmail;
+  };
 
   useEffect(() => {
     const checkMobile = () => {
@@ -78,9 +86,10 @@ export function Header() {
       if (oauthGateRan.current && !force) return;
       oauthGateRan.current = true;
       try {
-        const result = await auth.checkProfileGate();
+        const onboarding = await auth.getOnboardingCurrent();
+        const onboardingStatus = onboarding?.data?.session?.status;
         const path = window.location.pathname;
-        if (result.status === "complete") {
+        if (onboardingStatus === "completed" || onboardingStatus === "skipped") {
           if (path === "/on-boarding") {
             router.replace("/");
           }
@@ -139,20 +148,24 @@ export function Header() {
       if (typeof window === "undefined") return;
       const token = sessionBoundary.auth.getAccessToken();
       const storeSnapshot = useUserStore.getState();
-      const uid = storeSnapshot.userId;
-      const email = storeSnapshot.email ?? "";
-      const name = storeSnapshot.name ?? "";
-      const firstName = name.split(" ")[0] || name;
-      const workspaceNameStored = storeSnapshot.workspaceName;
+      let uid = storeSnapshot.userId;
+      let email = storeSnapshot.email ?? "";
+      let name = storeSnapshot.name ?? "";
+      let workspaceNameStored = storeSnapshot.workspaceName;
 
       if (token && !uid) {
         try {
           const sessionRes = await auth.getSession();
+          uid = sessionRes.data?.session.userId ?? uid;
+          email = sessionRes.data?.session.email ?? email;
+          name = sessionRes.data?.session.profile?.full_name ?? name;
+          workspaceNameStored =
+            sessionRes.data?.session.workspaceName ?? workspaceNameStored;
           setUser({
-            userId: sessionRes.data?.session.userId ?? null,
-            email: sessionRes.data?.session.email ?? null,
-            name: sessionRes.data?.session.profile?.full_name ?? null,
-            workspaceName: sessionRes.data?.session.workspaceName ?? null,
+            userId: uid ?? null,
+            email: email || null,
+            name: name || null,
+            workspaceName: workspaceNameStored ?? null,
           });
         } catch {
           // ignore, user may be logged out
@@ -162,7 +175,8 @@ export function Header() {
       const loggedIn = Boolean(token && uid);
       setUserLoggedIn(loggedIn);
       if (loggedIn) {
-        const displayName = name || email || "User";
+        const displayName = deriveDisplayName(name, email);
+        const firstName = displayName.split(" ")[0] || displayName;
         const initials =
           displayName
             .split(" ")

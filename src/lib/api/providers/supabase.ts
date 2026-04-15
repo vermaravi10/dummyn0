@@ -39,34 +39,105 @@ const attempt = async <T>(run: () => Promise<T>, scope: ErrorScope) => {
 
 export const supabaseApi: ApiLayer = {
   auth: {
-    savePersonalization: (input) =>
+    getOnboardingCurrent: () =>
       attempt(
         async () => {
           const session = await authApi.getSession();
-          const userId = session.data.session.userId;
-          await authApi.initializeUser(
-            userId,
-            input.name,
-            session.data.session.email ?? undefined,
-            input.platforms,
-            input.projectType
-          );
+          const profile = session.data.session.profile;
+          const hasName = Boolean(profile?.full_name?.trim());
           return {
             data: {
-              saved: true,
-              user: {
-                id: userId,
-                email: session.data.session.email ?? null,
-                displayName: input.name,
-                isEmailVerified: input.isEmailVerified,
-                metadata: {
-                  platforms: input.platforms,
-                  projectType: input.projectType,
-                },
+              flow: {
+                key: "default",
+                questions: [
+                  { key: "name" },
+                  { key: "platform_types" },
+                  { key: "project_intent" },
+                ],
+              },
+              session: {
+                status: hasName ? ("completed" as const) : ("not_started" as const),
+                answers: profile?.full_name
+                  ? ({ name: profile.full_name } as Record<string, unknown>)
+                  : {},
+                currentQuestionKey: hasName ? null : "name",
               },
             },
           };
         },
+        "auth"
+      ),
+    saveOnboardingCurrent: (input) =>
+      attempt(
+        async () => ({
+          data: {
+            saved: true,
+            session: {
+              status: "in_progress" as const,
+              answers: input.answers,
+              currentQuestionKey: input.currentQuestionKey ?? null,
+            },
+          },
+        }),
+        "auth"
+      ),
+    completeOnboardingCurrent: (input) =>
+      attempt(
+        async () => {
+          const session = await authApi.getSession();
+          const userId = session.data.session.userId;
+          const nameRaw = input.answers.name;
+          const name =
+            typeof nameRaw === "string" && nameRaw.trim().length > 0
+              ? nameRaw.trim()
+              : session.data.session.profile?.full_name ?? "";
+          const platformsRaw = input.answers.platform_types;
+          const platforms = Array.isArray(platformsRaw)
+            ? platformsRaw.filter((value): value is string => typeof value === "string")
+            : [];
+          const projectTypeRaw = input.answers.project_intent;
+          const projectType =
+            typeof projectTypeRaw === "string" && projectTypeRaw.trim().length > 0
+              ? projectTypeRaw.trim()
+              : "Just Exploring";
+
+          await authApi.initializeUser(
+            userId,
+            name,
+            session.data.session.email ?? undefined,
+            platforms,
+            projectType
+          );
+          return {
+            data: {
+              completed: true,
+              session: {
+                status: "completed" as const,
+                answers: input.answers,
+                currentQuestionKey: null,
+              },
+              user: {
+                id: userId,
+                email: session.data.session.email ?? null,
+                displayName: name,
+              },
+            },
+          };
+        },
+        "auth"
+      ),
+    skipOnboardingCurrent: () =>
+      attempt(
+        async () => ({
+          data: {
+            skipped: true,
+            session: {
+              status: "skipped" as const,
+              answers: {},
+              currentQuestionKey: null,
+            },
+          },
+        }),
         "auth"
       ),
     login: (email, password) =>
