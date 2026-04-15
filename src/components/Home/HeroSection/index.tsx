@@ -6,18 +6,19 @@ import { ArrowUp, AudioLines, Paperclip, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CustomHeroSection } from "./style";
 import { api } from "@/lib/api";
-import { ApiError } from "@/lib/api/client";
-import { notify } from "@/lib/notify";
+import { notify, notifyKey } from "@/lib/notify";
 import { useProjectStore } from "@/stores/project.store";
 import { auth } from "@/lib/auth/auth-service";
 import { useRouter } from "next/navigation";
 import { AuthResolverLoader } from "@/components/Auth/AuthResolverLoader";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { useWorkspaceStore } from "@/stores/workspace.store";
+import { useUserStore } from "@/stores/user.store";
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
 import { replaySnapshot } from "@/lib/replay-service";
-import { ModelFamilySelect } from "@/components/Playground/ModelFamilySelect";
+import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { ManageCookiesButton } from "@/components/cookies/ManageCookiesButton";
 
 const quickPrompts = [
@@ -271,6 +272,7 @@ const HeroSection = () => {
   const currentWorkspaceId = useWorkspaceStore(
     (state) => state.currentWorkspaceId
   );
+  const userName = useUserStore((state) => state.name);
   const { setCurrentPromptValue, setProjectId, setChatId, setPromptHistory } =
     usePlaygroundStore(); const router = useRouter();
   const recentProject =
@@ -279,22 +281,31 @@ const HeroSection = () => {
     null;
   const handleProjectCardClick = async (projectId: string) => {
     try {
-      const res: any = await api.projectHistory.getProjectPromptHistory(projectId);
-      if (res) {
+      const res = await api.projectHistory.getProjectPromptHistory(projectId);
+      if (!res.ok) {
+        throw res.error;
+      }
+      if (res.data) {
         setProjectId(projectId);
-        if (res[0]?.project_chat_id) {
-          setChatId(res[0].project_chat_id);
+        if (res.data[0]?.project_chat_id) {
+          setChatId(res.data[0].project_chat_id);
         }
-        setPromptHistory(res);
-        if (res[0]?.storage_data) {
-          await replaySnapshot(res[0].storage_data as any);
+        setPromptHistory(
+          res.data.map((entry) => ({
+            ...entry,
+            project_chat_id: entry.project_chat_id ?? "",
+            prompt_id: entry.prompt_id ?? "",
+          }))
+        );
+        if (res.data[0]?.storage_data) {
+          await replaySnapshot(res.data[0].storage_data as any);
         }
         router.push(`/project/${projectId}`);
       } else {
         console.log('Error');
       }
     } catch (err) {
-      notify.error(getReadableError(err));
+      notify.error(appErrorMessage(err, { scope: "project" }));
     }
   };
 
@@ -349,7 +360,7 @@ const HeroSection = () => {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const storedPrompt = localStorage.getItem("n0_prompt_draft");
+    const storedPrompt = sessionBoundary.promptDraft.get();
     if (storedPrompt) {
       setPrompt(storedPrompt);
     }
@@ -358,37 +369,54 @@ const HeroSection = () => {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const syncLoginState = () => {
-      const token = localStorage.getItem("n0_access_token");
+      const token = sessionBoundary.auth.getAccessToken();
       setIsLoggedIn(Boolean(token));
     };
     syncLoginState();
-    window.addEventListener("storage", syncLoginState);
-    window.addEventListener("n0-auth-changed", syncLoginState as EventListener);
-    return () => {
-      window.removeEventListener("storage", syncLoginState);
-      window.removeEventListener(
-        "n0-auth-changed",
-        syncLoginState as EventListener
-      );
-    };
+    return sessionBoundary.events.addAuthChangedListener(
+      syncLoginState as EventListener
+    );
   }, []);
 
   useEffect(() => {
-    if (!isLoggedIn) return;
+    const authFlow =
+      typeof window !== "undefined" ? sessionBoundary.auth.getAuthFlow() : null;
+    if (!isLoggedIn || !userName?.trim() || authFlow === "signup") return;
     let isActive = true;
     const loadProjects = async () => {
       setProjectsLoading(true);
       try {
         const rows = await api.projectHistory.getUserProjects(currentWorkspaceId);
-        console.log(rows, 'projects');
+        if (!rows.ok) {
+          const normalizedError = toAppError(rows.error, { scope: "project" });
+          if (
+            normalizedError.code === "resource_not_found" ||
+            normalizedError.status === 404
+          ) {
+            if (isActive) {
+              setUserProjects([]);
+              setProjectPreviews({});
+            }
+            return;
+          }
+          throw normalizedError;
+        }
         if (isActive) {
-          setUserProjects(rows);
+          setUserProjects(rows.data);
           setProjectPreviews({});
         }
       } catch (err) {
         if (isActive) {
-          // notify.error(getReadableError(err));
-          notify.error("Something went wrong. Please try again.");
+          const normalizedError = toAppError(err, { scope: "project" });
+          if (
+            normalizedError.code === "resource_not_found" ||
+            normalizedError.status === 404
+          ) {
+            setUserProjects([]);
+            setProjectPreviews({});
+            return;
+          }
+          notify.error(appErrorMessage(normalizedError, { scope: "project" }));
         }
       } finally {
         if (isActive) {
@@ -400,7 +428,7 @@ const HeroSection = () => {
     return () => {
       isActive = false;
     };
-  }, [isLoggedIn, currentWorkspaceId]);
+  }, [isLoggedIn, userName, currentWorkspaceId]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -411,12 +439,15 @@ const HeroSection = () => {
       window.location.hash.replace("#", "")
     );
     const hashToken = hashParams.get("access_token");
-    const token = hashToken || localStorage.getItem("n0_access_token");
+    const token = hashToken || sessionBoundary.auth.getAccessToken();
     if (!token && type !== "signup") return;
 
     const checkOnboarding = async () => {
       setIsCheckingOnboarding(true);
       try {
+        if (userName?.trim()) {
+          return;
+        }
         const sessionRes = await auth.getSession();
         const fullName = sessionRes.data?.session?.profile?.full_name;
         if (!fullName) {
@@ -435,7 +466,7 @@ const HeroSection = () => {
     return () => {
       isMounted = false;
     };
-  }, [router]);
+  }, [router, userName]);
 
   const isSubmittingRef = useRef(false);
 
@@ -443,47 +474,18 @@ const HeroSection = () => {
     return <AuthResolverLoader />;
   }
 
-  const getReadableError = (err: unknown) => {
-    if (err instanceof ApiError) {
-      const payload = err.payload as any;
-      const rawMessage = payload?.message || payload?.error || err.message;
-      if (
-        typeof rawMessage === "string" &&
-        rawMessage.trim().length > 0 &&
-        rawMessage.length <= 200
-      ) {
-        return rawMessage;
-      }
-      return "Something went wrong. Please try again.";
-    }
-    if (err instanceof Error) {
-      const msg = err.message;
-      if (
-        typeof msg === "string" &&
-        msg.trim().length > 0 &&
-        msg.length <= 200
-      ) {
-        return msg;
-      }
-      return "Something went wrong. Please try again.";
-    }
-    return "Something went wrong. Please try again.";
-  };
-
   const handleSend = async () => {
     const token =
       typeof window !== "undefined"
-        ? localStorage.getItem("n0_access_token")
+        ? sessionBoundary.auth.getAccessToken()
         : null;
     if (!token) {
       if (typeof window !== "undefined") {
-        console.log(prompt, "prompt");
+        console.log(prompt, 'prompt');
         if (prompt.trim().length > 0) {
-          localStorage.setItem("n0_prompt_draft", prompt.trim());
+          sessionBoundary.promptDraft.set(prompt.trim());
         }
-        window.dispatchEvent(
-          new CustomEvent("n0-auth-open", { detail: { mode: "signup" } }),
-        );
+        sessionBoundary.events.emitAuthOpen("signup");
       }
       return;
     }
@@ -493,26 +495,31 @@ const HeroSection = () => {
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
-      const project = await api.projects.createProjectFromPrompt(trimmed);
-      console.log(project, 'project response');
-      // Store project ID, chat ID, and initial prompt in stores
-      setCurrentProjectId(project?.id);
-      setProjectId(project?.id);
-      setChatId(project?.chatId);
+      // Home seed prompts should enter playground generation flow directly.
+      // This ensures the stream is started from ProjectPage via useSSE.startStream,
+      // which posts to NEXT_PUBLIC_SSE_ENDPOINT (/generate in handshake flow).
+      const generatedProjectId =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? `prj_${crypto.randomUUID()}`
+          : `prj_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+
+      setCurrentProjectId(generatedProjectId);
+      setProjectId(generatedProjectId);
+      setChatId(null);
       setCurrentPromptValue(trimmed);
 
       // Clear input
       setPrompt("");
       if (typeof window !== "undefined") {
-        localStorage.removeItem("n0_prompt_draft");
+        sessionBoundary.promptDraft.clear();
       }
 
-      notify.success("Project created.");
+      notifyKey("project.create.success");
 
-      // Redirect to project page
-      router.push(`/project/${project?.id}`);
+      // Redirect to project page where initial stream bootstraps.
+      router.push(`/project/${generatedProjectId}`);
     } catch (err) {
-      notify.error(getReadableError(err));
+      notify.error(appErrorMessage(err, { scope: "project" }));
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
@@ -596,23 +603,13 @@ const HeroSection = () => {
 
               {/* Bottom Actions */}
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1 md:gap-2 min-w-0">
-                  <Button
-                    variant="icon-secondary"
-                    size="icon-md"
-                    aria-label="Add Attachments"
-                  >
+                <div className="flex items-center gap-1 md:gap-2">
+                  <Button variant="icon-secondary" size="icon-md">
                     <Plus className="h-4 w-4 md:h-5 md:w-5" />
                   </Button>
-                  <ModelFamilySelect
-                    disabled={isSubmitting}
-                    size="compact"
-                    className="max-w-[110px] md:max-w-[130px] truncate"
-                  />
                   <Button
                     variant="icon-secondary"
                     className="rounded-full h-7 md:h-8 px-2 md:px-3  gap-1"
-                    aria-label="Attach Files"
                   >
                     <Paperclip className="h-3 w-3 md:h-4 md:w-4" />
                     <span className="text-xs md:text-sm text-black">
@@ -622,11 +619,7 @@ const HeroSection = () => {
                 </div>
 
                 <div className="flex items-center gap-1 md:gap-2">
-                  <Button
-                    variant="icon-secondary"
-                    size="icon"
-                    aria-label="Voice Input"
-                  >
+                  <Button variant="icon-secondary" size="icon">
                     <AudioLines className="h-4 w-4 md:h-5 md:w-5" />
                   </Button>
                   <Button
@@ -634,7 +627,6 @@ const HeroSection = () => {
                     size="icon"
                     onClick={handleSend}
                     disabled={isSubmitting || prompt.trim().length === 0}
-                    aria-label="Send prompt"
                   >
                     <ArrowUp className="h-4 w-4 md:h-5 md:w-5" />
                   </Button>
@@ -647,15 +639,15 @@ const HeroSection = () => {
         </div>
 
         <div className="flex h-auto md:h-8 flex-wrap items-center justify-center gap-2 px-4 md:px-0">
-          {quickPrompts?.map(
+          {quickPrompts.map(
             (quickPrompt: { label: string; content: string }) => (
               <Button
                 variant="outline"
-                key={quickPrompt?.label}
-                onClick={() => setPrompt(quickPrompt?.content)}
+                key={quickPrompt.label}
+                onClick={() => setPrompt(quickPrompt.content)}
                 className="px-3 md:px-4 py-1.5 md:py-2 bg-white rounded-full text-xs md:text-sm text-[#192028] hover:bg-[#F3F4F6] transition-colors shadow-sm border border-[#E5E7EB]"
               >
-                {quickPrompt?.label}
+                {quickPrompt.label}
               </Button>
             ),
           )}

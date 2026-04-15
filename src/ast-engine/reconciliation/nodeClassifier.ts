@@ -1,4 +1,4 @@
-﻿import { NodeClassification, NodeInventory } from "./types";
+import { NodeClassification, NodeInventory } from "./types";
 import { buildFingerprint } from "./nodeInventory";
 
 const isClassifiedFingerprint = (

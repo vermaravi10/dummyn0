@@ -644,9 +644,9 @@ export function SafeIframe({
 
   if (error || loadTimeout) {
     return (
-      <div className="flex flex-col items-center justify-center h-full bg-[#F8FAFC] p-4">
-        <AlertCircle className="w-8 h-8 text-[#6A6E72] mb-2" />
-        <p className="text-sm text-[#6A6E72] text-center mb-2">
+      <div className="flex flex-col items-center justify-center h-full bg-[var(--n0-bg-soft-2)] p-4">
+        <AlertCircle className="w-8 h-8 text-[var(--n0-text-secondary)] mb-2" />
+        <p className="text-sm text-[var(--n0-text-secondary)] text-center mb-2">
           {error
             ? "Failed to load preview. The app may have errors."
             : "Preview is taking too long to load."}
@@ -665,8 +665,8 @@ export function SafeIframe({
   return (
     <div ref={containerRef} className="relative w-full h-full">
       {loading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#F8FAFC] z-20">
-          <div className="text-sm text-[#6A6E72]">Loading preview...</div>
+        <div className="absolute inset-0 flex items-center justify-center bg-[var(--n0-bg-soft-2)] z-10">
+          <div className="text-sm text-[var(--n0-text-secondary)]">Loading preview...</div>
         </div>
       )}
       <iframe
@@ -884,3 +884,4 @@ export function TabletFrame({
     </div>
   );
 }
+

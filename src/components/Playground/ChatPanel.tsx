@@ -280,7 +280,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     <div
       className={cn(
         "flex flex-col h-full",
-        isMobile ? "bg-white" : "rounded-2xl border border-[#E3ECF5]"
+        isMobile ? "bg-white" : "rounded-2xl border border-[var(--n0-border-primary)]"
       )}
       style={
         !isMobile
@@ -302,7 +302,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
           (suggestions?.length ?? 0) === 0 &&
           (errors?.length ?? 0) === 0 &&
           (questions?.length ?? 0) === 0 ? (
-            <div className="flex-1 flex items-center justify-center text-[#9CA3AF] text-sm py-8">
+            <div className="flex-1 flex items-center justify-center text-[var(--n0-text-muted)] text-sm py-8">
               Start a conversation to begin building...
             </div>
           ) : (
@@ -407,7 +407,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
 
               {/* Thinking Indicator - show when thinking or after thinking ends */}
               {isThinking && (
-                <div className="mt-3 flex items-center gap-2 text-[#6A6E72] text-sm">
+                <div className="flex items-center gap-2 text-[var(--n0-text-secondary)] text-sm">
                   {!thinkingDuration && (
                     <div className="w-4 h-4 border-2 border-[#435260] border-t-transparent rounded-full animate-spin" />
                   )}
@@ -462,36 +462,36 @@ export function MobileProjectFooter() {
 
   return (
     <div
-      className="flex-shrink-0 border-t border-[#E3ECF5] px-4 py-3"
+      className="flex-shrink-0 border-t border-[var(--n0-border-primary)] px-4 py-3"
       style={{ backgroundColor: "#F7F9FF" }}
     >
       <div className="flex items-center justify-between">
         {/* Left - History Icon */}
         <button
           type="button"
-          className="w-10 h-10 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors"
+          className="w-10 h-10 flex items-center justify-center rounded-lg text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] hover:text-[var(--n0-text-primary)] transition-colors"
           aria-label="History"
         >
           <History className="w-5 h-5" />
         </button>
 
         {/* Center - View Switch (Chat, Preview, Code) */}
-        <div className="flex items-center gap-1 bg-[#F4F6F9] rounded-2xl p-1 flex-shrink-0">
+        <div className="flex items-center gap-1 bg-[var(--n0-bg-hover)] rounded-2xl p-1 flex-shrink-0">
           <button
             type="button"
             onClick={() => setMobileView("chat")}
             className={cn(
               "w-10 h-10 flex items-center justify-center rounded-2xl transition-all duration-200",
               mobileView === "chat"
-                ? "bg-white shadow-sm text-[#435260]"
-                : "text-[#6A6E72] hover:text-[#192028]"
+                ? "bg-white shadow-sm text-[var(--n0-text-strong)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
             )}
             aria-label="Chat"
           >
             <MessageSquare
               className={cn(
                 "w-5 h-5",
-                mobileView === "chat" ? "text-[#435260]" : "text-[#6A6E72]"
+                mobileView === "chat" ? "text-[var(--n0-text-strong)]" : "text-[var(--n0-text-secondary)]"
               )}
             />
           </button>
@@ -501,15 +501,15 @@ export function MobileProjectFooter() {
             className={cn(
               "w-10 h-10 flex items-center justify-center rounded-2xl transition-all duration-200",
               mobileView === "preview"
-                ? "bg-white shadow-sm text-[#435260]"
-                : "text-[#6A6E72] hover:text-[#192028]"
+                ? "bg-white shadow-sm text-[var(--n0-text-strong)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
             )}
             aria-label="Preview"
           >
             <Eye
               className={cn(
                 "w-5 h-5",
-                mobileView === "preview" ? "text-[#435260]" : "text-[#6A6E72]"
+                mobileView === "preview" ? "text-[var(--n0-text-strong)]" : "text-[var(--n0-text-secondary)]"
               )}
             />
           </button>
@@ -523,17 +523,17 @@ export function MobileProjectFooter() {
             className={cn(
               "w-10 h-10 flex items-center justify-center rounded-2xl transition-all duration-200 relative",
               mobileView === "code"
-                ? "bg-white shadow-sm text-[#435260]"
-                : "text-[#6A6E72] hover:text-[#192028]",
+                ? "bg-white shadow-sm text-[var(--n0-text-strong)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
               isFilesystemEmpty &&
-                "opacity-50 cursor-not-allowed hover:text-[#6A6E72]"
+                "opacity-50 cursor-not-allowed hover:text-[var(--n0-text-secondary)]"
             )}
             aria-label={isFilesystemEmpty ? "Code (Restricted)" : "Code"}
           >
             <SquareCode
               className={cn(
                 "w-5 h-5",
-                mobileView === "code" ? "text-[#435260]" : "text-[#6A6E72]",
+                mobileView === "code" ? "text-[var(--n0-text-strong)]" : "text-[var(--n0-text-secondary)]",
                 isFilesystemEmpty && "opacity-50"
               )}
             />
@@ -542,7 +542,7 @@ export function MobileProjectFooter() {
 
         {/* Right - More Options Icon */}
         <button
-          className="w-10 h-10 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors"
+          className="w-10 h-10 flex items-center justify-center rounded-lg text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] hover:text-[var(--n0-text-primary)] transition-colors"
           aria-label="More options"
           type="button"
         >
@@ -552,3 +552,4 @@ export function MobileProjectFooter() {
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-﻿import traverse, { NodePath } from "@babel/traverse";
+import traverse, { NodePath } from "@babel/traverse";
 import * as t from "@babel/types";
 import { buildFingerprint } from "./nodeInventory";
 import { NodeClassification, ReconciliationAction } from "./types";

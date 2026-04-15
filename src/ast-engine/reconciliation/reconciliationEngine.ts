@@ -1,4 +1,4 @@
-﻿import generate from "@babel/generator";
+import generate from "@babel/generator";
 import * as t from "@babel/types";
 import { buildInventory } from "./nodeInventory";
 import { classifyNodes } from "./nodeClassifier";

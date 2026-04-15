@@ -18,6 +18,7 @@ import {
   supabaseAnonKey,
 } from "@/lib/api/supabase-session";
 import { useUserStore } from "@/stores/user.store";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 export type Profile = {
   id: string;
@@ -25,6 +26,7 @@ export type Profile = {
   email?: string | null;
   platform_preferences?: string[] | null;
   project_type?: string | null;
+  is_email_verified?: boolean | null;
 };
 
 export type Session = {
@@ -75,7 +77,7 @@ const persistSupabaseSession = (
         name: payload.profile?.full_name ?? null,
         workspaceName: payload.workspaceName ?? null,
       });
-      window.dispatchEvent(new Event("n0-auth-changed"));
+      sessionBoundary.events.emitAuthChanged();
       return;
     }
     clearStoredSession();
@@ -99,20 +101,23 @@ const persistSupabaseSession = (
     email: email || null,
     name: fullName || null,
   });
-  localStorage.setItem("n0_token_type", tokenType);
+  sessionBoundary.storage.setItem(
+    sessionBoundary.storage.keys.tokenType,
+    tokenType
+  );
   if (payload?.workspaceName) {
     setUser({ workspaceName: payload.workspaceName });
   }
-  window.dispatchEvent(new Event("n0-auth-changed"));
+  sessionBoundary.events.emitAuthChanged();
 };
 
 const clearStoredSession = () => {
   if (typeof window === "undefined") return;
   clearStoredTokens();
   useUserStore.getState().clearUser();
-  localStorage.removeItem("n0_token_type");
-  localStorage.removeItem("n0_token_expiry");
-  window.dispatchEvent(new Event("n0-auth-changed"));
+  sessionBoundary.storage.removeItem(sessionBoundary.storage.keys.tokenType);
+  sessionBoundary.storage.removeItem(sessionBoundary.storage.keys.tokenExpiry);
+  sessionBoundary.events.emitAuthChanged();
 };
 
 const toApiError = (
@@ -314,7 +319,7 @@ export const authApi = {
     }
     const emailRedirectTo =
       typeof window !== "undefined"
-        ? `${window.location.origin}/on-boarding`
+        ? `${window.location.origin}/email-verification`
         : undefined;
     const signupUrl = AUTH_ENDPOINTS.signup;
     const res = await fetch(signupUrl, {

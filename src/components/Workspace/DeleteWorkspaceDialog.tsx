@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, Copy, X } from "lucide-react";
+import { AlertTriangle, Check, Copy, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface DeleteWorkspaceDialogProps {
@@ -41,7 +41,7 @@ export function DeleteWorkspaceDialog({
     try {
       await navigator.clipboard.writeText(workspaceName.toLowerCase());
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => setCopied(false), 5000);
     } catch (err) {
       console.error("Failed to copy:", err);
     }
@@ -63,7 +63,7 @@ export function DeleteWorkspaceDialog({
       <DialogContent
         overlayClassName="bg-black/80 z-[1110]"
         className={cn(
-          "max-w-md w-[calc(100%-2rem)] z-[1110] p-0 rounded-[24px] bg-white border border-[#E3ECF5] shadow-2xl overflow-hidden flex flex-col",
+          "max-w-md w-[calc(100%-2rem)] z-[1110] p-0 rounded-[24px] bg-white border border-[var(--n0-border-primary)] shadow-2xl overflow-hidden flex flex-col",
           "fixed left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%]",
           "max-h-[90vh] overflow-y-auto"
         )}
@@ -75,15 +75,15 @@ export function DeleteWorkspaceDialog({
               onOpenChange(false);
               setInputValue("");
             }}
-            className="p-2 hover:bg-[#F4F6F9] rounded-lg transition-colors"
+            className="p-2 hover:bg-[var(--n0-bg-hover)] rounded-lg transition-colors"
             aria-label="Close"
           >
-            <X className="w-5 h-5 text-[#192028]" />
+            <X className="w-5 h-5 text-[var(--n0-text-primary)]" />
           </button>
         </div>
 
         <DialogHeader className="px-6 pt-6 pb-4">
-          <DialogTitle className="text-lg font-semibold text-[#192028] text-left">
+          <DialogTitle className="text-lg font-semibold text-[var(--n0-text-primary)] text-left">
             Delete Workspace
           </DialogTitle>
         </DialogHeader>
@@ -92,19 +92,19 @@ export function DeleteWorkspaceDialog({
           {/* Warning Banner */}
           <div className="flex items-start gap-3 p-3 rounded-lg bg-[#FFF7E5] ">
             <AlertTriangle className="w-5 h-5 text-[#B37700] flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-[#192028] leading-relaxed">
+            <p className="text-sm text-[var(--n0-text-primary)] leading-relaxed">
               You will lose access to all of workspace projects & data.
             </p>
           </div>
 
           {/* Instruction Text with Badge */}
           <div className="space-y-3">
-            <div className="text-sm text-[#192028] leading-relaxed">
+            <div className="text-sm text-[var(--n0-text-primary)] leading-relaxed">
               Enter workspace name{" "}
               <Badge
                 variant="outline"
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-1 py-0.5 mx-1 bg-[#F4F6F9] border-[#E3ECF5] text-[#192028] rounded-md cursor-pointer hover:bg-[#E5E7EB] transition-colors active:scale-95",
+                  "inline-flex items-center gap-1.5 px-1 py-0.5 mx-1 bg-[var(--n0-bg-hover)] border-[var(--n0-border-primary)] text-[var(--n0-text-primary)] rounded-md cursor-pointer hover:bg-[#E5E7EB] transition-colors active:scale-95",
                   copied && "bg-[#D1FAE5] border-[#10B981]"
                 )}
                 onClick={handleCopy}
@@ -113,7 +113,11 @@ export function DeleteWorkspaceDialog({
                 <span className="text-sm font-medium">
                   {workspaceName.toLowerCase()}
                 </span>
-                <Copy className="w-3.5 h-3.5 text-[#6A6E72] flex-shrink-0" />
+                {copied ? (
+                  <Check className="w-3.5 h-3.5 text-[var(--n0-text-success)] flex-shrink-0" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5 text-[var(--n0-text-secondary)] flex-shrink-0" />
+                )}
               </Badge>{" "}
               below & delete workspace to confirm.
             </div>
@@ -156,3 +160,4 @@ export function DeleteWorkspaceDialog({
     </Dialog>
   );
 }
+

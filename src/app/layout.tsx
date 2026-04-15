@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Geist, Stack_Sans_Notch } from "next/font/google";
-import "./globals.css";
+import "./globals.scss";
 import StyledComponentsRegistry from "@/lib/registry";
 import { NotificationProvider } from "@/components/Notification/NotificationProvider";
 import CookieProvider from "@/components/cookies/CookieProvider";

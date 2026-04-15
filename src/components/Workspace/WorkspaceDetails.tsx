@@ -11,6 +11,7 @@ import { notify } from "@/lib/notify";
 import { Upload } from "lucide-react";
 import axios from "axios";
 import { cn } from "@/lib/utils";
+import { resolveApiBaseUrlForPath } from "@/lib/api/base-url";
 
 interface WorkspaceDetailsProps {
   workspace: Workspace;
@@ -125,9 +126,8 @@ export function WorkspaceDetails({
       formData.append("icon", file);
       formData.append("workspaceId", workspace?.id);
 
-      const apiUrl = `${
-        process.env.NEXT_PUBLIC_API_BASE_URL || ""
-      }/api/workspaces/${workspace?.id}/icon`;
+      const apiPath = `/api/workspaces/${workspace?.id}/icon`;
+      const apiUrl = `${resolveApiBaseUrlForPath(apiPath)}${apiPath}`;
       const response = await axios.post(apiUrl, formData, {
         headers: { "Content-Type": "multipart/form-data" },
         timeout: 30000,
@@ -213,7 +213,7 @@ export function WorkspaceDetails({
     <div className="flex flex-col max-h-[80%] min-h-full">
       <div className="space-y-4 flex-1">
         {/* Title */}
-        <h1 className="text-lg font-semibold text-[#192028]">Workspace</h1>
+        <h1 className="text-lg font-semibold text-[var(--n0-text-primary)]">Workspace</h1>
 
         {/* Workspace Icon with Upload */}
         <div className="flex justify-start">
@@ -307,10 +307,10 @@ export function WorkspaceDetails({
         <Separator />
         <div className="space-y-2 flex gap-4 justify-between">
           <div className="flex flex-col gap-2 justify-center items-start">
-            <h3 className="text-xs font-semibold text-[#192028]">
+            <h3 className="text-xs font-semibold text-[var(--n0-text-primary)]">
               Leave Workspace
             </h3>
-            <p className="text-xs text-[#6A6E72]">
+            <p className="text-xs text-[var(--n0-text-secondary)]">
               Transfer ownership to leave the workspace, as you are the sole
               owner.
             </p>
@@ -321,7 +321,7 @@ export function WorkspaceDetails({
               onClick={handleLeave}
               size={"sm"}
               // disabled={workspace.isOwner}
-              className="  border-[#E3ECF5] bg-white hover:bg-[#F4F6F9]"
+              className="  border-[var(--n0-border-primary)] bg-white hover:bg-[var(--n0-bg-hover)]"
             >
               Leave Workspace
             </Button>
@@ -332,10 +332,10 @@ export function WorkspaceDetails({
         {workspace?.isOwner && (
           <div className="space-y-2 gap-4  flex justify-between">
             <div className="flex flex-col gap-2 justify-center items-start">
-              <h3 className="text-xs font-semibold text-[#192028]">
+              <h3 className="text-xs font-semibold text-[var(--n0-text-primary)]">
                 Delete Workspace
               </h3>
-              <p className="text-xs text-[#6A6E72]">
+              <p className="text-xs text-[var(--n0-text-secondary)]">
                 This will permanently delete the workspace and its content. This
                 action is irreversible.
               </p>
@@ -345,7 +345,7 @@ export function WorkspaceDetails({
                 variant="delete"
                 size={"sm"}
                 onClick={handleDelete}
-                className="w-[142px] border-[#D32822] text-[#D32822] bg-white hover:bg-[#F4F6F9]"
+                className="w-[142px] border-[var(--n0-border-danger)] text-[var(--n0-text-danger)] bg-white hover:bg-[var(--n0-bg-hover)]"
               >
                 Delete Workspace
               </Button>
@@ -393,7 +393,7 @@ export function WorkspaceDetails({
             <Button
               variant="secondary"
               onClick={handleCancel}
-              className="border-[#E3ECF5] bg-white hover:bg-[#F4F6F9]"
+              className="border-[var(--n0-border-primary)] bg-white hover:bg-[var(--n0-bg-hover)]"
             >
               Cancel
             </Button>
@@ -410,3 +410,4 @@ export function WorkspaceDetails({
     </div>
   );
 }
+

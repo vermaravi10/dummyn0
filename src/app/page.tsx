@@ -13,14 +13,7 @@ export default function Home() {
   }, []);
 
   return (
-    <main
-      className="relative min-h-screen overflow-x-hidden bg-background"
-      style={{
-        background:
-          "radial-gradient(circle at 50% 35%, rgba(99, 102, 241, 0.08), transparent 60%), linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%)",
-      }}
-    >
-      {/* <HomeAnimation /> */}
+    <main className="home-main-gradient relative min-h-screen overflow-x-hidden bg-background">
       <Header />
       <HeroSection />
     </main>

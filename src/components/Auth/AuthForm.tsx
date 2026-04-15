@@ -15,10 +15,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { auth } from "@/lib/auth/auth-service";
-import { ApiError } from "@/lib/api/client";
-import { notify } from "@/lib/notify";
+import { notify, notifyKey } from "@/lib/notify";
 import { Loader2 } from "lucide-react";
 import { useUserStore } from "@/stores/user.store";
+import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 interface AuthFormProps {
   mode: "login" | "signup";
@@ -99,21 +100,6 @@ export function AuthForm({
     return true;
   };
 
-  const getReadableError = (err: unknown) => {
-    if (err instanceof ApiError) {
-      const payload = err.payload as any;
-      if (payload?.code === "email_not_confirmed") {
-        return "Please verify your email before logging in.";
-      }
-      const candidate = payload?.message || payload?.error || err.message;
-      return typeof candidate === "string"
-        ? candidate
-        : "Something went wrong. Please try again.";
-    }
-    if (err instanceof Error) return err.message;
-    return "Something went wrong. Please try again.";
-  };
-
   const handleOAuth = async (provider: "google" | "github") => {
     if (oauthLoading) return;
     setSubmitError("");
@@ -128,7 +114,7 @@ export function AuthForm({
       }
       window.location.href = url;
     } catch (err) {
-      setSubmitError(getReadableError(err));
+      setSubmitError(appErrorMessage(err, { scope: "auth" }));
     } finally {
       setOauthLoading(null);
     }
@@ -156,27 +142,27 @@ export function AuthForm({
         }
 
         if (typeof window !== "undefined") {
-          if (accessToken) localStorage.setItem("n0_access_token", accessToken);
-          if (refreshToken) {
-            localStorage.setItem("n0_refresh_token", refreshToken);
-          } else {
-            localStorage.removeItem("n0_refresh_token");
+          if (accessToken) {
+            sessionBoundary.auth.login({
+              accessToken,
+              refreshToken: refreshToken ?? null,
+              tokenType: "email",
+            });
           }
-          localStorage.setItem("n0_token_type", "email");
+          sessionBoundary.auth.setAuthFlow("login");
           setUser({
             userId,
             email: email ?? null,
             name: session?.profile?.full_name ?? null,
             workspaceName: session?.workspaceName ?? null,
           });
-          window.dispatchEvent(new Event("n0-auth-changed"));
         }
 
-        notify.success("Logged in successfully.");
+        notifyKey("auth.login.success");
         const needsOnboarding = !session?.profile?.full_name;
         router.push(needsOnboarding ? "/on-boarding" : "/");
       } catch (err: unknown) {
-        setSubmitError(getReadableError(err));
+        setSubmitError(appErrorMessage(err, { scope: "auth" }));
       } finally {
         setIsSubmitting(false);
       }
@@ -202,46 +188,45 @@ export function AuthForm({
         throw new Error("Unable to complete signup. Please try again.");
       }
 
-      notify.success("Signup successful. Please complete your profile.");
+      notify.success("Verification email sent. Please check your inbox.");
       // Defer initialization to onboarding submit.
       if (typeof window !== "undefined") {
         const accessToken = signupRes.data?.session.accessToken;
         const refreshToken = signupRes.data?.session.refreshToken;
-        if (accessToken) localStorage.setItem("n0_access_token", accessToken);
-        if (refreshToken) {
-          localStorage.setItem("n0_refresh_token", refreshToken);
-        } else {
-          localStorage.removeItem("n0_refresh_token");
+        if (accessToken) {
+          sessionBoundary.auth.login({
+            accessToken,
+            refreshToken: refreshToken ?? null,
+            tokenType: "email",
+          });
         }
-        localStorage.setItem("n0_token_type", "email");
+        sessionBoundary.auth.setAuthFlow("signup");
         setUser({ userId, email: email ?? null });
-        window.dispatchEvent(new Event("n0-auth-changed"));
       }
-      router.push("/on-boarding");
+      router.push(`/email-verification?email=${encodeURIComponent(email)}`);
     } catch (err: unknown) {
-      // Handle existing user flows
-      if (err instanceof ApiError) {
-        const payload = err.payload as any;
-        if (payload?.code === "profile_incomplete" && payload?.userId) {
-          if (typeof window !== "undefined") {
-            setUser({ userId: payload.userId, email: payload.email ?? null });
-          }
-          notify.success(
-            "Account already exists. Please complete your profile."
+      const normalized = toAppError(err, { scope: "auth" });
+      if (normalized.code === "auth_profile_incomplete") {
+        const userId =
+          typeof normalized.details?.userId === "string"
+            ? normalized.details.userId
+            : null;
+        const email =
+          typeof normalized.details?.email === "string"
+            ? normalized.details.email
+            : null;
+        if (userId && typeof window !== "undefined") {
+          setUser({ userId, email });
+          notifyKey("auth.signup.accountExists.completeProfile");
+          router.push(
+            `/email-verification?email=${encodeURIComponent(email || "")}`
           );
-          router.push("/on-boarding");
-          setIsSubmitting(false);
-          return;
-        }
-        if (payload?.code === "user_exists") {
-          setSubmitError("Account already exists. Please log in.");
           setIsSubmitting(false);
           return;
         }
       }
 
-      const message = getReadableError(err);
-      setSubmitError(message);
+      setSubmitError(appErrorMessage(normalized, { scope: "auth" }));
     } finally {
       setIsSubmitting(false);
     }
@@ -262,7 +247,7 @@ export function AuthForm({
   return (
     <div className="w-full max-w-[440px] mx-auto px-4 sm:px-0">
       {/* Title */}
-      <h1 className="text-[#192028] text-center font-stackSans text-[clamp(20px,5vw,24px)] sm:text-[clamp(24px,5vw,28px)] leading-normal tracking-[-0.4px] mb-[clamp(1.25rem,4vh,1.5rem)]">
+      <h1 className="text-[var(--n0-text-primary)] text-center font-[var(--font-family-base)] text-[clamp(20px,5vw,24px)] sm:text-[clamp(24px,5vw,28px)] leading-normal tracking-[-0.4px] mb-[clamp(1.25rem,4vh,1.5rem)]">
         {isSignup ? (
           <span className="font-medium">Create your N-Zero account</span>
         ) : (
@@ -379,7 +364,7 @@ export function AuthForm({
               <div className="space-y-2">
                 <label
                   htmlFor="email"
-                  className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[#192028]"
+                  className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[var(--n0-text-primary)]"
                 >
                   Email ID
                 </label>
@@ -392,7 +377,7 @@ export function AuthForm({
                   className={`h-[clamp(2.75rem,6vh,3rem)] rounded-[clamp(0.5rem,2vw,0.75rem)] border text-[clamp(0.813rem,3vw,1rem)] ${
                     emailError
                       ? "border-red-500 focus-visible:ring-red-500"
-                      : "border-[#E5E7EB]"
+                      : "border-[var(--n0-border-secondary)]"
                   }`}
                 />
                 {emailError && emailErrorMessage && (
@@ -407,7 +392,7 @@ export function AuthForm({
                 <div className="space-y-2">
                   <label
                     htmlFor="password"
-                    className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[#192028]"
+                    className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[var(--n0-text-primary)]"
                   >
                     Password
                   </label>
@@ -486,22 +471,22 @@ export function AuthForm({
       <div className="text-center mt-[clamp(1.25rem,4vh,1.5rem)] text-[clamp(0.75rem,3vw,0.875rem)]">
         {isSignup ? (
           <>
-            <span className="text-[#6A6E72]">Already have an account? </span>
+            <span className="text-[var(--n0-text-secondary)]">Already have an account? </span>
             <Button
               variant="link"
               onClick={() => handleModeChange("login")}
-              className="text-[#192028]  hover:text-[#435260] font-medium transition-colors p-0 h-auto"
+              className="text-[var(--n0-text-primary)]  hover:text-[var(--n0-text-strong)] font-medium transition-colors p-0 h-auto"
             >
               Log In
             </Button>
           </>
         ) : (
           <>
-            <span className="text-[#6A6E72]">New To N-Zero? </span>
+            <span className="text-[var(--n0-text-secondary)]">New To N-Zero? </span>
             <Button
               variant="link"
               onClick={() => handleModeChange("signup")}
-              className="text-[#192028] hover:text-[#435260] font-medium transition-colors p-0 h-auto"
+              className="text-[var(--n0-text-primary)] hover:text-[var(--n0-text-strong)] font-medium transition-colors p-0 h-auto"
             >
               Create account
             </Button>
@@ -511,18 +496,18 @@ export function AuthForm({
 
       {/* Terms of Service - Only for signup */}
       {isSignup && showEmailSection && (
-        <div className="text-center mt-[clamp(1.5rem,5vh,2rem)] text-[clamp(0.688rem,2.5vw,0.75rem)] text-[#6A6E72] px-4">
+        <div className="text-center mt-[clamp(1.5rem,5vh,2rem)] text-[clamp(0.688rem,2.5vw,0.75rem)] text-[var(--n0-text-secondary)] px-4">
           By continuing, you agree to the{" "}
           <Link
             href="/terms-of-service"
-            className="text-[#192028] underline hover:text-[#435260]"
+            className="text-[var(--n0-text-primary)] underline hover:text-[var(--n0-text-strong)]"
           >
             Terms of Service
           </Link>{" "}
           and{" "}
           <Link
             href="/privacy-policy"
-            className="text-[#192028] underline hover:text-[#435260]"
+            className="text-[var(--n0-text-primary)] underline hover:text-[var(--n0-text-strong)]"
           >
             Privacy Policy
           </Link>
@@ -532,3 +517,4 @@ export function AuthForm({
     </div>
   );
 }
+

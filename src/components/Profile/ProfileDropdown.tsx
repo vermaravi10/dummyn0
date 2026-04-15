@@ -24,6 +24,8 @@ interface ProfileDropdownProps {
   onSettingsClick?: () => void;
   onSignOut?: () => void;
   onCreateWorkspace?: () => void;
+  /** When true, trigger shows only the avatar (no "User's N-Zero" label). */
+  iconOnly?: boolean;
 }
 
 export function ProfileDropdown({
@@ -31,6 +33,7 @@ export function ProfileDropdown({
   onSettingsClick,
   onSignOut,
   onCreateWorkspace,
+  iconOnly = false,
 }: ProfileDropdownProps) {
   const [open, setOpen] = useState(false);
   const { workspaces, currentWorkspaceId, setCurrentWorkspaceId } =
@@ -50,20 +53,22 @@ export function ProfileDropdown({
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <button
-          className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[#F4F6F9] transition-colors"
+          className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors"
           aria-label="Open profile menu"
         >
           <div className="w-8 h-8 rounded-[8px] bg-[#08061B] flex items-center justify-center text-white text-sm font-medium">
             {user?.initials}
           </div>
-          <span className="hidden md:block text-sm font-medium text-[#192028]">
-            {user?.name?.split(" ")[0]}'s N-Zero
-          </span>
+          {!iconOnly && (
+            <span className="hidden md:block text-sm font-medium text-[var(--n0-text-primary)]">
+              {user?.name?.split(" ")[0]}'s N-Zero
+            </span>
+          )}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="flex  flex-col  py-[12px] gap-3 w-70  bg-white border border-[#E3ECF5] rounded-lg shadow-lg"
+        className="flex  flex-col  py-[12px] gap-3 w-70  bg-white border border-[var(--n0-border-primary)] rounded-lg shadow-lg"
       >
         {/* User Profile */}
         <div className="px-4 ">
@@ -72,10 +77,10 @@ export function ProfileDropdown({
               {user?.initials}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-[#192028] truncate">
+              <p className="text-sm font-semibold text-[var(--n0-text-primary)] truncate">
                 {user?.name}
               </p>
-              <p className="text-xs text-[#6A6E72] truncate">{user.email}</p>
+              <p className="text-xs text-[var(--n0-text-secondary)] truncate">{user.email}</p>
             </div>
           </div>
         </div>
@@ -84,7 +89,7 @@ export function ProfileDropdown({
 
         {/* Workspaces Section */}
         <div className="px-4 ">
-          <DropdownMenuLabel className="text-xs font-semibold text-[#6A6E72] uppercase px-0 py-1">
+          <DropdownMenuLabel className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-0 py-1">
             Workspaces
           </DropdownMenuLabel>
           <div className="space-y-1 gap-2 mt-2">
@@ -93,12 +98,12 @@ export function ProfileDropdown({
                 <button
                   key={workspace.id}
                   onClick={() => setCurrentWorkspaceId(workspace.id)}
-                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[#F4F6F9] transition-colors text-left"
+                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-left"
                 >
-                  <div className="w-6 h-6 rounded bg-[#F2F7FF] flex items-center justify-center text-[#48566A] text-xs font-medium">
+                  <div className="w-6 h-6 rounded bg-[#F2F7FF] flex items-center justify-center text-[var(--n0-text-subtle)] text-xs font-medium">
                     {workspace.name?.charAt(0).toUpperCase()}
                   </div>
-                  <span className="text-sm text-[#48566A]">
+                  <span className="text-sm text-[var(--n0-text-subtle)]">
                     {workspace.name}
                   </span>
                   {workspace.id === currentWorkspaceId && (
@@ -107,13 +112,13 @@ export function ProfileDropdown({
                 </button>
               ))
             ) : (
-              <div className="px-2 py-1.5 text-sm text-[#6A6E72]">
+              <div className="px-2 py-1.5 text-sm text-[var(--n0-text-secondary)]">
                 No workspaces yet.
               </div>
             )}
             <button
               onClick={handleCreateWorkspace}
-              className="w-full flex justify-center items-center gap-3 p-2 rounded-[8px] bg-[#F2F7FF] transition-colors text-sm text-[#48566A] hover:bg-[#E8F0FF]"
+              className="w-full flex justify-center items-center gap-3 p-2 rounded-[8px] bg-[#F2F7FF] transition-colors text-sm text-[var(--n0-text-subtle)] hover:bg-[#E8F0FF]"
             >
               <span className="text-base">+</span>
               <span>Create New</span>
@@ -126,10 +131,10 @@ export function ProfileDropdown({
         {/* Credits Section */}
         <div className="px-4 py-1">
           <div className="flex items-center justify-between mb-2">
-            <DropdownMenuLabel className="text-xs font-bold text-[#48566A]  px-0 py-0">
+            <DropdownMenuLabel className="text-xs font-bold text-[var(--n0-text-subtle)]  px-0 py-0">
               Credits
             </DropdownMenuLabel>
-            <button className="text-xs text-[#435260] flex font-semibold items-center gap-1">
+            <button className="text-xs text-[var(--n0-text-strong)] flex font-semibold items-center gap-1">
               77.2 Left <ChevronRight className="w-3 h-3 " />
             </button>
           </div>
@@ -139,7 +144,7 @@ export function ProfileDropdown({
               style={{ width: "77.2%" }}
             />
           </div>
-          <p className="text-[10px] text-[#6A6E72] mt-2 text- font-semibold">
+          <p className="text-[10px] text-[var(--n0-text-secondary)] mt-2 text- font-semibold">
             Credit Renews on : 29th Sep 2025
           </p>
         </div>
@@ -148,7 +153,7 @@ export function ProfileDropdown({
 
         {/* Settings Section */}
         <div className="px-4 ">
-          <DropdownMenuLabel className="text-xs font-semibold text-[#6A6E72] uppercase px-0 py-1">
+          <DropdownMenuLabel className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-0 py-1">
             Settings
           </DropdownMenuLabel>
           <div className="space-y-1 mt-2">
@@ -162,8 +167,8 @@ export function ProfileDropdown({
                 }}
                 className="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer focus:bg-[#F2F7FF]"
               >
-                <item.icon className="w-4 h-4 text-[#192028]" />
-                <span className="text-sm text-[#48566A]">{item?.label}</span>
+                <item.icon className="w-4 h-4 text-[var(--n0-text-primary)]" />
+                <span className="text-sm text-[var(--n0-text-subtle)]">{item?.label}</span>
               </DropdownMenuItem>
             ))}
           </div>
@@ -173,7 +178,7 @@ export function ProfileDropdown({
 
         {/* Additionals Section */}
         <div className="px-4 ">
-          <DropdownMenuLabel className="text-xs font-semibold text-[#6A6E72] uppercase px-0 py-1">
+          <DropdownMenuLabel className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-0 py-1">
             Additionals
           </DropdownMenuLabel>
           <div className="space-y-1 mt-2">
@@ -182,12 +187,12 @@ export function ProfileDropdown({
                 key={item?.id}
                 className="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer focus:bg-[#F2F7FF]"
               >
-                <item.icon className="w-4 h-4 text-[#192028]" />
-                <span className="text-sm text-[#48566A]">{item?.label}</span>
+                <item.icon className="w-4 h-4 text-[var(--n0-text-primary)]" />
+                <span className="text-sm text-[var(--n0-text-subtle)]">{item?.label}</span>
                 {item?.id === "appearance" && (
                   <div className="ml-auto flex items-center gap-1">
-                    <span className="text-xs text-[#6A6E72]">Light</span>
-                    <ChevronRight className="w-3 h-3 text-[#6A6E72]" />
+                    <span className="text-xs text-[var(--n0-text-secondary)]">Light</span>
+                    <ChevronRight className="w-3 h-3 text-[var(--n0-text-secondary)]" />
                   </div>
                 )}
               </DropdownMenuItem>
@@ -201,7 +206,7 @@ export function ProfileDropdown({
         <div className="px-4 ">
           <DropdownMenuItem
             onClick={onSignOut}
-            className="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer focus:bg-[#F4F6F9] text-[#48566A]"
+            className="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer focus:bg-[var(--n0-bg-hover)] text-[var(--n0-text-subtle)]"
           >
             <signOutItem.icon className="w-4 h-4" />
             <span className="text-sm">{signOutItem?.label}</span>
@@ -211,3 +216,4 @@ export function ProfileDropdown({
     </DropdownMenu>
   );
 }
+

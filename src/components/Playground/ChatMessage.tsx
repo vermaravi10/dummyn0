@@ -12,7 +12,7 @@ function ThinkingIndicator({ event }: { event: ChatMessageEvent }) {
   const isActive = event?.metadata?.isActive;
 
   return (
-    <div className="flex items-center gap-2 text-[#6A6E72] text-sm">
+    <div className="flex items-center gap-2 text-[var(--n0-text-secondary)] text-sm">
       {isActive ? (
         <Loader2 className="w-4 h-4 animate-spin" />
       ) : (
@@ -36,8 +36,8 @@ export function ChatMessage({ message }: ChatMessageProps) {
           "max-w-[85%] min-w-0 rounded-2xl px-4 py-3",
           isBuildMessage ? "py-2" : "py-3",
           isUser
-            ? "bg-[#D4E4FF] text-[#192028]"
-            : "bg-transparent text-[#192028]"
+            ? "bg-[#D4E4FF] text-[var(--n0-text-primary)]"
+            : "bg-transparent text-[var(--n0-text-primary)]"
         )}
       >
         {isUser ? (
@@ -80,15 +80,15 @@ export function ChatMessage({ message }: ChatMessageProps) {
                   return (
                     <div
                       key={key}
-                      className="flex items-center gap-2 px-3 py-2 bg-[#F4F6F9] rounded-lg text-sm"
+                      className="flex items-center gap-2 px-3 py-2 bg-[var(--n0-bg-hover)] rounded-lg text-sm"
                     >
-                      <span className="text-[#6A6E72]">
+                      <span className="text-[var(--n0-text-secondary)]">
                         {event.type === "file_create"
-                          ? "📄 Created"
-                          : "✏️ Updated"}
+                          ? "ðŸ“„ Created"
+                          : "âœï¸ Updated"}
                         :
                       </span>
-                      <span className="font-mono text-[#192028]">
+                      <span className="font-mono text-[var(--n0-text-primary)]">
                         {event?.content}
                       </span>
                     </div>
@@ -99,7 +99,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
                       key={key}
                       className="flex items-center gap-2 px-3 py-2 bg-[#FEE2E2] text-[#DC2626] rounded-lg text-sm"
                     >
-                      <span>⚠️ {event?.content}</span>
+                      <span>âš ï¸ {event?.content}</span>
                     </div>
                   );
                 default:
@@ -112,3 +112,4 @@ export function ChatMessage({ message }: ChatMessageProps) {
     </div>
   );
 }
+

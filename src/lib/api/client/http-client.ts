@@ -1,0 +1,138 @@
+import { ApiError } from "@/lib/api/client";
+import { resolveApiBaseUrlForPath } from "@/lib/api/base-url";
+
+type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+type QueryValue = string | number | boolean | null | undefined;
+
+export type HttpRequestConfig = {
+  path: string;
+  method?: HttpMethod;
+  headers?: Record<string, string>;
+  query?: Record<string, QueryValue>;
+  body?: unknown;
+  signal?: AbortSignal;
+  credentials?: RequestCredentials;
+};
+
+export type HttpClient = {
+  request: <T>(config: HttpRequestConfig) => Promise<T>;
+  get: <T>(
+    path: string,
+    options?: Omit<HttpRequestConfig, "path" | "method">
+  ) => Promise<T>;
+  post: <T>(
+    path: string,
+    body?: unknown,
+    options?: Omit<HttpRequestConfig, "path" | "method" | "body">
+  ) => Promise<T>;
+  put: <T>(
+    path: string,
+    body?: unknown,
+    options?: Omit<HttpRequestConfig, "path" | "method" | "body">
+  ) => Promise<T>;
+  patch: <T>(
+    path: string,
+    body?: unknown,
+    options?: Omit<HttpRequestConfig, "path" | "method" | "body">
+  ) => Promise<T>;
+  delete: <T>(
+    path: string,
+    options?: Omit<HttpRequestConfig, "path" | "method">
+  ) => Promise<T>;
+};
+
+const DEFAULT_HEADERS: Record<string, string> = {
+  "Content-Type": "application/json",
+};
+
+const withQuery = (
+  path: string,
+  query: Record<string, QueryValue> | undefined
+): string => {
+  if (!query || Object.keys(query).length === 0) {
+    return path;
+  }
+  const params = new URLSearchParams();
+  Object.entries(query).forEach(([key, value]) => {
+    if (value === undefined || value === null) return;
+    params.set(key, String(value));
+  });
+  const qs = params.toString();
+  return qs ? `${path}${path.includes("?") ? "&" : "?"}${qs}` : path;
+};
+
+const parseResponse = async (res: Response) => {
+  const contentType = res.headers.get("content-type") ?? "";
+  if (contentType.includes("application/json")) {
+    try {
+      return await res.json();
+    } catch {
+      return null;
+    }
+  }
+  try {
+    return await res.text();
+  } catch {
+    return null;
+  }
+};
+
+const toApiError = (status: number, payload: unknown) => {
+  const message =
+    typeof payload === "object" &&
+    payload !== null &&
+    "message" in payload &&
+    typeof (payload as { message?: unknown }).message === "string"
+      ? ((payload as { message: string }).message ?? "Request failed")
+      : "Request failed";
+  return new ApiError(status, message, payload);
+};
+
+export const createNestHttpClient = (): HttpClient => {
+  const request = async <T>(rawConfig: HttpRequestConfig): Promise<T> => {
+    const config: HttpRequestConfig = {
+      method: rawConfig.method ?? "GET",
+      credentials: rawConfig.credentials ?? "omit",
+      ...rawConfig,
+    };
+
+    const requestPath = withQuery(config.path, config.query);
+    const res = await fetch(`${resolveApiBaseUrlForPath(config.path)}${requestPath}`, {
+      method: config.method,
+      headers: { ...DEFAULT_HEADERS, ...(config.headers ?? {}) },
+      body: config.body !== undefined ? JSON.stringify(config.body) : undefined,
+      signal: config.signal,
+      credentials: config.credentials,
+    });
+
+    const payload = await parseResponse(res);
+    if (!res.ok) {
+      throw toApiError(res.status, payload);
+    }
+    return payload as T;
+  };
+
+  return {
+    request,
+    get: <T>(path: string, options?: Omit<HttpRequestConfig, "path" | "method">) =>
+      request<T>({ ...(options ?? {}), path, method: "GET" }),
+    post: <T>(
+      path: string,
+      body?: unknown,
+      options?: Omit<HttpRequestConfig, "path" | "method" | "body">
+    ) => request<T>({ ...(options ?? {}), path, body, method: "POST" }),
+    put: <T>(
+      path: string,
+      body?: unknown,
+      options?: Omit<HttpRequestConfig, "path" | "method" | "body">
+    ) => request<T>({ ...(options ?? {}), path, body, method: "PUT" }),
+    patch: <T>(
+      path: string,
+      body?: unknown,
+      options?: Omit<HttpRequestConfig, "path" | "method" | "body">
+    ) => request<T>({ ...(options ?? {}), path, body, method: "PATCH" }),
+    delete: <T>(path: string, options?: Omit<HttpRequestConfig, "path" | "method">) =>
+      request<T>({ ...(options ?? {}), path, method: "DELETE" }),
+  };
+};

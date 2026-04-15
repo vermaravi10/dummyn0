@@ -1129,3 +1129,47 @@ export const usePlaygroundStore = create<PlaygroundState>()(
     { name: "playground-store" },
   ),
 );
+
+export const selectCurrentModalProgressInstance = (state: PlaygroundState) => {
+  const byBaseline = state.progressInstances.find(
+    (instance) =>
+      instance.mode === "modal" &&
+      instance.baselineTimestamp === state.currentProgressBaseline,
+  );
+  if (byBaseline) return byBaseline;
+
+  const modalInstances = state.progressInstances.filter(
+    (instance) => instance.mode === "modal",
+  );
+  return modalInstances[modalInstances.length - 1] ?? null;
+};
+
+export const selectCurrentInlineProgressInstance = (state: PlaygroundState) => {
+  const byBaseline = state.progressInstances.find(
+    (instance) =>
+      instance.mode === "inline" &&
+      instance.baselineTimestamp === state.currentProgressBaseline,
+  );
+  if (byBaseline) return byBaseline;
+
+  const inlineInstances = state.progressInstances.filter(
+    (instance) => instance.mode === "inline",
+  );
+  return inlineInstances[inlineInstances.length - 1] ?? null;
+};
+
+export const selectInlineProgressInstances = (state: PlaygroundState) =>
+  state.progressInstances.filter((instance) => instance.mode === "inline");
+
+export const selectCurrentEditTimelineInstance = (state: PlaygroundState) => {
+  const byBaseline = state.editTimelineInstances.find(
+    (instance) =>
+      instance.baselineTimestamp === state.currentEditTimelineBaseline,
+  );
+  if (byBaseline) return byBaseline;
+
+  const withEntries = state.editTimelineInstances.filter(
+    (instance) => instance.entries.length > 0,
+  );
+  return withEntries[withEntries.length - 1] ?? null;
+};

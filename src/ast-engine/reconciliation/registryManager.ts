@@ -1,4 +1,4 @@
-﻿import { InMemoryRegistryEntry } from "./types";
+import { InMemoryRegistryEntry } from "./types";
 
 class RegistryManager {
   private readonly entries = new Map<string, InMemoryRegistryEntry>();

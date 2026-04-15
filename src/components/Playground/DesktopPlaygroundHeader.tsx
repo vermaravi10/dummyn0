@@ -19,7 +19,6 @@ import {
   History,
   PanelLeft,
   RefreshCw,
-  Share2,
   Monitor,
   Tablet,
   Smartphone,
@@ -27,9 +26,11 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { Project } from "./types";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { auth } from "@/lib/auth/auth-service";
 import { assetPath } from "@/lib/assetPath";
+import { ProfileMenu } from "@/components/Profile/ProfileMenu";
+import type { UserProfile } from "@/components/Profile/types";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
 import type { PromptHistorySnapshot as ApiPromptHistorySnapshot } from "@/lib/api/prompts-history";
 import type {
@@ -45,6 +46,8 @@ import { EditTimelineEntry, SuggestionEntry } from "@/stores/playground-store";
 import { ProgressStep } from "@/components/Playground/sse-types";
 import { replaySnapshot } from "@/lib/replay-service";
 import { notify } from "@/lib/notify";
+import { DesktopGitIntegration } from "./GitIntegrationUI";
+import { DesktopShareProject } from "./ShareProjectUI";
 
 // Transform API format back to builder format for replay
 function transformApiToBuilderSnapshot(
@@ -211,10 +214,19 @@ function transformApiToBuilderSnapshot(
 
 interface DesktopPlaygroundHeaderProps {
   project: Project;
+  onConnectGithub?: () => void;
+  onSettingsClick?: () => void;
+  
+  onPublishClick?: () => void;
+  onSignOut?: () => void | Promise<void>;
 }
 
 export function DesktopPlaygroundHeader({
   project,
+  onConnectGithub,
+  onSettingsClick,
+  onSignOut,
+  onPublishClick,
 }: DesktopPlaygroundHeaderProps) {
   const {
     desktopContentView,
@@ -263,6 +275,16 @@ export function DesktopPlaygroundHeader({
       setUserInitials(initials);
     }
   }, [userName, userEmail]);
+
+  const userProfile = useMemo<UserProfile | undefined>(() => {
+    const name = userName || userEmail || "User";
+    return {
+      name,
+      email: userEmail || "",
+      initials: userInitials,
+      workspaceName: null,
+    };
+  }, [userName, userEmail, userInitials]);
 
   // Fetch user data on mount if store is empty (only once)
   useEffect(() => {
@@ -366,7 +388,7 @@ export function DesktopPlaygroundHeader({
 
   return (
     <header
-      className="h-14 flex-shrink-0 border-b border-[#E3ECF5] px-4 grid grid-cols-[380px_1fr_auto] items-center gap-4"
+      className="h-14 flex-shrink-0 border-b border-[var(--n0-border-primary)] px-4 grid grid-cols-[380px_1fr_auto] items-center gap-4"
       style={{ backgroundColor: "#F7F9FF" }}
     >
       {/* Left Section - Matches chat panel width (380px) */}
@@ -402,10 +424,10 @@ export function DesktopPlaygroundHeader({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[#F4F6F9] transition-colors text-sm font-medium text-[#192028] min-w-0 flex-1 max-w-full"
+              className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-sm font-medium text-[var(--n0-text-primary)] min-w-0 flex-1 max-w-full"
             >
               <span className="truncate block">{project.name}</span>
-              <ChevronDown className="w-4 h-4 flex-shrink-0 text-[#6A6E72]" />
+              <ChevronDown className="w-4 h-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56">
@@ -420,7 +442,7 @@ export function DesktopPlaygroundHeader({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors flex-shrink-0"
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] hover:text-[var(--n0-text-primary)] transition-colors flex-shrink-0"
               disabled={isLoadingPrompts || isReplaying}
             >
               <History className="w-4 h-4" />
@@ -432,13 +454,13 @@ export function DesktopPlaygroundHeader({
           >
             {isLoadingPrompts ? (
               <DropdownMenuItem disabled>
-                <span className="text-sm text-[#6A6E72]">
+                <span className="text-sm text-[var(--n0-text-secondary)]">
                   Loading history...
                 </span>
               </DropdownMenuItem>
             ) : promptHistory.length === 0 ? (
               <DropdownMenuItem disabled>
-                <span className="text-sm text-[#6A6E72]">
+                <span className="text-sm text-[var(--n0-text-secondary)]">
                   No history available
                 </span>
               </DropdownMenuItem>
@@ -471,7 +493,7 @@ export function DesktopPlaygroundHeader({
         <button
           type="button"
           onClick={toggleChatSidebar}
-          className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors flex-shrink-0"
+          className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] hover:text-[var(--n0-text-primary)] transition-colors flex-shrink-0"
           aria-label={isChatSidebarOpen ? "Close sidebar" : "Open sidebar"}
         >
           <PanelLeft
@@ -483,15 +505,15 @@ export function DesktopPlaygroundHeader({
       {/* Center Section - View Toggle + Page Selection */}
       <div className="flex items-center gap-3 justify-start">
         {/* Preview/Code Switch Toggle */}
-        <div className="flex items-center h-9 bg-[#F4F6F9] ml-6 rounded-lg p-1">
+        <div className="flex items-center h-9 bg-[var(--n0-bg-hover)] ml-6 rounded-lg p-1">
           <button
             type="button"
             onClick={() => setDesktopContentView("preview")}
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all",
               desktopContentView === "preview"
-                ? "bg-white shadow-sm text-[#192028]"
-                : "text-[#6A6E72] hover:text-[#192028]"
+                ? "bg-white shadow-sm text-[var(--n0-text-primary)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
             )}
           >
             <Eye className="w-4 h-4" />
@@ -506,10 +528,10 @@ export function DesktopPlaygroundHeader({
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all relative",
               desktopContentView === "code"
-                ? "bg-white shadow-sm text-[#192028]"
-                : "text-[#6A6E72] hover:text-[#192028]",
+                ? "bg-white shadow-sm text-[var(--n0-text-primary)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
               isFilesystemEmpty &&
-              "opacity-50 cursor-not-allowed hover:text-[#6A6E72]"
+              "opacity-50 cursor-not-allowed hover:text-[var(--n0-text-secondary)]"
             )}
           >
             <Code2 className="w-4 h-4" />
@@ -517,16 +539,16 @@ export function DesktopPlaygroundHeader({
         </div>
 
         {/* Page Selection Group */}
-        <div className="flex items-center gap-1 ml-10 bg-[#F4F6F9]  rounded-lg px-2 py-1">
+        <div className="flex items-center gap-1 ml-10 bg-[var(--n0-bg-hover)]  rounded-lg px-2 py-1">
           {/* Page Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex items-center gap-1.5 px-2 py-1 rounded-md text-sm font-medium text-[#192028] hover:bg-white/50 transition-colors"
+                className="flex items-center gap-1.5 px-2 py-1 rounded-md text-sm font-medium text-[var(--n0-text-primary)] hover:bg-white/50 transition-colors"
               >
                 <span>Home</span>
-                <ChevronDown className="w-3.5 h-3.5 text-[#6A6E72]" />
+                <ChevronDown className="w-3.5 h-3.5 text-[var(--n0-text-secondary)]" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48">
@@ -580,8 +602,8 @@ export function DesktopPlaygroundHeader({
                 status === "installing" ||
                 status === "starting" ||
                 !filesystem
-                ? "text-[#9CA3AF] cursor-not-allowed opacity-50"
-                : "text-[#6A6E72] hover:bg-white/50 hover:text-[#192028]"
+                ? "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50"
+                : "text-[var(--n0-text-secondary)] hover:bg-white/50 hover:text-[var(--n0-text-primary)]"
             )}
             title={
               !filesystem
@@ -605,13 +627,13 @@ export function DesktopPlaygroundHeader({
           </button>
 
           {/* URL Path */}
-          <div className="flex items-center justify-between gap-1.5 text-sm min-w-[80px] w-32 md:w-40 lg:w-48 text-[#6A6E72] px-2">
+          <div className="flex items-center justify-between gap-1.5 text-sm min-w-[80px] w-32 md:w-40 lg:w-48 text-[var(--n0-text-secondary)] px-2">
             <span className="truncate">/home</span>
-            <ExternalLink className="w-3.5 h-3.5 flex-shrink-0 text-[#6A6E72] hover:text-[#192028] transition-colors cursor-pointer" />
+            <ExternalLink className="w-3.5 h-3.5 flex-shrink-0 text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)] transition-colors cursor-pointer" />
           </div>
 
           {/* Device View Toggle (Desktop/Tablet/Mobile) */}
-          <div className="flex items-center border-l border-[#E3ECF5] pl-2 ml-1">
+          <div className="flex items-center border-l border-[var(--n0-border-primary)] pl-2 ml-1">
             <button
               type="button"
               onClick={toggleDeviceView}
@@ -619,8 +641,8 @@ export function DesktopPlaygroundHeader({
               className={cn(
                 "w-7 h-7 flex items-center justify-center rounded-md transition-colors relative",
                 isPreviewReady
-                  ? "text-[#192028] hover:bg-white/50 cursor-pointer"
-                  : "text-[#9CA3AF] cursor-not-allowed opacity-50"
+                  ? "text-[var(--n0-text-primary)] hover:bg-white/50 cursor-pointer"
+                  : "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50"
               )}
               title={
                 isPreviewReady
@@ -634,13 +656,13 @@ export function DesktopPlaygroundHeader({
               }
             >
               {deviceView === "desktop" && (
-                <Monitor className="w-4 h-4 text-[#435260]" />
+                <Monitor className="w-4 h-4 text-[var(--n0-text-strong)]" />
               )}
               {deviceView === "tablet" && (
-                <Tablet className="w-4 h-4 text-[#435260]" />
+                <Tablet className="w-4 h-4 text-[var(--n0-text-strong)]" />
               )}
               {deviceView === "mobile" && (
-                <Smartphone className="w-4 h-4 text-[#435260]" />
+                <Smartphone className="w-4 h-4 text-[var(--n0-text-strong)]" />
               )}
               {/* Active indicator */}
               {isPreviewReady && (
@@ -653,25 +675,29 @@ export function DesktopPlaygroundHeader({
 
       {/* Right Section */}
       <div className="flex items-center gap-2 justify-self-end">
-        {/* Share Button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-8 w-8 p-0 text-[#6A6E72] hover:text-[#192028]"
-        >
-          <Share2 className="w-4 h-4" />
-        </Button>
+        <DesktopShareProject />
+
+        <DesktopGitIntegration onConnect={onConnectGithub} />
 
         {/* Publish Button */}
-        <Button variant="primary" size="sm" className="h-8 px-4">
+        <Button
+          variant="primary"
+          size="sm"
+          className="h-8 px-4"
+          onClick={onPublishClick}
+        >
           Publish
         </Button>
 
-        {/* Profile Menu */}
-        <div className="w-8 h-8 rounded-[8px] bg-[#435260] flex items-center justify-center text-white text-sm font-medium">
-          {userInitials}
-        </div>
+        {/* Profile Menu - icon only in navbar */}
+        <ProfileMenu
+          user={userProfile}
+          onSettingsClick={onSettingsClick}
+          onSignOut={onSignOut}
+          iconOnly
+        />
       </div>
     </header>
   );
 }
+

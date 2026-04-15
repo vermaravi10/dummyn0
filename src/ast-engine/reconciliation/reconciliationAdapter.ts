@@ -1,4 +1,4 @@
-﻿import * as t from "@babel/types";
+import * as t from "@babel/types";
 import { useCodeStore } from "@/stores/code-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { reconcile } from "./reconciliationEngine";

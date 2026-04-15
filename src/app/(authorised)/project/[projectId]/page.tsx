@@ -8,15 +8,23 @@ import { DesktopPlaygroundHeader } from "@/components/Playground/DesktopPlaygrou
 import { MobilePlaygroundHeader } from "@/components/Playground/MobilePlaygroundHeader";
 import { createProjectFromId } from "@/components/Playground/mock-data";
 import { PlaygroundContentArea } from "@/components/Playground/PlaygroundContentArea";
+import { SettingsModal } from "@/components/Settings/SettingsModal";
+import { SettingsDrawer } from "@/components/Settings/SettingsDrawer";
 import { useSSE } from "@/hooks/useSSE";
-import { notify } from "@/lib/notify";
+import { notifyKey } from "@/lib/notify";
 import { replaySnapshot } from "@/lib/replay-service";
 import { cn } from "@/lib/utils";
 import { clearPlaygroundStores } from "@/lib/store-cleanup";
+import { PublishFlow } from "@/components/Publish/PublishFlow";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { SettingsMenuItemId } from "@/components/Settings/menu-config";
+import { auth } from "@/lib/auth/auth-service";
+import { useUserStore } from "@/stores/user.store";
+import { useRouter } from "next/navigation";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 interface ProjectPageProps {
   params: Promise<{ projectId: string }>;
@@ -37,14 +45,14 @@ function FloatingDeviceToggle() {
 
   return (
     <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-50">
-      <div className="flex items-center gap-1 bg-white rounded-2xl p-1 shadow-lg border border-[#E3ECF5]">
+      <div className="flex items-center gap-1 bg-white rounded-2xl p-1 shadow-lg border border-[var(--n0-border-primary)]">
         <button
           onClick={() => setDeviceView("desktop")}
           className={cn(
             "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
             deviceView === "desktop"
-              ? "bg-[#F4F6F9] text-[#435260]"
-              : "text-[#6A6E72] hover:text-[#192028]"
+              ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-strong)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
           )}
           aria-label="Desktop view"
           title="Desktop"
@@ -56,8 +64,8 @@ function FloatingDeviceToggle() {
           className={cn(
             "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
             deviceView === "tablet"
-              ? "bg-[#F4F6F9] text-[#435260]"
-              : "text-[#6A6E72] hover:text-[#192028]"
+              ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-strong)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
           )}
           aria-label="Tablet view"
           title="Tablet"
@@ -69,8 +77,8 @@ function FloatingDeviceToggle() {
           className={cn(
             "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
             deviceView === "mobile"
-              ? "bg-[#F4F6F9] text-[#435260]"
-              : "text-[#6A6E72] hover:text-[#192028]"
+              ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-strong)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
           )}
           aria-label="Mobile view"
           title="Mobile"
@@ -84,6 +92,16 @@ function FloatingDeviceToggle() {
 
 export default function ProjectPage({ params }: ProjectPageProps) {
   const [isMobile, setIsMobile] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [settingsDrawerOpen, setSettingsDrawerOpen] = useState(false);
+  const [publishFlowOpen, setPublishFlowOpen] = useState(false);
+  const [settingsTargetItem, setSettingsTargetItem] = useState<
+    SettingsMenuItemId | undefined
+  >(undefined);
+  const [settingsModalInstanceKey, setSettingsModalInstanceKey] = useState(0);
+  const [settingsDrawerInstanceKey, setSettingsDrawerInstanceKey] = useState(0);
+  const clearUser = useUserStore((state) => state.clearUser);
+  const router = useRouter();
   const [projectId, setProjectId] = useState<string>("");
   const [project, setProject] = useState<ReturnType<
     typeof createProjectFromId
@@ -110,7 +128,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   useEffect(() => {
     Promise.resolve(params).then((p) => {
       const currentProjectId = p?.projectId;
-      
+
       // Clear stores if projectId changed
       if (prevProjectIdRef.current !== null && prevProjectIdRef.current !== currentProjectId) {
         console.log("[ProjectPage] Project changed, clearing previous project stores", {
@@ -119,7 +137,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
         });
         clearPlaygroundStores(prevProjectIdRef.current);
       }
-      
+
       setProjectId(currentProjectId);
       setProject(createProjectFromId(currentProjectId));
       // Also set in store
@@ -187,7 +205,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
 
       // Start the SSE stream
       startStream(currentPromptValue).catch((error) => {
-        notify.error("Failed to start building your project", error);
+        notifyKey("project.build.start.failed");
         // Reset the flag on error so user can retry
         hasStartedInitialStream.current = false;
       });
@@ -214,15 +232,63 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
+  const openIntegrationsInSettings = (mode: "modal" | "drawer") => {
+    setSettingsTargetItem("integrations");
+    if (mode === "modal") {
+      setSettingsModalInstanceKey((prev) => prev + 1);
+      setSettingsModalOpen(true);
+      return;
+    }
+    setSettingsDrawerInstanceKey((prev) => prev + 1);
+    setSettingsDrawerOpen(true);
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await auth.logout();
+    } catch (err) {
+      console.warn("Logout error", err);
+    } finally {
+      sessionBoundary.auth.logout();
+      clearUser();
+      notifyKey("auth.logout.success");
+      router.push("/");
+    }
+  };
+
+  const handleSettingsClick = () => {
+    setSettingsTargetItem(undefined);
+    setSettingsModalOpen(true);
+  };
+
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#F2F7FF] flex flex-col">
       {/* Headers */}
       {project && (
         <>
           {isMobile ? (
-            <MobilePlaygroundHeader project={project} />
+            <MobilePlaygroundHeader
+              project={project}
+              onConfigureGithub={() => {
+                openIntegrationsInSettings("drawer");
+              }}
+              onSyncEnabledGithub={() => {
+                openIntegrationsInSettings("drawer");
+              }}
+              onSettingsClick={handleSettingsClick}
+              onSignOut={handleSignOut}
+              onPublishClick={() => setPublishFlowOpen(true)}
+            />
           ) : (
-            <DesktopPlaygroundHeader project={project} />
+            <DesktopPlaygroundHeader
+              project={project}
+              onConnectGithub={() => {
+                openIntegrationsInSettings("modal");
+              }}
+              onSettingsClick={handleSettingsClick}
+              onSignOut={handleSignOut}
+              onPublishClick={() => setPublishFlowOpen(true)}
+            />
           )}
         </>
       )}
@@ -239,8 +305,8 @@ export default function ProjectPage({ params }: ProjectPageProps) {
                   mobileView === "chat"
                     ? "translateX(0)"
                     : mobileView === "preview"
-                    ? "translateX(-33.333%)"
-                    : "translateX(-66.666%)",
+                      ? "translateX(-33.333%)"
+                      : "translateX(-66.666%)",
               }}
             >
               <div className="w-1/3 flex-shrink-0 h-full">
@@ -291,6 +357,24 @@ export default function ProjectPage({ params }: ProjectPageProps) {
           </div>
         </main>
       )}
+      <SettingsModal
+        key={`settings-modal-${settingsModalInstanceKey}`}
+        open={settingsModalOpen}
+        onOpenChange={setSettingsModalOpen}
+        initialSelectedItemId={settingsTargetItem}
+      />
+      <SettingsDrawer
+        key={`settings-drawer-${settingsDrawerInstanceKey}`}
+        open={settingsDrawerOpen}
+        onOpenChange={setSettingsDrawerOpen}
+        initialSelectedItemId={settingsTargetItem}
+      />
+      <PublishFlow
+        open={publishFlowOpen}
+        onOpenChange={setPublishFlowOpen}
+        projectName={project?.name ?? "NO New Project"}
+        isMobile={isMobile}
+      />
     </div>
   );
 }

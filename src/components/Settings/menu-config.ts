@@ -10,10 +10,24 @@ import {
   BookOpen,
   HelpCircle,
   LogOut,
+  Globe,
+  BookText,
+  Workflow,
+  Shield,
+  Plug,
+  FileCode2,
+  Cog,
 } from "lucide-react";
 import { MenuSection } from "../Profile/types";
 
 export type SettingsMenuItemId =
+  | "project-settings"
+  | "domains"
+  | "knowledge-base"
+  | "integrations"
+  | "privacy-security"
+  | "connectors"
+  | "website-info"
   | "workspace" // For individual workspace selection
   | "people"
   | "account"
@@ -69,6 +83,47 @@ export const settingsMenuConfig: MenuSection[] = [
 // Separate menu config for Settings Modal/Drawer sidebar
 export const settingsSidebarConfig: MenuSection[] = [
   {
+    id: "projects",
+    title: "PROJECTS",
+    items: [
+      {
+        id: "project-settings",
+        label: "Project Settings",
+        icon: Cog,
+      },
+      {
+        id: "domains",
+        label: "Domains",
+        icon: Globe,
+      },
+      {
+        id: "knowledge-base",
+        label: "Knowledge Base",
+        icon: BookText,
+      },
+      {
+        id: "integrations",
+        label: "Integrations",
+        icon: Workflow,
+      },
+      {
+        id: "privacy-security",
+        label: "Privacy & Security",
+        icon: Shield,
+      },
+      {
+        id: "connectors",
+        label: "Connectors",
+        icon: Plug,
+      },
+      {
+        id: "website-info",
+        label: "Website Info",
+        icon: FileCode2,
+      },
+    ],
+  },
+  {
     id: "workspaces",
     title: "WORKSPACES",
     items: [
@@ -85,7 +140,7 @@ export const settingsSidebarConfig: MenuSection[] = [
     items: [
       {
         id: "account",
-        label: "John Doe",
+        label: "Profile Settings",
         icon: User,
       },
       {

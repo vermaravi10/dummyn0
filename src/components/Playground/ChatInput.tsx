@@ -228,7 +228,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
               ? "Ask N0, What changes you need ?"
               : "What do you want me to build ?"
           }
-          className="w-full resize-none outline-none text-sm text-[#192028] placeholder:text-[#9CA3AF] min-h-[24px] max-h-[120px]"
+          className="w-full resize-none outline-none text-sm text-[var(--n0-text-primary)] placeholder:text-[var(--n0-text-muted)] min-h-[24px] max-h-[120px]"
           rows={1}
         />
       </div>
@@ -290,7 +290,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
 
         <div className="flex items-center gap-2">
           {/* Voice Input */}
-          <button className="w-8 h-8 flex items-center justify-center rounded-full text-[#6A6E72] hover:bg-[#F4F6F9] transition-colors">
+          <button className="w-8 h-8 flex items-center justify-center rounded-full text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] transition-colors">
             <Mic className="w-4 h-4" />
           </button>
 
@@ -342,3 +342,4 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     </div>
   );
 }
+
