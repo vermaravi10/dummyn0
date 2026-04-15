@@ -15,25 +15,73 @@ import type { Result } from "./result";
 import type { AppError } from "@/lib/errors/app-error";
 
 export type AuthApi = {
-  savePersonalization: (input: {
-    name: string;
-    platforms: string[];
-    projectType: string;
-    isEmailVerified: boolean;
+  getOnboardingCurrent: () => Promise<
+    Result<
+      {
+        data: {
+          flow: {
+            key: string;
+            questions: Array<{ key: string } & Record<string, unknown>>;
+          };
+          session: {
+            status: "not_started" | "in_progress" | "completed" | "skipped";
+            answers: Record<string, unknown>;
+            currentQuestionKey: string | null;
+          };
+        };
+      },
+      AppError
+    >
+  >;
+  saveOnboardingCurrent: (input: {
+    answers: Record<string, unknown>;
+    currentQuestionKey?: string;
   }) => Promise<
     Result<
       {
         data: {
           saved: boolean;
+          session: {
+            status: "not_started" | "in_progress" | "completed" | "skipped";
+            answers: Record<string, unknown>;
+            currentQuestionKey: string | null;
+          };
+        };
+      },
+      AppError
+    >
+  >;
+  completeOnboardingCurrent: (input: {
+    answers: Record<string, unknown>;
+  }) => Promise<
+    Result<
+      {
+        data: {
+          completed: boolean;
+          session: {
+            status: "completed";
+            answers: Record<string, unknown>;
+            currentQuestionKey: string | null;
+          };
           user?: {
             id: string;
             email: string | null;
             displayName: string | null;
-            isEmailVerified: boolean | null;
-            metadata?: {
-              platforms?: string[];
-              projectType?: string | null;
-            } | null;
+          };
+        };
+      },
+      AppError
+    >
+  >;
+  skipOnboardingCurrent: () => Promise<
+    Result<
+      {
+        data: {
+          skipped: boolean;
+          session: {
+            status: "skipped";
+            answers: Record<string, unknown>;
+            currentQuestionKey: string | null;
           };
         };
       },

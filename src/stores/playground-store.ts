@@ -120,7 +120,7 @@ interface PlaygroundState {
     id: string;
     project_id: string;
     project_chat_id: string;
-    prompt_id: string;
+    prompt_id: string | null;
     storage_data: any;
     created_at: string;
     updated_at: string;
@@ -130,7 +130,7 @@ interface PlaygroundState {
       id: string;
       project_id: string;
       project_chat_id: string;
-      prompt_id: string;
+      prompt_id: string | null;
       storage_data: any;
       created_at: string;
       updated_at: string;

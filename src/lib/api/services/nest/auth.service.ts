@@ -11,6 +11,16 @@ import { unwrapData } from "@/lib/api/services/nest/common";
 import { useUserStore } from "@/stores/user.store";
 
 type SessionEnvelope = { session: Session };
+type OnboardingSessionStatus = "not_started" | "in_progress" | "completed" | "skipped";
+type OnboardingSession = {
+  status: OnboardingSessionStatus;
+  answers: Record<string, unknown>;
+  currentQuestionKey: string | null;
+};
+type OnboardingFlow = {
+  key: string;
+  questions: Array<{ key: string } & Record<string, unknown>>;
+};
 
 let authListenerInitialized = false;
 
@@ -173,77 +183,171 @@ const clearStoredSession = () => {
   sessionBoundary.events.emitAuthChanged();
 };
 
-export const createNestAuthService = (http: HttpClient) => ({
-  async savePersonalization(input: {
-    name: string;
-    platforms: string[];
-    projectType: string;
-    isEmailVerified: boolean;
-  }) {
-    const name = input.name.trim();
-    if (!name) {
-      throw new ApiError(400, NEST_API_ERROR_MESSAGES.missingUserIdentifier, {
-        code: NEST_API_ERROR_CODES.missingUserId,
-      });
-    }
-    const accessToken = sessionBoundary.auth.getAccessToken();
-    if (!accessToken) {
-      throw new ApiError(401, "Missing access token", {
-        code: NEST_API_ERROR_CODES.unauthorized,
-      });
-    }
+const getAuthHeader = () => {
+  const accessToken = sessionBoundary.auth.getAccessToken();
+  if (!accessToken) {
+    throw new ApiError(401, "Missing access token", {
+      code: NEST_API_ERROR_CODES.unauthorized,
+    });
+  }
+  return { Authorization: `Bearer ${accessToken}` };
+};
 
-    const payload = await http.post<{ data?: Record<string, unknown> }>(
-      NEST_ENDPOINTS.auth.personalization,
+const parseOnboardingSession = (value: unknown): OnboardingSession => {
+  const raw = isRecord(value) ? value : {};
+  const statusCandidate = raw.status;
+  const status: OnboardingSessionStatus =
+    statusCandidate === "not_started" ||
+    statusCandidate === "in_progress" ||
+    statusCandidate === "completed" ||
+    statusCandidate === "skipped"
+      ? statusCandidate
+      : "not_started";
+
+  return {
+    status,
+    answers: isRecord(raw.answers) ? (raw.answers as Record<string, unknown>) : {},
+    currentQuestionKey:
+      typeof raw.currentQuestionKey === "string"
+        ? raw.currentQuestionKey
+        : typeof raw.current_question_key === "string"
+          ? raw.current_question_key
+          : null,
+  };
+};
+
+const parseOnboardingFlow = (
+  value: unknown,
+  questionsInput?: unknown
+): OnboardingFlow => {
+  const raw = isRecord(value) ? value : {};
+  const rawQuestions = Array.isArray(questionsInput)
+    ? questionsInput
+    : Array.isArray(raw.questions)
+      ? raw.questions
+      : [];
+  const questions = rawQuestions
+    .filter(isRecord)
+    .map((question) => {
+      const key =
+        typeof question.key === "string"
+          ? question.key
+          : typeof question.questionKey === "string"
+            ? question.questionKey
+            : "";
+      return { ...question, key };
+    });
+
+  return {
+    key:
+      typeof raw.key === "string"
+        ? raw.key
+        : typeof raw.code === "string"
+          ? raw.code
+        : typeof raw.flowKey === "string"
+          ? raw.flowKey
+          : "default",
+    questions,
+  };
+};
+
+export const createNestAuthService = (http: HttpClient) => ({
+  async getOnboardingCurrent() {
+    const payload = await http.get<{ data?: Record<string, unknown> }>(
+      NEST_ENDPOINTS.auth.onboardingCurrent,
       {
-        name,
-        platforms: input.platforms,
-        projectType: input.projectType,
-        isEmailVerified: input.isEmailVerified,
+        headers: getAuthHeader(),
+      }
+    );
+    const data = unwrapData(payload) as Record<string, unknown>;
+    return {
+      data: {
+        flow: parseOnboardingFlow(data.flow, data.questions),
+        session: parseOnboardingSession(data.session),
+      },
+    };
+  },
+
+  async saveOnboardingCurrent(input: {
+    answers: Record<string, unknown>;
+    currentQuestionKey?: string;
+  }) {
+    const payload = await http.post<{ data?: Record<string, unknown> }>(
+      NEST_ENDPOINTS.auth.onboardingSave,
+      {
+        answers: input.answers,
+        currentQuestionKey: input.currentQuestionKey,
       },
       {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
+        headers: getAuthHeader(),
+      }
+    );
+    const data = unwrapData(payload) as Record<string, unknown>;
+    return {
+      data: {
+        saved: true,
+        session: parseOnboardingSession(data.session),
+      },
+    };
+  },
+
+  async completeOnboardingCurrent(input: {
+    answers: Record<string, unknown>;
+  }) {
+    const payload = await http.post<{ data?: Record<string, unknown> }>(
+      NEST_ENDPOINTS.auth.onboardingComplete,
+      {
+        answers: input.answers,
+      },
+      {
+        headers: getAuthHeader(),
       }
     );
     const data = unwrapData(payload) as Record<string, unknown>;
     const userRaw = (data.user as Record<string, unknown> | undefined) ?? {};
-    const user = userRaw && typeof userRaw === "object"
+    const user = isRecord(userRaw)
       ? {
-          id: typeof userRaw.id === "string" ? userRaw.id : "",
-          email:
-            typeof userRaw.email === "string"
-              ? userRaw.email
-              : null,
-          displayName:
-            typeof userRaw.displayName === "string"
-              ? userRaw.displayName
-              : typeof userRaw.name === "string"
+        id: typeof userRaw.id === "string" ? userRaw.id : "",
+        email: typeof userRaw.email === "string" ? userRaw.email : null,
+        displayName:
+          typeof userRaw.displayName === "string"
+            ? userRaw.displayName
+            : typeof userRaw.name === "string"
               ? userRaw.name
               : null,
-          isEmailVerified:
-            typeof userRaw.isEmailVerified === "boolean"
-              ? userRaw.isEmailVerified
-              : null,
-          metadata:
-            userRaw.metadata && typeof userRaw.metadata === "object"
-              ? {
-                  platforms: Array.isArray((userRaw.metadata as Record<string, unknown>).platforms)
-                    ? ((userRaw.metadata as Record<string, unknown>).platforms as unknown[]).filter(
-                        (item): item is string => typeof item === "string"
-                      )
-                    : undefined,
-                  projectType:
-                    typeof (userRaw.metadata as Record<string, unknown>).projectType === "string"
-                      ? ((userRaw.metadata as Record<string, unknown>).projectType as string)
-                      : null,
-                }
-              : null,
-        }
+      }
       : undefined;
 
-    return { data: { saved: true, user } };
+    return {
+      data: {
+        completed: true,
+        session: {
+          ...parseOnboardingSession(data.session),
+          status: "completed" as const,
+        },
+        user,
+      },
+    };
+  },
+
+  async skipOnboardingCurrent() {
+    const payload = await http.post<{ data?: Record<string, unknown> }>(
+      NEST_ENDPOINTS.auth.onboardingSkip,
+      {},
+      {
+        headers: getAuthHeader(),
+      }
+    );
+    const data = unwrapData(payload) as Record<string, unknown>;
+    return {
+      data: {
+        skipped: true,
+        session: {
+          ...parseOnboardingSession(data.session),
+          status: "skipped" as const,
+        },
+      },
+    };
   },
 
   async login(email: string, password: string): Promise<AuthResponse> {

@@ -436,12 +436,11 @@ const HeroSection = () => {
     const checkOnboarding = async () => {
       setIsCheckingOnboarding(true);
       try {
-        if (userName?.trim()) {
-          return;
-        }
-        const sessionRes = await auth.getSession();
-        const fullName = sessionRes.data?.session?.profile?.full_name;
-        if (!fullName) {
+        const onboarding = await auth.getOnboardingCurrent();
+        const onboardingStatus = onboarding?.data?.session?.status;
+        const needsOnboarding =
+          onboardingStatus === "not_started" || onboardingStatus === "in_progress";
+        if (needsOnboarding) {
           router.push("/on-boarding");
         }
       } catch {
@@ -493,6 +492,23 @@ const HeroSection = () => {
         typeof crypto !== "undefined" && "randomUUID" in crypto
           ? `prj_${crypto.randomUUID()}`
           : `prj_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+
+      if (typeof window !== "undefined") {
+        (window as any).__N0_SEED_DEBUG = {
+          projectId: generatedProjectId,
+          startedAt: Date.now(),
+          promptLength: trimmed.length,
+        };
+        window.setTimeout(() => {
+          const current = (window as any).__N0_SEED_DEBUG;
+          if (current?.projectId === generatedProjectId) {
+            delete (window as any).__N0_SEED_DEBUG;
+          }
+        }, 120000);
+        console.info("[N0 Seed Debug] Seed submit started", {
+          projectId: generatedProjectId,
+        });
+      }
 
       setCurrentProjectId(generatedProjectId);
       setProjectId(generatedProjectId);

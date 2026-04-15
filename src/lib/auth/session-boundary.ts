@@ -1,6 +1,7 @@
 type AuthTokenType = "oauth" | "email";
 type AuthMode = "login" | "signup";
 type AuthFlow = "login" | "signup";
+type OnboardingStatus = "completed" | "skipped";
 
 export const SESSION_STORAGE_KEYS = {
   accessToken: "n0_access_token",
@@ -11,6 +12,7 @@ export const SESSION_STORAGE_KEYS = {
   promptDraft: "n0_prompt_draft",
   onboardingDraft: "n0_onboarding_draft",
   onboardingCompleted: "n0_onboarding_completed",
+  onboardingStatus: "n0_onboarding_status",
 } as const;
 
 export const SESSION_EVENTS = {
@@ -170,8 +172,13 @@ export const sessionBoundary = {
     get: () => getItem(SESSION_STORAGE_KEYS.onboardingDraft),
     set: (value: string) => setItem(SESSION_STORAGE_KEYS.onboardingDraft, value),
     clear: () => removeItem(SESSION_STORAGE_KEYS.onboardingDraft),
-    markCompleted: () => setItem(SESSION_STORAGE_KEYS.onboardingCompleted, "true"),
+    markCompleted: (status: OnboardingStatus = "completed") => {
+      setItem(SESSION_STORAGE_KEYS.onboardingCompleted, "true");
+      setItem(SESSION_STORAGE_KEYS.onboardingStatus, status);
+    },
+    getStatus: () => getItem(SESSION_STORAGE_KEYS.onboardingStatus) as OnboardingStatus | null,
+    clearStatus: () => removeItem(SESSION_STORAGE_KEYS.onboardingStatus),
   },
 };
 
-export type { AuthFlow, AuthMode, AuthTokenType };
+export type { AuthFlow, AuthMode, AuthTokenType, OnboardingStatus };

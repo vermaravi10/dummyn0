@@ -154,7 +154,10 @@ export function AuthForm({
         }
 
         notifyKey("auth.login.success");
-        const needsOnboarding = !session?.profile?.full_name;
+        const onboarding = await auth.getOnboardingCurrent();
+        const onboardingStatus = onboarding?.data?.session?.status;
+        const needsOnboarding =
+          onboardingStatus === "not_started" || onboardingStatus === "in_progress";
         router.push(needsOnboarding ? "/on-boarding" : "/");
       } catch (err: unknown) {
         setSubmitError(appErrorMessage(err, { scope: "auth" }));

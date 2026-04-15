@@ -5,13 +5,19 @@ import { unwrapResult } from "@/lib/api/result";
 export type { Session };
 
 export const auth = {
-  savePersonalization: async (input: {
-    name: string;
-    platforms: string[];
-    projectType: string;
-    isEmailVerified: boolean;
+  getOnboardingCurrent: async () =>
+    unwrapResult(await api.auth.getOnboardingCurrent()),
+  saveOnboardingCurrent: async (input: {
+    answers: Record<string, unknown>;
+    currentQuestionKey?: string;
   }) =>
-    unwrapResult(await api.auth.savePersonalization(input)),
+    unwrapResult(await api.auth.saveOnboardingCurrent(input)),
+  completeOnboardingCurrent: async (input: {
+    answers: Record<string, unknown>;
+  }) =>
+    unwrapResult(await api.auth.completeOnboardingCurrent(input)),
+  skipOnboardingCurrent: async () =>
+    unwrapResult(await api.auth.skipOnboardingCurrent()),
   login: async (email: string, password: string) =>
     unwrapResult(await api.auth.login(email, password)),
   signup: async (email: string, password: string, name?: string) =>

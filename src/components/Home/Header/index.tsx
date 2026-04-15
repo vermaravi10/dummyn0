@@ -17,7 +17,6 @@ import {
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
 import { ProfileMenu } from "@/components/Profile/ProfileMenu";
-import { mockUserProfile } from "@/components/Workspace/mock-data";
 import { SettingsModal } from "@/components/Settings/SettingsModal";
 import { CreateWorkspace } from "@/components/Workspace/CreateWorkspace";
 import { notify, notifyKey } from "../../../lib/notify";
@@ -45,6 +44,30 @@ export function Header() {
   const userName = useUserStore((state) => state.name);
   const { setWorkspaces, clearWorkspaces } = useWorkspaceStore();
   const oauthGateRan = useRef(false);
+  const decodeAccessTokenPayload = (token: string) => {
+    try {
+      const [, payloadPart] = token.split(".");
+      if (!payloadPart) return null;
+      const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+      return JSON.parse(atob(normalized)) as Record<string, unknown>;
+    } catch {
+      return null;
+    }
+  };
+  const deriveDisplayName = (nameValue: string, emailValue: string) => {
+    const normalizedName = nameValue.trim();
+    if (normalizedName) return normalizedName;
+    const normalizedEmail = emailValue.trim();
+    if (!normalizedEmail) return "User";
+    const [localPart] = normalizedEmail.split("@");
+    return localPart?.trim() || normalizedEmail;
+  };
+  const fallbackProfile: UserProfile = {
+    name: "User",
+    email: "user@n0.app",
+    initials: "U",
+    workspaceName: null,
+  };
 
   useEffect(() => {
     const checkMobile = () => {
@@ -78,9 +101,10 @@ export function Header() {
       if (oauthGateRan.current && !force) return;
       oauthGateRan.current = true;
       try {
-        const result = await auth.checkProfileGate();
+        const onboarding = await auth.getOnboardingCurrent();
+        const onboardingStatus = onboarding?.data?.session?.status;
         const path = window.location.pathname;
-        if (result.status === "complete") {
+        if (onboardingStatus === "completed" || onboardingStatus === "skipped") {
           if (path === "/on-boarding") {
             router.replace("/");
           }
@@ -139,30 +163,46 @@ export function Header() {
       if (typeof window === "undefined") return;
       const token = sessionBoundary.auth.getAccessToken();
       const storeSnapshot = useUserStore.getState();
-      const uid = storeSnapshot.userId;
-      const email = storeSnapshot.email ?? "";
-      const name = storeSnapshot.name ?? "";
-      const firstName = name.split(" ")[0] || name;
-      const workspaceNameStored = storeSnapshot.workspaceName;
+      let uid = storeSnapshot.userId;
+      let email = storeSnapshot.email ?? "";
+      let name = storeSnapshot.name ?? "";
+      let workspaceNameStored = storeSnapshot.workspaceName;
 
       if (token && !uid) {
-        try {
-          const sessionRes = await auth.getSession();
-          setUser({
-            userId: sessionRes.data?.session.userId ?? null,
-            email: sessionRes.data?.session.email ?? null,
-            name: sessionRes.data?.session.profile?.full_name ?? null,
-            workspaceName: sessionRes.data?.session.workspaceName ?? null,
-          });
-        } catch {
-          // ignore, user may be logged out
+        const payload = decodeAccessTokenPayload(token);
+        if (payload) {
+          uid =
+            (payload.sub as string | undefined) ??
+            (payload.user_id as string | undefined) ??
+            uid;
+          email =
+            (payload.email as string | undefined) ??
+            (payload.user_metadata as { email?: string } | undefined)?.email ??
+            email;
+          name =
+            (payload.user_metadata as { full_name?: string; name?: string } | undefined)
+              ?.full_name ??
+            (payload.user_metadata as { full_name?: string; name?: string } | undefined)
+              ?.name ??
+            (payload.full_name as string | undefined) ??
+            (payload.name as string | undefined) ??
+            name;
+          if (uid || email || name) {
+            setUser({
+              userId: uid ?? null,
+              email: email || null,
+              name: name || null,
+              workspaceName: workspaceNameStored ?? null,
+            });
+          }
         }
       }
 
       const loggedIn = Boolean(token && uid);
       setUserLoggedIn(loggedIn);
       if (loggedIn) {
-        const displayName = name || email || "User";
+        const displayName = deriveDisplayName(name, email);
+        const firstName = displayName.split(" ")[0] || displayName;
         const initials =
           displayName
             .split(" ")
@@ -261,7 +301,7 @@ export function Header() {
               <Gift />
               <Bell />
               <ProfileMenu
-                user={profile ?? mockUserProfile}
+                user={profile ?? fallbackProfile}
                 onSettingsClick={() => setSettingsModalOpen(true)}
                 onSignOut={async () => {
                   try {
@@ -383,7 +423,7 @@ export function Header() {
                   <Gift />
                   <Bell />
                   <ProfileMenu
-                    user={profile ?? mockUserProfile}
+                    user={profile ?? fallbackProfile}
                     onSettingsClick={() => {
                       setSettingsModalOpen(true);
                       setMobileMenuOpen(false);
