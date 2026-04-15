@@ -1,0 +1,733 @@
+"use client";
+import { useUserStore } from "@/stores/user.store";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+import { useCodeStore } from "@/stores/code-store";
+import { usePlaygroundStore } from "@/stores/playground-store";
+import { usePreviewStore } from "@/stores/preview-store";
+import {
+  ChevronDown,
+  Code2,
+  ExternalLink,
+  Eye,
+  History,
+  PanelLeft,
+  RefreshCw,
+  Monitor,
+  Tablet,
+  Smartphone,
+} from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { Project } from "./types";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { assetPath } from "@/lib/assetPath";
+import { ProfileMenu } from "@/components/Profile/ProfileMenu";
+import type { UserProfile } from "@/components/Profile/types";
+import { promptsHistoryApi } from "@/lib/api/prompts-history";
+import type { PromptHistorySnapshot as ApiPromptHistorySnapshot } from "@/lib/api/prompts-history";
+import type {
+  ChatTimelineItem as ApiChatTimelineItem,
+  PreviewEntry as ApiPreviewEntry,
+} from "@/lib/api/prompts-history-types";
+import type {
+  ChatTimelineItem as BuilderChatTimelineItem,
+  PreviewEntry as BuilderPreviewEntry,
+} from "@/lib/snapshot-builder";
+import { ChatMessage } from "@/components/Playground/types";
+import { EditTimelineEntry, SuggestionEntry } from "@/stores/playground-store";
+import { ProgressStep } from "@/components/Playground/sse-types";
+import { replaySnapshot } from "@/lib/replay-service";
+import { notify } from "@/lib/notify";
+import { DesktopGitIntegration } from "./GitIntegrationUI";
+import { DesktopShareProject } from "./ShareProjectUI";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
+
+// Transform API format back to builder format for replay
+function transformApiToBuilderSnapshot(
+  apiSnapshot: ApiPromptHistorySnapshot["storage_data"]
+): {
+  chat: BuilderChatTimelineItem[] | null;
+  code: Array<{ path: string; content: string }> | null;
+  preview: BuilderPreviewEntry[] | null;
+  metadata: {
+    project_id: string;
+    chat_id: string;
+    input_prompt: string;
+  };
+} {
+  const isBuilderSnapshot =
+    Array.isArray(apiSnapshot?.chat) &&
+    apiSnapshot.chat.some(
+      (item: any) =>
+        item &&
+        typeof item === "object" &&
+        item.type === "message" &&
+        "message" in item
+    );
+
+  if (isBuilderSnapshot) {
+    return {
+      chat: (apiSnapshot?.chat as BuilderChatTimelineItem[]) ?? null,
+      code: (apiSnapshot?.code as Array<{ path: string; content: string }>) ?? null,
+      preview: (apiSnapshot?.preview as BuilderPreviewEntry[]) ?? null,
+      metadata: {
+        project_id: apiSnapshot?.metadata?.project_id ?? "",
+        chat_id: apiSnapshot?.metadata?.chat_id ?? "",
+        input_prompt: apiSnapshot?.metadata?.input_prompt ?? "",
+      },
+    };
+  }
+  // Transform chat items
+  const chat: BuilderChatTimelineItem[] = [];
+  if (apiSnapshot?.chat) {
+    for (const item of apiSnapshot.chat) {
+      if (item.type === "message") {
+        // Use events from API if available, otherwise reconstruct from content
+        const events =
+          item.events && item.events.length > 0
+            ? item.events.map((event) => ({
+              type: event.type as
+                | "thinking"
+                | "text"
+                | "code"
+                | "file_create"
+                | "file_update"
+                | "preview_ready"
+                | "error"
+                | "complete",
+              content: event.content,
+              timestamp: event.timestamp,
+              metadata: event.metadata,
+            }))
+            : [
+              {
+                type: "text" as const,
+                content: item.content,
+                timestamp: item.created_at
+                  ? new Date(item.created_at).getTime()
+                  : Date.now(),
+              },
+            ];
+        chat.push({
+          type: "message",
+          id: item.id,
+          timestamp: item.created_at
+            ? new Date(item.created_at).getTime()
+            : Date.now(),
+          message: {
+            id: item.id,
+            role: item.role,
+            content: item.content,
+            events,
+            timestamp: item.created_at
+              ? new Date(item.created_at).getTime()
+              : Date.now(),
+          },
+        });
+      } else if (item.type === "progress") {
+        // Progress items now include full steps array
+        if (item.steps && item.steps.length > 0) {
+          chat.push({
+            type: "progress",
+            id: item.id,
+            timestamp: item.created_at
+              ? new Date(item.created_at).getTime()
+              : Date.now(),
+            steps: item.steps.map((step) => ({
+              id: step.id,
+              label: step.label,
+              status: step.status,
+            })),
+            mode: item.mode || "inline",
+          });
+        }
+      } else if (item.type === "edit_timeline") {
+        // Edit timeline items now include full entries array
+        if (item.entries && item.entries.length > 0) {
+          chat.push({
+            type: "editTimeline",
+            id: item.id,
+            timestamp: item.created_at
+              ? new Date(item.created_at).getTime()
+              : Date.now(),
+            entries: item.entries.map((entry) => ({
+              id: entry.id,
+              type: entry.type,
+              path: entry.path,
+              timestamp: entry.timestamp,
+              duration_ms: entry.duration_ms,
+              status: entry.status,
+              content: entry.content,
+            })),
+          });
+        }
+      } else if (item.type === "suggestion") {
+        chat.push({
+          type: "suggestion",
+          id: item.id,
+          timestamp: item.created_at
+            ? new Date(item.created_at).getTime()
+            : Date.now(),
+          suggestion: {
+            id: item.id,
+            label: item.title,
+            options: item.description?.split(", ") || [],
+            timestamp: item.created_at
+              ? new Date(item.created_at).getTime()
+              : Date.now(),
+          },
+        });
+      } else if (item.type === "error") {
+        chat.push({
+          type: "error",
+          id: item.id,
+          timestamp: item.created_at
+            ? new Date(item.created_at).getTime()
+            : Date.now(),
+          message: item.message,
+          scope: "runtime", // Default scope
+        });
+      }
+    }
+  }
+
+  return {
+    chat: chat.length > 0 ? chat : null,
+    code: apiSnapshot?.code || null,
+    preview: apiSnapshot?.preview
+      ? apiSnapshot.preview.map((p) => ({ url: p.url }))
+      : null,
+    metadata: apiSnapshot?.metadata || {
+      project_id: "",
+      chat_id: "",
+      input_prompt: "",
+    },
+  };
+}
+
+interface DesktopPlaygroundHeaderProps {
+  project: Project;
+  onConnectGithub?: () => void;
+  onSettingsClick?: () => void;
+  
+  onPublishClick?: () => void;
+  onSignOut?: () => void | Promise<void>;
+}
+
+export function DesktopPlaygroundHeader({
+  project,
+  onConnectGithub,
+  onSettingsClick,
+  onSignOut,
+  onPublishClick,
+}: DesktopPlaygroundHeaderProps) {
+  const {
+    desktopContentView,
+    setDesktopContentView,
+    isChatSidebarOpen,
+    toggleChatSidebar,
+    deviceView,
+    toggleDeviceView,
+  } = usePlaygroundStore();
+  const { filesystem, getFilesystemSnapshot } = useCodeStore();
+  const { previewUrl, status, buildPreview } = usePreviewStore();
+  const [userInitials, setUserInitials] = useState<string>("U");
+  const isFetchingRef = useRef(false);
+
+  // Use store state for prompts, subscribe to changes
+  const promptHistory = usePlaygroundStore((state) => state.promptHistory);
+  const setPromptHistory = usePlaygroundStore(
+    (state) => state.setPromptHistory
+  );
+  const [isLoadingPrompts, setIsLoadingPrompts] = useState(false);
+  const [isReplaying, setIsReplaying] = useState(false);
+
+  const { name: userName, email: userEmail } = useUserStore();
+
+  const hasFetchedRef = useRef(false);
+  const isEphemeralSeedProject = (id?: string | null) =>
+    typeof id === "string" && id.startsWith("prj_");
+
+  // Helper function to calculate initials from name/email
+  const calculateInitials = (name: string, email: string): string => {
+    const displayName = name || email || "User";
+    return (
+      displayName
+        .split(" ")
+        .map((p: string) => p[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase() || "U"
+    );
+  };
+
+  // Update initials when store data changes
+  useEffect(() => {
+    const name = userName || "";
+    const email = userEmail || "";
+    if (name || email) {
+      const initials = calculateInitials(name, email);
+      setUserInitials(initials);
+    }
+  }, [userName, userEmail]);
+
+  const userProfile = useMemo<UserProfile | undefined>(() => {
+    const name = userName || userEmail || "User";
+    return {
+      name,
+      email: userEmail || "",
+      initials: userInitials,
+      workspaceName: null,
+    };
+  }, [userName, userEmail, userInitials]);
+
+  // Fetch user data on mount if store is empty (only once)
+  useEffect(() => {
+    // Only fetch once on mount if we haven't fetched yet and store is empty
+    if (hasFetchedRef.current) return;
+    if (userName || userEmail) {
+      hasFetchedRef.current = true;
+      return;
+    }
+
+    const fetchUserData = async () => {
+      // Prevent concurrent fetches
+      if (isFetchingRef.current) return;
+      if (hasFetchedRef.current) return;
+
+      isFetchingRef.current = true;
+      hasFetchedRef.current = true;
+
+      try {
+        const token = sessionBoundary.auth.getAccessToken();
+        if (!token) return;
+        const [, payloadPart] = token.split(".");
+        if (!payloadPart) return;
+        const payload = JSON.parse(
+          atob(payloadPart.replace(/-/g, "+").replace(/_/g, "/"))
+        ) as Record<string, unknown>;
+        const email =
+          (payload.email as string | undefined) ??
+          (payload.user_metadata as { email?: string } | undefined)?.email ??
+          null;
+        const name =
+          (payload.user_metadata as { full_name?: string; name?: string } | undefined)
+            ?.full_name ??
+          (payload.user_metadata as { full_name?: string; name?: string } | undefined)
+            ?.name ??
+          (payload.full_name as string | undefined) ??
+          (payload.name as string | undefined) ??
+          null;
+        const userId =
+          (payload.sub as string | undefined) ??
+          (payload.user_id as string | undefined) ??
+          null;
+        if (name || email || userId) {
+          useUserStore.getState().setUser({
+            name: name ?? null,
+            email,
+            userId,
+          });
+        }
+      } catch (error) {
+        console.warn("Failed to decode access token:", error);
+      } finally {
+        isFetchingRef.current = false;
+      }
+    };
+
+    fetchUserData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Only run once on mount
+
+  // Fetch project prompts on mount and when project changes
+  useEffect(() => {
+    const loadPrompts = async () => {
+      if (!project?.id) return;
+      if (isEphemeralSeedProject(project.id)) {
+        setPromptHistory([]);
+        return;
+      }
+      setIsLoadingPrompts(true);
+      try {
+        const projectPrompts = await promptsHistoryApi.getProjectPrompts(
+          project.id
+        );
+        setPromptHistory(projectPrompts || []);
+      } catch (error) {
+        console.error(
+          "[DesktopPlaygroundHeader] Failed to load prompts:",
+          error
+        );
+        // Don't show error to user, just log it
+      } finally {
+        setIsLoadingPrompts(false);
+      }
+    };
+
+    loadPrompts();
+  }, [project?.id, setPromptHistory]);
+
+  // Handle history item selection
+  const handleHistorySelect = async (historyId: string) => {
+    // console.log('History Select')
+    if (isReplaying) return;
+
+    setIsReplaying(true);
+    try {
+      const apiSnapshot = promptHistory.find((item) => item.id === historyId);
+      // console.log(apiSnapshot, 'API Snapshot');
+      if (apiSnapshot?.storage_data) {
+        // Transform API format to builder format for replay
+        const builderSnapshot = transformApiToBuilderSnapshot(
+          apiSnapshot.storage_data
+        );
+        await replaySnapshot(builderSnapshot);
+        notify.success("History restored");
+      } else {
+        notify.error("Failed to load history snapshot");
+      }
+    } catch (error) {
+      notify.error("Failed to restore history");
+    } finally {
+      setIsReplaying(false);
+    }
+  };
+
+  // Device toggle is only active when preview is ready
+  const isPreviewReady = previewUrl && status === "ready";
+
+  // Check if filesystem has at least one file/folder node
+  const isFilesystemEmpty =
+    !filesystem || !filesystem.children || filesystem.children.size === 0;
+
+  // Keep "code" locked in navbar unless filesystem exists.
+  // If persisted state lands on code without files, force preview.
+  useEffect(() => {
+    if (isFilesystemEmpty && desktopContentView === "code") {
+      setDesktopContentView("preview");
+    }
+  }, [isFilesystemEmpty, desktopContentView, setDesktopContentView]);
+
+  return (
+    <header
+      className="h-14 flex-shrink-0 border-b border-[var(--n0-border-primary)] px-4 grid grid-cols-[380px_1fr_auto] items-center gap-4"
+      style={{ backgroundColor: "#F7F9FF" }}
+    >
+      {/* Left Section - Matches chat panel width (380px) */}
+      <div className="flex items-center gap-2 justify-self-start w-[380px] min-w-[380px]">
+        {/* Logo */}
+        <Link href="/" className="flex items-center flex-shrink-0">
+          <Image
+            src={assetPath("/assets/YottaLogo.svg")}
+            width={40}
+            height={26}
+            alt="N0 Logo"
+            className="h-6 w-auto"
+          />
+        </Link>
+
+        {/* Slash Separator */}
+        <span className="text-[#E3ECF5] text-lg font-light select-none flex-shrink-0">
+          /
+        </span>
+
+        {/* User Avatar */}
+        <div className="w-6 h-6 rounded-md bg-[#D4A574] flex items-center justify-center text-white text-xs font-medium flex-shrink-0">
+          J
+        </div>
+
+        {/* Slash Separator */}
+        <span className="text-[#E3ECF5] text-lg font-light select-none flex-shrink-0">
+          /
+        </span>
+
+        {/* Project Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-sm font-medium text-[var(--n0-text-primary)] min-w-0 flex-1 max-w-full"
+            >
+              <span className="truncate block">{project.name}</span>
+              <ChevronDown className="w-4 h-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-56">
+            <DropdownMenuItem>
+              <span className="truncate">{project.name}</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* History Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] hover:text-[var(--n0-text-primary)] transition-colors flex-shrink-0"
+              disabled={isLoadingPrompts || isReplaying}
+            >
+              <History className="w-4 h-4" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            className="w-64 max-h-96 overflow-y-auto"
+          >
+            {isLoadingPrompts ? (
+              <DropdownMenuItem disabled>
+                <span className="text-sm text-[var(--n0-text-secondary)]">
+                  Loading history...
+                </span>
+              </DropdownMenuItem>
+            ) : promptHistory.length === 0 ? (
+              <DropdownMenuItem disabled>
+                <span className="text-sm text-[var(--n0-text-secondary)]">
+                  No history available
+                </span>
+              </DropdownMenuItem>
+            ) : (
+              promptHistory?.map((prompt) => {
+                const displayText =
+                  prompt.storage_data?.metadata?.input_prompt ||
+                  `Prompt ${new Date(prompt.created_at).toLocaleDateString()}`;
+                const truncatedText =
+                  displayText.length > 50
+                    ? `${displayText.substring(0, 50)}...`
+                    : displayText;
+
+                return (
+                  <DropdownMenuItem
+                    key={prompt?.id}
+                    onClick={() => handleHistorySelect(prompt.id)}
+                    disabled={isReplaying}
+                    className="cursor-pointer"
+                  >
+                    <span className="text-sm truncate">{truncatedText}</span>
+                  </DropdownMenuItem>
+                );
+              })
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Panel Toggle */}
+        <button
+          type="button"
+          onClick={toggleChatSidebar}
+          className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] hover:text-[var(--n0-text-primary)] transition-colors flex-shrink-0"
+          aria-label={isChatSidebarOpen ? "Close sidebar" : "Open sidebar"}
+        >
+          <PanelLeft
+            className={cn("w-4 h-4", isChatSidebarOpen && "rotate-180")}
+          />
+        </button>
+      </div>
+
+      {/* Center Section - View Toggle + Page Selection */}
+      <div className="flex items-center gap-3 justify-start">
+        {/* Preview/Code Switch Toggle */}
+        <div className="flex items-center h-9 bg-[var(--n0-bg-hover)] ml-6 rounded-lg p-1">
+          <button
+            type="button"
+            onClick={() => setDesktopContentView("preview")}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all",
+              desktopContentView === "preview"
+                ? "bg-white shadow-sm text-[var(--n0-text-primary)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
+            )}
+          >
+            <Eye className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => !isFilesystemEmpty && setDesktopContentView("code")}
+            disabled={isFilesystemEmpty}
+            title={
+              isFilesystemEmpty ? "Restricted: No code files available" : "Code"
+            }
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all relative",
+              desktopContentView === "code"
+                ? "bg-white shadow-sm text-[var(--n0-text-primary)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
+              isFilesystemEmpty &&
+              "opacity-50 cursor-not-allowed hover:text-[var(--n0-text-secondary)]"
+            )}
+          >
+            <Code2 className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Page Selection Group */}
+        <div className="flex items-center gap-1 ml-10 bg-[var(--n0-bg-hover)]  rounded-lg px-2 py-1">
+          {/* Page Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="flex items-center gap-1.5 px-2 py-1 rounded-md text-sm font-medium text-[var(--n0-text-primary)] hover:bg-white/50 transition-colors"
+              >
+                <span>Home</span>
+                <ChevronDown className="w-3.5 h-3.5 text-[var(--n0-text-secondary)]" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-48">
+              <DropdownMenuItem>
+                <span>Home</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <span>Dashboard</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <span>Settings</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {/* Vertical Separator */}
+          <div className="h-5 w-px bg-[#E3ECF5]" />
+
+          {/* Refresh Button */}
+          <button
+            type="button"
+            onClick={async () => {
+              if (!filesystem) {
+                console.warn(
+                  "[DesktopPlaygroundHeader] No filesystem available for rebuild"
+                );
+                return;
+              }
+
+              const snapshot = getFilesystemSnapshot();
+              if (!snapshot || snapshot.size === 0) {
+                console.warn(
+                  "[DesktopPlaygroundHeader] No files in filesystem for rebuild"
+                );
+                return;
+              }
+
+              console.log("[DesktopPlaygroundHeader] Rebuilding preview...");
+              // Force rebuild by passing retryCount > 0 to bypass the "already ready" check
+              await buildPreview(snapshot, 1);
+            }}
+            disabled={
+              status === "booting" ||
+              status === "installing" ||
+              status === "starting" ||
+              !filesystem
+            }
+            className={cn(
+              "w-7 h-7 flex items-center justify-center rounded-md transition-colors",
+              status === "booting" ||
+                status === "installing" ||
+                status === "starting" ||
+                !filesystem
+                ? "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50"
+                : "text-[var(--n0-text-secondary)] hover:bg-white/50 hover:text-[var(--n0-text-primary)]"
+            )}
+            title={
+              !filesystem
+                ? "No filesystem available"
+                : status === "booting" ||
+                  status === "installing" ||
+                  status === "starting"
+                  ? "Rebuilding preview..."
+                  : "Rebuild preview (restart webcontainer and regenerate)"
+            }
+          >
+            <RefreshCw
+              className={cn(
+                "w-4 h-4",
+                (status === "booting" ||
+                  status === "installing" ||
+                  status === "starting") &&
+                "animate-spin"
+              )}
+            />
+          </button>
+
+          {/* URL Path */}
+          <div className="flex items-center justify-between gap-1.5 text-sm min-w-[80px] w-32 md:w-40 lg:w-48 text-[var(--n0-text-secondary)] px-2">
+            <span className="truncate">/home</span>
+            <ExternalLink className="w-3.5 h-3.5 flex-shrink-0 text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)] transition-colors cursor-pointer" />
+          </div>
+
+          {/* Device View Toggle (Desktop/Tablet/Mobile) */}
+          <div className="flex items-center border-l border-[var(--n0-border-primary)] pl-2 ml-1">
+            <button
+              type="button"
+              onClick={toggleDeviceView}
+              disabled={!isPreviewReady}
+              className={cn(
+                "w-7 h-7 flex items-center justify-center rounded-md transition-colors relative",
+                isPreviewReady
+                  ? "text-[var(--n0-text-primary)] hover:bg-white/50 cursor-pointer"
+                  : "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50"
+              )}
+              title={
+                isPreviewReady
+                  ? `Current: ${deviceView}. Click to switch to ${deviceView === "desktop"
+                    ? "tablet"
+                    : deviceView === "tablet"
+                      ? "mobile"
+                      : "desktop"
+                  } view`
+                  : "Preview not ready"
+              }
+            >
+              {deviceView === "desktop" && (
+                <Monitor className="w-4 h-4 text-[var(--n0-text-strong)]" />
+              )}
+              {deviceView === "tablet" && (
+                <Tablet className="w-4 h-4 text-[var(--n0-text-strong)]" />
+              )}
+              {deviceView === "mobile" && (
+                <Smartphone className="w-4 h-4 text-[var(--n0-text-strong)]" />
+              )}
+              {/* Active indicator */}
+              {isPreviewReady && (
+                <div className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#435260]" />
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Section */}
+      <div className="flex items-center gap-2 justify-self-end">
+        <DesktopShareProject />
+
+        <DesktopGitIntegration onConnect={onConnectGithub} />
+
+        {/* Publish Button */}
+        <Button
+          variant="primary"
+          size="sm"
+          className="h-8 px-4"
+          onClick={onPublishClick}
+        >
+          Publish
+        </Button>
+
+        {/* Profile Menu - icon only in navbar */}
+        <ProfileMenu
+          user={userProfile}
+          onSettingsClick={onSettingsClick}
+          onSignOut={onSignOut}
+          iconOnly
+        />
+      </div>
+    </header>
+  );
+}
+

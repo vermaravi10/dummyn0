@@ -1,0 +1,1232 @@
+"use client";
+
+import { useEffect, useRef, useCallback } from "react";
+import { sseService } from "@/lib/sse-service";
+import {
+  SSEEvent,
+  ProgressStep,
+  ProgressStepStatus,
+} from "@/components/Playground/sse-types";
+import { usePlaygroundStore } from "@/stores/playground-store";
+import { useCodeStore } from "@/stores/code-store";
+import { usePreviewStore } from "@/stores/preview-store";
+import { promptsHistoryApi } from "@/lib/api/prompts-history";
+import { withPreviewCacheBust } from "@/lib/preview-url";
+import { buildPreviewProxyUrl, isValidPreviewTargetUrl } from "@/lib/preview-proxy";
+
+const DEFAULT_MODEL = "gpt";
+const isEphemeralSeedProject = (id?: string | null) =>
+  typeof id === "string" && id.startsWith("prj_");
+
+export function useSSE(projectId: string): {
+  startStream: (prompt: string) => Promise<void>;
+  sendMessage: (input: {
+    project_id: string;
+    chat_id: string;
+    responses: Array<{
+      q_id: string;
+      q_type: string;
+      content: Record<string, unknown>;
+      skipped: boolean;
+    }>;
+    prompt?: string;
+  }) => Promise<void>;
+  stopStreaming: () => Promise<void>;
+  isConnected: boolean;
+} {
+  const {
+    setIsStreaming,
+    setConversationId,
+    conversationId,
+    addMessage,
+    setThinking,
+    setProgress,
+    updateProgressStep,
+    setInlineProgress,
+    updateInlineProgressStep,
+    addEditEntry,
+    addSuggestion,
+    setMultiselect,
+    setPreviewUrl,
+    addError,
+    setIsGenerating,
+    setDesktopContentView,
+    setMobileView,
+    chatId,
+    setChatId,
+    clearCurrentPrompt,
+    setCurrentPromptValue,
+    createNewEditTimelineInstance,
+    createNewProgressInstance,
+    addQuestion,
+    setStreamState,
+    setPromptHistory,
+    modelFamily,
+  } = usePlaygroundStore();
+
+  // Track if we've already switched to code mode for this stream
+  const hasSwitchedToCodeRef = useRef(false);
+
+  // Collect events for debugging or future use
+  const collectedEventsRef = useRef<SSEEvent[]>([]);
+
+  // Track baseline timestamp for current prompt - only include data after this timestamp in snapshots
+  const currentPromptBaselineRef = useRef<number | null>(null);
+
+  // Track the current prompt value in a ref to ensure it's available when saving snapshots
+  // This prevents issues where the store value might be cleared or not updated yet
+  const currentPromptValueRef = useRef<string | null>(null);
+
+  const toUserFriendlyErrorMessage = useCallback((raw: unknown): string => {
+    const fallback = "Build failed. Please fix the code and try again.";
+    if (raw === null || raw === undefined) return fallback;
+
+    const normalize = (value: string) =>
+      value
+        .replace(/\r?\n+/g, " ")
+        .replace(/\s+/g, " ")
+        .replace(/\\n/g, " ")
+        .trim();
+
+    const extractBest = (value: unknown): string | null => {
+      if (!value) return null;
+      if (typeof value === "string") {
+        const trimmed = value.trim();
+        if (!trimmed) return null;
+        try {
+          const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+          return (
+            extractBest(parsed.error) ||
+            extractBest(parsed.message) ||
+            extractBest(parsed.details) ||
+            extractBest(parsed.data) ||
+            normalize(trimmed)
+          );
+        } catch {
+          const concise =
+            trimmed.match(/Build failure:\s*([^]+?)(?:\{"step"|\"logs\"|$)/i)?.[1] ||
+            trimmed.match(/vite build failed:\s*([^]+?)(?:\{"step"|\"logs\"|$)/i)?.[1] ||
+            trimmed.match(/Type error:\s*([^]+?)(?:\{"step"|\"logs\"|$)/i)?.[1] ||
+            trimmed;
+          return normalize(concise);
+        }
+      }
+      if (typeof value === "object") {
+        const obj = value as Record<string, unknown>;
+        return (
+          extractBest(obj.error) ||
+          extractBest(obj.message) ||
+          extractBest(obj.details) ||
+          extractBest(obj.stderr) ||
+          extractBest(obj.stdout) ||
+          null
+        );
+      }
+      return String(value);
+    };
+
+    const extracted = extractBest(raw);
+    if (!extracted) return fallback;
+    if (extracted.length > 220) {
+      return `${extracted.slice(0, 220).trim()}...`;
+    }
+    return extracted;
+  }, []);
+
+  const refreshPromptHistory = useCallback(
+    async (delayMs = 1500, maxAttempts = 6) => {
+      if (!projectId) return;
+      if (isEphemeralSeedProject(projectId)) return;
+      for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+        if (attempt > 0) {
+          await new Promise((resolve) =>
+            setTimeout(resolve, delayMs * (attempt + 1)),
+          );
+        } else {
+          await new Promise((resolve) => setTimeout(resolve, delayMs));
+        }
+
+      try {
+          const prompts = await promptsHistoryApi.getProjectPrompts(projectId);
+          setPromptHistory(prompts || []);
+          if ((prompts?.length ?? 0) > 0) {
+            return;
+          }
+        } catch (error) {
+          console.error("[useSSE] Failed to refresh prompt history:", error);
+          return;
+        }
+      }
+    },
+    [projectId, setPromptHistory],
+  );
+
+  const handleEvent = useCallback(
+    (event: SSEEvent) => {
+      console.log("Handling event:", event.event_type, event);
+
+      // Collect all events for future POST (except stream lifecycle completion events)
+      if (
+        event.event_type !== "stream.complete" &&
+        event.event_type !== "stream.done"
+      ) {
+        collectedEventsRef.current.push(event);
+      }
+
+      switch (event.event_type) {
+        case "chat.message": { // Append to last assistant message if streaming, otherwise create new
+          const chunkText = (event.payload.chunk ??
+            event.payload.content) as string;
+          if (!chunkText) break;
+          const { messages } = usePlaygroundStore.getState();
+          const lastMessage = messages[messages.length - 1];
+          if (lastMessage?.role === "assistant" && lastMessage.isStreaming) {
+            // Append to existing message
+            const updatedContent = lastMessage.content + chunkText;
+            usePlaygroundStore.getState().updateMessage(lastMessage.id, {
+              content: updatedContent,
+              events: [
+                ...lastMessage.events,
+                {
+                  type: "text",
+                  content: chunkText,
+                  timestamp: Date.now(),
+                },
+              ],
+            });
+          } else {
+            // Create new message
+            addMessage({
+              id: `msg_assistant_${Date.now()}_${Math.random()
+                .toString(36)
+                .substr(2, 9)}`,
+              role: "assistant",
+              content: chunkText,
+              events: [
+                {
+                  type: "text",
+                  content: chunkText,
+                  timestamp: Date.now(),
+                },
+              ],
+              timestamp: Date.now(),
+              isStreaming: true,
+            });
+          }
+          break;
+        }
+
+        case "thinking.start":
+          setThinking(true);
+          break;
+
+        case "thinking.end":
+          // Keep isThinking true to show "Thought for Xs", then hide after delay
+          setThinking(false, event.payload.duration_ms as number);
+          // Hide thinking indicator after 3 seconds
+          setTimeout(() => {
+            setThinking(false);
+          }, 3000);
+          break;
+
+        case "progress.init":
+          const mode = event.payload.mode as "modal" | "inline";
+          const steps = event.payload.steps as ProgressStep[];
+          console.log("progress.init:", {
+            mode,
+            stepsCount: steps.length,
+            steps,
+          });
+          if (mode === "inline") {
+            const baseline = currentPromptBaselineRef.current;
+            if (!baseline) {
+              console.error("[useSSE] progress.init: baseline not set!");
+              return;
+            }
+            setInlineProgress(steps, baseline);
+          } else {
+            const baseline = currentPromptBaselineRef.current;
+            if (!baseline) {
+              console.error("[useSSE] progress.init: baseline not set!");
+              return;
+            }
+            setProgress(mode, steps, baseline);
+          }
+          break;
+
+        case "progress.update": {
+          const stepId = event.payload.step_id as string;
+          const status = event.payload.status as ProgressStepStatus;
+          const baseline = currentPromptBaselineRef.current;
+          if (!baseline) {
+            console.error("[useSSE] progress.update: baseline not set!");
+            break;
+          }
+
+          // Get fresh values from store to check which progress instance contains this step
+          const progressStore = usePlaygroundStore.getState();
+
+          // Check current instance first (most likely)
+          const currentInstance = progressStore.progressInstances.find(
+            (inst) => inst.baselineTimestamp === baseline,
+          );
+
+          if (currentInstance) {
+            const hasInCurrent = currentInstance.steps.some(
+              (s) => s.id === stepId,
+            );
+            if (hasInCurrent) {
+              console.log("Updating progress step in current instance:", {
+                stepId,
+                status,
+                mode: currentInstance.mode,
+                baseline,
+              });
+              if (currentInstance.mode === "inline") {
+                updateInlineProgressStep(stepId, status, baseline);
+              } else {
+                updateProgressStep(stepId, status, baseline);
+              }
+              break;
+            }
+          }
+
+          // Fallback: check all instances (shouldn't happen, but just in case)
+          let found = false;
+          for (const instance of progressStore.progressInstances) {
+            if (instance.steps.some((s) => s.id === stepId)) {
+              console.log("Updating progress step in instance:", {
+                stepId,
+                status,
+                mode: instance.mode,
+                baseline: instance.baselineTimestamp,
+              });
+              if (instance.mode === "inline") {
+                updateInlineProgressStep(
+                  stepId,
+                  status,
+                  instance.baselineTimestamp,
+                );
+              } else {
+                updateProgressStep(stepId, status, instance.baselineTimestamp);
+              }
+              found = true;
+              break;
+            }
+          }
+
+          if (!found) {
+            console.warn(
+              `[useSSE] progress.update: step ${stepId} not found in any progress instance`,
+            );
+          }
+          break;
+        }
+
+        case "progress.transition": {
+          const transitionMode = event.payload.mode as "modal" | "inline";
+          const baseline = currentPromptBaselineRef.current;
+          if (!baseline) {
+            console.error("[useSSE] progress.transition: baseline not set!");
+            // Fallback to legacy behavior
+            usePlaygroundStore.getState().transitionProgress(transitionMode);
+            break;
+          }
+          console.log("progress.transition:", {
+            mode: transitionMode,
+            baseline,
+          });
+          // Use transitionProgress method from store with baseline
+          usePlaygroundStore
+            .getState()
+            .transitionProgress(transitionMode, baseline);
+          break;
+        }
+
+        case "edit.read":
+          {
+            const editBaseline = currentPromptBaselineRef.current;
+            if (!editBaseline) {
+              console.error("[useSSE] edit.read: baseline not set!");
+              break;
+            }
+            addEditEntry(
+              {
+                id: `edit_read_${Date.now()}_${Math.random()
+                  .toString(36)
+                  .substr(2, 9)}`,
+                type: "read",
+                path: event.payload.path as string,
+                timestamp: Date.now(),
+              },
+              editBaseline,
+            );
+            break;
+          }
+          break;
+
+        case "edit.start": {
+          // edit.start may be emitted multiple times with content chunks
+          // Find existing edit.start entry for this path or create new one
+          const editPath = event.payload.path as string;
+          const editContent =
+            (event.payload as { content?: string }).content || "";
+
+          const editBaseline = currentPromptBaselineRef.current;
+          if (!editBaseline) {
+            console.error("[useSSE] edit.start: baseline not set!");
+            break;
+          }
+
+          // Check if there's an existing "start" entry for this path
+          const editStoreState = usePlaygroundStore.getState();
+          const instance = editStoreState.editTimelineInstances.find(
+            (inst) => inst.baselineTimestamp === editBaseline,
+          );
+          const existingEntry = instance?.entries
+            ?.filter((e) => e.path === editPath && e.type === "start")
+            .sort((a, b) => b.timestamp - a.timestamp)[0];
+
+          if (existingEntry) {
+            // Append to existing content (accumulate chunks)
+            const updatedContent = (existingEntry.content || "") + editContent;
+            console.log("Updating existing edit.start entry:", {
+              path: editPath,
+              oldLength: existingEntry.content?.length || 0,
+              newLength: updatedContent.length,
+            });
+            // Update the entry inside the correct instance baseline
+            usePlaygroundStore.setState((state) => {
+              const updatedInstances = state.editTimelineInstances.map(
+                (inst) => {
+                  if (inst.baselineTimestamp !== editBaseline) return inst;
+                  return {
+                    ...inst,
+                    entries: inst.entries.map((e) =>
+                      e.id === existingEntry.id
+                        ? {
+                            ...existingEntry,
+                            content: updatedContent,
+                            timestamp: Date.now(),
+                          }
+                        : e,
+                    ),
+                  };
+                },
+              );
+
+              return {
+                editTimelineInstances: updatedInstances,
+                currentEditTimelineBaseline: editBaseline,
+                editTimeline: updatedInstances.flatMap((inst) => inst.entries),
+              };
+            });
+          } else {
+            // Create new entry
+            console.log("Creating new edit.start entry:", {
+              path: editPath,
+              contentLength: editContent.length,
+            });
+            const newEntry = {
+              id: `edit_start_${Date.now()}_${Math.random()
+                .toString(36)
+                .substr(2, 9)}`,
+              type: "start" as const,
+              path: editPath,
+              timestamp: Date.now(),
+              content: editContent,
+            };
+            addEditEntry(newEntry, editBaseline);
+
+            // Verify entry was added
+            setTimeout(() => {
+              const verifyState = usePlaygroundStore.getState();
+              const addedEntry =
+                verifyState?.editTimeline?.find((e) => e.id === newEntry.id) ??
+                verifyState?.editTimelineInstances
+                  ?.find((inst) => inst.baselineTimestamp === editBaseline)
+                  ?.entries?.find((e) => e.id === newEntry.id);
+              console.log("edit.start: Verified entry in store:", {
+                entryId: newEntry.id,
+                found: !!addedEntry,
+                entryType: addedEntry?.type,
+                entryPath: addedEntry?.path,
+                hasContent: !!addedEntry?.content,
+                contentLength: addedEntry?.content?.length || 0,
+                totalTimelineLength: verifyState?.editTimeline?.length,
+              });
+            }, 0);
+          }
+          break;
+        }
+
+        case "edit.end": {
+          const endPath = event.payload.path as string;
+          const duration_ms = (event.payload as { duration_ms?: number })
+            .duration_ms;
+
+          console.log("edit.end event:", { path: endPath, duration_ms });
+
+          // TEMPORARY: Add delay for testing TypingCode functionality
+          // TODO: Remove this delay after testing
+          const TEST_DELAY_MS = 2500; // 15 seconds delay for testing
+
+          setTimeout(() => {
+            // Get current state to check for start entries
+            const endStoreState = usePlaygroundStore.getState();
+            const startEntries = endStoreState.editTimeline.filter(
+              (e) => e.path === endPath && e.type === "start",
+            );
+
+            console.log(
+              "edit.end: Processing after delay - Found start entries to remove:",
+              {
+                path: endPath,
+                startEntriesCount: startEntries.length,
+                startEntries: startEntries.map((e) => ({
+                  id: e.id,
+                  path: e.path,
+                  contentLength: e.content?.length || 0,
+                })),
+                currentTimelineLength: endStoreState.editTimeline.length,
+              },
+            );
+
+            // Remove the start entry for this path and add end entry
+            // Use the current baseline to add to the correct instance
+            const baseline = currentPromptBaselineRef.current;
+            if (baseline) {
+              const newEntry = {
+                id: `edit_end_${Date.now()}_${Math.random()
+                  .toString(36)
+                  .substr(2, 9)}`,
+                type: "end" as const,
+                path: endPath,
+                timestamp: Date.now(),
+                duration_ms: duration_ms,
+              };
+              // Find and update the instance for this baseline
+              usePlaygroundStore.setState((state) => {
+                const instance = state.editTimelineInstances.find(
+                  (inst) => inst.baselineTimestamp === baseline,
+                );
+                if (instance) {
+                  // Remove start entries for this path and add end entry (deep copy)
+                  const filtered = instance.entries
+                    .filter((e) => !(e.path === endPath && e.type === "start"))
+                    .map((e) => ({ ...e })); // Deep copy
+                  const updatedInstances = state.editTimelineInstances.map(
+                    (inst) =>
+                      inst.baselineTimestamp === baseline
+                        ? { ...inst, entries: [...filtered, { ...newEntry }] } // Deep copy
+                        : inst, // Keep old instances untouched
+                  );
+                  // Legacy support - only update if this is the current baseline
+                  const allEntries = updatedInstances.flatMap(
+                    (inst) => inst.entries,
+                  );
+                  return {
+                    editTimelineInstances: updatedInstances,
+                    editTimeline:
+                      baseline === state.currentEditTimelineBaseline
+                        ? allEntries
+                        : state.editTimeline,
+                  };
+                }
+                return state;
+              });
+            } else {
+              // Fallback to old method if no baseline
+              usePlaygroundStore.setState((state) => {
+                const filtered = state.editTimeline.filter(
+                  (e) => !(e.path === endPath && e.type === "start"),
+                );
+                const newEntry = {
+                  id: `edit_end_${Date.now()}_${Math.random()
+                    .toString(36)
+                    .substr(2, 9)}`,
+                  type: "end" as const,
+                  path: endPath,
+                  timestamp: Date.now(),
+                  duration_ms: duration_ms,
+                };
+                return { editTimeline: filtered.concat(newEntry) };
+              });
+            }
+          }, TEST_DELAY_MS);
+
+          break;
+        }
+
+        case "edit.security_check":
+          {
+            const securityBaseline = currentPromptBaselineRef.current;
+            if (!securityBaseline) {
+              console.error("[useSSE] edit.security_check: baseline not set!");
+              break;
+            }
+            addEditEntry(
+              {
+                id: `edit_security_${Date.now()}_${Math.random()
+                  .toString(36)
+                  .substr(2, 9)}`,
+                type: "security_check",
+                path: event.payload.path as string,
+                timestamp: Date.now(),
+                status: (event.payload as { status: "passed" | "failed" })
+                  .status,
+              },
+              securityBaseline,
+            );
+            break;
+          }
+          break;
+
+        case "suggestion":
+          addSuggestion({
+            id: event.payload.id as string,
+            label: event.payload.label as string,
+            options: event.payload.options as string[],
+            timestamp: Date.now(),
+          });
+          break;
+
+        case "ui.multiselect":
+          setMultiselect({
+            id: event.payload.id as string,
+            title: event.payload.title as string,
+            options: event.payload.options as Array<{
+              id: string;
+              label: string;
+            }>,
+          });
+          break;
+
+        case "error":
+          const runtimeErrorPayload = event.payload as {
+            scope?: string;
+            message?: unknown;
+            details?: unknown;
+          };
+          addError({
+            scope: (runtimeErrorPayload.scope as string) || "runtime",
+            message: toUserFriendlyErrorMessage(
+              runtimeErrorPayload.message ?? runtimeErrorPayload.details,
+            ),
+          });
+          break;
+
+        case "fs.create": {
+          const path = event.payload.path as string;
+          const kind = event.payload.kind as "folder" | "file";
+          useCodeStore.getState().handleFSCreate(path, kind);
+          console.log("FS create:", path, kind);
+          break;
+        }
+
+        case "fs.write":
+        case "fs.patch": {
+          const path = event.payload.path as string;
+          const content = event.payload.content as string;
+          const language = (event.payload.language as string) || undefined;
+
+          // Handle incremental writes with typing effect
+          const codeStore = useCodeStore.getState();
+          codeStore.handleFSWrite(path, content, language);
+          // Keep only the actively written file open.
+          codeStore.openOnlyFile(path);
+
+          // Auto-switch to code mode when first file is written
+          if (!hasSwitchedToCodeRef.current) {
+            const playgroundStore = usePlaygroundStore.getState();
+            if (playgroundStore.desktopContentView !== "code") {
+              setDesktopContentView("code");
+            }
+            if (playgroundStore.mobileView !== "code") {
+              setMobileView("code");
+            }
+            hasSwitchedToCodeRef.current = true;
+          }
+
+          console.log(
+            `${event.event_type}:`,
+            path,
+            `(${content.length} chars)`,
+          );
+          break;
+        }
+
+        case "fs.delete": {
+          const path = event.payload.path as string;
+          useCodeStore.getState().handleFSDelete(path);
+          console.log("FS delete:", path);
+          break;
+        }
+
+        case "chat.operation": {
+          const operation = (event.payload as { operation?: any }).operation;
+          if (!operation?.type || !operation?.file) break;
+
+          const path = operation.file as string;
+          const content = (operation.new_text ?? "") as string;
+
+          if (
+            operation.type === "create_file" ||
+            operation.type === "modify_file"
+          ) {
+            const language = /\.(tsx?|jsx?)$/i.test(path)
+              ? "typescript"
+              : /\.(css|scss)$/i.test(path)
+                ? "css"
+                : /\.json$/i.test(path)
+                  ? "json"
+                  : "text";
+            const codeStore = useCodeStore.getState();
+            codeStore.handleFSWrite(path, content, language, true);
+            codeStore.openOnlyFile(path);
+
+            if (!hasSwitchedToCodeRef.current) {
+              const playgroundStore = usePlaygroundStore.getState();
+              if (playgroundStore.desktopContentView !== "code") {
+                setDesktopContentView("code");
+              }
+              if (playgroundStore.mobileView !== "code") {
+                setMobileView("code");
+              }
+              hasSwitchedToCodeRef.current = true;
+            }
+          } else if (operation.type === "delete_file") {
+            useCodeStore.getState().handleFSDelete(path);
+          }
+
+          break;
+        }
+
+        case "build.start":
+          // Build started - could show in chat or build panel
+          addMessage({
+            id: `msg_build_start_${Date.now()}_${Math.random()
+              .toString(36)
+              .substr(2, 9)}`,
+            role: "assistant",
+            content: "Build started...",
+            events: [
+              {
+                type: "text",
+                content: "Build started...",
+                timestamp: Date.now(),
+              },
+            ],
+            timestamp: Date.now(),
+          });
+          break;
+
+        case "build.log":
+          // Build log - could show in chat or build panel
+          const logLevel = (event.payload as { level: string }).level;
+          const logMessage = (event.payload as { message: string }).message;
+          addMessage({
+            id: `msg_build_log_${Date.now()}_${Math.random()
+              .toString(36)
+              .substr(2, 9)}`,
+            role: "assistant",
+            content: `${logMessage}`,
+            events: [
+              {
+                type: "text",
+                content: `${logMessage}`,
+                timestamp: Date.now(),
+              },
+            ],
+            timestamp: Date.now(),
+          });
+          break;
+
+        case "build.error":
+          const buildErrorPayload = event.payload as {
+            message?: unknown;
+            details?: unknown;
+          };
+          addError({
+            scope: "build",
+            message: toUserFriendlyErrorMessage(
+              buildErrorPayload.message ?? buildErrorPayload.details,
+            ),
+          });
+          break;
+
+        case "version.created":
+          // Version created - backend owned, log for now
+          console.log("Version created:", event.payload);
+          break;
+
+        case "version.deployed":
+          // Version deployed - backend owned, log for now
+          console.log("Version deployed:", event.payload);
+          break;
+
+        case "stream.complete":
+        case "stream.done": {
+          const streamEvent = event as SSEEvent & {
+            deployed_url?: string;
+            deployment?: {
+              url?: string;
+              status?: string;
+              error?: string | null;
+            };
+          };
+          const finishReason = (event.payload as { finish_reason?: string })
+            ?.finish_reason;
+          const isFailed = finishReason === "unknown";
+          const deployedUrl =
+            streamEvent.deployed_url || streamEvent.deployment?.url || null;
+          console.log("[useSSE] stream complete/done event received", {
+            finishReason,
+            isFailed,
+            deployedUrl,
+          });
+          // Mark last streaming message as complete
+          const { messages: allMessages } = usePlaygroundStore.getState();
+          const lastStreamingMessage = allMessages
+            .slice()
+            .reverse()
+            .find((m) => m.role === "assistant" && m.isStreaming);
+          if (lastStreamingMessage) {
+            usePlaygroundStore
+              .getState()
+              .updateMessage(lastStreamingMessage.id, { isStreaming: false });
+          }
+          setIsStreaming(false);
+          setIsGenerating(false);
+          setStreamState("completed");
+
+          if (isFailed) {
+            addError({
+              scope: "runtime",
+              message: "Stream ended with an error",
+            });
+            setCurrentPromptValue(null);
+            collectedEventsRef.current = [];
+          } else {
+            const deploymentError = streamEvent.deployment?.error;
+            if (deploymentError && String(deploymentError).trim()) {
+              addError({
+                scope: "build",
+                message: String(deploymentError),
+              });
+            }
+
+            if (deployedUrl && !isValidPreviewTargetUrl(deployedUrl)) {
+              addError({
+                scope: "build",
+                message:
+                  "Preview URL from the server was invalid; check build output.",
+              });
+              console.warn(
+                "[useSSE] Ignoring non-HTTP deployed_url:",
+                deployedUrl,
+              );
+            } else if (deployedUrl) {
+              const proxiedPreviewUrl = buildPreviewProxyUrl(
+                projectId,
+                deployedUrl,
+              );
+              if (!proxiedPreviewUrl) {
+                addError({
+                  scope: "build",
+                  message: "Could not build preview proxy URL.",
+                });
+              } else {
+                const freshPreviewUrl = withPreviewCacheBust(proxiedPreviewUrl);
+                usePreviewStore.getState().setRawPreviewUrl(deployedUrl);
+                usePreviewStore.getState().setPreviewUrl(freshPreviewUrl);
+                usePreviewStore.getState().setStatus("ready");
+                usePreviewStore.getState().setError(null);
+                setPreviewUrl(freshPreviewUrl);
+              }
+            } else {
+              console.warn(
+                "[useSSE] stream.complete received without deployed_url/deployment.url",
+              );
+            }
+
+            const {
+              desktopContentView: currentDesktopView,
+              mobileView: currentMobileView,
+            } = usePlaygroundStore.getState();
+
+            if (!hasSwitchedToCodeRef.current) {
+              if (currentDesktopView === "code") {
+                setDesktopContentView("preview");
+              }
+              if (currentMobileView === "code") {
+                usePlaygroundStore.getState().setMobileView("preview");
+              }
+            }
+
+            collectedEventsRef.current = [];
+            setCurrentPromptValue(null);
+            refreshPromptHistory(1500, 6);
+
+            useCodeStore.getState().establishEditorSaveBaseline();
+          }
+          if (typeof window !== "undefined") {
+            const seedDebug = (window as any).__N0_SEED_DEBUG as
+              | { projectId?: string }
+              | undefined;
+            if (seedDebug?.projectId === projectId) {
+              delete (window as any).__N0_SEED_DEBUG;
+              console.info("[N0 Seed Debug] Seed flow trace ended", { projectId });
+            }
+          }
+          break;
+        }
+
+        case "chat.question":
+        case "chat.suggestion": {
+          // Handle LLM question events - add to questions array
+          console.log("[useSSE] Question event received:", event.event_type);
+          addQuestion(event as any); // Type assertion needed due to union type
+          // Set stream state to awaiting_question
+          setStreamState("awaiting_question");
+          // Re-enable input but keep stream alive
+          setIsGenerating(false);
+          // Don't set isStreaming to false - stream is still active, just waiting
+          break;
+        }
+
+        case "stream.await_input":
+          // Stream is waiting for user input (legacy - now handled by chat.question/chat.suggestion)
+          // Re-enable input but keep stream alive
+          setIsGenerating(false);
+          setStreamState("awaiting_question");
+          // Don't set isStreaming to false - stream is still active, just waiting
+          break;
+
+        case "stream.failed":
+          // Mark last streaming message as failed
+          const { messages: failedMessages } = usePlaygroundStore.getState();
+          const lastFailedMessage = failedMessages
+            .slice()
+            .reverse()
+            .find((m) => m.role === "assistant" && m.isStreaming);
+          if (lastFailedMessage) {
+            usePlaygroundStore
+              .getState()
+              .updateMessage(lastFailedMessage.id, { isStreaming: false });
+          }
+          setIsStreaming(false);
+          setIsGenerating(false);
+          addError({
+            scope: "runtime",
+            message: "Stream failed",
+          });
+          setCurrentPromptValue(null);
+          break;
+
+        case "stream.error":
+          // Mark last streaming message as failed
+          const { messages: errorMessages } = usePlaygroundStore.getState();
+          const lastErrorMessage = errorMessages
+            .slice()
+            .reverse()
+            .find((m) => m.role === "assistant" && m.isStreaming);
+          if (lastErrorMessage) {
+            usePlaygroundStore
+              .getState()
+              .updateMessage(lastErrorMessage.id, { isStreaming: false });
+          }
+          setIsStreaming(false);
+          setIsGenerating(false);
+          addError({
+            scope: "runtime",
+            message: toUserFriendlyErrorMessage(
+              (event.payload as { message?: unknown; details?: unknown })
+                .message ||
+                (event.payload as { details?: unknown }).details ||
+                "Stream error",
+            ),
+          });
+          setCurrentPromptValue(null);
+          break;
+
+        default:
+          console.log("Unhandled event:", event);
+      }
+    },
+    [
+      addMessage,
+      setThinking,
+      setProgress,
+      setInlineProgress,
+      updateProgressStep,
+      updateInlineProgressStep,
+      addEditEntry,
+      addSuggestion,
+      setMultiselect,
+      setPreviewUrl,
+      addError,
+      setIsStreaming,
+      setIsGenerating,
+      setDesktopContentView,
+      setMobileView,
+      refreshPromptHistory,
+      toUserFriendlyErrorMessage,
+    ],
+  );
+
+  const startStream = useCallback(
+    async (prompt: string) => {
+      try {
+        console.log("[useSSE] ≡ƒÜÇ Starting new stream for prompt:", prompt);
+
+        // Reset the code mode switch flag for new stream
+        hasSwitchedToCodeRef.current = false;
+        // Reset collected events for new stream
+        collectedEventsRef.current = [];
+        // Clear streaming state to ensure files from history don't interfere with new stream typing animation
+        useCodeStore.getState().clearStreamingState();
+        useCodeStore.getState().clearEditorSaveBaseline();
+
+        // Update current prompt value in store and ref
+        setCurrentPromptValue(prompt);
+        currentPromptValueRef.current = prompt; // Keep latest prompt for stream lifecycle
+        // Clear current prompt ID for new stream
+        clearCurrentPrompt();
+
+        // Set baseline timestamp for this prompt - snapshots will only include data after this
+        currentPromptBaselineRef.current = Date.now();
+        console.log(
+          "[useSSE] ≡ƒôì Baseline timestamp set:",
+          currentPromptBaselineRef.current,
+        );
+
+        // Create new instances for edit timeline and progress for this prompt
+        // Old instances remain visible, new ones are created for the new prompt
+        const baseline = currentPromptBaselineRef.current;
+        if (baseline) {
+          createNewEditTimelineInstance(baseline);
+          createNewProgressInstance(baseline);
+          console.log(
+            `[useSSE] Γ£à Created new edit timeline and progress instances for prompt (baseline: ${baseline})`,
+          );
+        }
+
+        // Don't clear preview URL - keep old preview visible in iframe until new one is ready
+        // Only clear the preview snapshot tracking so new preview gets associated with new prompt
+        // The preview panel will continue showing the old preview without rerendering
+        console.log();
+        setIsGenerating(true);
+        setIsStreaming(true);
+
+        // Get conversation ID or generate one
+        const convId = chatId || conversationId || `conversation_${Date.now()}`;
+        setConversationId(convId);
+        if (!chatId) {
+          setChatId(convId);
+        }
+
+        // Single endpoint for stream + follow-up answer flows
+        const sseEndpoint =
+          process.env.NEXT_PUBLIC_SSE_ENDPOINT || "/api/ai/stream";
+
+        const requestPayload = {
+          prompt,
+          user_input: prompt,
+          model_family: modelFamily,
+          requested_model: modelFamily,
+          stream: true,
+          project_id: projectId,
+          chat_id: convId,
+        } as const;
+
+        sseService.connect(
+          sseEndpoint,
+          {
+            onEvent: handleEvent,
+            onError: (error) => {
+              console.error("SSE error:", error);
+              setIsStreaming(false);
+              setIsGenerating(false);
+              addError({
+                scope: "runtime",
+                message: "Connection error",
+                details: error.message,
+              });
+            },
+            onComplete: () => {
+              setIsStreaming(false);
+              setIsGenerating(false);
+            },
+            onOpen: () => {
+              console.log("SSE connection opened");
+            },
+            onClose: () => {
+              console.log("SSE connection closed");
+              setIsStreaming(false);
+              setIsGenerating(false);
+            },
+          },
+          projectId,
+          convId,
+          prompt,
+          requestPayload as unknown as Record<string, unknown>,
+        );
+      } catch (error) {
+        console.error("Failed to start stream:", error);
+        setIsStreaming(false);
+        setIsGenerating(false);
+        addError({
+          scope: "runtime",
+          message: "Failed to start stream",
+          details: error instanceof Error ? error.message : "Unknown error",
+        });
+      }
+    },
+    [
+      projectId,
+      conversationId,
+      modelFamily,
+      setIsGenerating,
+      setIsStreaming,
+      setConversationId,
+      setThinking,
+      setProgress,
+      setInlineProgress,
+      addMessage,
+      addEditEntry,
+      updateProgressStep,
+      updateInlineProgressStep,
+      handleEvent,
+      addError,
+      clearCurrentPrompt,
+      setCurrentPromptValue,
+    ],
+  );
+
+  const sendMessage = useCallback(
+    async (input: {
+      project_id: string;
+      chat_id: string;
+      responses: Array<{
+        q_id: string;
+        q_type: string;
+        content: Record<string, unknown>;
+        skipped: boolean;
+      }>;
+      prompt?: string;
+    }) => {
+      try {
+        console.log("[useSSE] 🚀 Starting follow-up stream", {
+          responses: input.responses.length,
+        });
+
+        // Reset flags for new stream
+        hasSwitchedToCodeRef.current = false;
+        collectedEventsRef.current = [];
+        useCodeStore.getState().clearStreamingState();
+
+        // Baseline timestamp for this turn
+        currentPromptBaselineRef.current = Date.now();
+        const baseline = currentPromptBaselineRef.current;
+        if (baseline) {
+          createNewEditTimelineInstance(baseline);
+          createNewProgressInstance(baseline);
+        }
+
+        setIsGenerating(true);
+        setIsStreaming(true);
+        setStreamState("streaming");
+
+        const convId =
+          conversationId || input.chat_id || `conversation_${Date.now()}`;
+        setConversationId(convId);
+
+        const streamUrl =
+          process.env.NEXT_PUBLIC_SSE_ENDPOINT || "/api/ai/stream";
+
+        const bodyOverride = {
+          ...input,
+          user_input: input.prompt ?? "",
+          model_family: modelFamily,
+          requested_model: modelFamily,
+          stream: true,
+        } as const;
+
+        sseService.connect(
+          streamUrl,
+          {
+            onEvent: handleEvent,
+            onError: (error) => {
+              console.error("SSE error:", error);
+              setIsStreaming(false);
+              setIsGenerating(false);
+              addError({
+                scope: "runtime",
+                message: "Connection error",
+                details: error.message,
+              });
+            },
+            onComplete: () => {
+              setIsStreaming(false);
+              setIsGenerating(false);
+            },
+            onOpen: () => {
+              console.log("SSE follow-up connection opened");
+            },
+            onClose: () => {
+              console.log("SSE follow-up connection closed");
+              setIsStreaming(false);
+              setIsGenerating(false);
+            },
+          },
+          projectId,
+          convId,
+          undefined,
+          bodyOverride as unknown as Record<string, unknown>,
+        );
+      } catch (error) {
+        console.error("Failed to start follow-up stream:", error);
+        setIsStreaming(false);
+        setIsGenerating(false);
+        addError({
+          scope: "runtime",
+          message: "Failed to start follow-up stream",
+          details: error instanceof Error ? error.message : "Unknown error",
+        });
+      }
+    },
+    [
+      projectId,
+      conversationId,
+      modelFamily,
+      setConversationId,
+      setIsGenerating,
+      setIsStreaming,
+      setStreamState,
+      addError,
+      handleEvent,
+      createNewEditTimelineInstance,
+      createNewProgressInstance,
+    ],
+  );
+
+  const stopStreaming = useCallback(async () => {
+    sseService.disconnect();
+    setIsStreaming(false);
+    setIsGenerating(false);
+  }, [setIsStreaming, setIsGenerating]);
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      sseService.disconnect();
+    };
+  }, []);
+
+  return {
+    startStream,
+    sendMessage,
+    stopStreaming,
+    isConnected: sseService.getIsConnected(),
+  };
+}

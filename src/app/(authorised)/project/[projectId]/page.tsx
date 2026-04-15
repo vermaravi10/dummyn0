@@ -1,0 +1,380 @@
+"use client";
+
+import {
+  ChatPanel,
+  MobileProjectFooter,
+} from "@/components/Playground/ChatPanel";
+import { DesktopPlaygroundHeader } from "@/components/Playground/DesktopPlaygroundHeader";
+import { MobilePlaygroundHeader } from "@/components/Playground/MobilePlaygroundHeader";
+import { createProjectFromId } from "@/components/Playground/mock-data";
+import { PlaygroundContentArea } from "@/components/Playground/PlaygroundContentArea";
+import { SettingsModal } from "@/components/Settings/SettingsModal";
+import { SettingsDrawer } from "@/components/Settings/SettingsDrawer";
+import { useSSE } from "@/hooks/useSSE";
+import { notifyKey } from "@/lib/notify";
+import { replaySnapshot } from "@/lib/replay-service";
+import { cn } from "@/lib/utils";
+import { clearPlaygroundStores } from "@/lib/store-cleanup";
+import { PublishFlow } from "@/components/Publish/PublishFlow";
+import { usePlaygroundStore } from "@/stores/playground-store";
+import { usePreviewStore } from "@/stores/preview-store";
+import { Monitor, Smartphone, Tablet } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { SettingsMenuItemId } from "@/components/Settings/menu-config";
+import { auth } from "@/lib/auth/auth-service";
+import { useUserStore } from "@/stores/user.store";
+import { useRouter } from "next/navigation";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
+
+interface ProjectPageProps {
+  params: Promise<{ projectId: string }>;
+}
+
+// Floating Device Toggle Component for Mobile
+function FloatingDeviceToggle() {
+  const { mobileView, deviceView, setDeviceView, previewUrl } =
+    usePlaygroundStore();
+  const { status } = usePreviewStore();
+
+  const isPreviewReady = previewUrl && status === "ready";
+
+  // Only show when in preview mode and preview is ready
+  if (mobileView !== "preview" || !isPreviewReady) {
+    return null;
+  }
+
+  return (
+    <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-50">
+      <div className="flex items-center gap-1 bg-white rounded-2xl p-1 shadow-lg border border-[var(--n0-border-primary)]">
+        <button
+          onClick={() => setDeviceView("desktop")}
+          className={cn(
+            "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
+            deviceView === "desktop"
+              ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-strong)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
+          )}
+          aria-label="Desktop view"
+          title="Desktop"
+        >
+          <Monitor className="w-4 h-4" />
+        </button>
+        <button
+          onClick={() => setDeviceView("tablet")}
+          className={cn(
+            "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
+            deviceView === "tablet"
+              ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-strong)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
+          )}
+          aria-label="Tablet view"
+          title="Tablet"
+        >
+          <Tablet className="w-4 h-4" />
+        </button>
+        <button
+          onClick={() => setDeviceView("mobile")}
+          className={cn(
+            "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
+            deviceView === "mobile"
+              ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-strong)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
+          )}
+          aria-label="Mobile view"
+          title="Mobile"
+        >
+          <Smartphone className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function ProjectPage({ params }: ProjectPageProps) {
+  const [isMobile, setIsMobile] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [settingsDrawerOpen, setSettingsDrawerOpen] = useState(false);
+  const [publishFlowOpen, setPublishFlowOpen] = useState(false);
+  const [settingsTargetItem, setSettingsTargetItem] = useState<
+    SettingsMenuItemId | undefined
+  >(undefined);
+  const [settingsModalInstanceKey, setSettingsModalInstanceKey] = useState(0);
+  const [settingsDrawerInstanceKey, setSettingsDrawerInstanceKey] = useState(0);
+  const clearUser = useUserStore((state) => state.clearUser);
+  const router = useRouter();
+  const [projectId, setProjectId] = useState<string>("");
+  const [project, setProject] = useState<ReturnType<
+    typeof createProjectFromId
+  > | null>(null);
+  const {
+    mobileView,
+    isChatSidebarOpen,
+    currentPromptValue,
+    setCurrentPromptValue,
+    setDesktopContentView,
+    setProjectId: setStoreProjectId,
+    projectId: storeProjectId,
+    setPromptHistory,
+    isStreaming,
+    promptHistory,
+  } = usePlaygroundStore();
+
+  // Track if we've already started the initial stream
+  const hasStartedInitialStream = useRef(false);
+  const prevProjectIdRef = useRef<string | null>(null);
+  const hasReplayedHistoryRef = useRef(false);
+
+  // Resolve params and set project ID
+  useEffect(() => {
+    Promise.resolve(params).then((p) => {
+      const currentProjectId = p?.projectId;
+
+      // Clear stores if projectId changed
+      if (prevProjectIdRef.current !== null && prevProjectIdRef.current !== currentProjectId) {
+        console.log("[ProjectPage] Project changed, clearing previous project stores", {
+          previous: prevProjectIdRef.current,
+          current: currentProjectId,
+        });
+        clearPlaygroundStores(prevProjectIdRef.current);
+      }
+
+      setProjectId(currentProjectId);
+      setProject(createProjectFromId(currentProjectId));
+      // Also set in store
+      setStoreProjectId(currentProjectId);
+      // Route default: preview is the selected desktop panel.
+      setDesktopContentView("preview");
+      
+      prevProjectIdRef.current = currentProjectId;
+    });
+  }, [params, setStoreProjectId, setDesktopContentView]);
+
+  // Get SSE hook - use projectId from state (will be set after params resolve)
+  // Use storeProjectId as fallback in case params haven't resolved yet
+  const effectiveProjectId = projectId || storeProjectId || "";
+  const { startStream } = useSSE(effectiveProjectId);
+
+  useEffect(() => {
+    if (effectiveProjectId) {
+      hasReplayedHistoryRef.current = false;
+    }
+  }, [effectiveProjectId]);
+
+  useEffect(() => {
+    if (!effectiveProjectId || isStreaming || currentPromptValue) return;
+    if (hasReplayedHistoryRef.current) return;
+
+    const latest = promptHistory?.[0];
+    if (!latest?.storage_data) return;
+    if (latest.project_id !== effectiveProjectId) return;
+    replaySnapshot(latest.storage_data as any).catch((error) => {
+      console.error("[ProjectPage] Failed to replay history:", error);
+    });
+    hasReplayedHistoryRef.current = true;
+  }, [effectiveProjectId, isStreaming, currentPromptValue, promptHistory]);
+
+  // Auto-start SSE with initial prompt when project loads
+  useEffect(() => {
+    // Only start if:
+    // 1. We have a projectId (from URL params)
+    // 2. We have a currentPromptValue
+    // 3. The projectId matches the store projectId (ensures it's the same project)
+    // 4. We haven't already started the stream
+    if (
+      projectId &&
+      currentPromptValue &&
+      projectId === storeProjectId &&
+      !hasStartedInitialStream.current
+    ) {
+      hasStartedInitialStream.current = true;
+
+      // Add user message to chat
+      usePlaygroundStore.getState().addMessage({
+        id: `msg_user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        role: "user",
+        content: currentPromptValue,
+        events: [
+          {
+            type: "text",
+            content: currentPromptValue,
+            timestamp: Date.now(),
+          },
+        ],
+        timestamp: Date.now(),
+      });
+
+      // Start the SSE stream
+      startStream(currentPromptValue).catch((error) => {
+        notifyKey("project.build.start.failed");
+        // Reset the flag on error so user can retry
+        hasStartedInitialStream.current = false;
+      });
+
+      // Clear the current prompt value after starting
+      setCurrentPromptValue(null);
+    }
+  }, [
+    projectId,
+    currentPromptValue,
+    storeProjectId,
+    startStream,
+    setCurrentPromptValue,
+  ]);
+
+  // Responsive detection
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
+  const openIntegrationsInSettings = (mode: "modal" | "drawer") => {
+    setSettingsTargetItem("integrations");
+    if (mode === "modal") {
+      setSettingsModalInstanceKey((prev) => prev + 1);
+      setSettingsModalOpen(true);
+      return;
+    }
+    setSettingsDrawerInstanceKey((prev) => prev + 1);
+    setSettingsDrawerOpen(true);
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await auth.logout();
+    } catch (err) {
+      console.warn("Logout error", err);
+    } finally {
+      sessionBoundary.auth.logout();
+      clearUser();
+      notifyKey("auth.logout.success");
+      router.push("/");
+    }
+  };
+
+  const handleSettingsClick = () => {
+    setSettingsTargetItem(undefined);
+    setSettingsModalOpen(true);
+  };
+
+  return (
+    <div className="h-screen w-screen overflow-hidden bg-[#F2F7FF] flex flex-col">
+      {/* Headers */}
+      {project && (
+        <>
+          {isMobile ? (
+            <MobilePlaygroundHeader
+              project={project}
+              onConfigureGithub={() => {
+                openIntegrationsInSettings("drawer");
+              }}
+              onSyncEnabledGithub={() => {
+                openIntegrationsInSettings("drawer");
+              }}
+              onSettingsClick={handleSettingsClick}
+              onSignOut={handleSignOut}
+              onPublishClick={() => setPublishFlowOpen(true)}
+            />
+          ) : (
+            <DesktopPlaygroundHeader
+              project={project}
+              onConnectGithub={() => {
+                openIntegrationsInSettings("modal");
+              }}
+              onSettingsClick={handleSettingsClick}
+              onSignOut={handleSignOut}
+              onPublishClick={() => setPublishFlowOpen(true)}
+            />
+          )}
+        </>
+      )}
+
+      {/* Main Content */}
+      {isMobile ? (
+        // Mobile: Single content area with slide animation
+        <>
+          <main className="flex-1 overflow-hidden relative">
+            <div
+              className="flex h-full w-[300%] transition-transform duration-300 ease-in-out"
+              style={{
+                transform:
+                  mobileView === "chat"
+                    ? "translateX(0)"
+                    : mobileView === "preview"
+                      ? "translateX(-33.333%)"
+                      : "translateX(-66.666%)",
+              }}
+            >
+              <div className="w-1/3 flex-shrink-0 h-full">
+                <ChatPanel projectId={projectId || storeProjectId || ""} />
+              </div>
+              <div className="w-1/3 flex-shrink-0 h-full">
+                {mobileView === "preview" ? (
+                  <PlaygroundContentArea view="preview" isMobile />
+                ) : (
+                  <div className="h-full" />
+                )}
+              </div>
+              <div className="w-1/3 flex-shrink-0 h-full">
+                {mobileView === "code" ? (
+                  <PlaygroundContentArea view="code" isMobile />
+                ) : (
+                  <div className="h-full" />
+                )}
+              </div>
+            </div>
+          </main>
+          {/* Mobile Footer - Always visible */}
+          <MobileProjectFooter />
+        </>
+      ) : (
+        // Desktop: Split layout with Chat on left, Content on right
+        <main
+          className={cn(
+            "flex-1 flex overflow-hidden p-4 transition-all duration-300 ease-in-out",
+            isChatSidebarOpen ? "gap-4" : "gap-0"
+          )}
+        >
+          {/* Left Sidebar - Chat Panel */}
+          <aside
+            className={cn(
+              "flex-shrink-0 transition-all duration-300 ease-in-out overflow-hidden",
+              isChatSidebarOpen ? "w-[380px] opacity-100" : "w-0 opacity-0"
+            )}
+          >
+            <div className="w-[380px] h-full">
+              <ChatPanel projectId={projectId || storeProjectId || ""} />
+            </div>
+          </aside>
+
+          {/* Right Content Area */}
+          <div className="flex-1 transition-all duration-300 ease-in-out min-w-0">
+            <PlaygroundContentArea />
+          </div>
+        </main>
+      )}
+      <SettingsModal
+        key={`settings-modal-${settingsModalInstanceKey}`}
+        open={settingsModalOpen}
+        onOpenChange={setSettingsModalOpen}
+        initialSelectedItemId={settingsTargetItem}
+      />
+      <SettingsDrawer
+        key={`settings-drawer-${settingsDrawerInstanceKey}`}
+        open={settingsDrawerOpen}
+        onOpenChange={setSettingsDrawerOpen}
+        initialSelectedItemId={settingsTargetItem}
+      />
+      <PublishFlow
+        open={publishFlowOpen}
+        onOpenChange={setPublishFlowOpen}
+        projectName={project?.name ?? "NO New Project"}
+        isMobile={isMobile}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,555 @@
+"use client";
+
+import { ChatMessage as ChatMessageType } from "@/components/Playground/types";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
+import { useCodeStore } from "@/stores/code-store";
+import { SuggestionEntry, usePlaygroundStore } from "@/stores/playground-store";
+import { usePreviewStore } from "@/stores/preview-store";
+import {
+  Ellipsis,
+  Eye,
+  History,
+  MessageSquare,
+  SquareCode,
+  Monitor,
+  Tablet,
+  Smartphone,
+} from "lucide-react";
+import { useEffect, useRef } from "react";
+import { ChatInput } from "./ChatInput";
+import { ChatMessage } from "./ChatMessage";
+import { EditTimeline } from "./EditTimeline";
+import { ErrorCard } from "./ErrorCard";
+import { MobileChatInput } from "./MobileChatInput";
+import { MultiselectModal } from "./MultiselectModal";
+import { ProgressPanel } from "./ProgressPanel";
+import { SuggestionChips } from "./SuggestionChips";
+import { QuestionComponent } from "./QuestionComponents";
+import { QuestionCarouselCard } from "./QuestionCarouselCard";
+
+interface ChatPanelProps {
+  isMobile?: boolean;
+  projectId?: string;
+}
+
+export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
+  const {
+    messages,
+    progressMode,
+    isThinking,
+    thinkingDuration,
+    setProjectId,
+    progressInitTimestamp,
+    editTimeline,
+    editTimelineInitTimestamp,
+    suggestions,
+    errors,
+    progressInstances,
+    editTimelineInstances,
+    questions,
+  } = usePlaygroundStore();
+
+  // Set projectId in store when available
+  useEffect(() => {
+    if (projectId) {
+      setProjectId(projectId);
+    }
+  }, [projectId, setProjectId]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollAreaRef = useRef<React.ElementRef<typeof ScrollArea>>(null);
+  const bottomMarkerRef = useRef<HTMLDivElement>(null);
+
+  // Create unified timeline sorted by timestamp
+  type TimelineItem =
+    | {
+        type: "message";
+        id: string;
+        timestamp: number;
+        arrivalIndex: number;
+        message: ChatMessageType;
+      }
+    | {
+        type: "progress";
+        id: string;
+        timestamp: number;
+        arrivalIndex: number;
+        baselineTimestamp?: number;
+      }
+    | {
+        type: "editTimeline";
+        id: string;
+        timestamp: number;
+        arrivalIndex: number;
+        baselineTimestamp?: number;
+      }
+    | {
+        type: "suggestion";
+        id: string;
+        timestamp: number;
+        arrivalIndex: number;
+        suggestion: SuggestionEntry;
+      }
+      | {
+        type: "error";
+        id: string;
+        timestamp: number;
+        arrivalIndex: number;
+        message: string;
+        details?: string;
+      }
+      | {
+        type: "question";
+        id: string;
+        timestamp: number;
+        arrivalIndex: number;
+        q_id: string;
+        questionType: string;
+        label: string;
+        isSkippable: boolean;
+        content: any;
+        eventType: "chat.question" | "chat.suggestion";
+      }
+      | {
+        type: "questionCarousel";
+        id: string;
+        timestamp: number;
+        arrivalIndex: number;
+      };
+
+  const timelineItems: TimelineItem[] = [];
+  let arrivalIndex = 0;
+
+  // Add messages
+  messages?.forEach((message) => {
+    timelineItems.push({
+      type: "message",
+      id: message.id,
+      timestamp: message.timestamp,
+      arrivalIndex: arrivalIndex++,
+      message,
+    });
+  });
+
+  // Add all progress instances (one per prompt) - both inline and modal
+  // Use initTimestamp for ordering since ProgressStep doesn't have timestamps
+  progressInstances?.forEach((instance) => {
+    // Only show inline progress in chat panel (modal is shown above input)
+    if (instance.mode === "inline" && instance.steps?.length > 0) {
+      timelineItems.push({
+        type: "progress",
+        id: instance.id,
+        timestamp: instance.initTimestamp, // Use initTimestamp for ordering
+        arrivalIndex: arrivalIndex++,
+        baselineTimestamp: instance.baselineTimestamp,
+      });
+    }
+  });
+
+  // Add all edit timeline instances (one per prompt)
+  // Use the timestamp of the first entry for ordering, not initTimestamp
+  editTimelineInstances?.forEach((instance) => {
+    if (instance.entries?.length > 0) {
+      // Use first entry's timestamp for ordering to maintain arrival order
+      const firstEntryTimestamp =
+        instance.entries[0]?.timestamp || instance.initTimestamp;
+      timelineItems.push({
+        type: "editTimeline",
+        id: instance.id,
+        timestamp: firstEntryTimestamp, // Use actual entry timestamp for ordering
+        arrivalIndex: arrivalIndex++,
+        baselineTimestamp: instance.baselineTimestamp,
+      });
+    }
+  });
+
+  // Legacy support - also add current progress/edit timeline if they exist
+  if (progressMode === "inline" && progressInitTimestamp) {
+    // Check if already added from instances
+    const alreadyAdded = timelineItems.some(
+      (item) =>
+        item.type === "progress" && item.timestamp === progressInitTimestamp
+    );
+    if (!alreadyAdded) {
+      timelineItems.push({
+        type: "progress",
+        id: "progress_inline_legacy",
+        timestamp: progressInitTimestamp,
+        arrivalIndex: arrivalIndex++,
+      });
+    }
+  }
+
+  if (editTimeline?.length > 0 && editTimelineInitTimestamp) {
+    // Check if already added from instances
+    const alreadyAdded = timelineItems.some(
+      (item) =>
+        item.type === "editTimeline" &&
+        item.timestamp === editTimelineInitTimestamp
+    );
+    if (!alreadyAdded) {
+      timelineItems.push({
+        type: "editTimeline",
+        id: "edit_timeline_legacy",
+        timestamp: editTimelineInitTimestamp,
+        arrivalIndex: arrivalIndex++,
+      });
+    }
+  }
+
+  // Add suggestions
+  suggestions?.forEach((suggestion) => {
+    timelineItems?.push({
+      type: "suggestion",
+      id: suggestion?.id,
+      timestamp: suggestion?.timestamp,
+      arrivalIndex: arrivalIndex++,
+      suggestion,
+    });
+  });
+
+  // Add errors
+  errors?.forEach((error) => {
+    timelineItems?.push({
+      type: "error",
+      id: error?.id,
+      timestamp: error?.timestamp,
+      arrivalIndex: arrivalIndex++,
+      message: error?.message,
+      details: error?.details,
+    });
+  });
+
+  const choiceQuestions = (questions || []).filter(
+    (question) => question.type === "mcq" || question.type === "multi_select"
+  );
+  const nonChoiceQuestions = (questions || []).filter(
+    (question) => question.type !== "mcq" && question.type !== "multi_select"
+  );
+
+  // Add non-choice questions in arrival order
+  nonChoiceQuestions.forEach((question) => {
+    timelineItems.push({
+      type: "question",
+      id: question.q_id,
+      timestamp: question.timestamp,
+      arrivalIndex: arrivalIndex++,
+      q_id: question.q_id,
+      questionType: question.type,
+      label: question.label,
+      isSkippable: question.isSkippable,
+      content: question.content,
+      eventType: question.eventType,
+    });
+  });
+
+  if (choiceQuestions.length > 0) {
+    const firstTimestamp = Math.min(...choiceQuestions.map((question) => question.timestamp));
+    timelineItems.push({
+      type: "questionCarousel",
+      id: "question_carousel",
+      timestamp: Number.isFinite(firstTimestamp) ? firstTimestamp : Date.now(),
+      arrivalIndex: arrivalIndex++,
+    });
+  }
+
+  // Sort by timestamp
+  timelineItems?.sort((a, b) => {
+    const ta = Number.isFinite(a.timestamp) ? a.timestamp : Number.MAX_SAFE_INTEGER;
+    const tb = Number.isFinite(b.timestamp) ? b.timestamp : Number.MAX_SAFE_INTEGER;
+    if (ta !== tb) return ta - tb;
+    return a.arrivalIndex - b.arrivalIndex;
+  });
+
+  // Auto-scroll to bottom on new messages
+  useEffect(() => {
+    // Use setTimeout to ensure DOM is updated
+    const timeoutId = setTimeout(() => {
+      if (bottomMarkerRef.current) {
+        bottomMarkerRef.current.scrollIntoView({
+          behavior: "smooth",
+          block: "end",
+        });
+      }
+    }, 50); // Small delay to ensure content is rendered
+
+    return () => clearTimeout(timeoutId);
+  }, [messages, progressMode, editTimeline, suggestions, errors, questions, isThinking]);
+
+  return (
+    <div
+      className={cn(
+        "flex flex-col h-full",
+        isMobile ? "bg-white" : "rounded-2xl border border-[var(--n0-border-primary)]"
+      )}
+      style={
+        !isMobile
+          ? {
+              backgroundColor: "#F7F9FF",
+            }
+          : undefined
+      }
+    >
+      {/* Messages Area */}
+      <ScrollArea ref={scrollAreaRef} className="flex-1">
+        <div
+          ref={scrollRef}
+          className={cn("flex flex-col p-2 min-w-0", isMobile ? "pb-0" : "")}
+        >
+          {(messages?.length ?? 0) === 0 &&
+          progressMode !== "inline" &&
+          (editTimeline?.length ?? 0) === 0 &&
+          (suggestions?.length ?? 0) === 0 &&
+          (errors?.length ?? 0) === 0 &&
+          (questions?.length ?? 0) === 0 ? (
+            <div className="flex-1 flex items-center justify-center text-[var(--n0-text-muted)] text-sm py-8">
+              Start a conversation to begin building...
+            </div>
+          ) : (
+            <>
+              <div className="space-y-3 min-w-0">
+              {(timelineItems ?? []).map((item) => {
+                  let renderedItem: React.ReactNode = null;
+                  switch (item?.type) {
+                    case "message":
+                      renderedItem = <ChatMessage message={item?.message} />;
+                      break;
+                    case "progress": {
+                      // Find the instance for this progress item
+                      const instance = progressInstances?.find(
+                        (inst) => inst.id === item?.id
+                      );
+                      if (!instance || instance.steps.length === 0) break;
+                      // Deep copy steps to ensure isolation
+                      const isolatedSteps = instance.steps.map((s) => ({
+                        ...s,
+                      }));
+                      renderedItem = (
+                        <ProgressPanel
+                          mode="inline"
+                          instanceId={instance.id}
+                          instanceSteps={isolatedSteps}
+                          instanceMode={instance.mode}
+                        />
+                      );
+                      break;
+                    }
+                    case "editTimeline": {
+                      // Find the instance for this edit timeline item
+                      const instance = editTimelineInstances?.find(
+                        (inst) => inst.id === item?.id
+                      );
+                      if (!instance || instance.entries.length === 0)
+                        break;
+                      // Deep copy entries to ensure isolation
+                      const isolatedEntries = instance.entries.map((e) => ({
+                        ...e,
+                      }));
+                      renderedItem = (
+                        <EditTimeline
+                          instanceId={instance.id}
+                          instanceEntries={isolatedEntries}
+                        />
+                      );
+                      break;
+                    }
+                    case "suggestion":
+                      renderedItem = (
+                        <SuggestionChips
+                          suggestionId={item?.suggestion?.id}
+                        />
+                      );
+                      break;
+                    case "error":
+                      renderedItem = (
+                        <div className="flex w-full justify-start">
+                          <div className="max-w-[85%] min-w-0">
+                            <ErrorCard
+                              message={item?.message}
+                              details={item?.details}
+                              isMobile={isMobile}
+                            />
+                          </div>
+                        </div>
+                      );
+                      break;
+                    case "question":
+                      renderedItem = (
+                        <div>
+                          <QuestionComponent
+                            q_id={item?.q_id}
+                            type={item?.questionType as any}
+                            label={item?.label}
+                            isSkippable={item?.isSkippable}
+                            content={item?.content}
+                            eventType={item?.eventType}
+                          />
+                        </div>
+                      );
+                      break;
+                    case "questionCarousel":
+                      renderedItem = (
+                        <div>
+                          <QuestionCarouselCard questions={choiceQuestions as any} />
+                        </div>
+                      );
+                      break;
+                    default:
+                      renderedItem = null;
+                  }
+                  return renderedItem ? (
+                    <div key={item?.id} className="min-w-0 break-words">
+                      {renderedItem}
+                    </div>
+                  ) : null;
+                })}
+              </div>
+
+              {/* Thinking Indicator - show when thinking or after thinking ends */}
+              {isThinking && (
+                <div className="flex items-center gap-2 text-[var(--n0-text-secondary)] text-sm">
+                  {!thinkingDuration && (
+                    <div className="w-4 h-4 border-2 border-[#435260] border-t-transparent rounded-full animate-spin" />
+                  )}
+                  <span>
+                    {thinkingDuration
+                      ? `Thought for ${Math.floor(thinkingDuration / 1000)}s`
+                      : "Thinking..."}
+                  </span>
+                </div>
+              )}
+
+              {/* Bottom marker for auto-scroll */}
+              <div ref={bottomMarkerRef} className="h-0" />
+            </>
+          )}
+        </div>
+      </ScrollArea>
+
+      {/* Input Area */}
+      <div className={cn("flex-shrink-0", isMobile ? "p-0" : "p-4 pt-0")}>
+        {/* Progress Panel (modal mode - above input) */}
+        {progressMode === "modal" && (
+          <div className="-mb-px">
+            <ProgressPanel mode="modal" />
+          </div>
+        )}
+        <div className={cn(progressMode === "modal" && "-mt-px")}>
+          {isMobile ? (
+            <MobileChatInput projectId={projectId} />
+          ) : (
+            <ChatInput projectId={projectId} />
+          )}
+        </div>
+      </div>
+
+      {/* Modals */}
+      <MultiselectModal />
+    </div>
+  );
+}
+
+export function MobileProjectFooter() {
+  const { mobileView, setMobileView, deviceView, setDeviceView, previewUrl } =
+    usePlaygroundStore();
+  const { filesystem } = useCodeStore();
+  const { status } = usePreviewStore();
+
+  // Check if filesystem is empty
+
+  const isFilesystemEmpty =
+    !filesystem || !filesystem.children || filesystem.children.size === 0;
+
+  return (
+    <div
+      className="flex-shrink-0 border-t border-[var(--n0-border-primary)] px-4 py-3"
+      style={{ backgroundColor: "#F7F9FF" }}
+    >
+      <div className="flex items-center justify-between">
+        {/* Left - History Icon */}
+        <button
+          type="button"
+          className="w-10 h-10 flex items-center justify-center rounded-lg text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] hover:text-[var(--n0-text-primary)] transition-colors"
+          aria-label="History"
+        >
+          <History className="w-5 h-5" />
+        </button>
+
+        {/* Center - View Switch (Chat, Preview, Code) */}
+        <div className="flex items-center gap-1 bg-[var(--n0-bg-hover)] rounded-2xl p-1 flex-shrink-0">
+          <button
+            type="button"
+            onClick={() => setMobileView("chat")}
+            className={cn(
+              "w-10 h-10 flex items-center justify-center rounded-2xl transition-all duration-200",
+              mobileView === "chat"
+                ? "bg-white shadow-sm text-[var(--n0-text-strong)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
+            )}
+            aria-label="Chat"
+          >
+            <MessageSquare
+              className={cn(
+                "w-5 h-5",
+                mobileView === "chat" ? "text-[var(--n0-text-strong)]" : "text-[var(--n0-text-secondary)]"
+              )}
+            />
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileView("preview")}
+            className={cn(
+              "w-10 h-10 flex items-center justify-center rounded-2xl transition-all duration-200",
+              mobileView === "preview"
+                ? "bg-white shadow-sm text-[var(--n0-text-strong)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
+            )}
+            aria-label="Preview"
+          >
+            <Eye
+              className={cn(
+                "w-5 h-5",
+                mobileView === "preview" ? "text-[var(--n0-text-strong)]" : "text-[var(--n0-text-secondary)]"
+              )}
+            />
+          </button>
+          <button
+            type="button"
+            onClick={() => !isFilesystemEmpty && setMobileView("code")}
+            disabled={isFilesystemEmpty}
+            title={
+              isFilesystemEmpty ? "Restricted: No code files available" : "Code"
+            }
+            className={cn(
+              "w-10 h-10 flex items-center justify-center rounded-2xl transition-all duration-200 relative",
+              mobileView === "code"
+                ? "bg-white shadow-sm text-[var(--n0-text-strong)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
+              isFilesystemEmpty &&
+                "opacity-50 cursor-not-allowed hover:text-[var(--n0-text-secondary)]"
+            )}
+            aria-label={isFilesystemEmpty ? "Code (Restricted)" : "Code"}
+          >
+            <SquareCode
+              className={cn(
+                "w-5 h-5",
+                mobileView === "code" ? "text-[var(--n0-text-strong)]" : "text-[var(--n0-text-secondary)]",
+                isFilesystemEmpty && "opacity-50"
+              )}
+            />
+          </button>
+        </div>
+
+        {/* Right - More Options Icon */}
+        <button
+          className="w-10 h-10 flex items-center justify-center rounded-lg text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] hover:text-[var(--n0-text-primary)] transition-colors"
+          aria-label="More options"
+          type="button"
+        >
+          <Ellipsis className="w-5 h-5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
