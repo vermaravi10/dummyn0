@@ -59,6 +59,8 @@ export const nestApi: ApiLayer = {
         parseOAuthResponse,
         "auth"
       ),
+    oauthExchange: (code) =>
+      guard(() => authService.oauthExchange(code), parseAuthResponse, "auth"),
     logout: () => attempt(() => authService.logout(), "auth"),
     getSession: () => guard(() => authService.getSession(), parseAuthResponse, "auth"),
     checkProfileGate: (userId) => attempt(() => authService.checkProfileGate(userId), "auth"),

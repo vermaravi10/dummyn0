@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRouter } from "next/navigation";
 import { auth } from "@/lib/auth/auth-service";
 import { notify } from "@/lib/notify";
-import { Loader2 } from "lucide-react";
+import { Loader2, OctagonAlert } from "lucide-react";
 import { useUserStore } from "@/stores/user.store";
 import { appErrorMessage } from "@/lib/errors/app-error";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
@@ -211,9 +211,13 @@ export function OnBoarding() {
               }`}
             />
             {nameError && nameErrorMessage && (
-              <p className="text-[clamp(0.688rem,2.5vw,0.75rem)] text-red-500 mt-1">
-                {nameErrorMessage}
-              </p>
+              <div
+                role="alert"
+                className="mt-1 flex items-center gap-1 text-[clamp(0.688rem,2.5vw,0.75rem)] text-[var(--n0-text-danger)]"
+              >
+                <OctagonAlert className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
+                <span>{nameErrorMessage}</span>
+              </div>
             )}
           </div>
 

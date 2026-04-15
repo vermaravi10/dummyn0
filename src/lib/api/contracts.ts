@@ -50,6 +50,7 @@ export type AuthApi = {
     provider: "google" | "github",
     redirectTo?: string
   ) => Promise<Result<{ data: { url: string } }, AppError>>;
+  oauthExchange: (code: string) => Promise<Result<AuthResponse, AppError>>;
   logout: () => Promise<Result<{ data: null }, AppError>>;
   getSession: () => Promise<Result<AuthResponse, AppError>>;
   checkProfileGate: (

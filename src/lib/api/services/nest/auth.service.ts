@@ -311,6 +311,56 @@ export const createNestAuthService = (http: HttpClient) => ({
     return { data: { url: url ?? "" } };
   },
 
+  async oauthExchange(code: string): Promise<AuthResponse> {
+    initAuthListener();
+    const payload = await http.post<
+      AuthResponse | { data: SessionEnvelope } | Record<string, unknown>
+    >(NEST_ENDPOINTS.auth.oauthExchange, { code });
+    const data = unwrapData(payload) as Record<string, unknown>;
+
+    const user = (data.user as Record<string, unknown> | undefined) ?? {};
+    const tokens =
+      (data.tokens as Record<string, unknown> | undefined) ??
+      (payload as Record<string, unknown>).tokens ??
+      {};
+
+    const session: Session = normalizeSession({
+      userId:
+        user.id ??
+        user.userId ??
+        user.user_id ??
+        data.userId ??
+        data.user_id,
+      email: user.email ?? data.email ?? null,
+      profile: {
+        id:
+          user.id ??
+          user.userId ??
+          user.user_id ??
+          data.userId ??
+          data.user_id ??
+          "",
+        full_name:
+          user.full_name ??
+          user.fullName ??
+          user.displayName ??
+          user.name ??
+          null,
+        email: user.email ?? data.email ?? null,
+      },
+      tokens: {
+        accessToken:
+          tokens.accessToken ?? tokens.access_token ?? data.accessToken ?? null,
+        refreshToken:
+          tokens.refreshToken ?? tokens.refresh_token ?? data.refreshToken ?? null,
+      },
+      workspaceName: data.workspaceName ?? data.workspace_name ?? null,
+    });
+
+    persistSession(session, "oauth");
+    return { data: { session } } satisfies AuthResponse;
+  },
+
   async logout() {
     initAuthListener();
     clearStoredSession();

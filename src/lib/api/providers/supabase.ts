@@ -83,6 +83,8 @@ export const supabaseApi: ApiLayer = {
         parseOAuthResponse,
         "auth"
       ),
+    oauthExchange: (code) =>
+      guard(() => authApi.oauthExchange(code), parseAuthResponse, "auth"),
     logout: () => attempt(() => authApi.logout(), "auth"),
     getSession: () => guard(() => authApi.getSession(), parseAuthResponse, "auth"),
     checkProfileGate: (userId) => attempt(() => authApi.checkProfileGate(userId), "auth"),
