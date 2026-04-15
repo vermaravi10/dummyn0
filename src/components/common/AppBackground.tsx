@@ -23,7 +23,7 @@ export function NzeroWordmark({ mobile = false, className }: NzeroWordmarkProps)
       alt="N0 logo"
       width={54}
       height={35}
-      className={cn(mobile ? "h-5 w-auto" : "h-6 w-auto", className)}
+      className={cn(mobile ? "h-[22px] w-auto" : "h-12 w-auto", className)}
       priority
     />
   );
