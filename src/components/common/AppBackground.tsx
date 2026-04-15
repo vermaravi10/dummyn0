@@ -19,11 +19,11 @@ interface AppBackgroundProps {
 export function NzeroWordmark({ mobile = false, className }: NzeroWordmarkProps) {
   return (
     <Image
-      src={assetPath("/assets/nzero-logo.svg")}
-      alt="Nzero logo"
-      width={mobile ? 65 : 74}
-      height={mobile ? 16 : 18}
-      className={cn(mobile ? "h-4 w-auto" : "h-[18px] w-auto", className)}
+      src={assetPath("/assets/YottaLogo.svg")}
+      alt="N0 logo"
+      width={54}
+      height={35}
+      className={cn(mobile ? "h-5 w-auto" : "h-6 w-auto", className)}
       priority
     />
   );
@@ -46,4 +46,3 @@ export function AppBackground({
     </div>
   );
 }
-

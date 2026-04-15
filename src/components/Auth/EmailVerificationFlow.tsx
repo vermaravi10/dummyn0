@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { assetPath } from "@/lib/assetPath";
 import { Button } from "@/components/ui/button";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
@@ -76,15 +76,6 @@ export function EmailVerificationFlow() {
   const handleBack = () => {
     if (window?.history?.length > 1) router.back();
     else router.push("/");
-  };
-
-  const goToVerifiedFlow = () => {
-    if (isVerified) return;
-    setIsVerified(true);
-    setStatusMessage("");
-    setTimeout(() => {
-      router.replace("/on-boarding");
-    }, REDIRECT_DELAY_MS);
   };
 
   useEffect(() => {
@@ -353,15 +344,6 @@ export function EmailVerificationFlow() {
                   >
                     {isResending ? "Resending..." : "Resend Email"}
                   </Button>
-                  <button
-                    type="button"
-                    onClick={goToVerifiedFlow}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#D8DEE5] text-[#192028] hover:bg-[#F3F4F6] transition-colors"
-                    aria-label="Continue to verified flow"
-                    title="Continue"
-                  >
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
                 </div>
               </>
             )}
