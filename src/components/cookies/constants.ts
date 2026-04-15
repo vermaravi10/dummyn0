@@ -57,8 +57,24 @@ export const COOKIE_PREFERENCE_ITEMS: PreferenceItem[] = [
 ];
 
 export const COOKIE_MODAL_CLASS_NAMES = {
-  contentBase:
-    "left-1/2 right-auto top-auto bottom-3 z-[10001] flex w-[440px] max-h-[min(100dvh-24px,760px)] -translate-x-1/2 translate-y-0 flex-col items-end justify-center gap-5 overflow-hidden rounded-[18px] border border-[#E8E9EA] bg-white p-6  mshadow-[0_10px_18px_-2px_rgba(16,25,40,0.07)] data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:slide-in-from-bottom-4 dark:border-[#2A2A2A] dark:bg-[#171717] dark:shadow-[0_18px_40px_rgba(0,0,0,0.38)] max-[520px]:w-[284px] sm:bottom-5 sm:rounded-[22px] md:left-auto md:right-6 md:translate-x-0 md:data-[state=closed]:slide-out-to-right-6 md:data-[state=open]:slide-in-from-right-6",
+  contentBase: `
+  left-1/2 right-auto top-auto bottom-3 z-[10001] flex !w-[440px] !max-w-[440px]
+  max-h-[min(100dvh-24px,760px)] -translate-x-1/2 translate-y-0 flex-col items-end
+  justify-center gap-5 overflow-hidden rounded-[24px] border border-[#E8E9EA]
+  bg-white p-6 shadow-[0_10px_18px_-2px_rgba(16,25,40,0.07)]
+  data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:slide-in-from-bottom-4
+  dark:border-[#2A2A2A] dark:bg-[#171717]
+  dark:shadow-[0_18px_40px_rgba(0,0,0,0.38)]
+
+  max-[520px]:!w-[284px] max-[520px]:!max-w-[284px]
+
+  md:!w-[380px] md:!max-w-[380px]
+
+  lg:!w-[440px] lg:!max-w-[440px]
+  lg:left-auto lg:right-6 lg:translate-x-0
+  lg:data-[state=closed]:slide-out-to-right-6
+  lg:data-[state=open]:slide-in-from-right-6
+`,
   contentSummary: "",
   contentPreferences: "",
   overlay: "z-[10000] bg-black/22",
@@ -109,3 +125,4 @@ export const COOKIE_TOGGLE_CLASS_NAMES = {
   thumbChecked: "translate-x-5",
   thumbUnchecked: "translate-x-0",
 } as const;
+

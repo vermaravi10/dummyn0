@@ -82,9 +82,9 @@ export default function CookieConsentModal() {
         showCloseButton={false}
         className={cn(
           COOKIE_MODAL_CLASS_NAMES.contentBase,
-          preferencesOpen
-            ? COOKIE_MODAL_CLASS_NAMES.contentPreferences
-            : COOKIE_MODAL_CLASS_NAMES.contentSummary
+          // preferencesOpen
+          //   ? COOKIE_MODAL_CLASS_NAMES.contentPreferences
+          //   : COOKIE_MODAL_CLASS_NAMES.contentSummary
         )}
         overlayClassName={COOKIE_MODAL_CLASS_NAMES.overlay}
         onPointerDownOutside={(event) => event.preventDefault()}

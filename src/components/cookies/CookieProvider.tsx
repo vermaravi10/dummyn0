@@ -2,7 +2,7 @@
 
 import { ReactNode, useEffect, useRef } from "react";
 
-import { runScripts } from "@/lib/cookies/loadScripts";
+import { runScripts} from "@/lib/cookies/loadScripts";
 import type { ConsentState } from "@/lib/cookies/consent";
 import { useCookieStore } from "@/stores/useCookieStore";
 
