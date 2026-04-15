@@ -1,31 +1,31 @@
 /**
- * globals.scss
- *
- * Token bridge layer between design-token.css and the application.
- *
- * Strategy:
- *  ✓ MAPPED     — var references the new design-token.css CSS variable
- *  ⚠ PENDING    — no matching token yet; hardcoded hex preserved intentionally
- *                 These must be raised with design team for Phase 2 token addition.
- *
- * HSL VARIABLE CONVENTION — IMPORTANT:
- *  Tailwind utilities (e.g. bg-background, text-foreground, placeholder:text-muted-foreground)
- *  internally wrap values with hsl(), generating: color: hsl(var(--muted-foreground)).
- *  Therefore shadcn bridge vars MUST store raw HSL channel values only — no hsl() wrapper.
- *
- *  ┌─ Used by Tailwind utility classes ──────────────────────────────────────────┐
- *  │  Store as: --my-var: var(--token);          ← raw channels, no hsl()       │
- *  │  Tailwind generates: color: hsl(var(--my-var));  ✓                          │
- *  └─────────────────────────────────────────────────────────────────────────────┘
- *  ┌─ Used directly in CSS rules ────────────────────────────────────────────────┐
- *  │  Store as: --my-var: hsl(var(--token));     ← full color value              │
- *  │  Used as:  color: var(--my-var);            ✓                               │
- *  └─────────────────────────────────────────────────────────────────────────────┘
- *
- * Regenerate design-token.css:
- *   npm run tokens
- *   (runs: node transform-tokens.mjs && node generate-css.mjs)
- */
+* globals.scss
+*
+* Token bridge layer between design-token.css and the application.
+*
+* Strategy:
+*  ✓ MAPPED     — var references the new design-token.css CSS variable
+*  ⚠ PENDING    — no matching token yet; hardcoded hex preserved intentionally
+*                 These must be raised with design team for Phase 2 token addition.
+*
+* HSL VARIABLE CONVENTION — IMPORTANT:
+*  Tailwind utilities (e.g. bg-background, text-foreground, placeholder:text-muted-foreground)
+*  internally wrap values with hsl(), generating: color: hsl(var(--muted-foreground)).
+*  Therefore shadcn bridge vars MUST store raw HSL channel values only — no hsl() wrapper.
+*
+*  ┌─ Used by Tailwind utility classes ──────────────────────────────────────────┐
+*  │  Store as: --my-var: var(--token);          ← raw channels, no hsl()       │
+*  │  Tailwind generates: color: hsl(var(--my-var));  ✓                          │
+*  └─────────────────────────────────────────────────────────────────────────────┘
+*  ┌─ Used directly in CSS rules ────────────────────────────────────────────────┐
+*  │  Store as: --my-var: hsl(var(--token));     ← full color value              │
+*  │  Used as:  color: var(--my-var);            ✓                               │
+*  └─────────────────────────────────────────────────────────────────────────────┘
+*
+* Regenerate design-token.css:
+*   npm run tokens
+*   (runs: node transform-tokens.mjs && node generate-css.mjs)
+*/
 
 @import "../../scripts/design-token.css";
 
@@ -36,8 +36,12 @@
 /* ─── Animations ─────────────────────────────────────────── */
 
 @keyframes shimmer {
-  0%   { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
 }
 
 .animate-shimmer {
@@ -48,7 +52,6 @@
 
 @layer base {
   :root {
-
     /* ── shadcn/ui bridge ──────────────────────────────────
      * Maps shadcn's expected var names → your design tokens.
      *
@@ -61,24 +64,32 @@
      *   .bg-background         { background: hsl(var(--background)); }
      * ─────────────────────────────────────────────────── */
 
-    --background:         var(--color-background-n0-color-bg-primary);          /* ✓ 0 0% 100% */
-    --foreground:         var(--color-text-n0-color-text-primary);              /* ✓ 212 23% 13% */
-    --border:             var(--color-border-n0-color-borderprimary);           /* ✓ 210 5% 91% */
-    --muted:              var(--color-background-n0-color-bg-secondary);        /* ✓ 225 100% 98% */
-    --muted-foreground:   var(--color-text-n0-color-text-tertiary);             /* ✓ 214 3% 60% — placeholder/muted text */
-    --ring:               var(--color-border-n0-color-borderprimary-active);    /* ✓ 218 100% 70% */
-    --destructive:        var(--color-semantics-error-n0-color-error);          /* ✓ 2 72% 48% */
-    --primary:            var(--color-text-n0-color-text-primary);              /* ✓ 212 23% 13% */
-    --primary-foreground: var(--color-background-n0-color-bg-primary);          /* ✓ 0 0% 100% */
+    --background: var(--color-background-n0-color-bg-primary); /* ✓ 0 0% 100% */
+    --foreground: var(--color-text-n0-color-text-primary); /* ✓ 212 23% 13% */
+    --border: var(--color-border-n0-color-borderprimary); /* ✓ 210 5% 91% */
+    --muted: var(--color-background-n0-color-bg-secondary); /* ✓ 225 100% 98% */
+    --muted-foreground: var(
+      --color-text-n0-color-text-tertiary
+    ); /* ✓ 214 3% 60% — placeholder/muted text */
+    --ring: var(
+      --color-border-n0-color-borderprimary-active
+    ); /* ✓ 218 100% 70% */
+    --destructive: var(
+      --color-semantics-error-n0-color-error
+    ); /* ✓ 2 72% 48% */
+    --primary: var(--color-text-n0-color-text-primary); /* ✓ 212 23% 13% */
+    --primary-foreground: var(
+      --color-background-n0-color-bg-primary
+    ); /* ✓ 0 0% 100% */
 
     /* ── Font families ─────────────────────────────────────
      * --font-giest, --font-stackHeadline, --font-IMBmono
      * are all defined in design-token.css
      * ─────────────────────────────────────────────────── */
 
-    --font-family-base:     var(--font-giest);                                  /* ✓ was: --font-stack-sans */
-    --font-family-display:  var(--font-stackHeadline);                          /* ✓ new */
-    --font-family-mono:     var(--font-IMBmono);                                /* ✓ new */
+    --font-family-base: var(--font-giest); /* ✓ was: --font-stack-sans */
+    --font-family-display: var(--font-stackHeadline); /* ✓ new */
+    --font-family-mono: var(--font-IMBmono); /* ✓ new */
     --font-family-fallback: system-ui, "Helvetica Neue", Arial, sans-serif;
 
     /* ── n0 alias tokens ───────────────────────────────────
@@ -91,48 +102,69 @@
      * ─────────────────────────────────────────────────── */
 
     /* Text — used as: color: var(--n0-text-*) */
-    --n0-white:           hsl(var(--color-background-n0-color-bg-primary));     /* ✓ #ffffff */
-    --n0-black-primary:   hsl(var(--color-text-n0-color-text-primary));         /* ✓ #192028 */
-    --n0-text-primary:    hsl(var(--color-text-n0-color-text-primary));         /* ✓ #192028 */
-    --n0-text-secondary:  #6a6e72;   /* ⚠ PENDING — closest: --color-text-n0-color-text-secondary (#656a6f, diff ~3) */
-    --n0-text-muted:      #9ca3af;   /* ⚠ PENDING — nearest: --color-text-n0-color-text-tertiary (#95989c) */
-    --n0-text-subtle:     #48566a;   /* ⚠ PENDING — no token in system */
-    --n0-text-strong:     #435260;   /* ⚠ PENDING — no token in system */
-    --n0-text-danger:     hsl(var(--color-semantics-error-n0-color-error));     /* ✓ #d32822 */
-    --n0-text-success:    #16a34a;   /* ⚠ PENDING — differs from token #33a258; confirm with design */
+    --n0-white: hsl(
+      var(--color-background-n0-color-bg-primary)
+    ); /* ✓ #ffffff */
+    --n0-black-primary: hsl(
+      var(--color-text-n0-color-text-primary)
+    ); /* ✓ #192028 */
+    --n0-text-primary: hsl(
+      var(--color-text-n0-color-text-primary)
+    ); /* ✓ #192028 */
+    --n0-text-secondary: #6a6e72; /* ⚠ PENDING — closest: --color-text-n0-color-text-secondary (#656a6f, diff ~3) */
+    --n0-text-muted: #9ca3af; /* ⚠ PENDING — nearest: --color-text-n0-color-text-tertiary (#95989c) */
+    --n0-text-subtle: #48566a; /* ⚠ PENDING — no token in system */
+    --n0-text-strong: #435260; /* ⚠ PENDING — no token in system */
+    --n0-text-danger: hsl(
+      var(--color-semantics-error-n0-color-error)
+    ); /* ✓ #d32822 */
+    --n0-text-success: #16a34a; /* ⚠ PENDING — differs from token #33a258; confirm with design */
 
     /* Backgrounds — used as: background: var(--n0-bg-*) */
-    --n0-bg-hover:        #f4f6f9;   /* ⚠ PENDING — no token; close to bg-secondary #f7f9ff */
-    --n0-bg-soft:         hsl(var(--color-background-n0-color-bg-secondary));   /* ✓ #f7f9ff */
-    --n0-bg-soft-2:       #f8fafc;   /* ⚠ PENDING — no token in system */
-    --n0-bg-tint:         #f3f6ff;   /* ⚠ PENDING — no token in system */
-    --n0-bg-tag:          #e7eeff;   /* ⚠ PENDING — no token in system */
-    --n0-bg-track:        #d7e2ee;   /* ⚠ PENDING — no token in system */
-    --n0-bg-active:       #4f6ef7;   /* ⚠ PENDING — nearest: --color-states-active-n0-color-active (#5a8de6) */
+    --n0-bg-hover: #f4f6f9; /* ⚠ PENDING — no token; close to bg-secondary #f7f9ff */
+    --n0-bg-soft: hsl(
+      var(--color-background-n0-color-bg-secondary)
+    ); /* ✓ #f7f9ff */
+    --n0-bg-soft-2: #f8fafc; /* ⚠ PENDING — no token in system */
+    --n0-bg-tint: #f3f6ff; /* ⚠ PENDING — no token in system */
+    --n0-bg-tag: #e7eeff; /* ⚠ PENDING — no token in system */
+    --n0-bg-track: #d7e2ee; /* ⚠ PENDING — no token in system */
+    --n0-bg-active: #4f6ef7; /* ⚠ PENDING — nearest: --color-states-active-n0-color-active (#5a8de6) */
 
     /* Borders — used as: border-color: var(--n0-border-*) */
-    --n0-border-primary:      #e3ecf5;  /* ⚠ PENDING — old border token; new token is #e8e9ea (changed in design) */
-    --n0-border-secondary:    #e5e7eb;  /* ⚠ PENDING — no token in system */
-    --n0-border-tertiary:     #e6eef7;  /* ⚠ PENDING — no token in system */
-    --n0-border-danger:       hsl(var(--color-semantics-error-n0-color-error)); /* ✓ #d32822 */
-    --n0-border-scroll:       #d9e2ec;  /* ⚠ PENDING — no token in system */
-    --n0-border-scroll-hover: #bcc8d6;  /* ⚠ PENDING — no token in system */
+    --n0-border-primary: #e3ecf5; /* ⚠ PENDING — old border token; new token is #e8e9ea (changed in design) */
+    --n0-border-secondary: #e5e7eb; /* ⚠ PENDING — no token in system */
+    --n0-border-tertiary: #e6eef7; /* ⚠ PENDING — no token in system */
+    --n0-border-danger: hsl(
+      var(--color-semantics-error-n0-color-error)
+    ); /* ✓ #d32822 */
+    --n0-border-scroll: #d9e2ec; /* ⚠ PENDING — no token in system */
+    --n0-border-scroll-hover: #bcc8d6; /* ⚠ PENDING — no token in system */
 
     /* ── Semantic toast tokens ─────────────────────────────
      * Used directly in CSS rules below as: background: var(--toast-*)
      * so these correctly store full hsl() color values.
      * ─────────────────────────────────────────────────── */
 
-    --toast-success-bg: hsl(var(--color-semantics-success-n0-color-success-light)); /* ✓ */
-    --toast-success-fg: hsl(var(--color-semantics-success-n0-color-success));       /* ✓ was: #38b261 */
-    --toast-warning-bg: hsl(var(--color-semantics-warning-n0-color-warning-light)); /* ✓ was: #fff7e5 */
-    --toast-warning-fg: hsl(var(--color-semantics-warning-n0-color-warning-text));  /* ✓ was: #b37700 */
-    --toast-error-bg:   hsl(var(--color-semantics-error-n0-color-error-light));     /* ✓ was: #f8dfde */
-    --toast-error-fg:   hsl(var(--color-semantics-error-n0-color-error));           /* ✓ */
+    --toast-success-bg: hsl(
+      var(--color-semantics-success-n0-color-success-light)
+    ); /* ✓ */
+    --toast-success-fg: hsl(
+      var(--color-semantics-success-n0-color-success)
+    ); /* ✓ was: #38b261 */
+    --toast-warning-bg: hsl(
+      var(--color-semantics-warning-n0-color-warning-light)
+    ); /* ✓ was: #fff7e5 */
+    --toast-warning-fg: hsl(
+      var(--color-semantics-warning-n0-color-warning-text)
+    ); /* ✓ was: #b37700 */
+    --toast-error-bg: hsl(
+      var(--color-semantics-error-n0-color-error-light)
+    ); /* ✓ was: #f8dfde */
+    --toast-error-fg: hsl(var(--color-semantics-error-n0-color-error)); /* ✓ */
 
     --toast-shadow:
-      0 4px 6px -1px rgba(0, 0, 0, 0.1),
-      0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
 
     /* ── Home page ─────────────────────────────────────────
      * One-off gradient tokens.
@@ -141,9 +173,9 @@
      *   page/home/surface-start, page/home/surface-end
      * ─────────────────────────────────────────────────── */
 
-    --home-glow-rgb:      99, 102, 241;   /* ⚠ PENDING */
-    --home-surface-start: #f8fafc;        /* ⚠ PENDING */
-    --home-surface-end:   #eef2f7;        /* ⚠ PENDING */
+    --home-glow-rgb: 99, 102, 241; /* ⚠ PENDING */
+    --home-surface-start: #f8fafc; /* ⚠ PENDING */
+    --home-surface-end: #eef2f7; /* ⚠ PENDING */
     --home-main-gradient:
       radial-gradient(
         circle at 50% 35%,
@@ -194,18 +226,18 @@
       0 10px 28px rgba(137, 149, 166, 0.14);
     --n0-auth-mobile-surface-gradient:
       radial-gradient(
-    ellipse 160% 45% at 50% 0%,
-    rgba(200, 210, 240, 0.65) 0%,
-    rgba(220, 228, 245, 0.3) 35%,
-    transparent 60%
-  ),
-  radial-gradient(
-    ellipse 120% 30% at 50% 100%,
-    rgba(249, 195, 178, 0.55) 0%,
-    rgba(253, 220, 210, 0.25) 50%,
-    transparent 75%
-  ),
-  #ffffff;
+        ellipse 160% 45% at 50% 0%,
+        rgba(200, 210, 240, 0.65) 0%,
+        rgba(220, 228, 245, 0.3) 35%,
+        transparent 60%
+      ),
+      radial-gradient(
+        ellipse 120% 30% at 50% 100%,
+        rgba(249, 195, 178, 0.55) 0%,
+        rgba(253, 220, 210, 0.25) 50%,
+        transparent 75%
+      ),
+      #ffffff;
   }
 
   /* ── Dark mode overrides ─────────────────────────────────

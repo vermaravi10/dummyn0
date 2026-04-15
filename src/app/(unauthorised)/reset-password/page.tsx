@@ -4,17 +4,152 @@ import { PasswordRequirementsMessage } from "@/components/Auth/PasswordRequireme
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import { getPasswordRequirements, validatePassword } from "@/lib/validation";
-import { Check } from "lucide-react";
+import { ArrowLeft, Check, OctagonAlert } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { assetPath } from "@/lib/assetPath";
+
+/** URL-driven states once the token is evaluated (not loading). */
+type ResetLinkStatus = "valid" | "invalid" | "expired";
+
+const VALID_RESET_TOKEN = "123";
+
+const EXPIRED_REASONS = new Set([
+  "expired",
+  "token_expired",
+  "link_expired",
+  "reset_token_expired",
+]);
+
+function resolveResetLinkStatus(searchParams: URLSearchParams): ResetLinkStatus {
+  const token = searchParams.get("token")?.trim() ?? "";
+  const reason = (
+    searchParams.get("reason") ??
+    searchParams.get("error") ??
+    searchParams.get("status") ??
+    ""
+  )
+    .toLowerCase()
+    .trim();
+
+  if (reason && EXPIRED_REASONS.has(reason)) {
+    return "expired";
+  }
+
+  // Dev / QA: `?token=expired` simulates an expired link without backend.
+  if (token.toLowerCase() === "expired") {
+    return "expired";
+  }
+
+  if (token === VALID_RESET_TOKEN) {
+    return "valid";
+  }
+
+  return "invalid";
+}
+
+function ResetPasswordFlowShell({
+  onBack,
+  children,
+}: {
+  onBack: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="n0-auth-shell h-dvh overflow-hidden md:p-4 lg:p-5">
+      <div className="n0-auth-surface relative isolate h-full overflow-hidden md:rounded-[24px]">
+        <header className="pointer-events-auto absolute left-0 top-0 z-20 flex items-center gap-3 px-6 pt-12 sm:px-8 md:px-10">
+          <button
+            type="button"
+            onClick={onBack}
+            className="-ml-2 rounded-lg p-2 transition-colors hover:bg-black/5"
+            aria-label="Go back"
+          >
+            <ArrowLeft className="h-6 w-6 text-[var(--n0-text-primary)]" />
+          </button>
+          <Link href="/" aria-label="Go to homepage">
+            <Image
+              src={assetPath("/assets/YottaLogo.svg")}
+              alt="N-zero logo"
+              width={70}
+              height={30}
+              className="h-auto w-[72px]"
+              loading="eager"
+            />
+          </Link>
+        </header>
+
+        <main className="flex h-full flex-col items-center justify-start px-6 pb-10 pt-24 sm:px-8 md:justify-center md:px-10 md:py-24">
+          <div className="w-full max-w-[420px] md:py-1">
+            <div className="mt-10 md:mt-0">{children}</div>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function ResetLinkErrorContent({
+  status,
+  onNavigate,
+}: {
+  status: Exclude<ResetLinkStatus, "valid">;
+  onNavigate: () => void;
+}) {
+  const copy =
+    status === "expired"
+      ? {
+          title: "Link expired",
+          description:
+            "Your link has been expired, Please Sign Up again",
+          cta: "Go to Sign Up",
+        }
+      : {
+          title: "Invalid link",
+          description: "This link may be broken, Please resend email",
+          cta: "Go to Home",
+        };
+
+  return (
+    <div className="flex w-full flex-col items-center justify-center text-center">
+      <div className="flex max-w-[min(100%,22rem)] flex-col items-center gap-[clamp(1rem,4vw,1.5rem)]">
+        <h1
+          className="text-[clamp(1.25rem,5vw,1.75rem)] font-semibold leading-tight tracking-[-0.02em] text-[var(--n0-text-primary)] [font-family:var(--font-family-base)]"
+        >
+          {copy.title}
+        </h1>
+        <p className="text-[clamp(0.875rem,3.5vw,1rem)] font-normal leading-relaxed text-[var(--n0-text-secondary)] [font-family:var(--font-family-base)]">
+          {copy.description}
+        </p>
+        <Button
+          type="button"
+          variant="primary"
+          size="lg"
+          className="mt-1 h-12 w-full min-w-[200px] rounded-[999px] px-8 text-[15px] font-medium text-white [font-family:var(--font-family-base)]"
+          onClick={onNavigate}
+        >
+          {copy.cta}
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 function ResetPasswordClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const [isValidToken, setIsValidToken] = useState<boolean | null>(null);
+  const handleBack = () => {
+    if (typeof window !== "undefined" && window.history?.length > 1) {
+      router.back();
+    } else {
+      router.push("/");
+    }
+  };
+
+  const [linkStatus, setLinkStatus] = useState<ResetLinkStatus | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [newPasswordError, setNewPasswordError] = useState(false);
@@ -24,19 +159,8 @@ function ResetPasswordClient() {
     useState("");
   const [isSuccess, setIsSuccess] = useState(false);
 
-  // Dummy valid token for testing
-  const VALID_TOKEN = "123";
-
   useEffect(() => {
-    // Get token from URL query params
-    const tokenParam = searchParams.get("token");
-
-    // Validate token (dummy validation)
-    if (tokenParam === VALID_TOKEN) {
-      setIsValidToken(true);
-    } else {
-      setIsValidToken(false);
-    }
+    setLinkStatus(resolveResetLinkStatus(searchParams));
   }, [searchParams]);
 
   const passwordRequirements = getPasswordRequirements(newPassword);
@@ -48,7 +172,7 @@ function ResetPasswordClient() {
   };
 
   const handleConfirmPasswordChange = (
-    e: React.ChangeEvent<HTMLInputElement>
+    e: React.ChangeEvent<HTMLInputElement>,
   ) => {
     setConfirmPassword(e.target.value);
     setConfirmPasswordError(false);
@@ -100,162 +224,170 @@ function ResetPasswordClient() {
   };
 
   // Loading state
-  if (isValidToken === null) {
+  if (linkStatus === null) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#E8ECF0]">
-        <div className="animate-pulse text-[var(--n0-text-primary)]">Loading...</div>
-      </div>
+      <ResetPasswordFlowShell onBack={handleBack}>
+        <div className="flex justify-center py-16">
+          <div className="animate-pulse text-[var(--n0-text-primary)]">
+            Loading...
+          </div>
+        </div>
+      </ResetPasswordFlowShell>
     );
   }
 
-  // Invalid token screen
-  if (!isValidToken) {
+  if (linkStatus === "invalid") {
     return (
-      <div className="min-h-screen bg-[#eae8f0]">
-        {/* Content */}
-        <div className="min-h-screen flex items-center justify-center p-4 ">
-          <div className="w-full max-w-[min(90vw,520px)] bg-white rounded-[clamp(1rem,3vw,1.5rem)] shadow-lg p-[clamp(2rem,6vw,3rem)] flex flex-col items-center text-center space-y-[clamp(1.5rem,4vw,2rem)]">
-            <h1 className="text-[var(--n0-text-primary)] font-[var(--font-family-base)] text-[clamp(1.25rem,5vw,1.75rem)] font-medium">
-              Invalid link
-            </h1>
-            <p className="text-[var(--n0-text-secondary)] text-[clamp(0.875rem,3.5vw,1rem)]">
-              Your link has been expired, please reset password again
-            </p>
-            <Button
-              variant="primary"
-              size="default"
-              className="w-full"
-              onClick={() => router.push("/login")}
-            >
-              Back to Log in
-            </Button>
-          </div>
-        </div>
-      </div>
+      <ResetPasswordFlowShell onBack={handleBack}>
+        <ResetLinkErrorContent
+          status="invalid"
+          onNavigate={() => router.push("/")}
+        />
+      </ResetPasswordFlowShell>
+    );
+  }
+
+  if (linkStatus === "expired") {
+    return (
+      <ResetPasswordFlowShell onBack={handleBack}>
+        <ResetLinkErrorContent
+          status="expired"
+          onNavigate={() => router.push("/signup")}
+        />
+      </ResetPasswordFlowShell>
     );
   }
 
   // Success screen
   if (isSuccess) {
     return (
-      <div className="min-h-screen bg-[#E8ECF0]">
-        {/* Content */}
-        <div className="min-h-screen flex items-center justify-center p-4">
-          <div className="w-full max-w-[min(90vw,520px)] bg-white rounded-[clamp(1rem,3vw,1.5rem)] shadow-lg p-[clamp(2rem,6vw,3rem)] flex flex-col items-center text-center space-y-[clamp(1.5rem,4vw,2rem)]">
-            {/* Password Icon with Checkmark */}
-            <div className="relative">
-              <div className="w-[clamp(100px,25vw,140px)] h-[clamp(100px,25vw,140px)] flex items-center justify-center">
-                <Image
-                  src={assetPath("/assets/Password.svg")}
-                  alt="Password reset"
-                  width={120}
-                  height={120}
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              {/* Checkmark Badge */}
-              <div className="absolute bottom-[5%] right-[5%] w-[clamp(32px,8vw,40px)] h-[clamp(32px,8vw,40px)] bg-[#4CAF50] rounded-full flex items-center justify-center border-[3px] border-white shadow-md">
-                <Check
-                  className="w-[clamp(16px,4vw,20px)] h-[clamp(16px,4vw,20px)] text-white"
-                  strokeWidth={3}
-                />
-              </div>
+      <ResetPasswordFlowShell onBack={handleBack}>
+        <div className="flex flex-col items-center space-y-[clamp(1.5rem,4vw,2rem)] text-center">
+          {/* Password Icon with Checkmark */}
+          <div className="relative">
+            <div className="flex h-[clamp(100px,25vw,140px)] w-[clamp(100px,25vw,140px)] items-center justify-center">
+              <Image
+                src={assetPath("/assets/Password.svg")}
+                alt="Password reset"
+                width={120}
+                height={120}
+                className="h-full w-full object-contain"
+              />
             </div>
-
-            <div className="space-y-2">
-              <h1 className="text-[var(--n0-text-primary)] font-[var(--font-family-base)] text-[clamp(1.25rem,5vw,1.75rem)] font-medium">
-                Password reset successful.
-              </h1>
-              <p className="text-[var(--n0-text-primary)] font-[var(--font-family-base)] text-[clamp(1.25rem,5vw,1.75rem)] font-medium">
-                Redirecting...
-              </p>
+            {/* Checkmark Badge */}
+            <div className="absolute bottom-[5%] right-[5%] flex h-[clamp(32px,8vw,40px)] w-[clamp(32px,8vw,40px)] items-center justify-center rounded-full border-[3px] border-white bg-[#4CAF50] shadow-md">
+              <Check
+                className="h-[clamp(16px,4vw,20px)] w-[clamp(16px,4vw,20px)] text-white"
+                strokeWidth={3}
+              />
             </div>
           </div>
+
+          <div className="space-y-2">
+            <h1 className="text-[clamp(1.25rem,5vw,1.75rem)] font-medium text-[var(--n0-text-primary)] [font-family:var(--font-family-base)]">
+              Password reset successful.
+            </h1>
+            <p className="text-[clamp(1.25rem,5vw,1.75rem)] font-medium text-[var(--n0-text-primary)] [font-family:var(--font-family-base)]">
+              Redirecting...
+            </p>
+          </div>
         </div>
-      </div>
+      </ResetPasswordFlowShell>
     );
   }
 
   // Reset password form
   return (
-    <div className="min-h-screen bg-[#E8ECF0]">
-      {/* Content */}
-      <div className="min-h-screen flex items-center justify-center p-4 ">
-        <div className="w-full max-w-[min(90vw,520px)] bg-white rounded-[clamp(1rem,3vw,1.5rem)] shadow-lg p-[clamp(2rem,6vw,3rem)]">
-          <h1 className="text-[var(--n0-text-primary)] text-center font-[var(--font-family-base)] text-[clamp(1.25rem,5vw,1.75rem)] font-medium mb-[clamp(1.5rem,5vh,2rem)]">
-            Reset password
-          </h1>
+    <ResetPasswordFlowShell onBack={handleBack}>
+      <h1 className="mb-[clamp(1.5rem,5vh,2rem)] text-center text-[clamp(1.25rem,5vw,1.75rem)] font-medium text-[var(--n0-text-primary)] [font-family:var(--font-family-base)]">
+        Reset password
+      </h1>
 
-          <div className="space-y-[clamp(1rem,3.5vh,1.5rem)]">
-            {/* New Password */}
-            <div className="space-y-2">
-              <label
-                htmlFor="newPassword"
-                className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[var(--n0-text-primary)]"
-              >
-                New Password
-              </label>
-              <PasswordInput
-                id="newPassword"
-                value={newPassword}
-                onChange={handleNewPasswordChange}
-                placeholder="Enter new password"
-                error={newPasswordError}
-                className="h-[clamp(2.75rem,6vh,3rem)] rounded-[clamp(0.5rem,2vw,0.75rem)] border text-[clamp(0.813rem,3vw,1rem)]"
+      <div className="space-y-[clamp(1rem,3.5vh,1.5rem)]">
+        {/* New Password */}
+        <div className="space-y-2">
+          <label
+            htmlFor="newPassword"
+            className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[var(--n0-text-primary)]"
+          >
+            New Password
+          </label>
+          <PasswordInput
+            id="newPassword"
+            value={newPassword}
+            onChange={handleNewPasswordChange}
+            placeholder="Enter new password"
+            error={newPasswordError}
+            className="h-[clamp(2.75rem,6vh,3rem)] rounded-[clamp(0.5rem,2vw,0.75rem)] border text-[clamp(0.813rem,3vw,1rem)]"
+          />
+
+          {/* Password Error Message - for empty password */}
+          {newPasswordError && newPasswordErrorMessage && (
+            <div
+              role="alert"
+              className="mt-1 flex items-center gap-1 text-[clamp(0.688rem,2.5vw,0.75rem)] leading-snug text-[var(--n0-text-danger)]"
+            >
+              <OctagonAlert
+                className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
+                strokeWidth={2}
+                aria-hidden
               />
-
-              {/* Password Error Message - for empty password */}
-              {newPasswordError && newPasswordErrorMessage && (
-                <p className="text-[clamp(0.688rem,2.5vw,0.75rem)] text-red-500 mt-1">
-                  {newPasswordErrorMessage}
-                </p>
-              )}
-
-              {/* Password Requirements */}
-              <PasswordRequirementsMessage
-                requirements={passwordRequirements}
-                showRequirements={
-                  (newPasswordError && !newPasswordErrorMessage) ||
-                  (newPassword?.length > 0 && !validatePassword(newPassword))
-                }
-                hasError={newPasswordError && !newPasswordErrorMessage}
-                isEmpty={newPassword.length === 0}
-              />
+              <span>{newPasswordErrorMessage}</span>
             </div>
+          )}
 
-            {/* Confirm Password */}
-            <div className="space-y-2">
-              <label
-                htmlFor="confirmPassword"
-                className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[var(--n0-text-primary)]"
-              >
-                Confirm Password
-              </label>
-              <PasswordInput
-                id="confirmPassword"
-                value={confirmPassword}
-                onChange={handleConfirmPasswordChange}
-                placeholder="Re-enter new password"
-                error={confirmPasswordError}
-                className="h-[clamp(2.75rem,6vh,3rem)] rounded-[clamp(0.5rem,2vw,0.75rem)] border text-[clamp(0.813rem,3vw,1rem)]"
-              />
-
-              {/* Confirm Password Error */}
-              {confirmPasswordError && confirmPasswordErrorMessage && (
-                <p className="text-[clamp(0.688rem,2.5vw,0.75rem)] text-red-500 mt-1">
-                  {confirmPasswordErrorMessage}
-                </p>
-              )}
-            </div>
-
-            {/* Reset Password Button */}
-            <Button onClick={handleResetPassword} className="w-full">
-              Reset Password
-            </Button>
-          </div>
+          {/* Password Requirements */}
+          <PasswordRequirementsMessage
+            requirements={passwordRequirements}
+            showRequirements={
+              (newPasswordError && !newPasswordErrorMessage) ||
+              (newPassword?.length > 0 && !validatePassword(newPassword))
+            }
+            hasError={newPasswordError && !newPasswordErrorMessage}
+            isEmpty={newPassword.length === 0}
+            passwordValue={newPassword}
+          />
         </div>
+
+        {/* Confirm Password */}
+        <div className="space-y-2">
+          <label
+            htmlFor="confirmPassword"
+            className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[var(--n0-text-primary)]"
+          >
+            Confirm Password
+          </label>
+          <PasswordInput
+            id="confirmPassword"
+            value={confirmPassword}
+            onChange={handleConfirmPasswordChange}
+            placeholder="Re-enter new password"
+            error={confirmPasswordError}
+            className="h-[clamp(2.75rem,6vh,3rem)] rounded-[clamp(0.5rem,2vw,0.75rem)] border text-[clamp(0.813rem,3vw,1rem)]"
+          />
+
+          {/* Confirm Password Error */}
+          {confirmPasswordError && confirmPasswordErrorMessage && (
+            <div
+              role="alert"
+              className="mt-1 flex items-center gap-1 text-[clamp(0.688rem,2.5vw,0.75rem)] leading-snug text-[var(--n0-text-danger)]"
+            >
+              <OctagonAlert
+                className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
+                strokeWidth={2}
+                aria-hidden
+              />
+              <span>{confirmPasswordErrorMessage}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Reset Password Button */}
+        <Button onClick={handleResetPassword} className="w-full">
+          Reset Password
+        </Button>
       </div>
-    </div>
+    </ResetPasswordFlowShell>
   );
 }
 
@@ -263,8 +395,18 @@ export default function ResetPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#E8ECF0]">
-          <div className="animate-pulse text-[var(--n0-text-primary)]">Loading...</div>
+        <div className="n0-auth-shell h-dvh overflow-hidden md:p-4 lg:p-5">
+          <div className="n0-auth-surface relative isolate h-full overflow-hidden md:rounded-[24px]">
+            <main className="flex h-full flex-col items-center justify-start px-6 pb-10 pt-24 sm:px-8 md:justify-center md:px-10 md:py-24">
+              <div className="w-full max-w-[420px] md:py-1">
+                <div className="mt-10 flex justify-center md:mt-0">
+                  <div className="animate-pulse text-[var(--n0-text-primary)]">
+                    Loading...
+                  </div>
+                </div>
+              </div>
+            </main>
+          </div>
         </div>
       }
     >
@@ -272,4 +414,3 @@ export default function ResetPasswordPage() {
     </Suspense>
   );
 }
-

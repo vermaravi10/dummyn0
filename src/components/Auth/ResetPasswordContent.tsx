@@ -4,7 +4,7 @@ import { PasswordRequirementsMessage } from "@/components/Auth/PasswordRequireme
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import { getPasswordRequirements, validatePassword } from "@/lib/validation";
-import { Check } from "lucide-react";
+import { Check, OctagonAlert } from "lucide-react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -205,9 +205,13 @@ export default function ResetPasswordPage() {
 
               {/* Password Error Message - for empty password */}
               {newPasswordError && newPasswordErrorMessage && (
-                <p className="text-[clamp(0.688rem,2.5vw,0.75rem)] text-red-500 mt-1">
-                  {newPasswordErrorMessage}
-                </p>
+                <div
+                  role="alert"
+                  className="mt-1 flex items-center gap-1 text-[clamp(0.688rem,2.5vw,0.75rem)] text-[var(--n0-text-danger)]"
+                >
+                  <OctagonAlert className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
+                  <span>{newPasswordErrorMessage}</span>
+                </div>
               )}
 
               {/* Password Requirements */}
@@ -241,9 +245,13 @@ export default function ResetPasswordPage() {
 
               {/* Confirm Password Error */}
               {confirmPasswordError && confirmPasswordErrorMessage && (
-                <p className="text-[clamp(0.688rem,2.5vw,0.75rem)] text-red-500 mt-1">
-                  {confirmPasswordErrorMessage}
-                </p>
+                <div
+                  role="alert"
+                  className="mt-1 flex items-center gap-1 text-[clamp(0.688rem,2.5vw,0.75rem)] text-[var(--n0-text-danger)]"
+                >
+                  <OctagonAlert className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
+                  <span>{confirmPasswordErrorMessage}</span>
+                </div>
               )}
             </div>
 

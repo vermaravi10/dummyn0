@@ -5,6 +5,7 @@ export const NEST_ENDPOINTS = {
     refresh: "/api/auth/refresh",
     oauthGoogle: "/api/auth/google",
     oauthGithub: "/api/auth/github",
+    oauthExchange: "/api/auth/oauth/exchange",
     session: "/api/auth/me",
     onboardingCurrent: "/api/auth/onboarding/current",
     onboardingSave: "/api/auth/onboarding/current/save",

@@ -24,6 +24,8 @@ export const auth = {
     unwrapResult(await api.auth.signup(email, password, name)),
   oauthLogin: async (provider: "google" | "github", redirectTo?: string) =>
     unwrapResult(await api.auth.oauthLogin(provider, redirectTo)),
+  oauthExchange: async (code: string) =>
+    unwrapResult(await api.auth.oauthExchange(code)),
   logout: async () => unwrapResult(await api.auth.logout()),
   getSession: async () => unwrapResult(await api.auth.getSession()),
   checkProfileGate: async (userId?: string) =>

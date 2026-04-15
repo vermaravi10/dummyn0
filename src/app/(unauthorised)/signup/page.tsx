@@ -1,13 +1,10 @@
 "use client";
 
 import { AuthForm } from "@/components/Auth/AuthForm";
-import { AuthLeftSider } from "@/components/Auth/AuthLeftSider";
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import { assetPath } from "@/lib/assetPath";
-import { ArrowLeft } from "lucide-react";
-
 import Link from "next/link";
+import { assetPath } from "@/lib/assetPath";
 
 export default function SignupPage() {
   const [isMobile, setIsMobile] = useState(false);
@@ -24,36 +21,28 @@ export default function SignupPage() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row">
-      {/* Mobile Navbar - Only visible on mobile */}
-      <div className="md:hidden fixed top-0 left-0 right-0 bg-white z-50 px-4 py-6 flex items-center gap-4 ">
-        <Link href={"/"} aria-label="Go to home page">
-          <button
-            className="p-2 -ml-2 hover:bg-gray-100 rounded-lg transition-colors"
-            aria-label="Go back"
-          >
-            <ArrowLeft className="h-6 w-6 text-[var(--n0-text-primary)]" />
-          </button>
-        </Link>
-        <Image
-          src={assetPath("/assets/YottaLogo.svg")}
-          alt="Yotta logo"
-          width={53.619}
-          height={34.869}
-          loading="eager"
-        />
-      </div>
+    <div className="n0-auth-shell h-dvh overflow-hidden md:p-4 lg:p-5">
+      <div className="n0-auth-surface relative isolate h-full overflow-hidden md:rounded-[24px]">
+        <header className="pointer-events-auto absolute left-0 top-0 z-20 flex items-center px-6 pt-12 sm:px-8 md:px-10 [@media(max-height:820px)]:pt-8">
+          <Link href="/" aria-label="Go to homepage">
+            <Image
+              src={assetPath("/assets/YottaLogo.svg")}
+              alt="N-zero logo"
+              width={70}
+              height={30}
+              className="h-auto w-[72px]"
+              loading="eager"
+            />
+          </Link>
+        </header>
 
-      {/* Left Section - AuthLeftSider (Hidden on mobile) */}
-      <div className="hidden md:flex md:w-1/2  p-4">
-        <AuthLeftSider />
-      </div>
-
-      {/* Right Section - Signup Form */}
-      <div className="flex-1 md:w-1/2 lg:w-2/5 flex items-center justify-center p-6 sm:p-8 md:p-12 lg:p-16 mt-16 md:mt-0">
-        <div className="w-full max-w-[440px]">
-          <AuthForm mode="signup" isMobile={isMobile} showEmailSection={true} />
-        </div>
+        <main className="flex h-full w-full flex-col items-center px-6 pb-10 pt-24 sm:px-8 md:px-10 md:py-20 [@media(max-height:820px)]:pb-4 [@media(max-height:820px)]:pt-16 [@media(max-height:820px)]:md:py-10">
+          <div className="flex w-full max-w-[420px] flex-1 flex-col">
+            <div className="mt-10 flex flex-1 flex-col justify-start md:mt-0 md:justify-center">
+              <AuthForm mode="signup" isMobile={isMobile} showEmailSection={true} />
+            </div>
+          </div>
+        </main>
       </div>
     </div>
   );
