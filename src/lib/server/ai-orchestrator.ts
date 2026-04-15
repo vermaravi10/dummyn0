@@ -1,4 +1,4 @@
-import { supabaseServer } from "@/lib/supabase/server";
+import { getSupabaseServer } from "@/lib/supabase/server";
 import type { PromptHistoryStorage } from "@/lib/api/prompts-history-types";
 
 const STREAM_URL = (process.env.NEXT_PUBLIC_SSE_ENDPOINT ?? "").trim();
@@ -105,6 +105,7 @@ export function extractStorageData(
 export async function persistPromptHistory(
   params: PromptHistoryInsert
 ): Promise<void> {
+  const supabaseServer = getSupabaseServer();
   const { error } = await supabaseServer.from("prompts_history").insert({
     project_id: params.projectId,
     project_chat_id: params.projectChatId,
@@ -120,6 +121,7 @@ export async function getProjectChatId(
   projectId: string
 ): Promise<string | null> {
   if (!projectId) return null;
+  const supabaseServer = getSupabaseServer();
   const { data, error } = await supabaseServer
     .from("project_chats")
     .select("id")
