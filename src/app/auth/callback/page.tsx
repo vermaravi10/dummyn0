@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, OctagonAlert } from "lucide-react";
@@ -9,7 +9,18 @@ import { auth } from "@/lib/auth/auth-service";
 import { appErrorMessage } from "@/lib/errors/app-error";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
 
-export default function OAuthCallbackPage() {
+function OAuthCallbackLoadingState() {
+  return (
+    <main className="flex min-h-screen items-center justify-center px-6">
+      <div className="flex items-center gap-3 text-[var(--n0-text-secondary)]">
+        <Loader2 className="h-5 w-5 animate-spin" />
+        <p className="text-sm">Completing sign in...</p>
+      </div>
+    </main>
+  );
+}
+
+function OAuthCallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const code = useMemo(() => searchParams.get("code") ?? "", [searchParams]);
@@ -42,14 +53,7 @@ export default function OAuthCallbackPage() {
   }, [code, router]);
 
   if (!error) {
-    return (
-      <main className="flex min-h-screen items-center justify-center px-6">
-        <div className="flex items-center gap-3 text-[var(--n0-text-secondary)]">
-          <Loader2 className="h-5 w-5 animate-spin" />
-          <p className="text-sm">Completing sign in...</p>
-        </div>
-      </main>
-    );
+    return <OAuthCallbackLoadingState />;
   }
 
   return (
@@ -70,6 +74,14 @@ export default function OAuthCallbackPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function OAuthCallbackPage() {
+  return (
+    <Suspense fallback={<OAuthCallbackLoadingState />}>
+      <OAuthCallbackContent />
+    </Suspense>
   );
 }
 

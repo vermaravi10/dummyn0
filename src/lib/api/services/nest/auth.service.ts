@@ -423,9 +423,13 @@ export const createNestAuthService = (http: HttpClient) => ({
     const data = unwrapData(payload) as Record<string, unknown>;
 
     const user = (data.user as Record<string, unknown> | undefined) ?? {};
-    const tokens =
+    const payloadRecord = payload as Record<string, unknown>;
+    const payloadTokens = isRecord(payloadRecord.tokens)
+      ? payloadRecord.tokens
+      : undefined;
+    const tokens: Record<string, unknown> =
       (data.tokens as Record<string, unknown> | undefined) ??
-      (payload as Record<string, unknown>).tokens ??
+      payloadTokens ??
       {};
 
     const session: Session = normalizeSession({
