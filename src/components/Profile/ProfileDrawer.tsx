@@ -17,9 +17,13 @@ interface ProfileDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   user?: UserProfile;
+  workspaceReady?: boolean;
+  workspaceLoading?: boolean;
+  workspaceError?: string | null;
   onSettingsClick?: () => void;
   onSignOut?: () => void;
   onCreateWorkspace?: () => void;
+  onRetryWorkspaces?: () => Promise<boolean>;
 }
 
 export function ProfileDrawer({
@@ -31,9 +35,13 @@ export function ProfileDrawer({
     initials: "U",
     workspaceName: null,
   },
+  workspaceReady = true,
+  workspaceLoading = false,
+  workspaceError = null,
   onSettingsClick,
   onSignOut,
   onCreateWorkspace,
+  onRetryWorkspaces,
 }: ProfileDrawerProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { workspaces, currentWorkspaceId, setCurrentWorkspaceId } =
@@ -78,17 +86,41 @@ export function ProfileDrawer({
                 Workspaces
               </h3>
               <div className="space-y-1">
-                {workspaces.length > 0 ? (
+                {!workspaceReady ? (
+                  <div className="px-2 py-1.5 text-sm text-[var(--n0-text-secondary)]">
+                    Restoring workspace...
+                  </div>
+                ) : workspaceLoading ? (
+                  <div className="px-2 py-1.5 text-sm text-[var(--n0-text-secondary)]">
+                    Loading workspaces...
+                  </div>
+                ) : workspaceError ? (
+                  <div className="px-2 py-1.5 space-y-2">
+                    <p className="text-sm text-[var(--n0-text-secondary)]">
+                      Failed to load workspaces.
+                    </p>
+                    <button
+                      onClick={() => void onRetryWorkspaces?.()}
+                      className="text-xs font-medium text-[var(--n0-text-strong)] hover:underline"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                ) : workspaces.length > 0 ? (
                   workspaces.map((workspace) => (
                     <button
                       key={workspace.id}
                       onClick={() => setCurrentWorkspaceId(workspace.id)}
-                      className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-left"
+                      className="w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-left"
                     >
                       <div className="w-8 h-8 rounded bg-[#F2F7FF] flex items-center justify-center text-[var(--n0-text-subtle)] text-xs font-medium">
                         {workspace.name?.charAt(0).toUpperCase()}
                       </div>
-                      <span className="text-sm text-[var(--n0-text-subtle)]">
+                      <span
+                        className="flex-1 min-w-0 whitespace-normal break-words text-sm text-[var(--n0-text-subtle)]"
+                        style={{ maxWidth: "25ch" }}
+                        title={workspace.name}
+                      >
                         {workspace.name}
                       </span>
                       {workspace.id === currentWorkspaceId && (
@@ -103,6 +135,7 @@ export function ProfileDrawer({
                 )}
                 <button
                   onClick={handleCreateWorkspace}
+                  disabled={workspaceLoading || !workspaceReady}
                   className="w-full flex justify-center items-center gap-2 px-2 py-2 rounded-lg bg-[#F2F7FF] hover:bg-[#E8F0FF] transition-colors text-left text-sm text-[var(--n0-text-subtle)] mt-1"
                 >
                   <span className="text-base">+</span>

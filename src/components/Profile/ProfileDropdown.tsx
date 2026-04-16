@@ -20,9 +20,13 @@ import { useWorkspaceStore } from "@/stores/workspace.store";
 
 interface ProfileDropdownProps {
   user?: UserProfile;
+  workspaceReady?: boolean;
+  workspaceLoading?: boolean;
+  workspaceError?: string | null;
   onSettingsClick?: () => void;
   onSignOut?: () => void;
   onCreateWorkspace?: () => void;
+  onRetryWorkspaces?: () => Promise<boolean>;
   /** When true, trigger shows only the avatar (no "User's N-Zero" label). */
   iconOnly?: boolean;
 }
@@ -34,9 +38,13 @@ export function ProfileDropdown({
     initials: "U",
     workspaceName: null,
   },
+  workspaceReady = true,
+  workspaceLoading = false,
+  workspaceError = null,
   onSettingsClick,
   onSignOut,
   onCreateWorkspace,
+  onRetryWorkspaces,
   iconOnly = false,
 }: ProfileDropdownProps) {
   const [open, setOpen] = useState(false);
@@ -64,15 +72,15 @@ export function ProfileDropdown({
             {user?.initials}
           </div>
           {!iconOnly && (
-            <span className="hidden md:block text-sm font-medium text-[var(--n0-text-primary)]">
-              {user?.name?.split(" ")[0]}'s N-Zero
+            <span className="hidden md:block max-w-[180px] truncate text-sm font-medium text-[var(--n0-text-primary)]">
+              {`${user?.name?.split(" ")[0] || "User"}'s N-zero`}
             </span>
           )}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="flex  flex-col  py-[12px] gap-3 w-70  bg-white border border-[var(--n0-border-primary)] rounded-lg shadow-lg"
+        className="flex flex-col py-[12px] gap-3 w-[320px] max-w-[320px] bg-white border border-[var(--n0-border-primary)] rounded-lg shadow-lg"
       >
         {/* User Profile */}
         <div className="px-4 ">
@@ -97,17 +105,41 @@ export function ProfileDropdown({
             Workspaces
           </DropdownMenuLabel>
           <div className="space-y-1 gap-2 mt-2">
-            {workspaces.length > 0 ? (
+            {!workspaceReady ? (
+              <div className="px-2 py-1.5 text-sm text-[var(--n0-text-secondary)]">
+                Restoring workspace...
+              </div>
+            ) : workspaceLoading ? (
+              <div className="px-2 py-1.5 text-sm text-[var(--n0-text-secondary)]">
+                Loading workspaces...
+              </div>
+            ) : workspaceError ? (
+              <div className="px-2 py-1.5 space-y-2">
+                <p className="text-sm text-[var(--n0-text-secondary)]">
+                  Failed to load workspaces.
+                </p>
+                <button
+                  onClick={() => void onRetryWorkspaces?.()}
+                  className="text-xs font-medium text-[var(--n0-text-strong)] hover:underline"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : workspaces.length > 0 ? (
               workspaces.map((workspace) => (
                 <button
                   key={workspace.id}
                   onClick={() => setCurrentWorkspaceId(workspace.id)}
-                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-left"
+                  className="w-full min-w-0 flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-left"
                 >
                   <div className="w-6 h-6 rounded bg-[#F2F7FF] flex items-center justify-center text-[var(--n0-text-subtle)] text-xs font-medium">
                     {workspace.name?.charAt(0).toUpperCase()}
                   </div>
-                  <span className="text-sm text-[var(--n0-text-subtle)]">
+                  <span
+                    className="flex-1 min-w-0 whitespace-normal break-words text-sm text-[var(--n0-text-subtle)]"
+                    style={{ maxWidth: "22ch" }}
+                    title={workspace.name}
+                  >
                     {workspace.name}
                   </span>
                   {workspace.id === currentWorkspaceId && (
@@ -122,6 +154,7 @@ export function ProfileDropdown({
             )}
             <button
               onClick={handleCreateWorkspace}
+              disabled={workspaceLoading || !workspaceReady}
               className="w-full flex justify-center items-center gap-3 p-2 rounded-[8px] bg-[#F2F7FF] transition-colors text-sm text-[var(--n0-text-subtle)] hover:bg-[#E8F0FF]"
             >
               <span className="text-base">+</span>

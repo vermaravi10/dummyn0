@@ -15,7 +15,7 @@ export const NEST_ENDPOINTS = {
   },
   workspaces: {
     create: "/api/workspaces",
-    my: "/api/workspaces/my",
+    my: "/api/workspaces/list",
     byUser: (userId: string) => `/api/workspaces/user/${userId}`,
     byId: (workspaceId: string) => `/api/workspaces/${workspaceId}`,
   },
@@ -26,7 +26,7 @@ export const NEST_ENDPOINTS = {
     chatByProjectId: (projectId: string) => `/projects/${projectId}/chat`,
   },
   projectHistory: {
-    userProjects: "/api/projects/me",
+    userProjects: "/api/projects/list",
     promptHistory: (projectId: string) => `/projects/${projectId}/prompt-history`,
   },
 } as const;

@@ -3,6 +3,7 @@ import { Geist, Stack_Sans_Notch } from "next/font/google";
 import "./globals.scss";
 import StyledComponentsRegistry from "@/lib/registry";
 import { NotificationProvider } from "@/components/Notification/NotificationProvider";
+import { ConsoleConfig } from "@/components/common/ConsoleConfig";
 
 const rawBasePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const basePath = rawBasePath.trim().replace(/\/+$/, "");
@@ -144,6 +145,7 @@ export default function RootLayout({
       <body
         className={`${StackSansNotch.variable} ${geistSans.variable}  antialiased  `}
       >
+        <ConsoleConfig />
         <StyledComponentsRegistry>
           <NotificationProvider />
           {children}
