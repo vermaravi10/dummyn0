@@ -40,9 +40,9 @@ spec:
             - name: {{ .name }}
               containerPort: {{ .containerPort }}
             {{- end }}
-          envFrom:
-            - configMapRef:
-                name: y0-application-config-dev
+          # envFrom:
+          #   - configMapRef:
+          #       name: y0-application-config-dev
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           {{- with .Values.probes.startup }}
