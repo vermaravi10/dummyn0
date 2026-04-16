@@ -106,10 +106,14 @@ export const createNestProjectHistoryService = (
   http: HttpClient
 ) => ({
   async getUserProjects(workspaceId?: string | null): Promise<ProjectSummary[]> {
-    const payload = await http.get<ProjectSummary[] | { data?: ProjectSummary[] }>(
-      NEST_ENDPOINTS.projectHistory.userProjects,
-      { query: { workspaceId: workspaceId ?? undefined } }
-    );
+    if (!workspaceId) {
+      return [];
+    }
+    const payload = await http.post<
+      ProjectSummary[] | { data?: ProjectSummary[]; records?: ProjectSummary[]; items?: ProjectSummary[] }
+    >(NEST_ENDPOINTS.projectHistory.userProjects, {
+      workspaceId,
+    });
     const data = unwrapData(payload);
     return normalizeProjectSummaryListPayload(data);
   },
