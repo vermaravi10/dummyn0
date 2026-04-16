@@ -1,30 +1,30 @@
 replicaCount: 1
 
 image:
-  repository: 215446238650.dkr.ecr.ap-south-1.amazonaws.com/y0/ui_api  # ECR repository URI
+  repository: 378855385062.dkr.ecr.ap-south-1.amazonaws.com/n0/ui  # ECR repository URI
   tag: "Dev_1" # Placeholder tag; will be replaced in CI/CD pipeline
   pullPolicy: IfNotPresent
 
 container:
-  name: y0-api # Container name
+  name: n0-ui # Container name
   ports:
     - name: http
-      containerPort: 3220  # Container port
+      containerPort: 3000  # Container port
     
 
 service:
-  name: y0-api-service  # Service name
+  name: n0-ui-service  # Service name
   type: NodePort
   ports:
     - name: http
-      port: 3220  # Service port
-      targetPort: 3220  # Target port in the container
+      port: 3000  # Service port
+      targetPort: 3000  # Target port in the container
     
   annotations:
-    alb.ingress.kubernetes.io/healthcheck-path: /y0-service/api/v1/apiHealthCheck/apihealth  # Health check path for ALB
+    alb.ingress.kubernetes.io/healthcheck-path:    # Health check path for ALB
 
 labels:
-  app: y0-api
+  app: n0-ui
 
 resources:
   requests:
@@ -37,21 +37,21 @@ resources:
 probes:
   startup:
     httpGet:
-        path: /y0-service/api/v1/apiHealthCheck/apihealth # Startup probe path
+        path:   # Startup probe path
         port: http
     failureThreshold: 5
     initialDelaySeconds: 20
     periodSeconds: 10
   liveness:
     httpGet:
-      path: /y0-service/api/v1/apiHealthCheck/apihealth # Liveness probe path
+      path:   # Liveness probe path
       port: http
     failureThreshold: 5
     initialDelaySeconds: 30
     periodSeconds: 30
   readiness:
     httpGet:
-      path: /y0-service/api/v1/apiHealthCheck/apihealth  # Readiness probe path
+      path:    # Readiness probe path
       port: http
     failureThreshold: 5
     initialDelaySeconds: 20
