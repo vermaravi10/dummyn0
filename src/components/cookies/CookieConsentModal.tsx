@@ -106,7 +106,7 @@ export default function CookieConsentModal() {
               </DialogTitle>
               <DialogDescription className={COOKIE_MODAL_CLASS_NAMES.description}>
                 {COOKIE_COPY.bannerDescription} {" "}
-                <Link href="/privacy-policy" className="dark:text-[#E1E4E8]">
+                <Link href="/" className="dark:text-[#E1E4E8]">
                   {preferencesOpen
                     ? COOKIE_COPY.cookiePolicyLabel
                     : COOKIE_COPY.privacyPolicyLabel}
