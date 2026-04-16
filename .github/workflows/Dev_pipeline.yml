@@ -22,7 +22,7 @@ env:
   HELM_RELEASE: "dev"
   HELM_CHART_PATH: "./Dev-k8s-files"
   HELM_VALUES_FILE: "./Dev-k8s-files/values.yaml"
-  DOCKERFILE_APP: Dockerfile_Dev_frontend
+  DOCKERFILE_APP: Dockerfile_Dev_UI
 
 jobs:
   auth:
