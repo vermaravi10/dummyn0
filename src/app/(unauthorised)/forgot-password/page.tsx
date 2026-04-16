@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { AuthLeftSider } from "@/components/Auth/AuthLeftSider";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
-import { assetPath } from "@/lib/assetPath";
-import { ArrowLeft, Check } from "lucide-react";
 import Link from "next/link";
+import { assetPath } from "@/lib/assetPath";
+import { ArrowLeft, Check, OctagonAlert } from "lucide-react";
 import { validateEmail } from "@/lib/validation";
 import { useRouter } from "next/navigation";
 
@@ -17,6 +16,8 @@ export default function ForgotPasswordPage() {
   const [emailErrorMessage, setEmailErrorMessage] = useState("");
   const [emailSent, setEmailSent] = useState(false);
   const router = useRouter();
+  const unregisteredEmailError =
+    "You haven't created an account with this email ID. Please use registered Email ID";
 
   const handleBack = () => {
     if (window?.history?.length > 1) router.back();
@@ -50,9 +51,7 @@ export default function ForgotPasswordPage() {
     // Check if email is registered (dummy check)
     if (email.toLowerCase() !== REGISTERED_EMAIL.toLowerCase()) {
       setEmailError(true);
-      setEmailErrorMessage(
-        "You haven't created an account with this email ID. Please use registered Email ID"
-      );
+      setEmailErrorMessage(unregisteredEmailError);
       return;
     }
 
@@ -62,44 +61,45 @@ export default function ForgotPasswordPage() {
     setEmailErrorMessage("");
   };
 
+  const handleResendEmail = () => {
+    handleSendResetLink();
+  };
+
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[var(--n0-white)]">
-      {/* Mobile Navbar - Only visible on mobile */}
-      <div className="md:hidden fixed top-0 left-0 right-0 bg-transparent z-50 px-2 md:px-8 py-6 flex items-center gap-1 ">
-        <button
-          onClick={handleBack}
-          className="p-2 md:hidden -ml-2 hover:bg-gray-100 rounded-lg transition-colors"
-          aria-label="Go back"
-        >
-          <ArrowLeft className="h-6 w-6 text-[var(--n0-text-primary)]" />
-        </button>
+    <div className="n0-auth-shell h-dvh overflow-hidden md:p-4 lg:p-5">
+      <div className="n0-auth-surface relative isolate h-full overflow-hidden md:rounded-[24px]">
+        <header className="pointer-events-auto absolute left-0 top-0 z-20 flex items-center gap-3 px-6 pt-12 sm:px-8 md:px-10">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="-ml-2 rounded-lg p-2 transition-colors hover:bg-black/5"
+            aria-label="Go back"
+          >
+            <ArrowLeft className="h-6 w-6 text-[var(--n0-text-primary)]" />
+          </button>
+          <Link href="/" aria-label="Go to homepage">
+            <Image
+              src={assetPath("/assets/YottaLogo.svg")}
+              alt="N-zero logo"
+              width={70}
+              height={30}
+              className="h-auto w-[72px]"
+              loading="eager"
+            />
+          </Link>
+        </header>
 
-        <Image
-          src={assetPath("/assets/YottaLogo.svg")}
-          alt="Yotta logo"
-          width={53.619}
-          height={34.869}
-          className="md:mt-8 md:ml-4 md:h-12 md:w-auto"
-          loading="eager"
-        />
-      </div>
-
-      {/* Left Section - AuthLeftSider (Hidden on mobile) */}
-      <div className="hidden md:flex md:w-1/2  p-4">
-        <AuthLeftSider />
-      </div>
-
-      {/* Right Section - Forgot Password Form */}
-      <div className="flex-1 md:w-1/2 lg:w-2/5 flex items-center  justify-center p-6 sm:p-8 md:p-12 lg:p-16  md:mt-0">
-        <div className="w-full max-w-[440px]">
+        <main className="flex h-full flex-col items-center justify-start px-6 pb-10 pt-24 sm:px-8 md:justify-center md:px-10 md:py-24">
+          <div className="w-full max-w-[420px] md:py-1">
+            <div className="mt-10 md:mt-0">
           {!emailSent ? (
             <>
-              <h1 className="text-[var(--n0-text-primary)] text-center font-[var(--font-family-base)] text-[clamp(20px,5vw,24px)] sm:text-[clamp(24px,5vw,28px)] leading-normal tracking-[-0.4px] mb-[clamp(0.75rem,3vh,1rem)]">
+              <h1 className="mb-[clamp(0.75rem,3vh,1rem)] text-center text-[clamp(20px,5vw,24px)] font-medium leading-normal tracking-[-0.4px] text-[var(--n0-text-primary)] [font-family:var(--font-family-base)] sm:text-[clamp(24px,5vw,28px)]">
                 <span className="font-medium">Reset password</span>
               </h1>
 
               {/* Subtitle */}
-              <p className="text-center text-[var(--n0-text-secondary)] text-[clamp(0.875rem,3.5vw,1rem)] mb-[clamp(1.5rem,5vh,2rem)] px-4">
+              <p className="mb-[clamp(1.5rem,5vh,2rem)] px-4 text-center text-[clamp(0.875rem,3.5vw,1rem)] text-[var(--n0-text-secondary)]">
                 Enter your email address and {"we'll"} send you a link to reset
                 your password.
               </p>
@@ -126,9 +126,31 @@ export default function ForgotPasswordPage() {
                     }`}
                   />
                   {emailError && emailErrorMessage && (
-                    <p className="text-[clamp(0.688rem,2.5vw,0.75rem)] text-red-500 mt-1">
-                      {emailErrorMessage}
-                    </p>
+                    <div
+                      role="alert"
+                      className="mt-1 flex items-start gap-1 text-[clamp(0.688rem,2.5vw,0.75rem)] leading-snug text-[var(--n0-text-danger)]"
+                    >
+                      <OctagonAlert
+                        className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
+                        strokeWidth={2}
+                        aria-hidden
+                      />
+                      <span>
+                        {emailErrorMessage}
+                        {emailErrorMessage === unregisteredEmailError && (
+                          <>
+                            {" "}
+                            <button
+                              type="button"
+                              onClick={() => router.push("/signup")}
+                              className="font-semibold text-[var(--n0-text-primary)] underline decoration-[var(--n0-text-primary)] underline-offset-2"
+                            >
+                              Create account
+                            </button>
+                          </>
+                        )}
+                      </span>
+                    </div>
                   )}
                 </div>
 
@@ -145,23 +167,23 @@ export default function ForgotPasswordPage() {
           ) : (
             <>
               {/* Success Screen */}
-              <div className="text-center space-y-[clamp(1.5rem,5vh,2rem)]">
+              <div className="space-y-[clamp(1.5rem,5vh,2rem)] text-center">
                 {/* Email Icon with Checkmark */}
-                <div className="flex justify-center mb-6">
+                <div className="mb-6 flex justify-center">
                   <div className="relative">
-                    <div className="w-[clamp(100px,25vw,140px)] h-[clamp(100px,25vw,140px)] flex items-center justify-center">
+                    <div className="flex h-[clamp(100px,25vw,140px)] w-[clamp(100px,25vw,140px)] items-center justify-center">
                       <Image
                         src={assetPath("/assets/EnvelopeSimple.svg")}
                         alt="Email sent"
                         width={120}
                         height={120}
-                        className="w-full h-full object-contain"
+                        className="h-full w-full object-contain"
                       />
                     </div>
                     {/* Checkmark Badge */}
-                    <div className="absolute bottom-[5%] right-[5%] w-[clamp(32px,8vw,40px)] h-[clamp(32px,8vw,40px)] bg-[#4CAF50] rounded-full flex items-center justify-center border-[3px] border-white shadow-md">
+                    <div className="absolute bottom-[5%] right-[5%] flex h-[clamp(32px,8vw,40px)] w-[clamp(32px,8vw,40px)] items-center justify-center rounded-full border-[3px] border-white bg-[#4CAF50] shadow-md">
                       <Check
-                        className="w-[clamp(16px,4vw,20px)] h-[clamp(16px,4vw,20px)] text-white"
+                        className="h-[clamp(16px,4vw,20px)] w-[clamp(16px,4vw,20px)] text-white"
                         strokeWidth={3}
                       />
                     </div>
@@ -169,29 +191,42 @@ export default function ForgotPasswordPage() {
                 </div>
 
                 {/* Title */}
-                <h1 className="text-[var(--n0-text-primary)] font-[var(--font-family-base)] text-[clamp(20px,5vw,24px)] sm:text-[clamp(24px,5vw,28px)] leading-normal tracking-[-0.4px] font-medium">
+                <h1 className="text-[clamp(20px,5vw,24px)] font-medium leading-normal tracking-[-0.4px] text-[var(--n0-text-primary)] [font-family:var(--font-family-base)] sm:text-[clamp(24px,5vw,28px)]">
                   Email sent
                 </h1>
 
                 {/* Message */}
-                <p className="text-[var(--n0-text-secondary)] text-[clamp(0.875rem,3.5vw,1rem)] px-4">
-                  {"We've"} sent you a link to reset your password. Please check
-                  your email.
-                </p>
+                <div className="space-y-6 px-1">
+                  <p
+                    className="text-center text-[clamp(0.875rem,3.5vw,1rem)] font-normal leading-relaxed tracking-normal text-[var(--n0-text-primary)] [font-family:var(--font-family-base)]"
+                  >
+                    {"We've"} sent a password reset link to{" "}
+                    <span className="break-all font-medium">
+                      {email.trim()}
+                    </span>
+                    . Please check your email.
+                  </p>
 
-                {/* Back to Login Link */}
-                <Link
-                  href="/login"
-                  className="inline-block text-[clamp(0.875rem,3.5vw,1rem)] text-[#0066FF] hover:underline font-medium"
-                >
-                  Back to Log in
-                </Link>
+                  <p
+                    className="text-center text-[clamp(0.875rem,3.5vw,1rem)] font-normal leading-relaxed tracking-normal text-[var(--n0-text-primary)] [font-family:var(--font-family-base)]"
+                  >
+                    {"Didn't"} receive Email?{" "}
+                    <button
+                      type="button"
+                      onClick={handleResendEmail}
+                      className="font-semibold text-[var(--n0-text-primary)] underline decoration-[var(--n0-text-primary)] underline-offset-2 transition-opacity hover:opacity-80"
+                    >
+                      Resend Email
+                    </button>
+                  </p>
+                </div>
               </div>
             </>
           )}
-        </div>
+            </div>
+          </div>
+        </main>
       </div>
     </div>
   );
 }
-

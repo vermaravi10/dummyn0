@@ -27,7 +27,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Project } from "./types";
 import { useState, useEffect, useRef, useMemo } from "react";
-import { auth } from "@/lib/auth/auth-service";
 import { assetPath } from "@/lib/assetPath";
 import { ProfileMenu } from "@/components/Profile/ProfileMenu";
 import type { UserProfile } from "@/components/Profile/types";
@@ -48,6 +47,7 @@ import { replaySnapshot } from "@/lib/replay-service";
 import { notify } from "@/lib/notify";
 import { DesktopGitIntegration } from "./GitIntegrationUI";
 import { DesktopShareProject } from "./ShareProjectUI";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 // Transform API format back to builder format for replay
 function transformApiToBuilderSnapshot(
@@ -252,6 +252,8 @@ export function DesktopPlaygroundHeader({
   const { name: userName, email: userEmail } = useUserStore();
 
   const hasFetchedRef = useRef(false);
+  const isEphemeralSeedProject = (id?: string | null) =>
+    typeof id === "string" && id.startsWith("prj_");
 
   // Helper function to calculate initials from name/email
   const calculateInitials = (name: string, email: string): string => {
@@ -304,12 +306,38 @@ export function DesktopPlaygroundHeader({
       hasFetchedRef.current = true;
 
       try {
-        // This will update the store via persistSupabaseSession
-        // which will trigger the above useEffect to update initials
-        await auth.getSession();
+        const token = sessionBoundary.auth.getAccessToken();
+        if (!token) return;
+        const [, payloadPart] = token.split(".");
+        if (!payloadPart) return;
+        const payload = JSON.parse(
+          atob(payloadPart.replace(/-/g, "+").replace(/_/g, "/"))
+        ) as Record<string, unknown>;
+        const email =
+          (payload.email as string | undefined) ??
+          (payload.user_metadata as { email?: string } | undefined)?.email ??
+          null;
+        const name =
+          (payload.user_metadata as { full_name?: string; name?: string } | undefined)
+            ?.full_name ??
+          (payload.user_metadata as { full_name?: string; name?: string } | undefined)
+            ?.name ??
+          (payload.full_name as string | undefined) ??
+          (payload.name as string | undefined) ??
+          null;
+        const userId =
+          (payload.sub as string | undefined) ??
+          (payload.user_id as string | undefined) ??
+          null;
+        if (name || email || userId) {
+          useUserStore.getState().setUser({
+            name: name ?? null,
+            email,
+            userId,
+          });
+        }
       } catch (error) {
-        // Silently fail - user might not be logged in
-        console.warn("Failed to fetch session:", error);
+        console.warn("Failed to decode access token:", error);
       } finally {
         isFetchingRef.current = false;
       }
@@ -323,6 +351,10 @@ export function DesktopPlaygroundHeader({
   useEffect(() => {
     const loadPrompts = async () => {
       if (!project?.id) return;
+      if (isEphemeralSeedProject(project.id)) {
+        setPromptHistory([]);
+        return;
+      }
       setIsLoadingPrompts(true);
       try {
         const projectPrompts = await promptsHistoryApi.getProjectPrompts(
@@ -344,15 +376,13 @@ export function DesktopPlaygroundHeader({
   }, [project?.id, setPromptHistory]);
 
   // Handle history item selection
-  const handleHistorySelect = async (promptId: string) => {
+  const handleHistorySelect = async (historyId: string) => {
     // console.log('History Select')
     if (isReplaying) return;
 
     setIsReplaying(true);
     try {
-      const apiSnapshot = await promptsHistoryApi.getPromptHistoryByPromptId(
-        promptId
-      );
+      const apiSnapshot = promptHistory.find((item) => item.id === historyId);
       // console.log(apiSnapshot, 'API Snapshot');
       if (apiSnapshot?.storage_data) {
         // Transform API format to builder format for replay
@@ -477,7 +507,7 @@ export function DesktopPlaygroundHeader({
                 return (
                   <DropdownMenuItem
                     key={prompt?.id}
-                    onClick={() => handleHistorySelect(prompt.prompt_id)}
+                    onClick={() => handleHistorySelect(prompt.id)}
                     disabled={isReplaying}
                     className="cursor-pointer"
                   >

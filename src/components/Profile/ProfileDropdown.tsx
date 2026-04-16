@@ -13,7 +13,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
-import { mockUserProfile } from "@/components/Workspace/mock-data";
 import { Check, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { UserProfile } from "./types";
@@ -29,7 +28,12 @@ interface ProfileDropdownProps {
 }
 
 export function ProfileDropdown({
-  user = mockUserProfile,
+  user = {
+    name: "User",
+    email: "user@n0.app",
+    initials: "U",
+    workspaceName: null,
+  },
   onSettingsClick,
   onSignOut,
   onCreateWorkspace,

@@ -12,7 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { PeopleMember } from "./types";
 import { notifyKey } from "@/lib/notify";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, OctagonAlert } from "lucide-react";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 
 interface RemoveMemberDialogProps {
@@ -119,7 +119,12 @@ export function RemoveMemberDialog({
               placeholder="Member first name"
               className={`h-11 rounded-lg border ${error ? "border-[var(--n0-border-danger)]" : "border-[var(--n0-border-secondary)]"}`}
             />
-            {error && <p className="text-xs text-[var(--n0-text-danger)]">{error}</p>}
+            {error && (
+              <div role="alert" className="flex items-center gap-1 text-xs text-[var(--n0-text-danger)]">
+                <OctagonAlert className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden />
+                <span>{error}</span>
+              </div>
+            )}
           </div>
         </div>
 

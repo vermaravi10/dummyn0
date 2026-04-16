@@ -4,17 +4,19 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { assetPath } from "@/lib/assetPath";
 import { Button } from "@/components/ui/button";
-import { AUTH_ENDPOINTS } from "@/lib/api/endpoint";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { useUserStore } from "@/stores/user.store";
 import { AuthLeftSider } from "@/components/Auth/AuthLeftSider";
 import { auth } from "@/lib/auth/auth-service";
+import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
 
 const REDIRECT_DELAY_MS = 1800;
 const POLL_INTERVAL_MS = 4000;
+const AUTH_API_BASE_URL =
+  process.env.NEXT_PUBLIC_AUTH_API_BASE_URL || "http://localhost:3000";
 
 const isEmailVerifiedPayload = (payload: any) =>
   Boolean(
@@ -23,6 +25,28 @@ const isEmailVerifiedPayload = (payload: any) =>
       payload?.email_confirmed_at ??
       payload?.user_metadata?.email_verified
   );
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+const extractTokens = (
+  payload: unknown
+): { accessToken: string | null; refreshToken: string | null } => {
+  if (!isRecord(payload)) {
+    return { accessToken: null, refreshToken: null };
+  }
+  const data = isRecord(payload.data) ? payload.data : payload;
+  const tokenBucket = isRecord(data.tokens) ? data.tokens : data;
+  const accessToken =
+    (typeof tokenBucket.accessToken === "string" && tokenBucket.accessToken) ||
+    (typeof tokenBucket.access_token === "string" && tokenBucket.access_token) ||
+    null;
+  const refreshToken =
+    (typeof tokenBucket.refreshToken === "string" && tokenBucket.refreshToken) ||
+    (typeof tokenBucket.refresh_token === "string" && tokenBucket.refresh_token) ||
+    null;
+  return { accessToken, refreshToken };
+};
 
 export function EmailVerificationFlow() {
   const router = useRouter();
@@ -35,20 +59,23 @@ export function EmailVerificationFlow() {
 
   const [isVerified, setIsVerified] = useState(false);
   const [isResending, setIsResending] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
+  const handleAuthExpiry = (error: unknown) => {
+    const normalized = toAppError(error, { scope: "auth" });
+    const isExpiredSession =
+      normalized.code === "auth_session_expired" ||
+      normalized.code === "auth_unauthorized";
+    if (!isExpiredSession) return false;
+    sessionBoundary.auth.logout();
+    setStatusMessage(appErrorMessage(normalized, { scope: "auth" }));
+    router.replace("/login");
+    return true;
+  };
 
   const handleBack = () => {
     if (window?.history?.length > 1) router.back();
     else router.push("/");
-  };
-
-  const goToVerifiedFlow = () => {
-    if (isVerified) return;
-    setIsVerified(true);
-    setStatusMessage("");
-    setTimeout(() => {
-      router.replace("/on-boarding");
-    }, REDIRECT_DELAY_MS);
   };
 
   useEffect(() => {
@@ -79,6 +106,68 @@ export function EmailVerificationFlow() {
   }, []);
 
   useEffect(() => {
+    const verificationToken = searchParams.get("token");
+    if (!verificationToken) return;
+
+    let isCancelled = false;
+    const confirmVerification = async () => {
+      setIsConfirming(true);
+      setStatusMessage("");
+      try {
+        const response = await fetch(
+          `${AUTH_API_BASE_URL}/api/auth/email-verification/confirm?token=${encodeURIComponent(
+            verificationToken
+          )}`,
+          { method: "GET" }
+        );
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(
+            (payload as any)?.message ?? "Unable to verify email link."
+          );
+        }
+
+        const { accessToken, refreshToken } = extractTokens(payload);
+        if (accessToken) {
+          sessionBoundary.auth.login({
+            accessToken,
+            refreshToken,
+            tokenType: "email",
+          });
+        }
+
+        if (!isCancelled) {
+          setIsVerified(true);
+          const onboarding = await auth.getOnboardingCurrent().catch(() => null);
+          const onboardingStatus = onboarding?.data?.session?.status;
+          const isOnboardingDone =
+            onboardingStatus === "completed" || onboardingStatus === "skipped";
+          setTimeout(() => {
+            router.replace(isOnboardingDone ? "/" : "/on-boarding");
+          }, REDIRECT_DELAY_MS);
+        }
+      } catch (error) {
+        if (handleAuthExpiry(error)) return;
+        if (!isCancelled) {
+          setStatusMessage(
+            error instanceof Error ? error.message : "Unable to verify email link."
+          );
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsConfirming(false);
+        }
+      }
+    };
+
+    void confirmVerification();
+    return () => {
+      isCancelled = true;
+    };
+  }, [router, searchParams]);
+
+  useEffect(() => {
+    if (searchParams.get("token")) return;
     let cancelled = false;
     let intervalId: ReturnType<typeof setInterval> | null = null;
     let redirectTimeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -103,7 +192,14 @@ export function EmailVerificationFlow() {
             router.replace("/on-boarding");
           }, REDIRECT_DELAY_MS);
         }
-      } catch {
+      } catch (error) {
+        if (handleAuthExpiry(error)) {
+          if (intervalId) {
+            clearInterval(intervalId);
+            intervalId = null;
+          }
+          return;
+        }
         // Silent polling failure; next poll will retry.
       }
     };
@@ -118,7 +214,7 @@ export function EmailVerificationFlow() {
       if (intervalId) clearInterval(intervalId);
       if (redirectTimeoutId) clearTimeout(redirectTimeoutId);
     };
-  }, [router]);
+  }, [router, searchParams]);
 
   const handleResendEmail = async () => {
     if (isResending) return;
@@ -130,18 +226,13 @@ export function EmailVerificationFlow() {
     setIsResending(true);
     setStatusMessage("");
     try {
-      const site = typeof window !== "undefined" ? window.location.origin : "";
-      const emailRedirectTo = site ? `${site}/email-verification` : undefined;
-      const res = await fetch(`${AUTH_ENDPOINTS.base}/resend`, {
+      const res = await fetch(`${AUTH_API_BASE_URL}/api/auth/email-verification/resend`, {
         method: "POST",
         headers: {
-          apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          type: "signup",
           email,
-          options: emailRedirectTo ? { emailRedirectTo } : undefined,
         }),
       });
       const payload = await res.json().catch(() => null);
@@ -225,16 +316,22 @@ export function EmailVerificationFlow() {
             ) : (
               <>
                 <h1 className="text-[#192028] font-stackSans text-[clamp(20px,5vw,24px)] sm:text-[clamp(24px,5vw,28px)] leading-normal tracking-[-0.4px] font-medium">
-                  Verification Email Sent
+                  {isConfirming ? "Verifying your email..." : "Verification Email Sent"}
                 </h1>
 
                 <p className="text-[#6A6E72] text-[clamp(0.875rem,3.5vw,1rem)] px-4">
-                  A verification email has been sent to{" "}
-                  <span className="font-medium text-[#192028]">
-                    {email || "your email address"}
-                  </span>
-                  . Please check your email and follow the instructions to verify
-                  your email address.
+                  {isConfirming
+                    ? "Please wait while we confirm your email verification token."
+                    : (
+                      <>
+                        A verification email has been sent to{" "}
+                        <span className="font-medium text-[#192028]">
+                          {email || "your email address"}
+                        </span>
+                        . Please check your email and follow the instructions to verify
+                        your email address.
+                      </>
+                    )}
                 </p>
 
                 <div className="flex items-center justify-center gap-2 text-[clamp(0.875rem,3.5vw,1rem)] text-[#6A6E72]">
@@ -243,19 +340,10 @@ export function EmailVerificationFlow() {
                     variant="link"
                     className="h-auto p-0 text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[#192028]"
                     onClick={handleResendEmail}
-                    disabled={isResending}
+                    disabled={isResending || isConfirming}
                   >
                     {isResending ? "Resending..." : "Resend Email"}
                   </Button>
-                  <button
-                    type="button"
-                    onClick={goToVerifiedFlow}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#D8DEE5] text-[#192028] hover:bg-[#F3F4F6] transition-colors"
-                    aria-label="Continue to verified flow"
-                    title="Continue"
-                  >
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
                 </div>
               </>
             )}

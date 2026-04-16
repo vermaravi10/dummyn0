@@ -98,6 +98,18 @@ export const createNestHttpClient = (): HttpClient => {
     };
 
     const requestPath = withQuery(config.path, config.query);
+    if (typeof window !== "undefined") {
+      const seedDebug = (window as any).__N0_SEED_DEBUG as
+        | { projectId?: string; startedAt?: number }
+        | undefined;
+      if (seedDebug?.projectId) {
+        console.warn("[N0 Seed Debug] Non-generate API call during seed flow", {
+          path: requestPath,
+          method: config.method,
+          projectId: seedDebug.projectId,
+        });
+      }
+    }
     const res = await fetch(`${resolveApiBaseUrlForPath(config.path)}${requestPath}`, {
       method: config.method,
       headers: { ...DEFAULT_HEADERS, ...(config.headers ?? {}) },
