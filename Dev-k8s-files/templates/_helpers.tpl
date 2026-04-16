@@ -1,4 +1,4 @@
-{{- define "q0-uiapi.fullname" -}}
+{{- define "n0-ui.fullname" -}}
 {{- if .Values.fullnameOverride -}}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" -}}
 {{- else -}}
