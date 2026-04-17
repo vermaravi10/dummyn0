@@ -19,7 +19,8 @@ export const resolveWorkspaceProjectsApiBaseUrl = () =>
 
 export const resolveProjectsApiBaseUrl = () =>
   normalize(process.env.NEXT_PUBLIC_PROJECTS_API_BASE_URL) ||
-  normalize(process.env.NEXT_PUBLIC_API_BASE_URL);
+  normalize(process.env.NEXT_PUBLIC_API_BASE_URL) ||
+  resolveAuthApiBaseUrl();
 
 export const resolveApiBaseUrlForPath = (path: string) => {
   const normalizedPath = path.trim();

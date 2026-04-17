@@ -101,6 +101,11 @@ export function Header() {
         workspaceCount: result.data.length,
       });
     }
+    const latestToken = sessionBoundary.auth.getAccessToken();
+    if (!latestToken) {
+      setWorkspaceLoading(false);
+      return false;
+    }
     setWorkspaces(result.data);
     setWorkspaceLoading(false);
     return true;
