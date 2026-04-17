@@ -3,7 +3,7 @@ export const MODEL_FAMILY_VALUES = ["gpt", "gemini", "claude"] as const;
 
 export type ModelFamily = (typeof MODEL_FAMILY_VALUES)[number];
 
-export const DEFAULT_MODEL_FAMILY: ModelFamily = "gpt";
+export const DEFAULT_MODEL_FAMILY: ModelFamily = "gemini";
 
 export function isModelFamily(value: string): value is ModelFamily {
   return (MODEL_FAMILY_VALUES as readonly string[]).includes(value);

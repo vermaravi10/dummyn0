@@ -115,6 +115,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         id: string;
         timestamp: number;
         arrivalIndex: number;
+        batchId: string;
       };
 
   const timelineItems: TimelineItem[] = [];
@@ -223,6 +224,14 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   const choiceQuestions = (questions || []).filter(
     (question) => question.type === "mcq" || question.type === "multi_select"
   );
+  const choiceQuestionsByBatch = choiceQuestions.reduce<
+    Record<string, typeof choiceQuestions>
+  >((acc, question) => {
+    const batchId = question.batchId || "legacy_batch";
+    if (!acc[batchId]) acc[batchId] = [];
+    acc[batchId].push(question);
+    return acc;
+  }, {});
   const nonChoiceQuestions = (questions || []).filter(
     (question) => question.type !== "mcq" && question.type !== "multi_select"
   );
@@ -243,15 +252,19 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     });
   });
 
-  if (choiceQuestions.length > 0) {
-    const firstTimestamp = Math.min(...choiceQuestions.map((question) => question.timestamp));
+  Object.entries(choiceQuestionsByBatch).forEach(([batchId, batchQuestions]) => {
+    if (batchQuestions.length === 0) return;
+    const firstTimestamp = Math.min(
+      ...batchQuestions.map((question) => question.timestamp),
+    );
     timelineItems.push({
       type: "questionCarousel",
-      id: "question_carousel",
+      id: `question_carousel_${batchId}`,
       timestamp: Number.isFinite(firstTimestamp) ? firstTimestamp : Date.now(),
       arrivalIndex: arrivalIndex++,
+      batchId,
     });
-  }
+  });
 
   // Sort by timestamp
   timelineItems?.sort((a, b) => {
@@ -390,7 +403,11 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                     case "questionCarousel":
                       renderedItem = (
                         <div>
-                          <QuestionCarouselCard questions={choiceQuestions as any} />
+                          <QuestionCarouselCard
+                            questions={
+                              (choiceQuestionsByBatch[item.batchId] || []) as any
+                            }
+                          />
                         </div>
                       );
                       break;

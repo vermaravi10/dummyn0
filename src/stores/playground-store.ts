@@ -219,6 +219,7 @@ interface PlaygroundState {
 
   // Question state (LLM Contract)
   streamState: "streaming" | "awaiting_question" | "completed";
+  currentQuestionBatchId: string | null;
   setStreamState: (
     state: "streaming" | "awaiting_question" | "completed",
   ) => void;
@@ -226,12 +227,14 @@ interface PlaygroundState {
   // Active questions from LLM
   questions: Array<{
     q_id: string;
+    backendQId: string;
     type: QuestionType;
     label: string;
     isSkippable: boolean;
     content: QuestionContent;
     optionIdByLabel?: Record<string, string>;
     eventType: "chat.question" | "chat.suggestion";
+    batchId: string;
     timestamp: number;
   }>;
   addQuestion: (question: ChatQuestionEvent | ChatSuggestionEvent) => void;
@@ -829,17 +832,27 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           | "streaming"
           | "awaiting_question"
           | "completed",
-        setStreamState: (state) => set({ streamState: state }),
+        currentQuestionBatchId: null,
+        setStreamState: (state) =>
+          set((current) => ({
+            streamState: state,
+            currentQuestionBatchId:
+              state === "awaiting_question"
+                ? current.currentQuestionBatchId
+                : null,
+          })),
 
         // Active questions from LLM
         questions: [] as Array<{
           q_id: string;
+          backendQId: string;
           type: QuestionType;
           label: string;
           isSkippable: boolean;
           content: QuestionContent;
           optionIdByLabel?: Record<string, string>;
           eventType: "chat.question" | "chat.suggestion";
+          batchId: string;
           timestamp: number;
         }>,
         addQuestion: (question) =>
@@ -856,6 +869,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
               (payload.question_id as string | undefined) ||
               (payload.id as string | undefined) ||
               `q_${Date.now()}`;
+            const backendQId = qId;
             const rawType = String(
               nestedQuestion.question_type ??
                 payload.type ??
@@ -945,11 +959,22 @@ export const usePlaygroundStore = create<PlaygroundState>()(
                         options,
                       },
                     };
+            const batchId =
+              state.currentQuestionBatchId ?? `q_batch_${Date.now()}`;
+            const localQId = `${qId}__${batchId}`;
+            const hasDuplicateLocalId = state.questions.some(
+              (q) => q.q_id === localQId,
+            );
+            if (hasDuplicateLocalId) {
+              return { currentQuestionBatchId: batchId };
+            }
             return {
+              currentQuestionBatchId: batchId,
               questions: [
-                ...state.questions.filter((q) => q.q_id !== questionData.q_id),
+                ...state.questions,
                 {
-                  q_id: questionData.q_id,
+                  q_id: localQId,
+                  backendQId,
                   type: questionData.type,
                   label: questionData.label,
                   isSkippable: questionData.isSkippable,
@@ -959,6 +984,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
                       ? optionIdByLabel
                       : undefined,
                   eventType: question.event_type,
+                  batchId,
                   timestamp: Date.now(),
                 },
               ],
@@ -968,7 +994,8 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           set((state) => ({
             questions: state.questions.filter((q) => q.q_id !== q_id),
           })),
-        clearQuestions: () => set({ questions: [] }),
+        clearQuestions: () =>
+          set({ questions: [], currentQuestionBatchId: null }),
 
         // Answers to questions (keyed by q_id)
         questionAnswers: {} as Record<
@@ -1054,6 +1081,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             conversationId: null,
             chatId: null,
             streamState: "completed",
+            currentQuestionBatchId: null,
             questions: [],
             questionAnswers: {},
             submittedQuestionIds: {},
