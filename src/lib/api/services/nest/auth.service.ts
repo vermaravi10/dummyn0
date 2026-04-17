@@ -116,7 +116,7 @@ const normalizeSession = (input: unknown): Session => {
     email:
       (value.email as string | undefined | null) ??
       (userContainer?.email as string | undefined | null) ??
-      (profile?.email ?? null) ??
+      profile?.email ??
       null,
     accessToken:
       (value.accessToken as string | undefined | null) ??

@@ -501,7 +501,7 @@ export function AuthForm({
           </Link>{" "}
           and{" "}
           <Link
-            href="/privacy-policy"
+            href="/"
             className="text-[var(--n0-text-secondary)]"
           >
             Privacy Policy

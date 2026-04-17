@@ -453,7 +453,6 @@ export function OnBoarding() {
           name: savedName,
           email: savedEmail,
         });
-
         const firstName = savedName.split(" ")[0] || savedName;
         const workspaceName = firstName ? `${firstName}'s Workspace` : "My Workspace";
         setUser({ workspaceName });
