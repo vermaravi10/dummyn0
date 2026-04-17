@@ -7,18 +7,26 @@ import { UserProfile } from "./types";
 
 interface ProfileMenuProps {
   user?: UserProfile;
+  workspaceReady?: boolean;
+  workspaceLoading?: boolean;
+  workspaceError?: string | null;
   onSettingsClick?: () => void;
   onSignOut?: () => void;
   onCreateWorkspace?: () => void;
+  onRetryWorkspaces?: () => Promise<boolean>;
   /** When true, only the avatar/initials icon is shown (no label). Default false. */
   iconOnly?: boolean;
 }
 
 export function ProfileMenu({
   user,
+  workspaceReady = true,
+  workspaceLoading = false,
+  workspaceError = null,
   onSettingsClick,
   onSignOut,
   onCreateWorkspace,
+  onRetryWorkspaces,
   iconOnly = false,
 }: ProfileMenuProps) {
   const [isMobile, setIsMobile] = useState(false);
@@ -59,9 +67,13 @@ export function ProfileMenu({
           open={drawerOpen}
           onOpenChange={setDrawerOpen}
           user={user}
+          workspaceReady={workspaceReady}
+          workspaceLoading={workspaceLoading}
+          workspaceError={workspaceError}
           onSettingsClick={handleSettingsClick}
           onSignOut={onSignOut}
           onCreateWorkspace={onCreateWorkspace}
+          onRetryWorkspaces={onRetryWorkspaces}
         />
       </>
     );
@@ -70,9 +82,13 @@ export function ProfileMenu({
   return (
     <ProfileDropdown
       user={user}
+      workspaceReady={workspaceReady}
+      workspaceLoading={workspaceLoading}
+      workspaceError={workspaceError}
       onSettingsClick={handleSettingsClick}
       onSignOut={onSignOut}
       onCreateWorkspace={onCreateWorkspace}
+      onRetryWorkspaces={onRetryWorkspaces}
       iconOnly={iconOnly}
     />
   );

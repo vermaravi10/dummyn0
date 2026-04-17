@@ -13,7 +13,12 @@ export const resolveAuthApiBaseUrl = () =>
   normalize(process.env.NEXT_PUBLIC_API_BASE_URL);
 
 export const resolveWorkspaceProjectsApiBaseUrl = () =>
-  normalize(process.env.NEXT_PUBLIC_WORKSPACE_PROJECTS_API_BASE_URL) ||
+  normalize(process.env.NEXT_PUBLIC_WORKSPACE_API_BASE_URL) ||
+  normalize(process.env.NEXT_PUBLIC_API_BASE_URL) ||
+  resolveAuthApiBaseUrl();
+
+export const resolveProjectsApiBaseUrl = () =>
+  normalize(process.env.NEXT_PUBLIC_PROJECTS_API_BASE_URL) ||
   normalize(process.env.NEXT_PUBLIC_API_BASE_URL) ||
   resolveAuthApiBaseUrl();
 
@@ -24,8 +29,12 @@ export const resolveApiBaseUrlForPath = (path: string) => {
     normalizedPath.startsWith("/api/projects") ||
     normalizedPath.startsWith("/projects");
 
-  if (isWorkspacePath || isProjectsPath) {
+  if (isWorkspacePath) {
     return resolveWorkspaceProjectsApiBaseUrl();
+  }
+
+  if (isProjectsPath) {
+    return resolveProjectsApiBaseUrl();
   }
 
   return resolveAuthApiBaseUrl();

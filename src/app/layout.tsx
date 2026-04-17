@@ -4,6 +4,7 @@ import { Geist, Stack_Sans_Notch } from "next/font/google";
 import "./globals.scss";
 import StyledComponentsRegistry from "@/lib/registry";
 import { NotificationProvider } from "@/components/Notification/NotificationProvider";
+import { ConsoleConfig } from "@/components/common/ConsoleConfig";
 import CookieProvider from "@/components/cookies/CookieProvider";
 import {
   CONSENT_COOKIE_NAME,
@@ -155,6 +156,7 @@ export default async function RootLayout({
       <body
         className={`${StackSansNotch.variable} ${geistSans.variable}  antialiased  `}
       >
+        <ConsoleConfig />
         <StyledComponentsRegistry>
           <NotificationProvider />
           <CookieProvider initialConsent={initialConsent}>

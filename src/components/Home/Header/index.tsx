@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Bell, Gift, Menu, X } from "lucide-react";
 import { AuthModal } from "@/components/Auth/AuthModal";
 
@@ -41,8 +41,15 @@ export function Header() {
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
   const setUser = useUserStore((state) => state.setUser);
   const clearUser = useUserStore((state) => state.clearUser);
-  const userName = useUserStore((state) => state.name);
-  const { setWorkspaces, clearWorkspaces } = useWorkspaceStore();
+  const {
+    setWorkspaces,
+    clearWorkspaces,
+    setWorkspaceLoading,
+    setWorkspaceError,
+    hasHydrated: workspaceHasHydrated,
+    isLoading: workspacesLoading,
+    error: workspacesError,
+  } = useWorkspaceStore();
   const oauthGateRan = useRef(false);
   const decodeAccessTokenPayload = (token: string) => {
     try {
@@ -68,6 +75,47 @@ export function Header() {
     initials: "U",
     workspaceName: null,
   };
+
+  const loadWorkspaces = useCallback(async () => {
+    if (process.env.NODE_ENV !== "production") {
+      console.log("[Header] workspace-load:start", {
+        workspaceHasHydrated,
+        userLoggedIn,
+      });
+    }
+    setWorkspaceLoading(true);
+    setWorkspaceError(null);
+    const result = await api.workspaces.getUserWorkspaces();
+    if (!result.ok) {
+      if (process.env.NODE_ENV !== "production") {
+        console.log("[Header] workspace-load:error", {
+          error: result.error,
+        });
+      }
+      setWorkspaceError(appErrorMessage(result.error, { scope: "workspace" }));
+      setWorkspaceLoading(false);
+      return false;
+    }
+    if (process.env.NODE_ENV !== "production") {
+      console.log("[Header] workspace-load:success", {
+        workspaceCount: result.data.length,
+      });
+    }
+    const latestToken = sessionBoundary.auth.getAccessToken();
+    if (!latestToken) {
+      setWorkspaceLoading(false);
+      return false;
+    }
+    setWorkspaces(result.data);
+    setWorkspaceLoading(false);
+    return true;
+  }, [
+    setWorkspaceError,
+    setWorkspaceLoading,
+    setWorkspaces,
+    userLoggedIn,
+    workspaceHasHydrated,
+  ]);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -235,23 +283,17 @@ export function Header() {
   }, []);
 
   useEffect(() => {
-    if (!userLoggedIn || !userName?.trim()) return;
-    let isActive = true;
-    const loadWorkspaces = async () => {
-      const result = await api.workspaces.getUserWorkspaces();
-      if (!result.ok) {
-        console.warn("[Header] Failed to load workspaces:", result.error);
-        return;
+    if (!userLoggedIn || !workspaceHasHydrated) {
+      if (process.env.NODE_ENV !== "production") {
+        console.log("[Header] workspace-load:skip", {
+          userLoggedIn,
+          workspaceHasHydrated,
+        });
       }
-      if (isActive) {
-        setWorkspaces(result.data);
-      }
-    };
-    loadWorkspaces();
-    return () => {
-      isActive = false;
-    };
-  }, [userLoggedIn, userName, setWorkspaces]);
+      return;
+    }
+    void loadWorkspaces();
+  }, [loadWorkspaces, userLoggedIn, workspaceHasHydrated]);
 
   return (
     <CustomHeader>
@@ -302,6 +344,10 @@ export function Header() {
               <Bell />
               <ProfileMenu
                 user={profile ?? fallbackProfile}
+                workspaceReady={workspaceHasHydrated}
+                workspaceLoading={workspacesLoading}
+                workspaceError={workspacesError}
+                onRetryWorkspaces={loadWorkspaces}
                 onSettingsClick={() => setSettingsModalOpen(true)}
                 onSignOut={async () => {
                   try {
@@ -424,6 +470,10 @@ export function Header() {
                   <Bell />
                   <ProfileMenu
                     user={profile ?? fallbackProfile}
+                    workspaceReady={workspaceHasHydrated}
+                    workspaceLoading={workspacesLoading}
+                    workspaceError={workspacesError}
+                    onRetryWorkspaces={loadWorkspaces}
                     onSettingsClick={() => {
                       setSettingsModalOpen(true);
                       setMobileMenuOpen(false);
@@ -476,12 +526,11 @@ export function Header() {
             notify.error(appErrorMessage(createResult.error, { scope: "workspace" }));
             return;
           }
-          const workspacesResult = await api.workspaces.getUserWorkspaces();
-          if (!workspacesResult.ok) {
-            notify.error(appErrorMessage(workspacesResult.error, { scope: "workspace" }));
+          const refreshed = await loadWorkspaces();
+          if (!refreshed) {
+            notify.error("Workspace created, but failed to refresh workspace list.");
             return;
           }
-          setWorkspaces(workspacesResult.data);
           notifyKey("workspace.create.success");
           setCreateWorkspaceOpen(false);
         }}

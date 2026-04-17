@@ -21,7 +21,7 @@ export default function LoginPage() {
   }, []);
 
   return (
-    <div className="n0-auth-shell h-dvh overflow-hidden md:p-4 lg:p-5">
+    <div className="n0-auth-shell h-dvh overflow-hidden md:p-4 lg:p-4">
       <div className="n0-auth-surface relative isolate h-full overflow-hidden md:rounded-[24px]">
         <header className="pointer-events-auto absolute left-0 top-0 z-20 flex items-center px-6 pt-12 sm:px-8 md:px-10 [@media(max-height:820px)]:pt-8">
           <Link href="/" aria-label="Go to homepage">

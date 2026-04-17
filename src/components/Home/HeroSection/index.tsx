@@ -272,6 +272,7 @@ const HeroSection = () => {
   const currentWorkspaceId = useWorkspaceStore(
     (state) => state.currentWorkspaceId
   );
+  const workspaceHasHydrated = useWorkspaceStore((state) => state.hasHydrated);
   const userName = useUserStore((state) => state.name);
   const { setCurrentPromptValue, setProjectId, setChatId, setPromptHistory } =
     usePlaygroundStore(); const router = useRouter();
@@ -381,9 +382,24 @@ const HeroSection = () => {
   useEffect(() => {
     const authFlow =
       typeof window !== "undefined" ? sessionBoundary.auth.getAuthFlow() : null;
-    if (!isLoggedIn || !userName?.trim() || authFlow === "signup") return;
+    if (!workspaceHasHydrated || !isLoggedIn || !userName?.trim() || authFlow === "signup") {
+      if (process.env.NODE_ENV !== "production") {
+        console.log("[HeroSection] project-load:skip", {
+          workspaceHasHydrated,
+          isLoggedIn,
+          hasUserName: Boolean(userName?.trim()),
+          authFlow,
+        });
+      }
+      return;
+    }
     let isActive = true;
     const loadProjects = async () => {
+      if (process.env.NODE_ENV !== "production") {
+        console.log("[HeroSection] project-load:start", {
+          workspaceId: currentWorkspaceId,
+        });
+      }
       setProjectsLoading(true);
       try {
         const rows = await api.projectHistory.getUserProjects(currentWorkspaceId);
@@ -404,6 +420,12 @@ const HeroSection = () => {
         if (isActive) {
           setUserProjects(rows.data);
           setProjectPreviews({});
+          if (process.env.NODE_ENV !== "production") {
+            console.log("[HeroSection] project-load:success", {
+              workspaceId: currentWorkspaceId,
+              projectCount: rows.data.length,
+            });
+          }
         }
       } catch (err) {
         if (isActive) {
@@ -417,6 +439,12 @@ const HeroSection = () => {
             return;
           }
           notify.error(appErrorMessage(normalizedError, { scope: "project" }));
+          if (process.env.NODE_ENV !== "production") {
+            console.log("[HeroSection] project-load:error", {
+              workspaceId: currentWorkspaceId,
+              error: normalizedError,
+            });
+          }
         }
       } finally {
         if (isActive) {
@@ -428,7 +456,7 @@ const HeroSection = () => {
     return () => {
       isActive = false;
     };
-  }, [isLoggedIn, userName, currentWorkspaceId]);
+  }, [workspaceHasHydrated, isLoggedIn, userName, currentWorkspaceId]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

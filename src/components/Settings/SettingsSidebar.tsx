@@ -91,7 +91,7 @@ export function SettingsSidebar({
                     onWorkspaceSelect(workspace);
                   }}
                   className={cn(
-                    "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                    "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                     isSelected
                       ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
                       : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
@@ -103,7 +103,13 @@ export function SettingsSidebar({
                   >
                     {workspace.icon}
                   </div>
-                  <span className="text-sm font-medium">{workspace.name}</span>
+                  <span
+                    className="flex-1 min-w-0 whitespace-normal break-words text-sm font-medium"
+                    style={{ maxWidth: "25ch" }}
+                    title={workspace.name}
+                  >
+                    {workspace.name}
+                  </span>
                 </button>
               );
               })
