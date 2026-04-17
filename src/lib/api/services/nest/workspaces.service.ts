@@ -130,7 +130,7 @@ export const createNestWorkspaceService = (http: HttpClient) => ({
     const payload = await http.post<WorkspaceRow | { data?: WorkspaceRow }>(
       NEST_ENDPOINTS.workspaces.create,
       {
-        ownerUserId,
+        // ownerUserId,
         slug,
         name,
       }

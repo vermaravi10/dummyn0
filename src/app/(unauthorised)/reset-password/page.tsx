@@ -58,7 +58,7 @@ function ResetPasswordFlowShell({
   children: ReactNode;
 }) {
   return (
-    <div className="n0-auth-shell h-dvh overflow-hidden md:p-4 lg:p-5">
+    <div className="n0-auth-shell h-dvh overflow-hidden md:p-4 lg:p-4">
       <div className="n0-auth-surface relative isolate h-full overflow-hidden md:rounded-[24px]">
         <header className="pointer-events-auto absolute left-0 top-0 z-20 flex items-center gap-3 px-6 pt-12 sm:px-8 md:px-10">
           <button
@@ -395,7 +395,7 @@ export default function ResetPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="n0-auth-shell h-dvh overflow-hidden md:p-4 lg:p-5">
+        <div className="n0-auth-shell h-dvh overflow-hidden md:p-4 lg:p-4">
           <div className="n0-auth-surface relative isolate h-full overflow-hidden md:rounded-[24px]">
             <main className="flex h-full flex-col items-center justify-start px-6 pb-10 pt-24 sm:px-8 md:justify-center md:px-10 md:py-24">
               <div className="w-full max-w-[420px] md:py-1">

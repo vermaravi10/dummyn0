@@ -106,6 +106,7 @@ export const createNestProjectHistoryService = (
   http: HttpClient
 ) => ({
   async getUserProjects(workspaceId?: string | null): Promise<ProjectSummary[]> {
+    console.log(workspaceId, 'workspaceId');
     if (!workspaceId) {
       return [];
     }

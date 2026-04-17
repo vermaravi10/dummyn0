@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Geist, Stack_Sans_Notch } from "next/font/google";
 import "./globals.scss";
 import StyledComponentsRegistry from "@/lib/registry";
 import { NotificationProvider } from "@/components/Notification/NotificationProvider";
 import { ConsoleConfig } from "@/components/common/ConsoleConfig";
+import CookieProvider from "@/components/cookies/CookieProvider";
+import {
+  CONSENT_COOKIE_NAME,
+  parseConsentCookieValue,
+} from "@/lib/cookies/consentCookie";
 
 const rawBasePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const basePath = rawBasePath.trim().replace(/\/+$/, "");
@@ -135,11 +141,16 @@ export const metadata: Metadata = {
   manifest: withBasePath("/site.webmanifest"),
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const initialConsent = parseConsentCookieValue(
+    cookieStore.get(CONSENT_COOKIE_NAME)?.value
+  );
+
   return (
     <html lang="en">
       <body
@@ -148,7 +159,9 @@ export default function RootLayout({
         <ConsoleConfig />
         <StyledComponentsRegistry>
           <NotificationProvider />
-          {children}
+          <CookieProvider initialConsent={initialConsent}>
+            {children}
+          </CookieProvider>
         </StyledComponentsRegistry>
       </body>
     </html>

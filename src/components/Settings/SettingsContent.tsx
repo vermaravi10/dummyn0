@@ -1,5 +1,6 @@
 "use client";
 
+import { ManageCookiesButton } from "@/components/cookies/ManageCookiesButton";
 import { SettingsMenuItemId } from "./menu-config";
 import { WorkspaceDetails } from "@/components/Workspace/WorkspaceDetails";
 import { Workspace } from "@/components/Workspace/types";
@@ -14,6 +15,7 @@ import { PrivacySecurityDetails } from "./PrivacySecurity/PrivacySecurityDetails
 import { KnowledgeBaseDetails } from "./KnowledgeBase";
 import { DomainsDetails } from "./Domains/DomainsDetails";
 import { appErrorMessage } from "@/lib/errors/app-error";
+import { useCookieStore } from "@/stores/useCookieStore";
 
 interface SettingsContentProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
@@ -30,6 +32,14 @@ export function SettingsContent({
 }: SettingsContentProps) {
   const router = useRouter();
   const { setWorkspaces } = useWorkspaceStore();
+  const consent = useCookieStore((state) => state.consent);
+
+  const enabledPreferences = [
+    consent.essential && "Essential",
+    consent.analytics && "Analytics",
+    consent.advertising && "Advertising",
+    consent.personalization && "Personalization",
+  ].filter(Boolean) as string[];
   // Show workspace details when a workspace is selected
   if (selectedItemId === "workspace" && selectedWorkspace) {
     return (
@@ -138,8 +148,53 @@ export function SettingsContent({
   if (selectedItemId === "labs") {
     return (
       <div className="flex h-full flex-col  justify-center items-center p-5">
-        <h2 className="text-lg font-semibold text-[var(--n0-text-primary)] mb-4">Labs</h2>
-        <p className="text-sm text-[var(--n0-text-secondary)]">Labs coming soon...</p>
+                <h2 className="text-lg font-semibold text-[var(--n0-text-primary)] mb-4">Labs</h2>
+                <p className="text-sm text-[var(--n0-text-secondary)]">Labs coming soon...</p>
+      </div>
+    );
+  }
+
+  if (selectedItemId === "cookies") {
+    return (
+      <div className="flex h-full flex-col bg-[#FBFCFE] p-6">
+        <div className="max-w-[560px] space-y-5">
+          <div className="space-y-2">
+            <h2 className="text-xl font-semibold text-[#192028]">
+              Cookie preferences
+            </h2>
+            <p className="text-sm leading-6 text-[#6A6E72]">
+              Review or update your consent choices at any time. Changes are
+              applied immediately so analytics, advertising, and personalization
+              scripts follow your latest preferences.
+            </p>
+          </div>
+
+          <div className="rounded-[20px] border border-[#E3ECF5] bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm font-medium text-[#192028]">
+                Active categories:
+              </span>
+              {enabledPreferences.map((item) => (
+                <span
+                  key={item}
+                  className="rounded-full bg-[#EFF6FF] px-3 py-1 text-xs font-medium text-[#24437C]"
+                >
+                  {item}
+                </span>
+              ))}
+            </div>
+
+            <p className="mt-4 text-sm leading-6 text-[#6A6E72]">
+              Essential cookies stay enabled for core functionality. Optional
+              categories can be updated from the preferences modal whenever you
+              need.
+            </p>
+
+            <ManageCookiesButton
+              className="mt-5 inline-flex h-11 items-center justify-center rounded-full bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] px-5 text-sm font-medium text-white shadow-[inset_0_4px_4px_rgba(32,46,60,0.70)] transition-transform hover:scale-[1.01]"
+            />
+          </div>
+        </div>
       </div>
     );
   }

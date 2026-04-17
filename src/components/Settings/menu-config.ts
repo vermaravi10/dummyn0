@@ -5,6 +5,7 @@ import {
   TrendingUp,
   Users,
   FlaskConical,
+  Cookie,
   Sun,
   BookOpen,
   HelpCircle,
@@ -30,6 +31,7 @@ export type SettingsMenuItemId =
   | "workspace" // For individual workspace selection
   | "people"
   | "account"
+  | "cookies"
   | "labs";
 
 // Original menu config for ProfileDropdown (keep unchanged)
@@ -145,6 +147,11 @@ export const settingsSidebarConfig: MenuSection[] = [
         id: "labs",
         label: "Labs",
         icon: FlaskConical,
+      },
+      {
+        id: "cookies",
+        label: "Cookies",
+        icon: Cookie,
       },
     ],
   },
