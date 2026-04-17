@@ -4,12 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { assetPath } from "@/lib/assetPath";
 import { Button } from "@/components/ui/button";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { useUserStore } from "@/stores/user.store";
-import { AuthLeftSider } from "@/components/Auth/AuthLeftSider";
 import { auth } from "@/lib/auth/auth-service";
 import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
 
@@ -21,16 +20,16 @@ const AUTH_API_BASE_URL =
 const isEmailVerifiedPayload = (payload: any) =>
   Boolean(
     payload?.is_email_verified ??
-      payload?.isEmailVerified ??
-      payload?.email_confirmed_at ??
-      payload?.user_metadata?.email_verified
+    payload?.isEmailVerified ??
+    payload?.email_confirmed_at ??
+    payload?.user_metadata?.email_verified,
   );
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
 const extractTokens = (
-  payload: unknown
+  payload: unknown,
 ): { accessToken: string | null; refreshToken: string | null } => {
   if (!isRecord(payload)) {
     return { accessToken: null, refreshToken: null };
@@ -39,11 +38,14 @@ const extractTokens = (
   const tokenBucket = isRecord(data.tokens) ? data.tokens : data;
   const accessToken =
     (typeof tokenBucket.accessToken === "string" && tokenBucket.accessToken) ||
-    (typeof tokenBucket.access_token === "string" && tokenBucket.access_token) ||
+    (typeof tokenBucket.access_token === "string" &&
+      tokenBucket.access_token) ||
     null;
   const refreshToken =
-    (typeof tokenBucket.refreshToken === "string" && tokenBucket.refreshToken) ||
-    (typeof tokenBucket.refresh_token === "string" && tokenBucket.refresh_token) ||
+    (typeof tokenBucket.refreshToken === "string" &&
+      tokenBucket.refreshToken) ||
+    (typeof tokenBucket.refresh_token === "string" &&
+      tokenBucket.refresh_token) ||
     null;
   return { accessToken, refreshToken };
 };
@@ -54,7 +56,7 @@ export function EmailVerificationFlow() {
   const emailFromStore = useUserStore((state) => state.email);
   const email = useMemo(
     () => searchParams.get("email") || emailFromStore || "",
-    [emailFromStore, searchParams]
+    [emailFromStore, searchParams],
   );
 
   const [isVerified, setIsVerified] = useState(false);
@@ -71,11 +73,6 @@ export function EmailVerificationFlow() {
     setStatusMessage(appErrorMessage(normalized, { scope: "auth" }));
     router.replace("/login");
     return true;
-  };
-
-  const handleBack = () => {
-    if (window?.history?.length > 1) router.back();
-    else router.push("/");
   };
 
   useEffect(() => {
@@ -101,7 +98,7 @@ export function EmailVerificationFlow() {
     window.history.replaceState(
       null,
       "",
-      window.location.pathname + window.location.search
+      window.location.pathname + window.location.search,
     );
   }, []);
 
@@ -116,14 +113,14 @@ export function EmailVerificationFlow() {
       try {
         const response = await fetch(
           `${AUTH_API_BASE_URL}/api/auth/email-verification/confirm?token=${encodeURIComponent(
-            verificationToken
+            verificationToken,
           )}`,
-          { method: "GET" }
+          { method: "GET" },
         );
         const payload = await response.json().catch(() => null);
         if (!response.ok) {
           throw new Error(
-            (payload as any)?.message ?? "Unable to verify email link."
+            (payload as any)?.message ?? "Unable to verify email link.",
           );
         }
 
@@ -138,7 +135,9 @@ export function EmailVerificationFlow() {
 
         if (!isCancelled) {
           setIsVerified(true);
-          const onboarding = await auth.getOnboardingCurrent().catch(() => null);
+          const onboarding = await auth
+            .getOnboardingCurrent()
+            .catch(() => null);
           const onboardingStatus = onboarding?.data?.session?.status;
           const isOnboardingDone =
             onboardingStatus === "completed" || onboardingStatus === "skipped";
@@ -150,7 +149,9 @@ export function EmailVerificationFlow() {
         if (handleAuthExpiry(error)) return;
         if (!isCancelled) {
           setStatusMessage(
-            error instanceof Error ? error.message : "Unable to verify email link."
+            error instanceof Error
+              ? error.message
+              : "Unable to verify email link.",
           );
         }
       } finally {
@@ -226,15 +227,18 @@ export function EmailVerificationFlow() {
     setIsResending(true);
     setStatusMessage("");
     try {
-      const res = await fetch(`${AUTH_API_BASE_URL}/api/auth/email-verification/resend`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const res = await fetch(
+        `${AUTH_API_BASE_URL}/api/auth/email-verification/resend`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email,
+          }),
         },
-        body: JSON.stringify({
-          email,
-        }),
-      });
+      );
       const payload = await res.json().catch(() => null);
       if (!res.ok) {
         throw new Error((payload as any)?.message ?? "Unable to resend email.");
@@ -242,7 +246,7 @@ export function EmailVerificationFlow() {
       setStatusMessage("Verification email sent again.");
     } catch (error) {
       setStatusMessage(
-        error instanceof Error ? error.message : "Unable to resend email."
+        error instanceof Error ? error.message : "Unable to resend email.",
       );
     } finally {
       setIsResending(false);
@@ -250,111 +254,103 @@ export function EmailVerificationFlow() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#FFFFFF]">
-      <div className="md:hidden fixed top-0 left-0 right-0 bg-transparent z-50 px-2 md:px-8 py-6 flex items-center gap-1 ">
-        <button
-          onClick={handleBack}
-          className="p-2 md:hidden -ml-2 hover:bg-gray-100 rounded-lg transition-colors"
-          aria-label="Go back"
-        >
-          <ArrowLeft className="h-6 w-6 text-[#192028]" />
-        </button>
+    <div className="n0-auth-shell h-dvh overflow-hidden md:p-4 lg:p-4">
+      <div className="n0-auth-surface relative isolate h-full overflow-hidden md:rounded-[24px]">
+        <header className="pointer-events-auto absolute left-0 top-0 z-20 flex items-center px-6 pt-12 sm:px-8 md:px-10 [@media(max-height:820px)]:pt-8">
+          <Link href="/" aria-label="Go to homepage">
+            <Image
+              src={assetPath("/assets/YottaLogo.svg")}
+              alt="N-zero logo"
+              width={70}
+              height={30}
+              className="h-auto w-[72px]"
+              loading="eager"
+            />
+          </Link>
+        </header>
 
-        <Link href="/" aria-label="Go to home page">
-          <Image
-            src={assetPath("/assets/YottaLogo.svg")}
-            alt="Yotta logo"
-            width={53.619}
-            height={34.869}
-            className="md:mt-8 md:ml-4 md:h-12 md:w-auto"
-            loading="eager"
-          />
-        </Link>
-      </div>
-
-      <div className="hidden md:flex md:w-1/2 p-4">
-        <AuthLeftSider />
-      </div>
-
-      <div className="flex-1 md:w-1/2 lg:w-2/5 flex items-center justify-center p-6 sm:p-8 md:p-12 lg:p-16 mt-16 md:mt-0">
-        <div className="w-full max-w-[440px]">
-          <div className="text-center space-y-[clamp(1.5rem,5vh,2rem)]">
-            <div className="flex justify-center mb-6">
-              <div className="relative">
-                <div className="w-[clamp(100px,25vw,140px)] h-[clamp(100px,25vw,140px)] flex items-center justify-center">
-                  <Image
-                    src={assetPath("/assets/EnvelopeSimple.svg")}
-                    alt="Email"
-                    width={120}
-                    height={120}
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-                {isVerified && (
-                  <div className="absolute bottom-[5%] right-[5%] w-[clamp(32px,8vw,40px)] h-[clamp(32px,8vw,40px)] bg-[#4CAF50] rounded-full flex items-center justify-center border-[3px] border-white shadow-md">
-                    <Check
-                      className="w-[clamp(16px,4vw,20px)] h-[clamp(16px,4vw,20px)] text-white"
-                      strokeWidth={3}
-                    />
+        <main className="flex h-full w-full flex-col items-center px-6 pb-10 pt-24 sm:px-8 md:px-10 md:py-20 [@media(max-height:820px)]:pb-4 [@media(max-height:820px)]:pt-16 [@media(max-height:820px)]:md:py-10">
+          <div className="flex w-full max-w-[440px] flex-1 flex-col">
+            <div className="mt-10 flex flex-1 flex-col justify-start text-center md:mt-0 md:justify-center">
+              <div className="space-y-[clamp(1.5rem,5vh,2rem)]">
+                <div className="mb-6 flex justify-center">
+                  <div className="relative">
+                    <div className="flex h-[clamp(100px,25vw,140px)] w-[clamp(100px,25vw,140px)] items-center justify-center">
+                      <Image
+                        src={assetPath("/assets/EnvelopeSimple.svg")}
+                        alt="Email"
+                        width={120}
+                        height={120}
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                    {isVerified && (
+                      <div className="absolute bottom-[5%] right-[5%] flex h-[clamp(32px,8vw,40px)] w-[clamp(32px,8vw,40px)] items-center justify-center rounded-full border-[3px] border-white bg-[#4CAF50] shadow-md">
+                        <Check
+                          className="h-[clamp(16px,4vw,20px)] w-[clamp(16px,4vw,20px)] text-white"
+                          strokeWidth={3}
+                        />
+                      </div>
+                    )}
                   </div>
+                </div>
+
+                {isVerified ? (
+                  <>
+                    <h1 className="font-stackSans text-[clamp(20px,5vw,24px)] font-medium leading-normal tracking-[-0.4px] text-[#192028] sm:text-[clamp(24px,5vw,28px)]">
+                      Email verified. Redirecting...
+                    </h1>
+                    <p className="px-4 text-[clamp(0.875rem,3.5vw,1rem)] text-[#6A6E72]">
+                      Email has been verified. You can now use N-Zero to build
+                      websites from scratch.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h1 className="font-stackSans text-[clamp(20px,5vw,24px)] font-medium leading-normal tracking-[-0.4px] text-[#192028] sm:text-[clamp(24px,5vw,28px)]">
+                      {isConfirming
+                        ? "Verifying your email..."
+                        : "Verification Email Sent"}
+                    </h1>
+
+                    <p className="px-4 text-[clamp(0.875rem,3.5vw,1rem)] text-[#6A6E72]">
+                      {isConfirming ? (
+                        "Please wait while we confirm your email verification token."
+                      ) : (
+                        <>
+                          A verification email has been sent to{" "}
+                          <span className="font-medium text-[#192028]">
+                            {email || "your email address"}
+                          </span>
+                          . Please check your email and follow the instructions
+                          to verify your email address.
+                        </>
+                      )}
+                    </p>
+
+                    <div className="flex items-center justify-center gap-2 text-[clamp(0.875rem,3.5vw,1rem)] text-[#6A6E72]">
+                      <span>Didn&apos;t receive the email?</span>
+                      <Button
+                        variant="link"
+                        className="h-auto p-0 text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[#192028]"
+                        onClick={handleResendEmail}
+                        disabled={isResending || isConfirming}
+                      >
+                        {isResending ? "Resending..." : "Resend Email"}
+                      </Button>
+                    </div>
+                  </>
+                )}
+
+                {statusMessage && (
+                  <p className="px-4 text-[clamp(0.813rem,3vw,0.875rem)] text-[#6A6E72]">
+                    {statusMessage}
+                  </p>
                 )}
               </div>
             </div>
-
-            {isVerified ? (
-              <>
-                <h1 className="text-[#192028] font-stackSans text-[clamp(20px,5vw,24px)] sm:text-[clamp(24px,5vw,28px)] leading-normal tracking-[-0.4px] font-medium">
-                  Email verified.
-                  <br />
-                  Redirecting...
-                </h1>
-                <p className="text-[#6A6E72] text-[clamp(0.875rem,3.5vw,1rem)] px-4">
-                  Email has been verified. You can now use N-Zero to build
-                  websites from scratch.
-                </p>
-              </>
-            ) : (
-              <>
-                <h1 className="text-[#192028] font-stackSans text-[clamp(20px,5vw,24px)] sm:text-[clamp(24px,5vw,28px)] leading-normal tracking-[-0.4px] font-medium">
-                  {isConfirming ? "Verifying your email..." : "Verification Email Sent"}
-                </h1>
-
-                <p className="text-[#6A6E72] text-[clamp(0.875rem,3.5vw,1rem)] px-4">
-                  {isConfirming
-                    ? "Please wait while we confirm your email verification token."
-                    : (
-                      <>
-                        A verification email has been sent to{" "}
-                        <span className="font-medium text-[#192028]">
-                          {email || "your email address"}
-                        </span>
-                        . Please check your email and follow the instructions to verify
-                        your email address.
-                      </>
-                    )}
-                </p>
-
-                <div className="flex items-center justify-center gap-2 text-[clamp(0.875rem,3.5vw,1rem)] text-[#6A6E72]">
-                  <span>Didn&apos;t receive the email?</span>
-                  <Button
-                    variant="link"
-                    className="h-auto p-0 text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[#192028]"
-                    onClick={handleResendEmail}
-                    disabled={isResending || isConfirming}
-                  >
-                    {isResending ? "Resending..." : "Resend Email"}
-                  </Button>
-                </div>
-              </>
-            )}
-
-            {statusMessage && (
-              <p className="text-[#6A6E72] text-[clamp(0.813rem,3vw,0.875rem)] px-4">
-                {statusMessage}
-              </p>
-            )}
           </div>
-        </div>
+        </main>
       </div>
     </div>
   );

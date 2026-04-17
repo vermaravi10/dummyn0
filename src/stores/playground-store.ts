@@ -961,12 +961,13 @@ export const usePlaygroundStore = create<PlaygroundState>()(
                     };
             const batchId =
               state.currentQuestionBatchId ?? `q_batch_${Date.now()}`;
-            const hasDuplicateLocalId = state.questions.some((q) => q.q_id === qId);
-            const localQId = hasDuplicateLocalId
-              ? `${qId}__${Date.now()}_${Math.random()
-                  .toString(36)
-                  .slice(2, 7)}`
-              : qId;
+            const localQId = `${qId}__${batchId}`;
+            const hasDuplicateLocalId = state.questions.some(
+              (q) => q.q_id === localQId,
+            );
+            if (hasDuplicateLocalId) {
+              return { currentQuestionBatchId: batchId };
+            }
             return {
               currentQuestionBatchId: batchId,
               questions: [
