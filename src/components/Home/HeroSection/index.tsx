@@ -20,6 +20,7 @@ import { replaySnapshot } from "@/lib/replay-service";
 import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { ManageCookiesButton } from "@/components/cookies/ManageCookiesButton";
+import { ModelFamilySelect } from "@/components/Playground/ModelFamilySelect";
 
 const quickPrompts = [
   {
@@ -660,6 +661,10 @@ const HeroSection = () => {
                       Attach
                     </span>
                   </Button>
+                  <ModelFamilySelect
+                    disabled={isSubmitting}
+                    className="!h-7 md:!h-8 !px-2 md:!px-3 !text-xs md:!text-sm"
+                  />
                 </div>
 
                 <div className="flex items-center gap-1 md:gap-2">

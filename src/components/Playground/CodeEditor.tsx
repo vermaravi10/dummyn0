@@ -255,6 +255,17 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const readOnlyNotifyTsRef = useRef(0);
+
+  // TODO: Wire this to membership/plan entitlement when paid editor access is enabled.
+  const canEditFiles = false;
+
+  const notifyReadOnlyLocked = useCallback(() => {
+    const now = Date.now();
+    if (now - readOnlyNotifyTsRef.current < 1200) return;
+    readOnlyNotifyTsRef.current = now;
+    notify.warning("Read-only mode: upgrade membership to edit files.");
+  }, []);
 
   // Get active file node
   const activeFileNode = useMemo(() => {
@@ -273,6 +284,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     activeTab === currentlyTyping && streamingState
       ? !streamingState.isComplete
       : false;
+  const isEditorReadOnly = isStreaming || !canEditFiles;
 
   // Get content - prioritize streaming content
   // If file is currently typing, always use streaming content (even if empty initially)
@@ -892,16 +904,45 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                       monaco.editor.setModelLanguage(model, "javascript");
                     }
                   }
+
+                  // Show lock feedback when users try to interact with a read-only editor.
+                  const disposeFns: Array<{ dispose: () => void }> = [];
+                  disposeFns.push(
+                    editor.onMouseDown(() => {
+                      if (!canEditFiles) {
+                        notifyReadOnlyLocked();
+                      }
+                    }),
+                  );
+                  disposeFns.push(
+                    editor.onKeyDown((event: any) => {
+                      if (!canEditFiles && !event.ctrlKey && !event.metaKey) {
+                        notifyReadOnlyLocked();
+                      }
+                    }),
+                  );
+                  if (typeof editor.onDidAttemptReadOnlyEdit === "function") {
+                    disposeFns.push(
+                      editor.onDidAttemptReadOnlyEdit(() => {
+                        if (!canEditFiles) {
+                          notifyReadOnlyLocked();
+                        }
+                      }),
+                    );
+                  }
+                  editor.onDidDispose(() => {
+                    disposeFns.forEach((entry) => entry.dispose());
+                  });
                 }}
                 onChange={(value) => {
-                  if (!activeTab || isStreaming) return;
+                  if (!activeTab || isEditorReadOnly) return;
                   const node = getNode(activeTab);
                   const next = value ?? "";
                   if (next === (node?.content ?? "")) return;
                   handleFSWrite(activeTab, next, node?.language, true);
                 }}
                 options={{
-                  readOnly: isStreaming, // Read-only during streaming
+                  readOnly: isEditorReadOnly,
                   minimap: { enabled: false },
                   fontSize: 14,
                   lineNumbers: "on",
@@ -916,7 +957,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                     verticalScrollbarSize: 10,
                     horizontalScrollbarSize: 10,
                   },
-                  cursorBlinking: isStreaming ? "smooth" : "blink",
+                  cursorBlinking: isEditorReadOnly ? "smooth" : "blink",
                   cursorStyle: "line",
                 }}
               />

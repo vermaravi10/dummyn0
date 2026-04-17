@@ -383,7 +383,10 @@ export function QuestionCarouselCard({ questions }: QuestionCarouselCardProps) {
                 type="button"
                 variant="outline"
                 className="rounded-full px-5 h-10 text-sm"
-                onClick={() => setIsReviewStep(false)}
+                onClick={() => {
+                  setCurrentIndex(0);
+                  setIsReviewStep(false);
+                }}
               >
                 Edit
               </Button>
