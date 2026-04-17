@@ -1,5 +1,5 @@
 import { sessionBoundary } from "@/lib/auth/session-boundary";
-import { resolveApiBaseUrlForPath } from "@/lib/api/base-url";
+import { buildApiUrl } from "@/lib/api/base-url";
 
 const DEFAULT_HEADERS: Record<string, string> = {
   "Content-Type": "application/json",
@@ -32,7 +32,7 @@ export async function apiFetch<T>(path: string, opts: RequestOptions = {}): Prom
     Boolean((opts.headers as Record<string, string> | undefined)?.authorization);
   const authHeader: Record<string, string> =
     token && !hasAuthHeader ? { Authorization: `Bearer ${token}` } : {};
-  const res = await fetch(`${resolveApiBaseUrlForPath(path)}${path}`, {
+  const res = await fetch(buildApiUrl(path), {
     method: opts.method ?? "GET",
     headers: { ...DEFAULT_HEADERS, ...authHeader, ...opts.headers },
     body: opts.body ? JSON.stringify(opts.body) : undefined,

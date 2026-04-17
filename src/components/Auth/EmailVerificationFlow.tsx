@@ -12,11 +12,12 @@ import { useUserStore } from "@/stores/user.store";
 import { AuthLeftSider } from "@/components/Auth/AuthLeftSider";
 import { auth } from "@/lib/auth/auth-service";
 import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
+import { resolveAuthApiBaseUrl } from "@/lib/api/base-url";
+import { NEST_ENDPOINTS } from "@/lib/api/endpoints/endpoints";
 
 const REDIRECT_DELAY_MS = 1800;
 const POLL_INTERVAL_MS = 4000;
-const AUTH_API_BASE_URL =
-  process.env.NEXT_PUBLIC_AUTH_API_BASE_URL || "http://localhost:3000";
+const AUTH_API_BASE_URL = resolveAuthApiBaseUrl();
 
 const isEmailVerifiedPayload = (payload: any) =>
   Boolean(
@@ -115,7 +116,7 @@ export function EmailVerificationFlow() {
       setStatusMessage("");
       try {
         const response = await fetch(
-          `${AUTH_API_BASE_URL}/api/auth/email-verification/confirm?token=${encodeURIComponent(
+          `${AUTH_API_BASE_URL}${NEST_ENDPOINTS.auth.emailVerificationConfirm}?token=${encodeURIComponent(
             verificationToken
           )}`,
           { method: "GET" }
@@ -226,7 +227,9 @@ export function EmailVerificationFlow() {
     setIsResending(true);
     setStatusMessage("");
     try {
-      const res = await fetch(`${AUTH_API_BASE_URL}/api/auth/email-verification/resend`, {
+      const res = await fetch(
+        `${AUTH_API_BASE_URL}${NEST_ENDPOINTS.auth.emailVerificationResend}`,
+        {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -234,7 +237,8 @@ export function EmailVerificationFlow() {
         body: JSON.stringify({
           email,
         }),
-      });
+        }
+      );
       const payload = await res.json().catch(() => null);
       if (!res.ok) {
         throw new Error((payload as any)?.message ?? "Unable to resend email.");

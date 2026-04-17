@@ -73,20 +73,23 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       setCurrentWorkspaceId: (id) =>
         set((state) => {
           syncUserWorkspaceName(id, state.workspaces);
+          const selectedWorkspace =
+            state.workspaces.find((workspace) => workspace.id === id) ?? null;
+          const nextState = {
+            workspaces: state.workspaces,
+            currentWorkspaceId: id,
+            hasHydrated: state.hasHydrated,
+            isLoading: state.isLoading,
+            error: state.error,
+          };
           if (process.env.NODE_ENV !== "production") {
-            const selectedWorkspace =
-              state.workspaces.find((workspace) => workspace.id === id) ?? null;
             console.log("[WorkspaceStore] switch", {
               previousWorkspaceId: state.currentWorkspaceId,
               nextWorkspaceId: id,
               selectedWorkspace,
-              snapshot: {
-                workspaces: state.workspaces,
-                currentWorkspaceId: id,
-                isLoading: state.isLoading,
-                error: state.error,
-              },
+              snapshot: nextState,
             });
+            console.log("[WorkspaceStore] state-after-switch", nextState);
           }
           return { currentWorkspaceId: id };
         }),
