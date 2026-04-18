@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: n0-ui
+  namespace: dev
+  labels:
+    app: n0-ui
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: n0-ui
+  template:
+    metadata:
+      labels:
+        app: n0-ui
+    spec:
+      containers:
+        - name: n0-ui
+          image: 378855385062.dkr.ecr.ap-south-1.amazonaws.com/n0/ui:dev-v1
+          ports:
+            - containerPort: 3000
+          env:
+            - name: SUPABASE_SERVICE_ROLE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: n0-ui-secret
+                  key: SUPABASE_SERVICE_ROLE_KEY
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 20
+            periodSeconds: 30
