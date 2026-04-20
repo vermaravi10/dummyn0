@@ -15,7 +15,8 @@ import { resolveAuthApiBaseUrl } from "@/lib/api/base-url";
 import { NEST_ENDPOINTS } from "@/lib/api/endpoints/endpoints";
 
 const REDIRECT_DELAY_MS = 1800;
-const POLL_INTERVAL_MS = 4000;
+const POLL_INTERVAL_MS = 30000;
+const MAX_POLL_ATTEMPTS = 20;
 const AUTH_API_BASE_URL = resolveAuthApiBaseUrl();
 
 const isEmailVerifiedPayload = (payload: any) =>
@@ -173,11 +174,25 @@ export function EmailVerificationFlow() {
     let cancelled = false;
     let intervalId: ReturnType<typeof setInterval> | null = null;
     let redirectTimeoutId: ReturnType<typeof setTimeout> | null = null;
+    let isChecking = false;
+    let attempts = 0;
 
     const checkVerification = async () => {
       const accessToken = sessionBoundary.auth.getAccessToken();
-      if (!accessToken || cancelled) return;
+      if (!accessToken || cancelled || isChecking) return;
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+        return;
+      }
+      if (attempts >= MAX_POLL_ATTEMPTS) {
+        if (intervalId) {
+          clearInterval(intervalId);
+          intervalId = null;
+        }
+        return;
+      }
 
+      isChecking = true;
+      attempts += 1;
       try {
         const sessionRes = await auth.getSession();
         const profile = sessionRes?.data?.session?.profile;
@@ -203,6 +218,8 @@ export function EmailVerificationFlow() {
           return;
         }
         // Silent polling failure; next poll will retry.
+      } finally {
+        isChecking = false;
       }
     };
 
