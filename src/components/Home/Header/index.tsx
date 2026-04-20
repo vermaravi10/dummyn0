@@ -77,12 +77,12 @@ export function Header() {
   };
 
   const loadWorkspaces = useCallback(async () => {
-    if (process.env.NODE_ENV !== "production") {
-      console.log("[Header] workspace-load:start", {
-        workspaceHasHydrated,
-        userLoggedIn,
-      });
-    }
+    // if (process.env.NODE_ENV !== "production") {
+    //   console.log("[Header] workspace-load:start", {
+    //     workspaceHasHydrated,
+    //     userLoggedIn,
+    //   });
+    // }
     setWorkspaceLoading(true);
     setWorkspaceError(null);
     const result = await api.workspaces.getUserWorkspaces();
@@ -96,11 +96,11 @@ export function Header() {
       setWorkspaceLoading(false);
       return false;
     }
-    if (process.env.NODE_ENV !== "production") {
-      console.log("[Header] workspace-load:success", {
-        workspaceCount: result.data.length,
-      });
-    }
+    // if (process.env.NODE_ENV !== "production") {
+    //   console.log("[Header] workspace-load:success", {
+    //     workspaceCount: result.data.length,
+    //   });
+    // }
     const latestToken = sessionBoundary.auth.getAccessToken();
     if (!latestToken) {
       setWorkspaceLoading(false);

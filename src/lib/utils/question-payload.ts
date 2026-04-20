@@ -114,6 +114,7 @@ export function buildAllQuestionResponses(
   chatId: string,
   questions: Array<{
     q_id: string;
+    backendQId?: string;
     type: QuestionType;
     label: string;
     optionIdByLabel?: Record<string, string>;
@@ -126,7 +127,7 @@ export function buildAllQuestionResponses(
       buildQuestionResponse(
         projectId,
         chatId,
-        q.q_id,
+        q.backendQId || q.q_id,
         q.type,
         q.label,
         answers[q.q_id],

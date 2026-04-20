@@ -48,13 +48,21 @@ export function ModelFamilySelect({
           <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-[8rem]">
+      <DropdownMenuContent
+        align="start"
+        sideOffset={6}
+        className="z-[1600] min-w-[10rem] rounded-xl border border-[#E3ECF5] bg-white p-1 shadow-xl"
+      >
         <DropdownMenuRadioGroup
           value={modelFamily}
           onValueChange={(v) => setModelFamily(v as ModelFamily)}
         >
           {MODEL_FAMILY_VALUES.map((value) => (
-            <DropdownMenuRadioItem key={value} value={value}>
+            <DropdownMenuRadioItem
+              key={value}
+              value={value}
+              className="rounded-lg py-2 text-sm text-[#192028]"
+            >
               {value.toLocaleUpperCase()}
             </DropdownMenuRadioItem>
           ))}
