@@ -15,7 +15,7 @@ import { withPreviewCacheBust } from "@/lib/preview-url";
 import { buildPreviewProxyUrl, isValidPreviewTargetUrl } from "@/lib/preview-proxy";
 
 const DEFAULT_MODEL = "gpt";
-const DEFAULT_SSE_ENDPOINT = "https://uiapi-alpha.n0.dev/generate";
+const DEFAULT_SSE_ENDPOINT = "https://uiapi-alpha.n0.dev/ai/generate";
 const isEphemeralSeedProject = (id?: string | null) =>
   typeof id === "string" && id.startsWith("prj_");
 
@@ -1029,7 +1029,7 @@ export function useSSE(projectId: string): {
 
         // Single endpoint for stream + follow-up answer flows
         const sseEndpoint =
-          process.env.NEXT_PUBLIC_SSE_ENDPOINT || DEFAULT_SSE_ENDPOINT;
+          (process.env.NEXT_PUBLIC_SSE_ENDPOINT ?? "").trim() || DEFAULT_SSE_ENDPOINT;
 
         const requestPayload = {
           prompt,
