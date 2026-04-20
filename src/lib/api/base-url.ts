@@ -60,7 +60,10 @@ const splitPathAndQuery = (value: string) => {
 export const buildApiUrl = (path: string) => {
   const safePath = normalizePathInput(path);
   const baseUrl = resolveApiBaseUrlForPath(safePath);
-  if (!baseUrl) return safePath;
+  if (!baseUrl) {
+    console.log("[API URL]", { inputPath: safePath, resolvedUrl: safePath, baseUrl: null });
+    return safePath;
+  }
 
   const { pathname, query } = splitPathAndQuery(safePath);
   const normalizedPath = pathname.startsWith("/") ? pathname : `/${pathname}`;
@@ -75,12 +78,17 @@ export const buildApiUrl = (path: string) => {
       (normalizedPath === basePath || normalizedPath.startsWith(`${basePath}/`))
     ) {
       const remainder = trimLeadingSlash(normalizedPath.slice(basePath.length));
-      if (!remainder) return `${trimmedBase}${query}`;
-      return `${trimmedBase}/${remainder}${query}`;
+      const resolvedUrl = !remainder
+        ? `${trimmedBase}${query}`
+        : `${trimmedBase}/${remainder}${query}`;
+      console.log("[API URL]", { inputPath: safePath, resolvedUrl, baseUrl: trimmedBase });
+      return resolvedUrl;
     }
   } catch {
     // Base URL parsing failed; fall back to direct concatenation.
   }
 
-  return `${trimmedBase}${normalizedPath}${query}`;
+  const resolvedUrl = `${trimmedBase}${normalizedPath}${query}`;
+  console.log("[API URL]", { inputPath: safePath, resolvedUrl, baseUrl: trimmedBase });
+  return resolvedUrl;
 };
