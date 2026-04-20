@@ -12,11 +12,10 @@ import { useUserStore } from "@/stores/user.store";
 import { auth } from "@/lib/auth/auth-service";
 import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
 import { resolveAuthApiBaseUrl } from "@/lib/api/base-url";
-import { NEST_ENDPOINTS } from "@/lib/api/endpoints/endpoints";
 
 const REDIRECT_DELAY_MS = 1800;
 const POLL_INTERVAL_MS = 4000;
-const AUTH_API_BASE_URL = resolveAuthApiBaseUrl();
+const AUTH_API_BASE_URL = resolveAuthApiBaseUrl().replace(/\/api\/auth\/?$/, "");
 
 const isEmailVerifiedPayload = (payload: any) =>
   Boolean(
