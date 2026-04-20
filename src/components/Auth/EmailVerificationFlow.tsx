@@ -11,11 +11,11 @@ import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { useUserStore } from "@/stores/user.store";
 import { auth } from "@/lib/auth/auth-service";
 import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
+import { resolveAuthApiBaseUrl } from "@/lib/api/base-url";
 
 const REDIRECT_DELAY_MS = 1800;
 const POLL_INTERVAL_MS = 4000;
-const AUTH_API_BASE_URL =
-  process.env.NEXT_PUBLIC_AUTH_API_BASE_URL || "http://localhost:3000";
+const AUTH_API_BASE_URL = resolveAuthApiBaseUrl().replace(/\/api\/auth\/?$/, "");
 
 const isEmailVerifiedPayload = (payload: any) =>
   Boolean(

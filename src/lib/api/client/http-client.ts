@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api/client";
-import { resolveApiBaseUrlForPath } from "@/lib/api/base-url";
+import { buildApiUrl } from "@/lib/api/base-url";
 
 type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -110,7 +110,7 @@ export const createNestHttpClient = (): HttpClient => {
         });
       }
     }
-    const res = await fetch(`${resolveApiBaseUrlForPath(config.path)}${requestPath}`, {
+    const res = await fetch(buildApiUrl(requestPath), {
       method: config.method,
       headers: { ...DEFAULT_HEADERS, ...(config.headers ?? {}) },
       body: config.body !== undefined ? JSON.stringify(config.body) : undefined,

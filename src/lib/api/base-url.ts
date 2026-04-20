@@ -22,9 +22,14 @@ export const resolveProjectsApiBaseUrl = () =>
   normalize(process.env.NEXT_PUBLIC_API_BASE_URL) ||
   resolveAuthApiBaseUrl();
 
+const normalizePathInput = (path: unknown) =>
+  typeof path === "string" ? path.trim() : "";
+
 export const resolveApiBaseUrlForPath = (path: string) => {
-  const normalizedPath = path.trim();
-  const isWorkspacePath = normalizedPath.startsWith("/api/workspaces");
+  const normalizedPath = normalizePathInput(path);
+  const isWorkspacePath =
+    normalizedPath.startsWith("/api/workspaces") ||
+    normalizedPath.startsWith("/workspaces");
   const isProjectsPath =
     normalizedPath.startsWith("/api/projects") ||
     normalizedPath.startsWith("/projects");
@@ -38,4 +43,44 @@ export const resolveApiBaseUrlForPath = (path: string) => {
   }
 
   return resolveAuthApiBaseUrl();
+};
+
+const trimLeadingSlash = (value: string) =>
+  value.startsWith("/") ? value.slice(1) : value;
+
+const splitPathAndQuery = (value: string) => {
+  const queryStart = value.indexOf("?");
+  if (queryStart === -1) return { pathname: value, query: "" };
+  return {
+    pathname: value.slice(0, queryStart),
+    query: value.slice(queryStart),
+  };
+};
+
+export const buildApiUrl = (path: string) => {
+  const safePath = normalizePathInput(path);
+  const baseUrl = resolveApiBaseUrlForPath(safePath);
+  if (!baseUrl) return safePath;
+
+  const { pathname, query } = splitPathAndQuery(safePath);
+  const normalizedPath = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  const trimmedBase = trimTrailingSlash(baseUrl);
+
+  try {
+    const parsedBase = new URL(trimmedBase);
+    const basePath = trimTrailingSlash(parsedBase.pathname || "");
+    if (
+      basePath &&
+      basePath !== "/" &&
+      (normalizedPath === basePath || normalizedPath.startsWith(`${basePath}/`))
+    ) {
+      const remainder = trimLeadingSlash(normalizedPath.slice(basePath.length));
+      if (!remainder) return `${trimmedBase}${query}`;
+      return `${trimmedBase}/${remainder}${query}`;
+    }
+  } catch {
+    // Base URL parsing failed; fall back to direct concatenation.
+  }
+
+  return `${trimmedBase}${normalizedPath}${query}`;
 };
