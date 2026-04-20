@@ -1,7 +1,8 @@
 // API functions for Playground LLM interactions
 // Single backend endpoint for both /stream (prompt) and /message (follow-up answers)
+const DEFAULT_SSE_GENERATE_URL = "https://uiapi-alpha.n0.dev/generate";
 const SSE_GENERATE_URL =
-  process.env.NEXT_PUBLIC_SSE_ENDPOINT || "/api/ai/stream";
+  process.env.NEXT_PUBLIC_SSE_ENDPOINT || DEFAULT_SSE_GENERATE_URL;
 // Base URL for stop/suggestion/multiselect helper endpoints
 const SSE_BASE_URL =
   SSE_GENERATE_URL.replace(/\/[^/]+\/?$/, "") || SSE_GENERATE_URL;
