@@ -12,10 +12,11 @@ import { useUserStore } from "@/stores/user.store";
 import { auth } from "@/lib/auth/auth-service";
 import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
 import { resolveAuthApiBaseUrl } from "@/lib/api/base-url";
+import { NEST_ENDPOINTS } from "@/lib/api/endpoints/endpoints";
 
 const REDIRECT_DELAY_MS = 1800;
 const POLL_INTERVAL_MS = 4000;
-const AUTH_API_BASE_URL = resolveAuthApiBaseUrl().replace(/\/api\/auth\/?$/, "");
+const AUTH_API_BASE_URL = resolveAuthApiBaseUrl();
 
 const isEmailVerifiedPayload = (payload: any) =>
   Boolean(
@@ -112,7 +113,7 @@ export function EmailVerificationFlow() {
       setStatusMessage("");
       try {
         const response = await fetch(
-          `${AUTH_API_BASE_URL}/api/auth/email-verification/confirm?token=${encodeURIComponent(
+          `${AUTH_API_BASE_URL}${NEST_ENDPOINTS.auth.emailVerificationConfirm}?token=${encodeURIComponent(
             verificationToken,
           )}`,
           { method: "GET" },
@@ -228,7 +229,7 @@ export function EmailVerificationFlow() {
     setStatusMessage("");
     try {
       const res = await fetch(
-        `${AUTH_API_BASE_URL}/api/auth/email-verification/resend`,
+        `${AUTH_API_BASE_URL}${NEST_ENDPOINTS.auth.emailVerificationResend}`,
         {
           method: "POST",
           headers: {
