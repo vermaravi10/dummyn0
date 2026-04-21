@@ -59,7 +59,6 @@ export default function CookieConsentModal() {
   );
   const acceptAll = useCookieStore((state) => state.acceptAll);
   const closePreferences = useCookieStore((state) => state.closePreferences);
-  const consent = useCookieStore((state) => state.consent);
   const draftPreferences = useCookieStore((state) => state.draftPreferences);
   const declineAll = useCookieStore((state) => state.declineAll);
   const modalOpen = useCookieStore((state) => state.modalOpen);
@@ -67,14 +66,6 @@ export default function CookieConsentModal() {
   const openPreferences = useCookieStore((state) => state.openPreferences);
   const setDraftPreference = useCookieStore((state) => state.setDraftPreference);
   const preferencesOpen = modalView === "preferences";
-  const handleClose = () => {
-    if (!consent.consentGiven) {
-      declineAll();
-      return;
-    }
-
-    closePreferences();
-  };
 
   return (
     <Dialog open={modalOpen} onOpenChange={() => {}}>
@@ -123,7 +114,7 @@ export default function CookieConsentModal() {
             <button
               type="button"
               aria-label={COOKIE_COPY.closePreferencesAriaLabel}
-              onClick={handleClose}
+              onClick={closePreferences}
               className={COOKIE_MODAL_CLASS_NAMES.closeButton}
             >
               <X className="h-4 w-4 stroke-[2.25]" />
