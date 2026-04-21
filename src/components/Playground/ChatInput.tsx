@@ -192,7 +192,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     const textarea = textareaRef.current;
     if (textarea) {
       textarea.style.height = "auto";
-      textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
+      textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
     }
   };
 
@@ -228,8 +228,8 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
               ? "Ask N0, What changes you need ?"
               : "What do you want me to build ?"
           }
-          className="w-full resize-none outline-none text-sm text-[var(--n0-text-primary)] placeholder:text-[var(--n0-text-muted)] min-h-[24px] max-h-[120px]"
-          rows={1}
+          className="w-full resize-none outline-none text-sm text-[var(--n0-text-primary)] placeholder:text-[var(--n0-text-muted)] min-h-[44px] max-h-[160px]"
+          rows={2}
         />
       </div>
 

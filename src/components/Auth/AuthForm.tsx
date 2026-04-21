@@ -262,50 +262,46 @@ export function AuthForm({
         <div className="grid min-w-0 grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 sm:gap-3 [@media(max-height:820px)]:gap-2">
           <Button
             variant="secondary"
-            className="h-11 w-full min-w-0 rounded-[999px] border-[var(--n0-border-primary)] px-3 py-0 text-[13px] font-medium sm:h-12 sm:text-[14px] [@media(max-height:820px)]:h-10"
+            className="home-pill h-12 w-full min-w-0 shrink-0 [@media(max-height:820px)]:h-11"
             onClick={() => handleOAuth("google")}
             disabled={oauthLoading === "google" || isSubmitting}
           >
-            <span className="flex min-h-0 min-w-0 w-full max-w-full flex-nowrap items-center justify-center gap-1.5">
-              {oauthLoading === "google" ? (
-                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-              ) : (
-                <Image
-                  src={assetPath("/assets/Google.png")}
-                  alt="Google"
-                  width={20}
-                  height={20}
-                  className="h-4 w-4 shrink-0 sm:h-5 sm:w-5"
-                />
-              )}
-              <span className="truncate text-center leading-tight tracking-tight">
-                {googleLabel}
-              </span>
+            {oauthLoading === "google" ? (
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+            ) : (
+              <Image
+                src={assetPath("/assets/Google.png")}
+                alt="Google"
+                width={20}
+                height={20}
+                className="h-5 w-5 shrink-0"
+              />
+            )}
+            <span className="whitespace-nowrap text-[14px] font-medium leading-none tracking-tight sm:text-[15px]">
+              {googleLabel}
             </span>
           </Button>
 
           <Button
             variant="secondary"
-            className="h-11 w-full min-w-0 rounded-[999px] border-[var(--n0-border-primary)] px-3 py-0 text-[13px] font-medium sm:h-12 sm:text-[14px] [@media(max-height:820px)]:h-10"
+            className="home-pill h-12 w-full min-w-0 shrink-0 [@media(max-height:820px)]:h-11"
           >
-            <span className="flex min-h-0 min-w-0 w-full max-w-full flex-nowrap items-center justify-center gap-1.5">
-              <Image
-                src={assetPath("/assets/Apple.svg")}
-                alt="Apple"
-                width={20}
-                height={20}
-                className="h-4 w-4 shrink-0 sm:h-5 sm:w-5"
-              />
-              <span className="truncate text-center leading-tight tracking-tight">
-                {appleLabel}
-              </span>
+            <Image
+              src={assetPath("/assets/Apple.svg")}
+              alt="Apple"
+              width={20}
+              height={20}
+              className="h-5 w-5 shrink-0"
+            />
+            <span className="whitespace-nowrap text-[14px] font-medium leading-none tracking-tight sm:text-[15px]">
+              {appleLabel}
             </span>
           </Button>
         </div>
 
         <Button
           variant="secondary"
-          className="h-11 w-full rounded-[999px] border-[var(--n0-border-primary)] text-[13px] font-medium sm:h-12 sm:text-[14px] [@media(max-height:820px)]:h-10"
+          className="home-pill h-12 w-full min-w-0 shrink-0 [@media(max-height:820px)]:h-11"
           onClick={() => handleOAuth("github")}
           disabled={oauthLoading === "github" || isSubmitting}
         >
@@ -317,17 +313,20 @@ export function AuthForm({
               alt="Github"
               width={20}
               height={20}
-              className="h-5 w-5 flex-shrink-0"
+              className="h-5 w-5 shrink-0"
             />
           )}
-          <span className="truncate">{githubLabel}</span>
+          <span className="text-[14px] font-medium leading-none sm:text-[15px]">
+            {githubLabel}
+          </span>
         </Button>
 
         {showEmailSection && (
           <>
             <div
-              className="my-2 h-px w-full shrink-0 rounded-full bg-[var(--n0-border-primary)] opacity-60 sm:my-2.5"
+              className="my-2 h-px w-full shrink-0 bg-[#c6d0d8]/60 sm:my-2.5"
               role="separator"
+              aria-hidden
             />
 
             {/* Email Section */}

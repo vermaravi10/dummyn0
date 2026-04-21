@@ -82,7 +82,7 @@ export function PlaygroundContentArea({
               "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
               deviceView === "tablet"
                 ? "bg-white shadow-sm text-[var(--n0-text-strong)]"
-                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
             )}
             aria-label="Tablet view"
             title="Tablet"
@@ -95,7 +95,7 @@ export function PlaygroundContentArea({
               "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
               deviceView === "mobile"
                 ? "bg-white shadow-sm text-[var(--n0-text-strong)]"
-                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
             )}
             aria-label="Mobile view"
             title="Mobile"
@@ -119,7 +119,7 @@ export function PlaygroundContentArea({
   useEffect(() => {
     setPreviewUrl(previewUrl);
     setIsPreviewLoading(
-      status === "booting" || status === "installing" || status === "starting"
+      status === "booting" || status === "installing" || status === "starting",
     );
   }, [previewUrl, status, setPreviewUrl, setIsPreviewLoading]);
 
@@ -135,24 +135,24 @@ export function PlaygroundContentArea({
   const prevViewRef = useRef<DesktopContentView | undefined>(activeView);
   const prevMobileViewRef = useRef<PlaygroundView | undefined>(mobileView);
   const hasCheckedRestoreRef = useRef(false);
-  
+
   // Auto-restore via WebContainer is temporarily disabled (backend returns deployed_url on stream.complete).
   useEffect(() => {
     // Only check once on mount (after rehydration)
     if (hasCheckedRestoreRef.current) return;
-    
+
     // Wait for stores to rehydrate and check multiple times if needed
     let attempts = 0;
     const maxAttempts = 10;
     const checkInterval = 100;
-    
+
     const checkAndRestore = () => {
       attempts++;
       const snapshot = getFilesystemSnapshot();
       const filesystem = useCodeStore.getState().filesystem;
       const currentStatus = usePreviewStore.getState().status;
       const currentPreviewUrl = usePreviewStore.getState().previewUrl;
-      
+
       console.log("[PlaygroundContentArea] Checking for restore", {
         attempt: attempts,
         filesystemExists: !!filesystem,
@@ -160,15 +160,17 @@ export function PlaygroundContentArea({
         status: currentStatus,
         hasPreviewUrl: !!currentPreviewUrl,
       });
-      
+
       // If filesystem exists or snapshot has files, we can restore
       const hasCode = filesystem !== null || snapshot.size > 0;
       const needsRestore =
         hasCode && (currentStatus === "idle" || !currentPreviewUrl);
-      
+
       if (needsRestore && snapshot.size > 0) {
         hasCheckedRestoreRef.current = true;
-        console.log("[PlaygroundContentArea] Skipping WebContainer restore (backend deployment mode)");
+        console.log(
+          "[PlaygroundContentArea] Skipping WebContainer restore (backend deployment mode)",
+        );
         // buildPreview(snapshot).catch((error) => {
         //   console.error(
         //     "[PlaygroundContentArea] Failed to restore preview:",
@@ -184,7 +186,7 @@ export function PlaygroundContentArea({
             hasCode,
             needsRestore,
             snapshotSize: snapshot.size,
-          }
+          },
         );
       } else if (!hasCode) {
         // Filesystem not ready yet, check again
@@ -194,37 +196,38 @@ export function PlaygroundContentArea({
         hasCheckedRestoreRef.current = true;
       }
     };
-    
+
     // Start checking after initial delay
     const timeoutId = setTimeout(checkAndRestore, 200);
-    
+
     return () => clearTimeout(timeoutId);
   }, [getFilesystemSnapshot]); // Only run once on mount
-  
+
   useEffect(() => {
     // Check for desktop view switch
     const switchedToPreviewDesktop =
       !isMobile &&
       activeView === "preview" &&
       prevViewRef.current !== "preview";
-    
+
     // Check for mobile view switch
     const switchedToPreviewMobile =
       isMobile &&
       mobileView === "preview" &&
       prevMobileViewRef.current !== "preview";
-    
-    const switchedToPreview = switchedToPreviewDesktop || switchedToPreviewMobile;
-    
+
+    const switchedToPreview =
+      switchedToPreviewDesktop || switchedToPreviewMobile;
+
     if (switchedToPreview) {
       const snapshot = getFilesystemSnapshot();
       const needsRebuild =
         !previewUrl || // No preview URL
         (status === "idle" && snapshot.size > 0); // Preview not loaded but code exists
-      
+
       if (needsRebuild && snapshot.size > 0) {
         console.log(
-          "[PlaygroundContentArea] Skipping WebContainer rebuild on preview switch (backend deployment mode)"
+          "[PlaygroundContentArea] Skipping WebContainer rebuild on preview switch (backend deployment mode)",
         );
         // buildPreview(snapshot).catch((error) => {
         //   console.error(
@@ -234,7 +237,7 @@ export function PlaygroundContentArea({
         // });
       }
     }
-    
+
     prevViewRef.current = activeView;
     prevMobileViewRef.current = mobileView;
   }, [
@@ -289,11 +292,22 @@ export function PlaygroundContentArea({
     view,
   ]);
 
+  // Desktop:
+  // - Preview: transparent container (the page-level auth-surface gradient
+  //   shows through), with the iframe floating on top as its own white panel.
+  // - Code: full-bleed white so Monaco and the file tree remain readable
+  //   against the surrounding gradient.
+  const isCodeView = activeView === "code";
+
   return (
     <div
       className={cn(
-        "h-full flex flex-col",
-        isMobile ? "bg-white" : "bg-white rounded-2xl border border-[var(--n0-border-primary)]"
+        "h-full flex flex-col overflow-hidden",
+        isMobile
+          ? "bg-transparent"
+          : isCodeView
+            ? "bg-white border-t border-[var(--n0-border-primary)]"
+            : "bg-transparent",
       )}
     >
       {activeView === "preview" ? (
@@ -303,7 +317,7 @@ export function PlaygroundContentArea({
           <div
             className={cn(
               "flex-1 overflow-hidden",
-              isMobile && "flex flex-col"
+              isMobile && "flex flex-col",
             )}
           >
             <PreviewArea
@@ -357,7 +371,9 @@ function PreviewArea({
     if (!isVisualEditEnabled) return;
     const interval = window.setInterval(() => {
       const runtimeSelected = getSelectedNodeId();
-      setSelectedNodeIdState((prev) => (prev === runtimeSelected ? prev : runtimeSelected));
+      setSelectedNodeIdState((prev) =>
+        prev === runtimeSelected ? prev : runtimeSelected,
+      );
     }, 250);
     return () => window.clearInterval(interval);
   }, [isVisualEditEnabled]);
@@ -385,7 +401,7 @@ function PreviewArea({
     const snapshot = getFilesystemSnapshot();
     if (snapshot.size > 0) {
       console.log(
-        "[PreviewArea] Retry requested; waiting for next backend deployed_url event"
+        "[PreviewArea] Retry requested; waiting for next backend deployed_url event",
       );
       // setRetryCount((prev) => prev + 1);
       // buildPreview(snapshot);
@@ -404,8 +420,13 @@ function PreviewArea({
       {/* Preview Content */}
       <div
         className={cn(
-          "flex-1 flex items-center justify-center overflow-hidden bg-[var(--n0-bg-soft-2)]",
-          isMobile ? "rounded-2xl mx-4 mb-4" : "rounded-2xl"
+          "flex-1 flex items-center justify-center overflow-hidden",
+          isMobile
+            ? "rounded-2xl mx-4 mb-4 bg-[var(--n0-bg-soft-2)]"
+            : // Desktop: iframe floats inside the warm cream container with
+              // top radius and visible margin on the sides/top. Bottom extends
+              // to the viewport edge (no bottom radius).
+              "rounded-t-2xl mx-3 mt-3 bg-white border border-[var(--n0-border-primary)] border-b-0",
         )}
       >
         {showErrorInModal || showLoadingModal ? (
@@ -484,8 +505,8 @@ function PreviewArea({
                     deviceView === "desktop"
                       ? "translateX(0)"
                       : deviceView === "tablet"
-                      ? "translateX(-33.333%)"
-                      : "translateX(-66.666%)",
+                        ? "translateX(-33.333%)"
+                        : "translateX(-66.666%)",
                 }}
               >
                 {/* Desktop View */}
@@ -548,4 +569,3 @@ function CodeEditorArea({ isMobile }: CodeEditorAreaProps) {
     </div>
   );
 }
-

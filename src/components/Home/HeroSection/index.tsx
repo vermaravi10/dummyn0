@@ -2,7 +2,23 @@
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowUp, AudioLines, Paperclip, Plus } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUp,
+  BarChart3,
+  Briefcase,
+  ChevronDown,
+  Dumbbell,
+  LayoutTemplate,
+  ListFilter,
+  Mic,
+  MoreVertical,
+  Paperclip,
+  Search,
+  ShoppingCart,
+  Shuffle,
+  User as UserIcon,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CustomHeroSection } from "./style";
 import { api } from "@/lib/api";
@@ -22,30 +38,38 @@ import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { ManageCookiesButton } from "@/components/cookies/ManageCookiesButton";
 import { ModelFamilySelect } from "@/components/Playground/ModelFamilySelect";
 
-const quickPrompts = [
+const quickPrompts: Array<{
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  content: string;
+}> = [
   {
     label: "Fitness Track Application",
+    icon: Dumbbell,
     content: `Generate a multi-page fitness tracking web application.
 Include a navbar that allows navigation between pages like Dashboard, Workouts, Progress, and Profile, with real page routing.
 Add features such as workout logging, daily activity stats, calorie tracking, and progress charts, using a clean and energetic UI.`,
   },
   {
-    label: "Stock Report Dashboard",
-    content: `Create a multi-page stock market analytics dashboard.
-Implement a persistent navbar with navigation between pages such as Overview, Stocks, Reports, and Insights, using proper client-side routing.
-Display real-time stock prices, performance charts, and top gainers/losers with a professional, data-focused design.`,
+    label: "Grocery Delivery Application",
+    icon: ShoppingCart,
+    content: `Build a multi-page grocery delivery web application.
+Include a navbar that navigates between pages like Home, Categories, Cart, and Orders, with real page routing.
+Add product listings, category filters, cart management, and an order tracking flow using a clean, modern UI.`,
+  },
+  {
+    label: "Report Dashboard",
+    icon: BarChart3,
+    content: `Create a multi-page analytics report dashboard.
+Implement a persistent navbar with navigation between pages such as Overview, Reports, Metrics, and Insights, using proper client-side routing.
+Display KPI cards, performance charts, and data tables with a professional, data-focused design.`,
   },
   {
     label: "Portfolio Website",
+    icon: Briefcase,
     content: `Build a multi-page personal portfolio website for a software developer.
 Include a navbar that navigates between pages like Home, About, Projects, Experience, and Contact, with functional page transitions.
 Use a modern, minimal design with responsive layout, smooth animations, and well-structured content.`,
-  },
-  {
-    label: "Coffee Shop Website",
-    content: `Generate a multi-page coffee shop website with a red and white color theme.
-Add a navbar with working navigation between pages such as Home, Menu, About Us, and Contact.
-Ensure clicking on navbar items performs real navigation and presents a warm, welcoming design with elegant typography.`,
   },
 ];
 
@@ -247,25 +271,98 @@ const LandingFooter = () => {
   );
 };
 
+/**
+ * LoggedInFooter
+ *
+ * Shown only for authenticated users on the home page. Matches the Figma
+ * design: a centered N0 mark with copyright text on top, a large faded
+ * "N-Zero" wordmark below, and a soft lavender/peach arc glow anchored to
+ * the bottom edge. The glow sits inside this footer only (not in the page
+ * background) so the rest of the home surface stays flat and seamless.
+ */
+const LoggedInFooter = () => {
+  return (
+    <div
+      className="logged-in-footer"
+      style={{
+        position: "relative",
+        overflow: "hidden",
+        paddingTop: "24px",
+        paddingBottom: "40px",
+        isolation: "isolate",
+      }}
+    >
+      {/* Bottom arc glow — mirrors the hero's left/right edge arcs but
+          anchored to the bottom so it sweeps from bottom-left to
+          bottom-right. Colors are hard-coded to the desktop `--home-arc-*`
+          values so the gradient stays visibly faded on mobile (the page-level
+          tokens get heavily dimmed in the mobile media query). Circle sizes
+          scale down on mobile via CSS. */}
+      <div
+        aria-hidden="true"
+        className="logged-in-footer-glow"
+      />
+
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "12px",
+        }}
+      >
+        <Image
+          src={assetPath("/assets/YottaLogo.svg")}
+          alt="N0"
+          width={44}
+          height={28}
+          loading="eager"
+        />
+        <div style={{ fontSize: "12px", color: "#6a6e72" }}>
+          {new Date().getFullYear()} N-Zero Inc. All rights reserved.
+        </div>
+      </div>
+
+      <div
+        aria-hidden="true"
+        className="logged-in-footer-wordmark"
+        style={{
+          marginTop: "48px",
+          marginBottom: "0",
+          fontFamily:
+            '"stack sans notch", "Stack Sans Notch", var(--font-stack-headline), "Stack Sans Headline", var(--font-family-display), var(--font-family-base), var(--font-family-fallback)',
+          fontWeight: 500,
+          lineHeight: 0.85,
+          letterSpacing: "-0.04em",
+          textAlign: "center",
+          userSelect: "none",
+          whiteSpace: "nowrap",
+          display: "block",
+          color: "rgba(25, 32, 40, 0.14)",
+        }}
+      >
+        N-Zero
+      </div>
+    </div>
+  );
+};
+
 const HeroSection = () => {
   const [placeholder, setPlaceholder] = useState("");
   const [prompt, setPrompt] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [showSortOptions, setShowSortOptions] = useState(false);
-  const [sortOption, setSortOption] = useState("Popular");
-  const [historyTab, setHistoryTab] = useState<"Recently viewed" | "My projects">(
-    "Recently viewed",
-  );
   const [projectsLoading, setProjectsLoading] = useState(false);
   const [userProjects, setUserProjects] = useState<
     { id: string; name: string | null; created_at: string }[]
   >([]);
-  const [showAllProjects, setShowAllProjects] = useState(false);
   const [projectPreviews, setProjectPreviews] = useState<Record<string, string>>(
     {}
   );
+  const [projectSearch, setProjectSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState("All");
+  const [visibleProjectCount, setVisibleProjectCount] = useState(6);
   const setCurrentProjectId = useProjectStore(
     (state) => state.setCurrentProjectId,
   );
@@ -277,10 +374,31 @@ const HeroSection = () => {
   const userName = useUserStore((state) => state.name);
   const { setCurrentPromptValue, setProjectId, setChatId, setPromptHistory } =
     usePlaygroundStore(); const router = useRouter();
-  const recentProject =
-    userProjects.find((project) => project.id === currentProjectId) ??
-    userProjects[0] ??
-    null;
+
+  const projectCategories = [
+    "All",
+    "E-commerce",
+    "Website",
+    "Portfolio",
+    "B2B App",
+    "Consumer App",
+  ] as const;
+
+  const normalizedSearch = projectSearch.trim().toLowerCase();
+  const filteredProjects = userProjects.filter((project) => {
+    if (!normalizedSearch) return true;
+    return (project.name ?? "").toLowerCase().includes(normalizedSearch);
+  });
+  const visibleProjects = filteredProjects.slice(0, visibleProjectCount);
+  const hasMoreProjects = filteredProjects.length > visibleProjects.length;
+  const pickRemixCount = (projectId: string) => {
+    let hash = 0;
+    for (let i = 0; i < projectId.length; i += 1) {
+      hash = (hash * 31 + projectId.charCodeAt(i)) >>> 0;
+    }
+    return (hash % 20) + 1;
+  };
+
   const handleProjectCardClick = async (projectId: string) => {
     try {
       const res = await api.projectHistory.getProjectPromptHistory(projectId);
@@ -311,7 +429,8 @@ const HeroSection = () => {
     }
   };
 
-  const fullText = "Build a grocery app that delivers grocery in 10 minutes...";
+  const fullText =
+    "Ask Nzero to build a grocery app that delivers grocery in 10 minutes";
   const formatRelativeTime = (value: string) => {
     const createdAt = new Date(value);
     if (Number.isNaN(createdAt.getTime())) return "Just now";
@@ -619,329 +738,432 @@ const HeroSection = () => {
           subtitle="Configuring essentials for you..."
         />
       )}
-      <div className="flex flex-col items-center gap-6 md:gap-6">
-        <div className="flex flex-col items-center gap-2">
-          <h1 className="text-[var(--Text-Black,#192028)] text-center font-stackSans text-[28px] md:text-[36px] font-light leading-normal tracking-[-0.72px] px-4 md:px-0">
-            Build websites with AI & No code
+      <div className="flex flex-col items-center gap-7 md:gap-8 w-full min-h-[calc(100dvh-180px)] md:min-h-0">
+        {/* Explore Templates pill — mt-auto centers the top group on mobile */}
+        <button
+          type="button"
+          className="home-pill group gap-2 mt-auto md:mt-0"
+        >
+          <LayoutTemplate className="h-4 w-4" />
+          <span>Explore Templates</span>
+          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+        </button>
+
+        {/* Headline */}
+        <div className="flex flex-col items-center gap-3 md:gap-4">
+          <h1 className="home-headline px-4 md:px-0">
+            <span className="block text-[var(--n0-text-primary)]">
+              Build Apps with
+            </span>
+            <span className="home-headline-gradient block">
+              No Code and AI
+            </span>
           </h1>
-          <p className="text-[var(--Text-Subtext,#6A6E72)] text-center font-geist text-sm md:text-base font-normal leading-normal tracking-[-0.64px] px-4 md:px-0">
-            Design, build, and deploy instantly. no coding needed.
+          <p className="text-center text-[var(--n0-text-secondary)] text-base md:text-lg leading-normal tracking-[-0.01em] px-4 md:px-0">
+            Create apps &amp; websites by chatting with AI
           </p>
         </div>
 
-        {/* Textarea Container */}
-        <div className="flex flex-col w-full max-w-[800px] mx-auto px-4 md:px-0">
-          <div className="prompt-wrapper rounded-[20px] bg-[#e8e5e54d]">
-            <div className="relative bg-white m-2 rounded-[20px] p-4 md:p-6">
-              <Textarea
-                placeholder={placeholder}
-                value={prompt}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    handleSend();
-                  }
-                }}
-                onChange={(event) => setPrompt(event.target.value)}
-                className="min-h-[100px] md:min-h-[120px] border-none resize-none text-sm md:text-base placeholder:text-[#6A6E7299-60%]/40 focus-visible:ring-0 shadow-none p-0 mb-1"
-              />
+        {/* Prompt card — appears after chips on mobile, before chips on desktop */}
+        <div className="order-2 md:order-none flex w-full max-w-[780px] flex-col mx-auto px-4 md:px-0">
+          <div
+            className="rounded-[20px] bg-white border border-[var(--n0-border-primary)] p-4 md:p-5"
+            style={{
+              boxShadow:
+                "0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px rgba(15, 23, 42, 0.08)",
+            }}
+          >
+            <Textarea
+              placeholder={placeholder}
+              value={prompt}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  handleSend();
+                }
+              }}
+              onChange={(event) => setPrompt(event.target.value)}
+              className="min-h-[56px] md:min-h-[64px] border-none resize-none text-[15px] md:text-base leading-6 placeholder:text-[var(--n0-text-secondary)] focus-visible:ring-0 shadow-none p-0 mb-3"
+            />
 
-              {/* Bottom Actions */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1 md:gap-2">
-                  <Button variant="icon-secondary" size="icon-md">
-                    <Plus className="h-4 w-4 md:h-5 md:w-5" />
-                  </Button>
-                  <Button
-                    variant="icon-secondary"
-                    className="rounded-full h-7 md:h-8 px-2 md:px-3  gap-1"
-                  >
-                    <Paperclip className="h-3 w-3 md:h-4 md:w-4" />
-                    <span className="text-xs md:text-sm text-black">
-                      Attach
-                    </span>
-                  </Button>
-                  <ModelFamilySelect
-                    disabled={isSubmitting}
-                    className="!h-7 md:!h-8 !px-2 md:!px-3 !text-xs md:!text-sm"
-                  />
-                </div>
+            {/* Bottom Actions */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="icon-secondary"
+                  className="rounded-full h-8 px-3 gap-1.5"
+                >
+                  <Paperclip className="h-4 w-4" />
+                  <span className="text-sm text-[var(--n0-text-primary)]">
+                    Attach
+                  </span>
+                </Button>
+                <ModelFamilySelect
+                  disabled={isSubmitting}
+                  className="!h-8 !px-3 !text-sm"
+                />
+              </div>
 
-                <div className="flex items-center gap-1 md:gap-2">
-                  <Button variant="icon-secondary" size="icon">
-                    <AudioLines className="h-4 w-4 md:h-5 md:w-5" />
-                  </Button>
-                  <Button
-                    variant={"icon-primary"}
-                    size="icon"
-                    onClick={handleSend}
-                    disabled={isSubmitting || prompt.trim().length === 0}
-                  >
-                    <ArrowUp className="h-4 w-4 md:h-5 md:w-5" />
-                  </Button>
-                </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="icon-secondary"
+                  size="icon"
+                  className="rounded-full h-8 w-8"
+                  aria-label="Voice input"
+                >
+                  <Mic className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant={"icon-primary"}
+                  size="icon"
+                  className="rounded-full h-8 w-8"
+                  onClick={handleSend}
+                  disabled={isSubmitting || prompt.trim().length === 0}
+                  aria-label="Send"
+                >
+                  <ArrowUp className="h-4 w-4" />
+                </Button>
               </div>
             </div>
           </div>
-
-          {/* Suggestion Chips */}
         </div>
 
-        <div className="flex h-auto md:h-8 flex-wrap items-center justify-center gap-2 px-4 md:px-0">
-          {quickPrompts.map(
-            (quickPrompt: { label: string; content: string }) => (
-              <Button
-                variant="outline"
+        {/* Suggestion Chips — single scrollable row on mobile, wrap/center on desktop.
+         * mt-auto pushes chips + card to the bottom on mobile. */}
+        <div
+          className="order-1 md:order-none mt-auto md:mt-0 w-full flex h-auto items-center gap-2 md:gap-3 flex-nowrap overflow-x-auto justify-start px-4 md:flex-wrap md:overflow-visible md:justify-center md:px-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {quickPrompts.map((quickPrompt) => {
+            const Icon = quickPrompt.icon;
+            return (
+              <button
                 key={quickPrompt.label}
+                type="button"
                 onClick={() => setPrompt(quickPrompt.content)}
-                className="px-3 md:px-4 py-1.5 md:py-2 bg-white rounded-full text-xs md:text-sm text-[#192028] hover:bg-[#F3F4F6] transition-colors shadow-sm border border-[#E5E7EB]"
+                className="home-pill shrink-0 text-xs md:text-sm"
               >
-                {quickPrompt.label}
-              </Button>
-            ),
-          )}
+                <Icon className="h-4 w-4 text-[var(--n0-text-secondary)]" />
+                <span>{quickPrompt.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
       {isLoggedIn && (
-        <div
-          className="card-container"
+        <section
+          className="my-projects"
           style={{
-            backgroundColor: "#ffffff",
-            borderRadius: "18px",
-            border: "1px solid #e5e7eb",
-            padding: "26px",
-            margin: "60px auto 80px",
-            width: "min(1200px, 100%)",
-            boxShadow: "0 30px 80px rgba(15, 23, 42, 0.12)",
+            width: "min(1084px, 100%)",
+            margin: "72px auto 24px",
+            padding: "0 16px",
           }}
         >
+          <h2
+            style={{
+              fontSize: "22px",
+              fontWeight: 600,
+              color: "#192028",
+              margin: 0,
+            }}
+          >
+            My Projects
+          </h2>
+
           <div
             style={{
+              marginTop: "18px",
               display: "flex",
-              justifyContent: "space-between",
               alignItems: "center",
-              gap: "16px",
+              justifyContent: "space-between",
+              gap: "12px",
               flexWrap: "wrap",
             }}
           >
-            <div style={{ display: "flex", gap: "14px", flexWrap: "wrap" }}>
-              {(["Recently viewed", "My projects"] as const).map((label) => {
-                const active = label === historyTab;
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => setHistoryTab(label)}
-                    className="inline-flex items-center rounded-full px-4 py-2 text-sm transition-colors"
-                    style={{
-                      color: active ? "#192028" : "#6a6e72",
-                      backgroundColor: active ? "#f3f4f6" : "transparent",
-                      border: "1px solid #e5e7eb",
-                    }}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
+            <div
+              style={{
+                position: "relative",
+                flex: "1 1 280px",
+                maxWidth: "360px",
+                minWidth: "220px",
+              }}
+            >
+              <Search
+                size={16}
+                style={{
+                  position: "absolute",
+                  left: "14px",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  color: "#9ca3af",
+                }}
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={projectSearch}
+                onChange={(event) => {
+                  setProjectSearch(event.target.value);
+                  setVisibleProjectCount(6);
+                }}
+                placeholder="Search"
+                aria-label="Search projects"
+                style={{
+                  width: "100%",
+                  height: "40px",
+                  padding: "0 14px 0 38px",
+                  borderRadius: "10px",
+                  border: "1px solid #e5e7eb",
+                  backgroundColor: "#ffffff",
+                  fontSize: "14px",
+                  color: "#192028",
+                  outline: "none",
+                }}
+              />
+            </div>
+
+            <div className="projects-filter-buttons">
+              <button
+                type="button"
+                className="projects-filter-button inline-flex items-center justify-center gap-2 text-sm"
+              >
+                <ListFilter size={16} aria-hidden="true" />
+                <span>Sort by</span>
+                <ChevronDown size={14} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="projects-filter-button inline-flex items-center justify-center gap-2 text-sm"
+              >
+                <UserIcon size={16} aria-hidden="true" />
+                <span>Created by</span>
+                <ChevronDown size={14} aria-hidden="true" />
+              </button>
             </div>
           </div>
 
-          <div style={{ marginTop: "22px" }}>
-            {historyTab === "My projects" ? (
-              <div style={{ marginTop: "14px" }}>
-                {projectsLoading ? (
-                  <div style={{ fontSize: "13px", color: "#6a6e72" }}>
-                    Loading projects...
-                  </div>
-                ) : userProjects.length === 0 ? (
-                  <div style={{ fontSize: "13px", color: "#6a6e72" }}>
-                    No projects yet.
-                  </div>
-                ) : (
-                  <div
-                    style={{
-                      display: "grid",
-                      gap: "16px",
-                      gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                    }}
-                  >
-                    {(showAllProjects ? userProjects : userProjects.slice(0, 8)).map(
-                      (project) => (
+          <div className="projects-category-chips">
+            {projectCategories.map((category) => {
+              const active = category === activeCategory;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => {
+                    setActiveCategory(category);
+                    setVisibleProjectCount(6);
+                  }}
+                  className="inline-flex items-center text-sm transition-colors shrink-0 whitespace-nowrap"
+                  style={{
+                    height: "34px",
+                    padding: "0 16px",
+                    borderRadius: "999px",
+                    border: active ? "1px solid #192028" : "1px solid #e5e7eb",
+                    backgroundColor: active ? "#192028" : "transparent",
+                    color: active ? "#ffffff" : "#192028",
+                  }}
+                >
+                  {category}
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{ marginTop: "28px" }}>
+            {projectsLoading ? (
+              <div style={{ fontSize: "13px", color: "#6a6e72" }}>
+                Loading projects...
+              </div>
+            ) : filteredProjects.length === 0 ? (
+              <div style={{ fontSize: "13px", color: "#6a6e72" }}>
+                {normalizedSearch
+                  ? "No projects match your search."
+                  : "No projects yet."}
+              </div>
+            ) : (
+              <div
+                className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-10"
+                style={{ justifyContent: "start" }}
+              >
+                {visibleProjects.map((project) => {
+                  const remixCount = pickRemixCount(project.id);
+                  const ownerInitial = (userName || project.name || "U")
+                    .trim()
+                    .slice(0, 1)
+                    .toUpperCase();
+                  return (
+                    <div
+                      key={project.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleProjectCardClick(project.id)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          handleProjectCardClick(project.id);
+                        }
+                      }}
+                      style={{
+                        cursor: "pointer",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "12px",
+                      }}
+                    >
                       <div
-                        key={project.id}
                         style={{
-                          backgroundColor: "#ffffff",
-                          borderRadius: "14px",
-                          padding: "12px",
-                          border: "1px solid #e5e7eb",
-                          boxShadow: "0 10px 24px rgba(15, 23, 42, 0.08)",
-                          cursor: "pointer",
+                          borderRadius: "12px",
+                          overflow: "hidden",
+                          backgroundColor: "#f1f3f5",
+                          aspectRatio: "340 / 202",
+                          width: "100%",
+                          maxWidth: "340px",
+                          position: "relative",
                         }}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => handleProjectCardClick(project.id)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            handleProjectCardClick(project.id);
-                          }
+                      >
+                        <Image
+                          src={pickPreviewImage(project.id)}
+                          alt={project.name || "Project preview"}
+                          fill
+                          sizes="(max-width: 600px) 100vw, 340px"
+                          className="object-cover"
+                        />
+                      </div>
+
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "10px",
                         }}
                       >
                         <div
                           style={{
-                            borderRadius: "12px",
-                            overflow: "hidden",
-                            backgroundColor: "#f8fafc",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "10px",
+                            minWidth: 0,
                           }}
                         >
-                          <Image
-                            src={pickPreviewImage(project.id)}
-                            alt={project.name || "Project preview"}
-                            width={480}
-                            height={220}
-                            className="h-28 w-full object-cover"
-                          />
-                        </div>
-                        <div style={{ display: "flex", gap: "12px", marginTop: "12px" }}>
                           <div
                             style={{
-                              width: "34px",
-                              height: "34px",
+                              width: "30px",
+                              height: "30px",
                               borderRadius: "999px",
                               backgroundColor: "#e5e7eb",
                               color: "#192028",
                               display: "flex",
                               alignItems: "center",
                               justifyContent: "center",
-                              fontSize: "13px",
+                              fontSize: "12px",
                               fontWeight: 600,
+                              flexShrink: 0,
                             }}
                           >
-                            {(project.name || "P").slice(0, 1).toUpperCase()}
+                            {ownerInitial}
                           </div>
-                          <div style={{ color: "#192028" }}>
-                            <div style={{ fontWeight: 600, fontSize: "14px" }}>
+                          <div style={{ color: "#192028", minWidth: 0 }}>
+                            <div
+                              style={{
+                                fontWeight: 600,
+                                fontSize: "14px",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              }}
+                              title={project.name || "Untitled Project"}
+                            >
                               {project.name || "Untitled Project"}
                             </div>
-                            <div style={{ fontSize: "12px", color: "#6a6e72" }}>
-                              Edited {formatRelativeTime(project.created_at)}
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "8px",
+                                fontSize: "12px",
+                                color: "#6a6e72",
+                              }}
+                            >
+                              <span>Website</span>
+                              <span aria-hidden="true">•</span>
+                              <span
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "4px",
+                                }}
+                              >
+                                <Shuffle size={12} aria-hidden="true" />
+                                {remixCount} Remix
+                              </span>
                             </div>
                           </div>
                         </div>
+                        <button
+                          type="button"
+                          aria-label="Project actions"
+                          onClick={(event) => event.stopPropagation()}
+                          style={{
+                            height: "28px",
+                            width: "28px",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            borderRadius: "8px",
+                            color: "#6a6e72",
+                            backgroundColor: "transparent",
+                            border: "none",
+                            flexShrink: 0,
+                          }}
+                        >
+                          <MoreVertical size={16} aria-hidden="true" />
+                        </button>
                       </div>
-                    ))}
-                  </div>
-                )}
-                {!projectsLoading && userProjects.length > 8 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllProjects((prev) => !prev)}
-                    className="inline-flex items-center gap-2 text-sm font-medium"
-                    style={{ color: "#6a6e72", marginTop: "18px" }}
-                  >
-                    {showAllProjects ? "Show less" : "Browse all"}
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M9 18l6-6-6-6" />
-                    </svg>
-                  </button>
-                )}
+                    </div>
+                  );
+                })}
               </div>
-            ) : (
-              <div style={{ marginTop: "14px" }}>
-                {projectsLoading ? (
-                  <div style={{ fontSize: "13px", color: "#6a6e72" }}>
-                    Loading projects...
-                  </div>
-                ) : recentProject ? (
-                  <div
-                    style={{
-                      backgroundColor: "#ffffff",
-                      borderRadius: "14px",
-                      padding: "12px",
-                      border: "1px solid #e5e7eb",
-                      boxShadow: "0 10px 24px rgba(15, 23, 42, 0.08)",
-                      maxWidth: "360px",
-                      cursor: "pointer",
-                    }}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => handleProjectCardClick(recentProject.id)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        handleProjectCardClick(recentProject.id);
-                      }
-                    }}
-                  >
-                    <div
-                      style={{
-                        borderRadius: "12px",
-                        overflow: "hidden",
-                        backgroundColor: "#f8fafc",
-                      }}
-                    >
-                      <Image
-                        src={pickPreviewImage(recentProject.id)}
-                        alt={recentProject.name || "Project preview"}
-                        width={480}
-                        height={220}
-                        className="h-28 w-full object-cover"
-                      />
-                    </div>
-                    <div style={{ display: "flex", gap: "12px", marginTop: "12px" }}>
-                      <div
-                        style={{
-                          width: "34px",
-                          height: "34px",
-                          borderRadius: "999px",
-                          backgroundColor: "#e5e7eb",
-                          color: "#192028",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "13px",
-                          fontWeight: 600,
-                        }}
-                      >
-                        {(recentProject.name || "P").slice(0, 1).toUpperCase()}
-                      </div>
-                      <div style={{ color: "#192028" }}>
-                        <div style={{ fontWeight: 600, fontSize: "14px" }}>
-                          {recentProject.name || "Untitled Project"}
-                        </div>
-                        <div style={{ fontSize: "12px", color: "#6a6e72" }}>
-                          Edited {formatRelativeTime(recentProject.created_at)}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div style={{ fontSize: "13px", color: "#6a6e72" }}>
-                    No recently viewed project.
-                  </div>
-                )}
+            )}
+
+            {!projectsLoading && hasMoreProjects && (
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "center",
+                  marginTop: "36px",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVisibleProjectCount((prev) => prev + 6)
+                  }
+                  className="inline-flex items-center text-sm font-medium"
+                  style={{
+                    height: "40px",
+                    padding: "0 22px",
+                    borderRadius: "999px",
+                    border: "1px solid #e5e7eb",
+                    backgroundColor: "#ffffff",
+                    color: "#192028",
+                    boxShadow: "0 1px 2px rgba(15, 23, 42, 0.06)",
+                  }}
+                >
+                  Load more
+                </button>
               </div>
             )}
           </div>
-        </div>
+        </section>
       )}
       <div
+        className={isLoggedIn ? "" : "hidden md:block"}
         style={{
           width: "100%",
-          marginTop: isLoggedIn ? "5vh" : "12vh",
+          marginTop: isLoggedIn ? 0 : "12vh",
         }}
       >
-        <LandingFooter />
+        {isLoggedIn ? <LoggedInFooter /> : <LandingFooter />}
       </div>
     </CustomHeroSection>
   );

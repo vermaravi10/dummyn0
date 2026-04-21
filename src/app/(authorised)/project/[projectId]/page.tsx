@@ -52,7 +52,7 @@ function FloatingDeviceToggle() {
             "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
             deviceView === "desktop"
               ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-strong)]"
-              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
           )}
           aria-label="Desktop view"
           title="Desktop"
@@ -65,7 +65,7 @@ function FloatingDeviceToggle() {
             "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
             deviceView === "tablet"
               ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-strong)]"
-              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
           )}
           aria-label="Tablet view"
           title="Tablet"
@@ -78,7 +78,7 @@ function FloatingDeviceToggle() {
             "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
             deviceView === "mobile"
               ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-strong)]"
-              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
           )}
           aria-label="Mobile view"
           title="Mobile"
@@ -130,11 +130,17 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       const currentProjectId = p?.projectId;
 
       // Clear stores if projectId changed
-      if (prevProjectIdRef.current !== null && prevProjectIdRef.current !== currentProjectId) {
-        console.log("[ProjectPage] Project changed, clearing previous project stores", {
-          previous: prevProjectIdRef.current,
-          current: currentProjectId,
-        });
+      if (
+        prevProjectIdRef.current !== null &&
+        prevProjectIdRef.current !== currentProjectId
+      ) {
+        console.log(
+          "[ProjectPage] Project changed, clearing previous project stores",
+          {
+            previous: prevProjectIdRef.current,
+            current: currentProjectId,
+          },
+        );
         clearPlaygroundStores(prevProjectIdRef.current);
       }
 
@@ -144,7 +150,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       setStoreProjectId(currentProjectId);
       // Route default: preview is the selected desktop panel.
       setDesktopContentView("preview");
-      
+
       prevProjectIdRef.current = currentProjectId;
     });
   }, [params, setStoreProjectId, setDesktopContentView]);
@@ -262,7 +268,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   };
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#F2F7FF] flex flex-col">
+    <div className="n0-auth-shell h-screen w-screen overflow-hidden flex flex-col">
       {/* Headers */}
       {project && (
         <>
@@ -295,9 +301,10 @@ export default function ProjectPage({ params }: ProjectPageProps) {
 
       {/* Main Content */}
       {isMobile ? (
-        // Mobile: Single content area with slide animation
+        // Mobile: Single content area with slide animation.
+        // Auth-surface gradient is the shared backdrop on mobile as well.
         <>
-          <main className="flex-1 overflow-hidden relative">
+          <main className="n0-auth-surface flex-1 overflow-hidden relative">
             <div
               className="flex h-full w-[300%] transition-transform duration-300 ease-in-out"
               style={{
@@ -332,18 +339,16 @@ export default function ProjectPage({ params }: ProjectPageProps) {
           <MobileProjectFooter />
         </>
       ) : (
-        // Desktop: Split layout with Chat on left, Content on right
-        <main
-          className={cn(
-            "flex-1 flex overflow-hidden p-4 transition-all duration-300 ease-in-out",
-            isChatSidebarOpen ? "gap-4" : "gap-0"
-          )}
-        >
+        // Desktop: Split layout with Chat on left, Content on right.
+        // The auth-surface gradient is the single backdrop for the whole
+        // playground — chat panel and preview container render transparent
+        // so this gradient flows through everything.
+        <main className="n0-auth-surface flex-1 flex overflow-hidden transition-all duration-300 ease-in-out">
           {/* Left Sidebar - Chat Panel */}
           <aside
             className={cn(
               "flex-shrink-0 transition-all duration-300 ease-in-out overflow-hidden",
-              isChatSidebarOpen ? "w-[380px] opacity-100" : "w-0 opacity-0"
+              isChatSidebarOpen ? "w-[380px] opacity-100" : "w-0 opacity-0",
             )}
           >
             <div className="w-[380px] h-full">

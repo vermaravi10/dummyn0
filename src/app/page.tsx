@@ -2,7 +2,7 @@
 
 import { Header } from "@/components/Home/Header";
 import HeroSection from "@/components/Home/HeroSection";
-import { HomeAnimation } from "@/components/Home/HomeAnimation";
+import { HomeBackground } from "@/components/Home/HomeBackground";
 import { useEffect } from "react";
 import { clearPlaygroundStores } from "@/lib/store-cleanup";
 
@@ -13,7 +13,8 @@ export default function Home() {
   }, []);
 
   return (
-    <main className="home-main-gradient relative min-h-screen overflow-x-hidden bg-background">
+    <main className="relative min-h-screen overflow-x-hidden bg-background">
+      <HomeBackground />
       <Header />
       <HeroSection />
     </main>

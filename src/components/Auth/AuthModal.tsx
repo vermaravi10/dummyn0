@@ -120,50 +120,46 @@ export function AuthModal({
         <div className="grid min-h-0 min-w-0 shrink-0 grid-cols-2 gap-3 sm:gap-3.5">
           <Button
             variant="secondary"
-            className="h-11 w-full min-w-0 rounded-[999px] border-[var(--n0-border-primary)] bg-[var(--n0-white)] px-1.5 py-0 font-medium leading-none sm:h-12 sm:px-2"
+            className="home-pill h-12 w-full min-w-0 shrink-0"
             onClick={() => handleOAuth("google")}
             disabled={oauthLoading === "google"}
           >
-            <span className="flex min-h-0 min-w-0 w-full max-w-full flex-nowrap items-center justify-center gap-1 sm:gap-1.5">
-              {oauthLoading === "google" ? (
-                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-              ) : (
-                <Image
-                  src={assetPath("/assets/Google.png")}
-                  alt="Google"
-                  width={20}
-                  height={20}
-                  className="h-[15px] w-[15px] shrink-0 sm:h-4 sm:w-4 md:h-5 md:w-5"
-                />
-              )}
-              <span className="whitespace-nowrap text-center leading-tight tracking-tight text-[clamp(9px,2.85vmin,15px)]">
-                {googleLabel}
-              </span>
+            {oauthLoading === "google" ? (
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+            ) : (
+              <Image
+                src={assetPath("/assets/Google.png")}
+                alt="Google"
+                width={20}
+                height={20}
+                className="h-5 w-5 shrink-0"
+              />
+            )}
+            <span className="whitespace-nowrap text-[14px] font-medium leading-none tracking-tight sm:text-[15px]">
+              {googleLabel}
             </span>
           </Button>
 
           <Button
             variant="secondary"
-            className="h-11 w-full min-w-0 rounded-[999px] border-[var(--n0-border-primary)] bg-[var(--n0-white)] px-1.5 py-0 font-medium leading-none sm:h-12 sm:px-2"
+            className="home-pill h-12 w-full min-w-0 shrink-0"
           >
-            <span className="flex min-h-0 min-w-0 w-full max-w-full flex-nowrap items-center justify-center gap-1 sm:gap-1.5">
-              <Image
-                src={assetPath("/assets/Apple.svg")}
-                alt="Apple"
-                width={20}
-                height={20}
-                className="h-[15px] w-[15px] shrink-0 sm:h-4 sm:w-4 md:h-5 md:w-5"
-              />
-              <span className="whitespace-nowrap text-center leading-tight tracking-tight text-[clamp(9px,2.85vmin,15px)]">
-                {appleLabel}
-              </span>
+            <Image
+              src={assetPath("/assets/Apple.svg")}
+              alt="Apple"
+              width={20}
+              height={20}
+              className="h-5 w-5 shrink-0"
+            />
+            <span className="whitespace-nowrap text-[14px] font-medium leading-none tracking-tight sm:text-[15px]">
+              {appleLabel}
             </span>
           </Button>
         </div>
 
         <Button
           variant="secondary"
-          className="h-auto min-h-11 w-full min-w-0 shrink-0 justify-center gap-2 overflow-hidden rounded-[999px] border-[var(--n0-border-primary)] bg-[var(--n0-white)] px-3 py-2.5 text-[13px] font-medium leading-snug whitespace-normal sm:min-h-12 sm:py-3 sm:text-[14px] md:text-[15px]"
+          className="home-pill h-12 w-full min-w-0 shrink-0"
           onClick={() => handleOAuth("github")}
           disabled={oauthLoading === "github"}
         >
@@ -175,15 +171,18 @@ export function AuthModal({
               alt="Github"
               width={20}
               height={20}
-              className="h-4 w-4 shrink-0 sm:h-5 sm:w-5"
+              className="h-5 w-5 shrink-0"
             />
           )}
-          <span className="min-w-0 text-center">{githubLabel}</span>
+          <span className="text-[14px] font-medium leading-none sm:text-[15px]">
+            {githubLabel}
+          </span>
         </Button>
 
         <div
-          className="my-1.5 h-px w-full shrink-0 rounded-full bg-[var(--n0-border-primary)] opacity-60 sm:my-2"
+          className="my-2 h-px w-full shrink-0 bg-[#c6d0d8]/60 sm:my-2.5"
           role="separator"
+          aria-hidden
         />
 
         <Button
@@ -191,10 +190,12 @@ export function AuthModal({
             router.push(currentMode === "signup" ? "/signup" : "/login")
           }
           variant="secondary"
-          className="h-auto min-h-11 w-full min-w-0 shrink-0 justify-center gap-2 overflow-hidden rounded-[999px] border-[var(--n0-border-primary)] bg-[var(--n0-white)] px-3 py-2.5 text-[13px] font-medium leading-snug whitespace-normal sm:min-h-12 sm:py-3 sm:text-[14px] md:text-[15px]"
+          className="home-pill h-12 w-full min-w-0 shrink-0"
         >
-          <Mail className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
-          <span className="min-w-0 text-center">Continue with Email</span>
+          <Mail className="h-5 w-5 shrink-0" />
+          <span className="text-[14px] font-medium leading-none sm:text-[15px]">
+            Continue with Email
+          </span>
         </Button>
       </div>
 

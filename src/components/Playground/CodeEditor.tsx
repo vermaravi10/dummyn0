@@ -23,6 +23,90 @@ import { runReconciliationAfterEdit } from "@/ast-engine/reconciliation/reconcil
 import { notify } from "@/lib/notify";
 import { publishPreviewFromFilesystem } from "@/lib/preview-publish";
 
+// Shared Monaco light theme — VS Code Light+ inspired so TSX/JSX/CSS/JSON
+// render with the expected keyword / string / type color separation instead of
+// a flat near-black palette.
+const N0_MONACO_LIGHT_THEME = {
+  base: "vs" as const,
+  inherit: true,
+  rules: [
+    { token: "", foreground: "1F2328" },
+    { token: "comment", foreground: "6A737D", fontStyle: "italic" },
+    { token: "comment.doc", foreground: "6A737D", fontStyle: "italic" },
+    // Keywords / control flow
+    { token: "keyword", foreground: "AF00DB" },
+    { token: "keyword.operator", foreground: "1F2328" },
+    { token: "keyword.control", foreground: "AF00DB" },
+    { token: "keyword.flow", foreground: "AF00DB" },
+    // Values / literals
+    { token: "string", foreground: "A31515" },
+    { token: "string.escape", foreground: "EE0000" },
+    { token: "string.quoted", foreground: "A31515" },
+    { token: "string.template", foreground: "A31515" },
+    { token: "number", foreground: "098658" },
+    { token: "constant", foreground: "0070C1" },
+    { token: "constant.numeric", foreground: "098658" },
+    { token: "constant.language", foreground: "0000FF" },
+    { token: "regexp", foreground: "811F3F" },
+    // Identifiers
+    { token: "identifier", foreground: "001080" },
+    { token: "variable", foreground: "001080" },
+    { token: "variable.predefined", foreground: "4864AA" },
+    { token: "variable.parameter", foreground: "001080" },
+    { token: "type", foreground: "267F99" },
+    { token: "type.identifier", foreground: "267F99" },
+    { token: "class", foreground: "267F99" },
+    { token: "interface", foreground: "267F99" },
+    { token: "enum", foreground: "267F99" },
+    { token: "namespace", foreground: "267F99" },
+    { token: "function", foreground: "795E26" },
+    { token: "entity.name.function", foreground: "795E26" },
+    // Operators / delimiters
+    { token: "operator", foreground: "1F2328" },
+    { token: "delimiter", foreground: "1F2328" },
+    { token: "delimiter.bracket", foreground: "1F2328" },
+    { token: "delimiter.parenthesis", foreground: "1F2328" },
+    // HTML / JSX / XML
+    { token: "tag", foreground: "800000" },
+    { token: "tag.id", foreground: "267F99" },
+    { token: "metatag", foreground: "800000" },
+    { token: "attribute.name", foreground: "E50000" },
+    { token: "attribute.value", foreground: "0451A5" },
+    { token: "attribute.value.number", foreground: "098658" },
+    // CSS
+    { token: "attribute.name.css", foreground: "E50000" },
+    { token: "attribute.value.css", foreground: "0451A5" },
+    { token: "string.css", foreground: "A31515" },
+    { token: "keyword.css", foreground: "AF00DB" },
+    // JSON
+    { token: "string.key.json", foreground: "0451A5" },
+    { token: "string.value.json", foreground: "A31515" },
+  ],
+  colors: {
+    "editor.background": "#FFFFFF",
+    "editor.foreground": "#1F2328",
+    "editorLineNumber.foreground": "#9CA3AF",
+    "editorLineNumber.activeForeground": "#1F2328",
+    "editor.selectionBackground": "#ADD6FF",
+    "editor.selectionHighlightBackground": "#E3ECF580",
+    "editor.inactiveSelectionBackground": "#E5EBF1",
+    "editor.lineHighlightBackground": "#F7F9FF",
+    "editorCursor.foreground": "#1F2328",
+    "editorWhitespace.foreground": "#E3ECF5",
+    "editorIndentGuide.background": "#E3ECF5",
+    "editorIndentGuide.activeBackground": "#C0CAD6",
+    "editorBracketMatch.background": "#E3ECF5",
+    "editorBracketMatch.border": "#9CA3AF",
+    "editor.findMatchBackground": "#FFE4A0",
+    "editor.findMatchHighlightBackground": "#FFE4A080",
+    "editorWidget.background": "#FFFFFF",
+    "editorWidget.border": "#E3ECF5",
+    "editorHoverWidget.background": "#FFFFFF",
+    "editorHoverWidget.border": "#E3ECF5",
+    "editorGutter.background": "#FFFFFF",
+  },
+};
+
 // Dynamic import Monaco to avoid SSR issues
 const Editor = dynamic(
   () => import("@monaco-editor/react").then((mod) => mod.Editor),
@@ -418,41 +502,10 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
       monaco.languages.typescript.javascriptDefaults.setEagerModelSync(true);
     }
 
-    // Apply custom light theme - matching platform light theme
+    // Apply custom light theme - VS Code Light+ inspired palette so
+    // generated files (TSX/JSX/CSS/JSON) have readable syntax coloring.
     if (monaco?.editor) {
-      monaco.editor.defineTheme("custom-light", {
-        base: "vs",
-        inherit: true,
-        rules: [
-          { token: "comment", foreground: "9CA3AF", fontStyle: "italic" },
-          { token: "keyword", foreground: "192028", fontStyle: "bold" },
-          { token: "string", foreground: "192028" },
-          { token: "number", foreground: "192028" },
-          { token: "type", foreground: "192028" },
-          { token: "class", foreground: "192028" },
-          { token: "function", foreground: "192028" },
-        ],
-        colors: {
-          "editor.background": "#FFFFFF",
-          "editor.foreground": "#192028",
-          "editorLineNumber.foreground": "#9CA3AF",
-          "editorLineNumber.activeForeground": "#192028",
-          "editor.selectionBackground": "#E3ECF5",
-          "editor.lineHighlightBackground": "#F7F9FF",
-          "editorCursor.foreground": "#192028",
-          "editorWhitespace.foreground": "#E3ECF5",
-          "editorIndentGuide.background": "#E3ECF5",
-          "editorIndentGuide.activeBackground": "#9CA3AF",
-          "editorBracketMatch.background": "#E3ECF5",
-          "editorBracketMatch.border": "#9CA3AF",
-          "editor.findMatchBackground": "#E3ECF5",
-          "editor.findMatchHighlightBackground": "#F7F9FF",
-          "editorWidget.background": "#FFFFFF",
-          "editorWidget.border": "#E3ECF5",
-          "editorHoverWidget.background": "#FFFFFF",
-          "editorHoverWidget.border": "#E3ECF5",
-        },
-      });
+      monaco.editor.defineTheme("custom-light", N0_MONACO_LIGHT_THEME);
       monaco.editor.setTheme("custom-light");
     }
   }, []);
@@ -617,7 +670,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
   return (
     <div
       className={cn(
-        "flex rounded-r-2xl flex-col min-w-0",
+        "flex flex-col min-w-0",
         isMobile ? "h-full" : "flex-1",
       )}
     >
@@ -632,7 +685,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
               : openTabs || [];
 
           return tabsToShow.length > 0 ? (
-            <div className="flex rounded-r-2xl rounded-b-none bg-white border-b border-[var(--n0-border-primary)] overflow-x-auto">
+            <div className="flex bg-white border-b border-[var(--n0-border-primary)] overflow-x-auto">
               {tabsToShow.map((path) => {
                 // Only show streaming indicator for currently typing file
                 const tabStreaming =
@@ -660,9 +713,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
       <div
         className={cn(
           "relative flex flex-col bg-white",
-          isMobile
-            ? "h-full flex-1"
-            : "flex-1 min-h-0 p-2 m-2 border rounded-xl",
+          isMobile ? "h-full flex-1" : "flex-1 min-h-0",
         )}
       >
         {activeTab && activeFileNode ? (
@@ -809,48 +860,11 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                     );
                   }
 
-                  // Define light theme before mount - matching platform light theme
-                  monaco.editor.defineTheme("custom-light", {
-                    base: "vs",
-                    inherit: true,
-                    rules: [
-                      {
-                        token: "comment",
-                        foreground: "9CA3AF",
-                        fontStyle: "italic",
-                      },
-                      {
-                        token: "keyword",
-                        foreground: "192028",
-                        fontStyle: "bold",
-                      },
-                      { token: "string", foreground: "192028" },
-                      { token: "number", foreground: "192028" },
-                      { token: "type", foreground: "192028" },
-                      { token: "class", foreground: "192028" },
-                      { token: "function", foreground: "192028" },
-                    ],
-                    colors: {
-                      "editor.background": "#FFFFFF",
-                      "editor.foreground": "#192028",
-                      "editorLineNumber.foreground": "#9CA3AF",
-                      "editorLineNumber.activeForeground": "#192028",
-                      "editor.selectionBackground": "#E3ECF5",
-                      "editor.lineHighlightBackground": "#F7F9FF",
-                      "editorCursor.foreground": "#192028",
-                      "editorWhitespace.foreground": "#E3ECF5",
-                      "editorIndentGuide.background": "#E3ECF5",
-                      "editorIndentGuide.activeBackground": "#9CA3AF",
-                      "editorBracketMatch.background": "#E3ECF5",
-                      "editorBracketMatch.border": "#9CA3AF",
-                      "editor.findMatchBackground": "#E3ECF5",
-                      "editor.findMatchHighlightBackground": "#F7F9FF",
-                      "editorWidget.background": "#FFFFFF",
-                      "editorWidget.border": "#E3ECF5",
-                      "editorHoverWidget.background": "#FFFFFF",
-                      "editorHoverWidget.border": "#E3ECF5",
-                    },
-                  });
+                  // Define light theme before mount - VS Light+ inspired palette.
+                  monaco.editor.defineTheme(
+                    "custom-light",
+                    N0_MONACO_LIGHT_THEME,
+                  );
                 }}
                 onMount={(editor, monaco) => {
                   handleEditorMount(editor, monaco);
