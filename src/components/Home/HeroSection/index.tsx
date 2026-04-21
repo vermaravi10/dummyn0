@@ -5,17 +5,13 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   ArrowRight,
   ArrowUp,
-  BarChart3,
-  Briefcase,
   ChevronDown,
-  Dumbbell,
   LayoutTemplate,
   ListFilter,
   Mic,
   MoreVertical,
   Paperclip,
   Search,
-  ShoppingCart,
   Shuffle,
   User as UserIcon,
 } from "lucide-react";
@@ -38,35 +34,110 @@ import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { ManageCookiesButton } from "@/components/cookies/ManageCookiesButton";
 import { ModelFamilySelect } from "@/components/Playground/ModelFamilySelect";
 
+/* ------------------------------------------------------------------ */
+/* Filled glyph icons for the home-page quick-prompt pills.
+ * lucide-react is outline-only, so we inline purpose-built solid SVGs
+ * here to match the reference design. Each accepts the standard SVG
+ * prop surface so callers can size/colour them via Tailwind (`h-4 w-4
+ * text-[#0E1C29]`). `fill="currentColor"` lets the ink follow text
+ * colour for hover / dark-mode parity later on.
+ * ------------------------------------------------------------------ */
+
+const DumbbellSolidIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg
+    viewBox="0 0 24 24"
+    xmlns="http://www.w3.org/2000/svg"
+    fill="currentColor"
+    aria-hidden="true"
+    {...props}
+  >
+    {/* outer caps */}
+    <rect x="1" y="9.25" width="1.6" height="5.5" rx="0.6" />
+    <rect x="21.4" y="9.25" width="1.6" height="5.5" rx="0.6" />
+    {/* main weight plates */}
+    <rect x="2.8" y="7" width="3" height="10" rx="1" />
+    <rect x="18.2" y="7" width="3" height="10" rx="1" />
+    {/* inner smaller plates */}
+    <rect x="5.8" y="9.5" width="2" height="5" rx="0.6" />
+    <rect x="16.2" y="9.5" width="2" height="5" rx="0.6" />
+    {/* bar */}
+    <rect x="7.6" y="11" width="8.8" height="2" rx="0.6" />
+  </svg>
+);
+
+const CartSolidIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg
+    viewBox="0 0 24 24"
+    xmlns="http://www.w3.org/2000/svg"
+    fill="currentColor"
+    aria-hidden="true"
+    {...props}
+  >
+    <path d="M2.25 3.75a.9.9 0 0 1 .9-.9h1.73a1.1 1.1 0 0 1 1.07.84l.41 1.7h14.3a.95.95 0 0 1 .92 1.19l-1.85 7.05a2 2 0 0 1-1.93 1.49H8.06l.28 1.18a.4.4 0 0 0 .39.3H20v1.8H8.44a2 2 0 0 1-1.95-1.54L3.95 6.2 3.2 3.1a.9.9 0 0 1-.95-.35.9.9 0 0 1 0 .99zM9.5 20.15a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 0 1 3.1 0zm9.2 0a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 0 1 3.1 0z" />
+  </svg>
+);
+
+const BarChartSolidIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg
+    viewBox="0 0 24 24"
+    xmlns="http://www.w3.org/2000/svg"
+    fill="currentColor"
+    aria-hidden="true"
+    {...props}
+  >
+    <rect x="3" y="13" width="4" height="8" rx="1" />
+    <rect x="10" y="8" width="4" height="13" rx="1" />
+    <rect x="17" y="3" width="4" height="18" rx="1" />
+  </svg>
+);
+
+const PortfolioSolidIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg
+    viewBox="0 0 24 24"
+    xmlns="http://www.w3.org/2000/svg"
+    fill="currentColor"
+    aria-hidden="true"
+    {...props}
+  >
+    {/* browser window frame */}
+    <path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+    {/* negative-space top bar to read as a window chrome */}
+    <rect x="3.25" y="8.25" width="17.5" height="10.5" rx="1.1" fill="#fff" />
+    <circle cx="5.3" cy="6.25" r="0.7" fill="#fff" />
+    <circle cx="7.4" cy="6.25" r="0.7" fill="#fff" />
+    <circle cx="9.5" cy="6.25" r="0.7" fill="#fff" />
+  </svg>
+);
+
 const quickPrompts: Array<{
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   content: string;
 }> = [
   {
     label: "Fitness Track Application",
-    icon: Dumbbell,
+    icon: DumbbellSolidIcon,
     content: `Generate a multi-page fitness tracking web application.
 Include a navbar that allows navigation between pages like Dashboard, Workouts, Progress, and Profile, with real page routing.
 Add features such as workout logging, daily activity stats, calorie tracking, and progress charts, using a clean and energetic UI.`,
   },
   {
     label: "Grocery Delivery Application",
-    icon: ShoppingCart,
+    icon: CartSolidIcon,
     content: `Build a multi-page grocery delivery web application.
 Include a navbar that navigates between pages like Home, Categories, Cart, and Orders, with real page routing.
 Add product listings, category filters, cart management, and an order tracking flow using a clean, modern UI.`,
   },
   {
     label: "Report Dashboard",
-    icon: BarChart3,
+    icon: BarChartSolidIcon,
     content: `Create a multi-page analytics report dashboard.
 Implement a persistent navbar with navigation between pages such as Overview, Reports, Metrics, and Insights, using proper client-side routing.
 Display KPI cards, performance charts, and data tables with a professional, data-focused design.`,
   },
   {
     label: "Portfolio Website",
-    icon: Briefcase,
+    icon: PortfolioSolidIcon,
     content: `Build a multi-page personal portfolio website for a software developer.
 Include a navbar that navigates between pages like Home, About, Projects, Experience, and Contact, with functional page transitions.
 Use a modern, minimal design with responsive layout, smooth animations, and well-structured content.`,
@@ -161,9 +232,7 @@ const DummyCard = ({ imageUrl, name, usageCount }: DummyCardProps) => (
     </div>
     <div style={{ marginTop: "12px" }}>
       <div style={{ fontWeight: 600, fontSize: "14px" }}>{name}</div>
-      <div style={{ fontSize: "12px", color: "#6a6e72" }}>
-        {usageCount}
-      </div>
+      <div style={{ fontSize: "12px", color: "#6a6e72" }}>{usageCount}</div>
     </div>
   </div>
 );
@@ -239,7 +308,12 @@ const LandingFooter = () => {
               aria-label="Twitter"
               style={{ color: "#192028", opacity: 0.7 }}
             >
-              <svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24">
+              <svg
+                width="22"
+                height="22"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path d="M22.46 5.92c-.8.36-1.66.6-2.56.71a4.48 4.48 0 0 0 1.97-2.48 8.94 8.94 0 0 1-2.83 1.08 4.48 4.48 0 0 0-7.64 4.09A12.7 12.7 0 0 1 3.1 4.86a4.48 4.48 0 0 0 1.39 5.98c-.73-.02-1.42-.22-2.02-.56v.06a4.48 4.48 0 0 0 3.6 4.39c-.34.09-.7.14-1.07.14-.26 0-.51-.02-.76-.07a4.48 4.48 0 0 0 4.18 3.11A9 9 0 0 1 2 19.54a12.7 12.7 0 0 0 6.88 2.02c8.26 0 12.78-6.84 12.78-12.78 0-.19 0-.37-.01-.56a9.2 9.2 0 0 0 2.27-2.34z" />
               </svg>
             </a>
@@ -248,7 +322,12 @@ const LandingFooter = () => {
               aria-label="GitHub"
               style={{ color: "#192028", opacity: 0.7 }}
             >
-              <svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24">
+              <svg
+                width="22"
+                height="22"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.17c-3.2.7-3.87-1.39-3.87-1.39-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.78 2.73 1.27 3.4.97.11-.76.41-1.27.74-1.56-2.56-.29-5.26-1.28-5.26-5.7 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .98-.31 3.2 1.18a11.1 11.1 0 0 1 2.92-.39c.99 0 1.99.13 2.92.39 2.22-1.49 3.2-1.18 3.2-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.43-2.7 5.41-5.27 5.7.42.36.79 1.08.79 2.18v3.23c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z" />
               </svg>
             </a>
@@ -257,7 +336,12 @@ const LandingFooter = () => {
               aria-label="Discord"
               style={{ color: "#192028", opacity: 0.7 }}
             >
-              <svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24">
+              <svg
+                width="22"
+                height="22"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path d="M20.317 4.369A19.791 19.791 0 0 0 16.885 3.1a.074.074 0 0 0-.079.037c-.34.607-.719 1.396-.984 2.013a18.524 18.524 0 0 0-5.614 0 12.51 12.51 0 0 0-.997-2.013.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.684 4.369a.07.07 0 0 0-.032.027C.533 9.09-.32 13.579.099 18.021a.082.082 0 0 0 .031.056c2.104 1.547 4.13 2.488 6.102 3.104a.077.077 0 0 0 .084-.027c.47-.646.889-1.329 1.247-2.049a.076.076 0 0 0-.041-.104c-.662-.251-1.292-.548-1.899-.892a.077.077 0 0 1-.008-.128c.127-.096.254-.197.373-.299a.074.074 0 0 1 .077-.01c3.967 1.813 8.27 1.813 12.199 0a.073.073 0 0 1 .078.009c.12.102.246.203.374.299a.077.077 0 0 1-.006.128 12.298 12.298 0 0 1-1.9.892.076.076 0 0 0-.04.105c.36.72.779 1.403 1.247 2.049a.076.076 0 0 0 .084.028c1.978-.616 4.004-1.557 6.107-3.104a.077.077 0 0 0 .03-.055c.5-5.177-.838-9.637-3.549-13.625a.061.061 0 0 0-.031-.028zM8.02 15.331c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.418 2.157-2.418 1.21 0 2.174 1.094 2.157 2.418 0 1.334-.955 2.419-2.157 2.419zm7.974 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.418 2.157-2.418 1.21 0 2.174 1.094 2.157 2.418 0 1.334-.947 2.419-2.157 2.419z" />
               </svg>
             </a>
@@ -298,10 +382,7 @@ const LoggedInFooter = () => {
           values so the gradient stays visibly faded on mobile (the page-level
           tokens get heavily dimmed in the mobile media query). Circle sizes
           scale down on mobile via CSS. */}
-      <div
-        aria-hidden="true"
-        className="logged-in-footer-glow"
-      />
+      <div aria-hidden="true" className="logged-in-footer-glow" />
 
       <div
         style={{
@@ -357,9 +438,9 @@ const HeroSection = () => {
   const [userProjects, setUserProjects] = useState<
     { id: string; name: string | null; created_at: string }[]
   >([]);
-  const [projectPreviews, setProjectPreviews] = useState<Record<string, string>>(
-    {}
-  );
+  const [projectPreviews, setProjectPreviews] = useState<
+    Record<string, string>
+  >({});
   const [projectSearch, setProjectSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [visibleProjectCount, setVisibleProjectCount] = useState(6);
@@ -368,12 +449,13 @@ const HeroSection = () => {
   );
   const currentProjectId = useProjectStore((state) => state.currentProjectId);
   const currentWorkspaceId = useWorkspaceStore(
-    (state) => state.currentWorkspaceId
+    (state) => state.currentWorkspaceId,
   );
   const workspaceHasHydrated = useWorkspaceStore((state) => state.hasHydrated);
   const userName = useUserStore((state) => state.name);
   const { setCurrentPromptValue, setProjectId, setChatId, setPromptHistory } =
-    usePlaygroundStore(); const router = useRouter();
+    usePlaygroundStore();
+  const router = useRouter();
 
   const projectCategories = [
     "All",
@@ -415,14 +497,14 @@ const HeroSection = () => {
             ...entry,
             project_chat_id: entry.project_chat_id ?? "",
             prompt_id: entry.prompt_id ?? "",
-          }))
+          })),
         );
         if (res.data[0]?.storage_data) {
           await replaySnapshot(res.data[0].storage_data as any);
         }
         router.push(`/project/${projectId}`);
       } else {
-        console.log('Error');
+        console.log("Error");
       }
     } catch (err) {
       notify.error(appErrorMessage(err, { scope: "project" }));
@@ -495,14 +577,19 @@ const HeroSection = () => {
     };
     syncLoginState();
     return sessionBoundary.events.addAuthChangedListener(
-      syncLoginState as EventListener
+      syncLoginState as EventListener,
     );
   }, []);
 
   useEffect(() => {
     const authFlow =
       typeof window !== "undefined" ? sessionBoundary.auth.getAuthFlow() : null;
-    if (!workspaceHasHydrated || !isLoggedIn || !userName?.trim() || authFlow === "signup") {
+    if (
+      !workspaceHasHydrated ||
+      !isLoggedIn ||
+      !userName?.trim() ||
+      authFlow === "signup"
+    ) {
       if (process.env.NODE_ENV !== "production") {
         console.log("[HeroSection] project-load:skip", {
           workspaceHasHydrated,
@@ -522,7 +609,8 @@ const HeroSection = () => {
       }
       setProjectsLoading(true);
       try {
-        const rows = await api.projectHistory.getUserProjects(currentWorkspaceId);
+        const rows =
+          await api.projectHistory.getUserProjects(currentWorkspaceId);
         if (!rows.ok) {
           const normalizedError = toAppError(rows.error, { scope: "project" });
           if (
@@ -584,7 +672,7 @@ const HeroSection = () => {
     const searchParams = new URLSearchParams(window.location.search);
     const type = searchParams.get("type");
     const hashParams = new URLSearchParams(
-      window.location.hash.replace("#", "")
+      window.location.hash.replace("#", ""),
     );
     const hashToken = hashParams.get("access_token");
     const token = hashToken || sessionBoundary.auth.getAccessToken();
@@ -596,7 +684,8 @@ const HeroSection = () => {
         const onboarding = await auth.getOnboardingCurrent();
         const onboardingStatus = onboarding?.data?.session?.status;
         const needsOnboarding =
-          onboardingStatus === "not_started" || onboardingStatus === "in_progress";
+          onboardingStatus === "not_started" ||
+          onboardingStatus === "in_progress";
         if (needsOnboarding) {
           router.push("/on-boarding");
         }
@@ -628,7 +717,7 @@ const HeroSection = () => {
         : null;
     if (!token) {
       if (typeof window !== "undefined") {
-        console.log(prompt, 'prompt');
+        console.log(prompt, "prompt");
         if (prompt.trim().length > 0) {
           sessionBoundary.promptDraft.set(prompt.trim());
         }
@@ -740,10 +829,7 @@ const HeroSection = () => {
       )}
       <div className="flex flex-col items-center gap-7 md:gap-8 w-full min-h-[calc(100dvh-180px)] md:min-h-0">
         {/* Explore Templates pill — mt-auto centers the top group on mobile */}
-        <button
-          type="button"
-          className="home-pill group gap-2 mt-auto md:mt-0"
-        >
+        <button type="button" className="home-pill group gap-2 mt-auto md:mt-0">
           <LayoutTemplate className="h-4 w-4" />
           <span>Explore Templates</span>
           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -755,9 +841,7 @@ const HeroSection = () => {
             <span className="block text-[var(--n0-text-primary)]">
               Build Apps with
             </span>
-            <span className="home-headline-gradient block">
-              No Code and AI
-            </span>
+            <span className="home-headline-gradient block">No Code and AI</span>
           </h1>
           <p className="text-center text-[var(--n0-text-secondary)] text-base md:text-lg leading-normal tracking-[-0.01em] px-4 md:px-0">
             Create apps &amp; websites by chatting with AI
@@ -830,9 +914,7 @@ const HeroSection = () => {
 
         {/* Suggestion Chips — single scrollable row on mobile, wrap/center on desktop.
          * mt-auto pushes chips + card to the bottom on mobile. */}
-        <div
-          className="order-1 md:order-none mt-auto md:mt-0 w-full flex h-auto items-center gap-2 md:gap-3 flex-nowrap overflow-x-auto justify-start px-4 md:flex-wrap md:overflow-visible md:justify-center md:px-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-        >
+        <div className="order-1 md:order-none mt-auto md:mt-0 w-full flex h-auto items-center gap-2 md:gap-3 flex-nowrap overflow-x-auto justify-start px-4 md:flex-wrap md:overflow-visible md:justify-center md:px-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {quickPrompts.map((quickPrompt) => {
             const Icon = quickPrompt.icon;
             return (
@@ -842,7 +924,7 @@ const HeroSection = () => {
                 onClick={() => setPrompt(quickPrompt.content)}
                 className="home-pill shrink-0 text-xs md:text-sm"
               >
-                <Icon className="h-4 w-4 text-[var(--n0-text-secondary)]" />
+                <Icon className="h-4 w-4 text-[#0E1C29]" />
                 <span>{quickPrompt.label}</span>
               </button>
             );
@@ -1135,9 +1217,7 @@ const HeroSection = () => {
               >
                 <button
                   type="button"
-                  onClick={() =>
-                    setVisibleProjectCount((prev) => prev + 6)
-                  }
+                  onClick={() => setVisibleProjectCount((prev) => prev + 6)}
                   className="inline-flex items-center text-sm font-medium"
                   style={{
                     height: "40px",
