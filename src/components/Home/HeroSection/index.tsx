@@ -706,6 +706,18 @@ const HeroSection = () => {
 
   const isSubmittingRef = useRef(false);
 
+  const promptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Grow the prompt textarea with content up to 5 lines (line-height 24px = 120px),
+  // then lock the height and let it scroll internally.
+  useEffect(() => {
+    const el = promptTextareaRef.current;
+    if (!el) return;
+    const MAX_HEIGHT = 120;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, MAX_HEIGHT)}px`;
+  }, [prompt]);
+
   if (isCheckingOnboarding) {
     return <AuthResolverLoader />;
   }
@@ -858,6 +870,8 @@ const HeroSection = () => {
             }}
           >
             <Textarea
+              ref={promptTextareaRef}
+              rows={1}
               placeholder={placeholder}
               value={prompt}
               onKeyDown={(event) => {
@@ -867,7 +881,7 @@ const HeroSection = () => {
                 }
               }}
               onChange={(event) => setPrompt(event.target.value)}
-              className="min-h-[56px] md:min-h-[64px] border-none resize-none text-[15px] md:text-base leading-6 placeholder:text-[var(--n0-text-secondary)] focus-visible:ring-0 shadow-none p-0 mb-3"
+              className="min-h-[56px] md:min-h-[64px] max-h-[120px] overflow-y-auto border-none resize-none text-[15px] md:text-base leading-6 placeholder:text-[var(--n0-text-secondary)] focus-visible:ring-0 shadow-none p-0 mb-3"
             />
 
             {/* Bottom Actions */}
