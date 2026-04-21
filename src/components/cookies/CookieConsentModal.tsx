@@ -82,9 +82,6 @@ export default function CookieConsentModal() {
         showCloseButton={false}
         className={cn(
           COOKIE_MODAL_CLASS_NAMES.contentBase,
-          // preferencesOpen
-          //   ? COOKIE_MODAL_CLASS_NAMES.contentPreferences
-          //   : COOKIE_MODAL_CLASS_NAMES.contentSummary
         )}
         overlayClassName={COOKIE_MODAL_CLASS_NAMES.overlay}
         onPointerDownOutside={(event) => event.preventDefault()}
@@ -98,7 +95,7 @@ export default function CookieConsentModal() {
           )}
         >
           <div className="flex items-start justify-between gap-4">
-            <div className="space-y-3">
+            <div className="space-y-4">
               <DialogTitle className={COOKIE_MODAL_CLASS_NAMES.title}>
                 {preferencesOpen
                   ? COOKIE_COPY.storagePreferencesTitle
@@ -106,7 +103,7 @@ export default function CookieConsentModal() {
               </DialogTitle>
               <DialogDescription className={COOKIE_MODAL_CLASS_NAMES.description}>
                 {COOKIE_COPY.bannerDescription} {" "}
-                <Link href="/" className="dark:text-[#E1E4E8]">
+                <Link href="/" className="text-inherit no-underline">
                   {preferencesOpen
                     ? COOKIE_COPY.cookiePolicyLabel
                     : COOKIE_COPY.privacyPolicyLabel}
@@ -194,8 +191,7 @@ export default function CookieConsentModal() {
                   acceptDraftPreferences();
                   return;
                 }
-
-                acceptAll();
+              acceptAll();
               }}
               className={COOKIE_MODAL_CLASS_NAMES.footerAcceptButton}
             >
