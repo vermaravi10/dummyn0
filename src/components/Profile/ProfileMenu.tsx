@@ -55,7 +55,7 @@ export function ProfileMenu({
       <>
         <button
           type="button"
-          // onClick={() => setDrawerOpen(true)}
+          onClick={() => setDrawerOpen(true)}
           className="flex items-center gap-2 px-2 py-1.5 rounded-lg transition-colors"
           aria-label="Open profile menu"
         >

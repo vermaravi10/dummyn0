@@ -799,7 +799,26 @@ export function useSSE(projectId: string): {
           }
           setIsStreaming(false);
           setIsGenerating(false);
-          setStreamState("completed");
+
+          // Some backends close the stream immediately after emitting
+          // `stream.await_input` (we get `await_input` and `stream.complete`
+          // back-to-back). If there are still unanswered questions in the
+          // store, downgrading to "completed" here would disable the Submit
+          // button in `QuestionCarouselCard` even though the user hasn't
+          // submitted yet. Only flip to "completed" when nothing is pending.
+          const pendingQuestionsAtComplete = (() => {
+            if (isFailed) return false;
+            const { questions: pendingQuestions, submittedQuestionIds: submittedIds } =
+              usePlaygroundStore.getState();
+            return pendingQuestions.some(
+              (q) => !submittedIds[q.q_id],
+            );
+          })();
+          if (pendingQuestionsAtComplete) {
+            setStreamState("awaiting_question");
+          } else {
+            setStreamState("completed");
+          }
 
           if (isFailed) {
             addError({
