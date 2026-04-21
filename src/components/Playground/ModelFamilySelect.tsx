@@ -34,7 +34,7 @@ export function ModelFamilySelect({
           type="button"
           aria-label="Model family"
           className={cn(
-            "inline-flex items-center gap-1 rounded-full border border-[#E3ECF5] bg-white text-[#192028] hover:bg-[#F4F6F9] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#D4E4FF]",
+            "inline-flex items-center gap-1 rounded-full border border-[#E3ECF5] bg-white text-[#192028] cursor-pointer hover:bg-[#F4F6F9] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#D4E4FF]",
             size === "compact"
               ? "h-7 md:h-8 px-2 md:px-2.5 text-xs md:text-sm"
               : "h-8 px-2.5 text-sm",
@@ -61,7 +61,10 @@ export function ModelFamilySelect({
             <DropdownMenuRadioItem
               key={value}
               value={value}
-              className="rounded-lg py-2 text-sm text-[#192028]"
+              // shadcn's DropdownMenuRadioItem defaults to cursor-default;
+              // override so hovering any model family row shows a hand
+              // pointer consistent with other clickable controls.
+              className="cursor-pointer rounded-lg py-2 text-sm text-[#192028] hover:bg-[#F4F6F9] focus:bg-[#F4F6F9]"
             >
               {value.toLocaleUpperCase()}
             </DropdownMenuRadioItem>

@@ -18,6 +18,40 @@ interface FileExplorerProps {
   className?: string;
 }
 
+// Highlight occurrences of the search query within a filename.
+// Kept intentionally small: only wraps matched substrings in <mark>; falls
+// back to plain text when no query is present so we don't churn the DOM.
+function highlightMatch(text: string, query: string) {
+  if (!query) return text;
+  const q = query.trim();
+  if (!q) return text;
+  const lower = text.toLowerCase();
+  const qLower = q.toLowerCase();
+  const parts: React.ReactNode[] = [];
+  let cursor = 0;
+  let idx = lower.indexOf(qLower, cursor);
+  let key = 0;
+  while (idx !== -1) {
+    if (idx > cursor) {
+      parts.push(text.slice(cursor, idx));
+    }
+    parts.push(
+      <mark
+        key={`m-${key++}`}
+        className="rounded-[2px] bg-[#FFF3A3] text-inherit px-0"
+      >
+        {text.slice(idx, idx + q.length)}
+      </mark>
+    );
+    cursor = idx + q.length;
+    idx = lower.indexOf(qLower, cursor);
+  }
+  if (cursor < text.length) {
+    parts.push(text.slice(cursor));
+  }
+  return <>{parts}</>;
+}
+
 // Get icon for file based on extension
 function getFileIcon(path: string) {
   const ext = path.split(".").pop()?.toLowerCase() || "";
@@ -112,7 +146,10 @@ function TreeNode({ node, level, searchQuery }: TreeNodeProps) {
           <ChevronIcon className="w-3.5 h-3.5 text-[var(--n0-text-secondary)] flex-shrink-0" />
           <FolderIcon className="w-4 h-4 text-grey flex-shrink-0" />
           <span className="text-black truncate">
-            {node.path.split("/").pop() || node.path}
+            {highlightMatch(
+              node.path.split("/").pop() || node.path,
+              searchQuery
+            )}
           </span>
         </div>
         {/* CRITICAL: Only render children if folder is expanded */}
@@ -157,7 +194,10 @@ function TreeNode({ node, level, searchQuery }: TreeNodeProps) {
       <div className="w-3.5 h-3.5 flex-shrink-0" /> {/* Spacer for alignment */}
       <FileIcon className="w-4 h-4 text-[var(--n0-text-secondary)] flex-shrink-0" />
       <span className="text-black truncate">
-        {node.path.split("/").pop() || node.path}
+        {highlightMatch(
+          node.path.split("/").pop() || node.path,
+          searchQuery
+        )}
       </span>
     </div>
   );

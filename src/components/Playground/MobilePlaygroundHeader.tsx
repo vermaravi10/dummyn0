@@ -10,7 +10,6 @@ import { ChevronDown, Rocket, Share2 } from "lucide-react";
 import { Project } from "./types";
 import { MobileGitIntegration } from "./GitIntegrationUI";
 import { MobileShareProject } from "./ShareProjectUI";
-import { ProfileMenu } from "@/components/Profile/ProfileMenu";
 import type { UserProfile } from "@/components/Profile/types";
 import { useUserStore } from "@/stores/user.store";
 import { useEffect, useMemo, useState } from "react";
@@ -29,8 +28,6 @@ export function MobilePlaygroundHeader({
   project,
   onConfigureGithub,
   onSyncEnabledGithub,
-  onSettingsClick,
-  onSignOut,
   onPublishClick,
 }: MobilePlaygroundHeaderProps) {
   const { name: userName, email: userEmail } = useUserStore();
@@ -62,27 +59,16 @@ export function MobilePlaygroundHeader({
       className="h-14 flex-shrink-0 border-b border-[var(--n0-border-primary)] px-4 flex items-center justify-between"
       style={{ backgroundColor: "#F7F9FF" }}
     >
-      {/* Left - Profile */}
-      {mounted ? (
-        <ProfileMenu
-          user={userProfile}
-          onSettingsClick={onSettingsClick}
-          onSignOut={onSignOut}
-          iconOnly
-        />
-      ) : (
-        // Render a lightweight placeholder on the server and first client render
-        // to avoid SSR hydration mismatches with ProfileMenu which reads window in an effect
-        <button
-          aria-hidden
-          type="button"
-          className="flex items-center gap-2 px-2 py-1.5 rounded-lg transition-colors"
-        >
-          <div className="w-8 h-8 rounded-[8px] bg-[#435260] flex items-center justify-center text-white text-sm font-medium">
-            U
-          </div>
-        </button>
-      )}
+      {/* Left - Static (non-interactive) profile avatar.
+       * Clicking should do nothing on the project route — no ProfileDrawer,
+       * no ProfileDropdown. Rendered as a plain div so there's no button
+       * semantics or hover affordance. */}
+      <div
+        aria-label={userProfile?.name ?? "Profile"}
+        className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#435260] text-sm font-medium text-white select-none"
+      >
+        {mounted ? userProfile?.initials || "U" : "U"}
+      </div>
 
       {/* Center - Project Name */}
       <DropdownMenu>
