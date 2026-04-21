@@ -382,6 +382,23 @@ export function DesktopPlaygroundHeader({
     return list;
   }, [workspaceProjects, project?.id, project?.name, project?.createdAt]);
 
+  // Resolve the human-readable project name for the header trigger. The
+  // `project` prop is seeded from the URL id (see `createProjectFromId`), so
+  // its `.name` can be a synthetic "Project <id>" string. Prefer the real name
+  // from the workspace list when we have it, and fall back to the raw id so
+  // we never render a fake "Project xyz..." label.
+  const displayedProjectName = useMemo(() => {
+    if (!project?.id) return "";
+    const match = workspaceProjects.find((entry) => entry.id === project.id);
+    const realName = match?.name?.trim();
+    if (realName) return realName;
+    const propName = project.name?.trim();
+    if (propName && !propName.startsWith(`Project ${project.id}`)) {
+      return propName;
+    }
+    return project.id;
+  }, [workspaceProjects, project?.id, project?.name]);
+
   // Fetch user data on mount if store is empty (only once)
   useEffect(() => {
     // Only fetch once on mount if we haven't fetched yet and store is empty
@@ -563,7 +580,9 @@ export function DesktopPlaygroundHeader({
               type="button"
               className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-sm font-medium text-[var(--n0-text-primary)] min-w-0 flex-1 max-w-full"
             >
-              <span className="truncate block">{project.name}</span>
+              <span className="truncate block" title={displayedProjectName}>
+                {displayedProjectName}
+              </span>
               <ChevronDown className="w-4 h-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
             </button>
           </DropdownMenuTrigger>
@@ -591,7 +610,7 @@ export function DesktopPlaygroundHeader({
                 {displayedWorkspaceProjects.map((workspaceProject) => {
                   const isActive = workspaceProject.id === project?.id;
                   const label =
-                    workspaceProject.name?.trim() || "Untitled project";
+                    workspaceProject.name?.trim() || workspaceProject.id;
                   return (
                     <DropdownMenuItem
                       key={workspaceProject.id}
