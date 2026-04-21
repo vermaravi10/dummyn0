@@ -717,7 +717,7 @@ const HeroSection = () => {
         : null;
     if (!token) {
       if (typeof window !== "undefined") {
-        console.log(prompt, "prompt");
+        // Removed prompt logging to avoid exposing user-entered content.        
         if (prompt.trim().length > 0) {
           sessionBoundary.promptDraft.set(prompt.trim());
         }

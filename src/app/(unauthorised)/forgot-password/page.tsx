@@ -211,6 +211,14 @@ export default function ForgotPasswordPage() {
                       Resend Email
                     </button>
                   </p>
+                  {emailError && emailErrorMessage && (
+                    <p
+                      role="alert"
+                      className="text-center text-[clamp(0.813rem,3vw,0.875rem)] text-[var(--n0-text-danger)]"
+                    >
+                      {emailErrorMessage}
+                    </p>
+                  )}
                 </div>
               </div>
             </>
