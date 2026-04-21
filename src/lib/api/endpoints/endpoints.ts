@@ -11,6 +11,8 @@ export const NEST_ENDPOINTS = {
     onboardingSave: "/onboarding/current/save",
     onboardingComplete: "/onboarding/current/complete",
     onboardingSkip: "/onboarding/current/skip",
+    forgotPassword: "/forgot-password",
+    resetPassword: "/reset-password",
     emailVerificationConfirm: "/email-verification/confirm",
     emailVerificationResend: "/email-verification/resend",
     updateUser: (userId: string) => `/api/users/${userId}`,

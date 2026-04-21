@@ -469,6 +469,21 @@ export const createNestAuthService = (http: HttpClient) => ({
     return { data: { session } } satisfies AuthResponse;
   },
 
+  async forgotPassword(email: string) {
+    initAuthListener();
+    await http.post(NEST_ENDPOINTS.auth.forgotPassword, { email });
+    return { data: null as null };
+  },
+
+  async resetPassword(token: string, newPassword: string) {
+    initAuthListener();
+    await http.post(NEST_ENDPOINTS.auth.resetPassword, {
+      token,
+      newPassword,
+    });
+    return { data: null as null };
+  },
+
   async logout() {
     initAuthListener();
     clearStoredSession();

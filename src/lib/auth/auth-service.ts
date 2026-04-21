@@ -26,6 +26,10 @@ export const auth = {
     unwrapResult(await api.auth.oauthLogin(provider, redirectTo)),
   oauthExchange: async (code: string) =>
     unwrapResult(await api.auth.oauthExchange(code)),
+  forgotPassword: async (email: string) =>
+    unwrapResult(await api.auth.forgotPassword(email)),
+  resetPassword: async (token: string, newPassword: string) =>
+    unwrapResult(await api.auth.resetPassword(token, newPassword)),
   logout: async () => unwrapResult(await api.auth.logout()),
   getSession: async () => unwrapResult(await api.auth.getSession()),
   checkProfileGate: async (userId?: string) =>
