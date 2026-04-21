@@ -491,7 +491,7 @@ export function OnBoarding() {
   return (
     <div className="n0-auth-shell h-[100dvh] overflow-hidden text-[#192028] font-[var(--font-family-base)]">
       <div className="hidden h-full p-4 md:block">
-        <AppBackground>
+        <AppBackground className="overflow-y-auto">
           <div className="mx-auto mt-[52px] w-full max-w-[411px] px-4">
             <h1 className="text-center text-[31px] font-semibold leading-[1.25] tracking-[-0.01em]">
               Personalize your Nzero
