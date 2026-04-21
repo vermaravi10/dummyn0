@@ -205,7 +205,7 @@ export function FileExplorer({ className }: FileExplorerProps) {
     return (
       <div
         className={cn(
-          "w-[280px] bg-[var(--n0-bg-soft-2)] border-r border-l rounded-l-2xl flex flex-col h-full",
+          "w-[280px] bg-[var(--n0-bg-soft-2)] border-r border-[var(--n0-border-primary)] flex flex-col h-full",
           "max-w-full",
           className
         )}
@@ -227,7 +227,7 @@ export function FileExplorer({ className }: FileExplorerProps) {
   return (
     <div
       className={cn(
-        "w-[280px] bg-white border-l border-r rounded-l-2xl border-[var(--n0-border-primary)] flex flex-col h-full",
+        "w-[280px] bg-white border-r border-[var(--n0-border-primary)] flex flex-col h-full",
         "max-w-full",
         className
       )}

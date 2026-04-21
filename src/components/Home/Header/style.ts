@@ -56,13 +56,16 @@ export const CustomHeader = styled.header`
 
 export const NavigationContainer = styled.div`
   display: flex;
-  padding: 4px 8px;
+  padding: 4px 6px;
   justify-content: center;
   align-items: center;
-  border-radius: 8px;
-  border: 1px solid #fff;
-  background: #fff;
-  box-shadow: 0 4px 4px 0 #fff inset;
+  gap: 2px;
+  border-radius: var(--home-pill-radius);
+  // border: var(--home-pill-border);
+  background: var(--home-pill-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--home-pill-shadow);
 
   @media (max-width: 768px) {
     display: none;
@@ -71,22 +74,26 @@ export const NavigationContainer = styled.div`
 
 export const NavigationItemContainer = styled.div`
   display: flex;
-  padding: 6px 12px;
+  padding: 8px 16px;
   justify-content: center;
   align-items: center;
   gap: 8px;
-  border-radius: 99px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 
-  // typography
-  color: var(--Text-Black, #192028);
-
-  /* Body-Regular */
-  font-family: Geist;
+  color: var(--n0-text-primary);
+  font-family: var(--font-family-base), var(--font-family-fallback);
   font-size: 14px;
-  font-style: normal;
-  font-weight: 400;
-  line-height: normal;
-  letter-spacing: -0.56px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.2px;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.85);
+  }
 `;
 
 export const NavigationButton = styled.div`

@@ -90,7 +90,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         arrivalIndex: number;
         suggestion: SuggestionEntry;
       }
-      | {
+    | {
         type: "error";
         id: string;
         timestamp: number;
@@ -98,7 +98,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         message: string;
         details?: string;
       }
-      | {
+    | {
         type: "question";
         id: string;
         timestamp: number;
@@ -110,7 +110,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         content: any;
         eventType: "chat.question" | "chat.suggestion";
       }
-      | {
+    | {
         type: "questionCarousel";
         id: string;
         timestamp: number;
@@ -169,7 +169,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     // Check if already added from instances
     const alreadyAdded = timelineItems.some(
       (item) =>
-        item.type === "progress" && item.timestamp === progressInitTimestamp
+        item.type === "progress" && item.timestamp === progressInitTimestamp,
     );
     if (!alreadyAdded) {
       timelineItems.push({
@@ -186,7 +186,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     const alreadyAdded = timelineItems.some(
       (item) =>
         item.type === "editTimeline" &&
-        item.timestamp === editTimelineInitTimestamp
+        item.timestamp === editTimelineInitTimestamp,
     );
     if (!alreadyAdded) {
       timelineItems.push({
@@ -222,7 +222,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   });
 
   const choiceQuestions = (questions || []).filter(
-    (question) => question.type === "mcq" || question.type === "multi_select"
+    (question) => question.type === "mcq" || question.type === "multi_select",
   );
   const choiceQuestionsByBatch = choiceQuestions.reduce<
     Record<string, typeof choiceQuestions>
@@ -233,7 +233,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     return acc;
   }, {});
   const nonChoiceQuestions = (questions || []).filter(
-    (question) => question.type !== "mcq" && question.type !== "multi_select"
+    (question) => question.type !== "mcq" && question.type !== "multi_select",
   );
 
   // Add non-choice questions in arrival order
@@ -252,24 +252,32 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     });
   });
 
-  Object.entries(choiceQuestionsByBatch).forEach(([batchId, batchQuestions]) => {
-    if (batchQuestions.length === 0) return;
-    const firstTimestamp = Math.min(
-      ...batchQuestions.map((question) => question.timestamp),
-    );
-    timelineItems.push({
-      type: "questionCarousel",
-      id: `question_carousel_${batchId}`,
-      timestamp: Number.isFinite(firstTimestamp) ? firstTimestamp : Date.now(),
-      arrivalIndex: arrivalIndex++,
-      batchId,
-    });
-  });
+  Object.entries(choiceQuestionsByBatch).forEach(
+    ([batchId, batchQuestions]) => {
+      if (batchQuestions.length === 0) return;
+      const firstTimestamp = Math.min(
+        ...batchQuestions.map((question) => question.timestamp),
+      );
+      timelineItems.push({
+        type: "questionCarousel",
+        id: `question_carousel_${batchId}`,
+        timestamp: Number.isFinite(firstTimestamp)
+          ? firstTimestamp
+          : Date.now(),
+        arrivalIndex: arrivalIndex++,
+        batchId,
+      });
+    },
+  );
 
   // Sort by timestamp
   timelineItems?.sort((a, b) => {
-    const ta = Number.isFinite(a.timestamp) ? a.timestamp : Number.MAX_SAFE_INTEGER;
-    const tb = Number.isFinite(b.timestamp) ? b.timestamp : Number.MAX_SAFE_INTEGER;
+    const ta = Number.isFinite(a.timestamp)
+      ? a.timestamp
+      : Number.MAX_SAFE_INTEGER;
+    const tb = Number.isFinite(b.timestamp)
+      ? b.timestamp
+      : Number.MAX_SAFE_INTEGER;
     if (ta !== tb) return ta - tb;
     return a.arrivalIndex - b.arrivalIndex;
   });
@@ -287,21 +295,26 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     }, 50); // Small delay to ensure content is rendered
 
     return () => clearTimeout(timeoutId);
-  }, [messages, progressMode, editTimeline, suggestions, errors, questions, isThinking]);
+  }, [
+    messages,
+    progressMode,
+    editTimeline,
+    suggestions,
+    errors,
+    questions,
+    isThinking,
+  ]);
 
   return (
     <div
       className={cn(
         "flex flex-col h-full",
-        isMobile ? "bg-white" : "rounded-2xl border border-[var(--n0-border-primary)]"
+        // Desktop: transparent so the shared auth-surface gradient on <main>
+        // shows through. Mobile: transparent over the same gradient backdrop.
+        isMobile
+          ? "bg-transparent"
+          : "bg-transparent border-[var(--n0-border-primary)]",
       )}
-      style={
-        !isMobile
-          ? {
-              backgroundColor: "#F7F9FF",
-            }
-          : undefined
-      }
     >
       {/* Messages Area */}
       <ScrollArea ref={scrollAreaRef} className="flex-1">
@@ -321,7 +334,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
           ) : (
             <>
               <div className="space-y-3 min-w-0">
-              {(timelineItems ?? []).map((item) => {
+                {(timelineItems ?? []).map((item) => {
                   let renderedItem: React.ReactNode = null;
                   switch (item?.type) {
                     case "message":
@@ -330,7 +343,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                     case "progress": {
                       // Find the instance for this progress item
                       const instance = progressInstances?.find(
-                        (inst) => inst.id === item?.id
+                        (inst) => inst.id === item?.id,
                       );
                       if (!instance || instance.steps.length === 0) break;
                       // Deep copy steps to ensure isolation
@@ -350,10 +363,9 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                     case "editTimeline": {
                       // Find the instance for this edit timeline item
                       const instance = editTimelineInstances?.find(
-                        (inst) => inst.id === item?.id
+                        (inst) => inst.id === item?.id,
                       );
-                      if (!instance || instance.entries.length === 0)
-                        break;
+                      if (!instance || instance.entries.length === 0) break;
                       // Deep copy entries to ensure isolation
                       const isolatedEntries = instance.entries.map((e) => ({
                         ...e,
@@ -368,9 +380,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                     }
                     case "suggestion":
                       renderedItem = (
-                        <SuggestionChips
-                          suggestionId={item?.suggestion?.id}
-                        />
+                        <SuggestionChips suggestionId={item?.suggestion?.id} />
                       );
                       break;
                     case "error":
@@ -405,7 +415,8 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                         <div>
                           <QuestionCarouselCard
                             questions={
-                              (choiceQuestionsByBatch[item.batchId] || []) as any
+                              (choiceQuestionsByBatch[item.batchId] ||
+                                []) as any
                             }
                           />
                         </div>
@@ -501,14 +512,16 @@ export function MobileProjectFooter() {
               "w-10 h-10 flex items-center justify-center rounded-2xl transition-all duration-200",
               mobileView === "chat"
                 ? "bg-white shadow-sm text-[var(--n0-text-strong)]"
-                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
             )}
             aria-label="Chat"
           >
             <MessageSquare
               className={cn(
                 "w-5 h-5",
-                mobileView === "chat" ? "text-[var(--n0-text-strong)]" : "text-[var(--n0-text-secondary)]"
+                mobileView === "chat"
+                  ? "text-[var(--n0-text-strong)]"
+                  : "text-[var(--n0-text-secondary)]",
               )}
             />
           </button>
@@ -519,14 +532,16 @@ export function MobileProjectFooter() {
               "w-10 h-10 flex items-center justify-center rounded-2xl transition-all duration-200",
               mobileView === "preview"
                 ? "bg-white shadow-sm text-[var(--n0-text-strong)]"
-                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
             )}
             aria-label="Preview"
           >
             <Eye
               className={cn(
                 "w-5 h-5",
-                mobileView === "preview" ? "text-[var(--n0-text-strong)]" : "text-[var(--n0-text-secondary)]"
+                mobileView === "preview"
+                  ? "text-[var(--n0-text-strong)]"
+                  : "text-[var(--n0-text-secondary)]",
               )}
             />
           </button>
@@ -543,15 +558,17 @@ export function MobileProjectFooter() {
                 ? "bg-white shadow-sm text-[var(--n0-text-strong)]"
                 : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
               isFilesystemEmpty &&
-                "opacity-50 cursor-not-allowed hover:text-[var(--n0-text-secondary)]"
+                "opacity-50 cursor-not-allowed hover:text-[var(--n0-text-secondary)]",
             )}
             aria-label={isFilesystemEmpty ? "Code (Restricted)" : "Code"}
           >
             <SquareCode
               className={cn(
                 "w-5 h-5",
-                mobileView === "code" ? "text-[var(--n0-text-strong)]" : "text-[var(--n0-text-secondary)]",
-                isFilesystemEmpty && "opacity-50"
+                mobileView === "code"
+                  ? "text-[var(--n0-text-strong)]"
+                  : "text-[var(--n0-text-secondary)]",
+                isFilesystemEmpty && "opacity-50",
               )}
             />
           </button>
@@ -569,4 +586,3 @@ export function MobileProjectFooter() {
     </div>
   );
 }
-

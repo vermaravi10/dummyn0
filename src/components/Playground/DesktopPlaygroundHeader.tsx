@@ -14,10 +14,13 @@ import { usePreviewStore } from "@/stores/preview-store";
 import {
   ChevronDown,
   Code2,
+  Database,
   ExternalLink,
   Eye,
   History,
   PanelLeft,
+  Pencil,
+  Plus,
   RefreshCw,
   Monitor,
   Tablet,
@@ -51,7 +54,7 @@ import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 // Transform API format back to builder format for replay
 function transformApiToBuilderSnapshot(
-  apiSnapshot: ApiPromptHistorySnapshot["storage_data"]
+  apiSnapshot: ApiPromptHistorySnapshot["storage_data"],
 ): {
   chat: BuilderChatTimelineItem[] | null;
   code: Array<{ path: string; content: string }> | null;
@@ -69,13 +72,14 @@ function transformApiToBuilderSnapshot(
         item &&
         typeof item === "object" &&
         item.type === "message" &&
-        "message" in item
+        "message" in item,
     );
 
   if (isBuilderSnapshot) {
     return {
       chat: (apiSnapshot?.chat as BuilderChatTimelineItem[]) ?? null,
-      code: (apiSnapshot?.code as Array<{ path: string; content: string }>) ?? null,
+      code:
+        (apiSnapshot?.code as Array<{ path: string; content: string }>) ?? null,
       preview: (apiSnapshot?.preview as BuilderPreviewEntry[]) ?? null,
       metadata: {
         project_id: apiSnapshot?.metadata?.project_id ?? "",
@@ -93,28 +97,28 @@ function transformApiToBuilderSnapshot(
         const events =
           item.events && item.events.length > 0
             ? item.events.map((event) => ({
-              type: event.type as
-                | "thinking"
-                | "text"
-                | "code"
-                | "file_create"
-                | "file_update"
-                | "preview_ready"
-                | "error"
-                | "complete",
-              content: event.content,
-              timestamp: event.timestamp,
-              metadata: event.metadata,
-            }))
+                type: event.type as
+                  | "thinking"
+                  | "text"
+                  | "code"
+                  | "file_create"
+                  | "file_update"
+                  | "preview_ready"
+                  | "error"
+                  | "complete",
+                content: event.content,
+                timestamp: event.timestamp,
+                metadata: event.metadata,
+              }))
             : [
-              {
-                type: "text" as const,
-                content: item.content,
-                timestamp: item.created_at
-                  ? new Date(item.created_at).getTime()
-                  : Date.now(),
-              },
-            ];
+                {
+                  type: "text" as const,
+                  content: item.content,
+                  timestamp: item.created_at
+                    ? new Date(item.created_at).getTime()
+                    : Date.now(),
+                },
+              ];
         chat.push({
           type: "message",
           id: item.id,
@@ -216,7 +220,7 @@ interface DesktopPlaygroundHeaderProps {
   project: Project;
   onConnectGithub?: () => void;
   onSettingsClick?: () => void;
-  
+
   onPublishClick?: () => void;
   onSignOut?: () => void | Promise<void>;
 }
@@ -235,6 +239,8 @@ export function DesktopPlaygroundHeader({
     toggleChatSidebar,
     deviceView,
     toggleDeviceView,
+    isVisualEditEnabled,
+    toggleVisualEditEnabled,
   } = usePlaygroundStore();
   const { filesystem, getFilesystemSnapshot } = useCodeStore();
   const { previewUrl, status, buildPreview } = usePreviewStore();
@@ -244,7 +250,7 @@ export function DesktopPlaygroundHeader({
   // Use store state for prompts, subscribe to changes
   const promptHistory = usePlaygroundStore((state) => state.promptHistory);
   const setPromptHistory = usePlaygroundStore(
-    (state) => state.setPromptHistory
+    (state) => state.setPromptHistory,
   );
   const [isLoadingPrompts, setIsLoadingPrompts] = useState(false);
   const [isReplaying, setIsReplaying] = useState(false);
@@ -311,17 +317,23 @@ export function DesktopPlaygroundHeader({
         const [, payloadPart] = token.split(".");
         if (!payloadPart) return;
         const payload = JSON.parse(
-          atob(payloadPart.replace(/-/g, "+").replace(/_/g, "/"))
+          atob(payloadPart.replace(/-/g, "+").replace(/_/g, "/")),
         ) as Record<string, unknown>;
         const email =
           (payload.email as string | undefined) ??
           (payload.user_metadata as { email?: string } | undefined)?.email ??
           null;
         const name =
-          (payload.user_metadata as { full_name?: string; name?: string } | undefined)
-            ?.full_name ??
-          (payload.user_metadata as { full_name?: string; name?: string } | undefined)
-            ?.name ??
+          (
+            payload.user_metadata as
+              | { full_name?: string; name?: string }
+              | undefined
+          )?.full_name ??
+          (
+            payload.user_metadata as
+              | { full_name?: string; name?: string }
+              | undefined
+          )?.name ??
           (payload.full_name as string | undefined) ??
           (payload.name as string | undefined) ??
           null;
@@ -358,13 +370,13 @@ export function DesktopPlaygroundHeader({
       setIsLoadingPrompts(true);
       try {
         const projectPrompts = await promptsHistoryApi.getProjectPrompts(
-          project.id
+          project.id,
         );
         setPromptHistory(projectPrompts || []);
       } catch (error) {
         console.error(
           "[DesktopPlaygroundHeader] Failed to load prompts:",
-          error
+          error,
         );
         // Don't show error to user, just log it
       } finally {
@@ -387,7 +399,7 @@ export function DesktopPlaygroundHeader({
       if (apiSnapshot?.storage_data) {
         // Transform API format to builder format for replay
         const builderSnapshot = transformApiToBuilderSnapshot(
-          apiSnapshot.storage_data
+          apiSnapshot.storage_data,
         );
         await replaySnapshot(builderSnapshot);
         notify.success("History restored");
@@ -418,8 +430,15 @@ export function DesktopPlaygroundHeader({
 
   return (
     <header
-      className="h-14 flex-shrink-0 border-b border-[var(--n0-border-primary)] px-4 grid grid-cols-[380px_1fr_auto] items-center gap-4"
-      style={{ backgroundColor: "#F7F9FF" }}
+      className="h-14 flex-shrink-0 px-4 grid grid-cols-[380px_1fr_auto] items-center gap-4 border border-[var(--Buttons-lg-buttonGlass-border,#c6d0d8)]"
+      style={{
+        background:
+          "var(--button-Glassbg-low-opacity, rgba(255, 255, 255, 0.60))",
+        boxShadow:
+          "0 4px 18px rgba(157, 172, 191, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.72)",
+        backdropFilter: "blur(18px)",
+        WebkitBackdropFilter: "blur(18px)",
+      }}
     >
       {/* Left Section - Matches chat panel width (380px) */}
       <div className="flex items-center gap-2 justify-self-start w-[380px] min-w-[380px]">
@@ -434,20 +453,10 @@ export function DesktopPlaygroundHeader({
           />
         </Link>
 
-        {/* Slash Separator */}
-        <span className="text-[#E3ECF5] text-lg font-light select-none flex-shrink-0">
-          /
-        </span>
-
         {/* User Avatar */}
         <div className="w-6 h-6 rounded-md bg-[#D4A574] flex items-center justify-center text-white text-xs font-medium flex-shrink-0">
           J
         </div>
-
-        {/* Slash Separator */}
-        <span className="text-[#E3ECF5] text-lg font-light select-none flex-shrink-0">
-          /
-        </span>
 
         {/* Project Dropdown */}
         <DropdownMenu>
@@ -533,17 +542,27 @@ export function DesktopPlaygroundHeader({
       </div>
 
       {/* Center Section - View Toggle + Page Selection */}
-      <div className="flex items-center gap-3 justify-start">
-        {/* Preview/Code Switch Toggle */}
-        <div className="flex items-center h-9 bg-[var(--n0-bg-hover)] ml-6 rounded-lg p-1">
+      <div className="flex items-center gap-2 justify-start">
+        {/* Preview/Code/Visual-Edit/DB Glass Pill */}
+        <div
+          className="flex items-center h-9 ml-6 rounded-full p-1 gap-0.5 border border-[#D6E1EE] shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
+          style={{
+            background:
+              "linear-gradient(90deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.65) 100%)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
+          }}
+        >
           <button
             type="button"
             onClick={() => setDesktopContentView("preview")}
+            title="Preview"
+            aria-label="Preview"
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all",
+              "flex items-center justify-center w-7 h-7 rounded-full transition-all",
               desktopContentView === "preview"
-                ? "bg-white shadow-sm text-[var(--n0-text-primary)]"
-                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]"
+                ? "bg-[#0E1C29] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(16,24,40,0.25)]"
+                : "text-[var(--n0-text-secondary)] hover:bg-white/60 hover:text-[var(--n0-text-primary)]",
             )}
           >
             <Eye className="w-4 h-4" />
@@ -555,18 +574,57 @@ export function DesktopPlaygroundHeader({
             title={
               isFilesystemEmpty ? "Restricted: No code files available" : "Code"
             }
+            aria-label="Code"
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all relative",
+              "flex items-center justify-center w-7 h-7 rounded-full transition-all relative",
               desktopContentView === "code"
-                ? "bg-white shadow-sm text-[var(--n0-text-primary)]"
-                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
+                ? "bg-[#0E1C29] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(16,24,40,0.25)]"
+                : "text-[var(--n0-text-secondary)] hover:bg-white/60 hover:text-[var(--n0-text-primary)]",
               isFilesystemEmpty &&
-              "opacity-50 cursor-not-allowed hover:text-[var(--n0-text-secondary)]"
+                "opacity-50 cursor-not-allowed hover:bg-transparent hover:text-[var(--n0-text-secondary)]",
             )}
           >
             <Code2 className="w-4 h-4" />
           </button>
+          <button
+            type="button"
+            onClick={toggleVisualEditEnabled}
+            title={isVisualEditEnabled ? "Disable visual edit" : "Visual edit"}
+            aria-label="Visual edit"
+            className={cn(
+              "flex items-center justify-center w-7 h-7 rounded-full transition-all",
+              isVisualEditEnabled
+                ? "bg-[#0E1C29] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(16,24,40,0.25)]"
+                : "text-[var(--n0-text-secondary)] hover:bg-white/60 hover:text-[var(--n0-text-primary)]",
+            )}
+          >
+            <Pencil className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            title="Data"
+            aria-label="Data"
+            className="flex items-center justify-center w-7 h-7 rounded-full text-[var(--n0-text-secondary)] hover:bg-white/60 hover:text-[var(--n0-text-primary)] transition-all"
+          >
+            <Database className="w-4 h-4" />
+          </button>
         </div>
+
+        {/* Add Button - separate glass circle next to the pill */}
+        <button
+          type="button"
+          title="Add"
+          aria-label="Add"
+          className="flex items-center justify-center w-9 h-9   text-[var(--n0-text-primary)] transition-all"
+          style={{
+            background:
+              "linear-gradient(90deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.65) 100%)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
+          }}
+        >
+          <Plus className="w-4 h-4" />
+        </button>
 
         {/* Page Selection Group */}
         <div className="flex items-center gap-1 ml-10 bg-[var(--n0-bg-hover)]  rounded-lg px-2 py-1">
@@ -603,7 +661,7 @@ export function DesktopPlaygroundHeader({
             onClick={async () => {
               if (!filesystem) {
                 console.warn(
-                  "[DesktopPlaygroundHeader] No filesystem available for rebuild"
+                  "[DesktopPlaygroundHeader] No filesystem available for rebuild",
                 );
                 return;
               }
@@ -611,7 +669,7 @@ export function DesktopPlaygroundHeader({
               const snapshot = getFilesystemSnapshot();
               if (!snapshot || snapshot.size === 0) {
                 console.warn(
-                  "[DesktopPlaygroundHeader] No files in filesystem for rebuild"
+                  "[DesktopPlaygroundHeader] No files in filesystem for rebuild",
                 );
                 return;
               }
@@ -633,14 +691,14 @@ export function DesktopPlaygroundHeader({
                 status === "starting" ||
                 !filesystem
                 ? "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50"
-                : "text-[var(--n0-text-secondary)] hover:bg-white/50 hover:text-[var(--n0-text-primary)]"
+                : "text-[var(--n0-text-secondary)] hover:bg-white/50 hover:text-[var(--n0-text-primary)]",
             )}
             title={
               !filesystem
                 ? "No filesystem available"
                 : status === "booting" ||
-                  status === "installing" ||
-                  status === "starting"
+                    status === "installing" ||
+                    status === "starting"
                   ? "Rebuilding preview..."
                   : "Rebuild preview (restart webcontainer and regenerate)"
             }
@@ -651,7 +709,7 @@ export function DesktopPlaygroundHeader({
                 (status === "booting" ||
                   status === "installing" ||
                   status === "starting") &&
-                "animate-spin"
+                  "animate-spin",
               )}
             />
           </button>
@@ -672,16 +730,17 @@ export function DesktopPlaygroundHeader({
                 "w-7 h-7 flex items-center justify-center rounded-md transition-colors relative",
                 isPreviewReady
                   ? "text-[var(--n0-text-primary)] hover:bg-white/50 cursor-pointer"
-                  : "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50"
+                  : "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50",
               )}
               title={
                 isPreviewReady
-                  ? `Current: ${deviceView}. Click to switch to ${deviceView === "desktop"
-                    ? "tablet"
-                    : deviceView === "tablet"
-                      ? "mobile"
-                      : "desktop"
-                  } view`
+                  ? `Current: ${deviceView}. Click to switch to ${
+                      deviceView === "desktop"
+                        ? "tablet"
+                        : deviceView === "tablet"
+                          ? "mobile"
+                          : "desktop"
+                    } view`
                   : "Preview not ready"
               }
             >
@@ -730,4 +789,3 @@ export function DesktopPlaygroundHeader({
     </header>
   );
 }
-

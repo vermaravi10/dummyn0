@@ -297,22 +297,22 @@ export function Header() {
 
   return (
     <CustomHeader>
-      {/* Mobile Menu Button - Only visible on mobile */}
+      {/* Mobile Menu Button — glass pill (circular) to match design */}
       <button
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        className="md:hidden p-2 -ml-2 hover:opacity-70 transition-opacity"
+        className="home-pill md:hidden !p-0 h-10 w-10 shrink-0"
         aria-label="Menu"
       >
-        <Menu className="h-6 w-6 text-[var(--n0-text-primary)]" />
+        <Menu className="h-5 w-5 text-[var(--n0-text-primary)]" />
       </button>
 
-      {/* Logo */}
+      {/* Logo — hidden on mobile per design */}
       <Image
         src={assetPath("/assets/YottaLogo.svg")}
         width={53.619}
         height={34.869}
         alt="Yotta logo"
-        className="md:justify-self-start"
+        className="hidden md:block md:justify-self-start"
         loading="eager"
       />
 
@@ -367,24 +367,26 @@ export function Header() {
           </>
         ) : (
           <>
-            <Button
-              variant="outline"
-              size="md"
+            <button
+              type="button"
               onClick={() => {
                 setMode("login");
                 setauthModalOpen(true);
               }}
+              className="home-pill px-5 h-10"
             >
               Log In
-            </Button>
-            <Button
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setMode("signup");
                 setauthModalOpen(true);
               }}
+              className="inline-flex items-center justify-center h-10 px-5 rounded-full bg-[#0E1C29] text-white text-sm font-medium whitespace-nowrap transition-colors hover:bg-[#1F2D3A]"
             >
               Get Started
-            </Button>
+            </button>
           </>
         )}
       </NavigationButton>

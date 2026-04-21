@@ -50,7 +50,7 @@ console.log("[visual-edit][file]", session.currentFilePath);
     session.currentCode,
   );
   const safetyResult = checkEditSafety(targetPath, request.payload, strategyResult);
-  console.log("[visual-edit][strategy]", strategyResult);
+  // console.log("[visual-edit][strategy]", strategyResult);
 
   if (safetyResult.status === "unsafe") {
     return {

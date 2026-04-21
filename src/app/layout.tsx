@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { Geist, Stack_Sans_Notch } from "next/font/google";
+import {
+  Geist,
+  Stack_Sans_Notch,
+  Stack_Sans_Headline,
+} from "next/font/google";
 import "./globals.scss";
 import StyledComponentsRegistry from "@/lib/registry";
 import { NotificationProvider } from "@/components/Notification/NotificationProvider";
@@ -25,6 +29,14 @@ const StackSansNotch = Stack_Sans_Notch({
   variable: "--font-stack-sans",
   subsets: ["latin"],
   fallback: ["system-ui", "Helvetica Neue", "Arial", "sans-serif"], // ⬅️ Add this
+});
+
+const StackSansHeadline = Stack_Sans_Headline({
+  variable: "--font-stack-headline",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  fallback: ["system-ui", "Helvetica Neue", "Arial", "sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -154,7 +166,7 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${StackSansNotch.variable} ${geistSans.variable}  antialiased  `}
+        className={`${StackSansNotch.variable} ${StackSansHeadline.variable} ${geistSans.variable}  antialiased  `}
       >
         <ConsoleConfig />
         <StyledComponentsRegistry>

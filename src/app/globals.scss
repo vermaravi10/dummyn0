@@ -167,26 +167,106 @@
       0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
 
     /* ── Home page ─────────────────────────────────────────
-     * One-off gradient tokens.
+     * Revamped home surface — left/right arc radial gradients
+     * on white with an animated, premium grid.
      * ⚠ PENDING — no design tokens exist for these yet.
-     *   Raise for Phase 2 as: page/home/glow-rgb,
-     *   page/home/surface-start, page/home/surface-end
+     *   Raise for Phase 2 as: page/home/*
      * ─────────────────────────────────────────────────── */
 
-    --home-glow-rgb: 99, 102, 241; /* ⚠ PENDING */
-    --home-surface-start: #f8fafc; /* ⚠ PENDING */
-    --home-surface-end: #eef2f7; /* ⚠ PENDING */
+    --home-surface-base: #ffffff;
+
+    /* Arc colors — denser at the left/right edges, fading to white in center.
+       Slightly lighter / lower opacity tints than before for a softer surface. */
+    --home-arc-left-top: rgba(206, 200, 236, 0.72); /* lavender */
+    --home-arc-left-bottom: rgba(250, 216, 203, 0.68); /* peach */
+    --home-arc-right-top: rgba(226, 219, 242, 0.52); /* soft violet */
+    --home-arc-right-bottom: rgba(247, 223, 227, 0.56); /* blush */
+
     --home-main-gradient:
+      /* Left arc — one semicircle bulging out from the left edge. Two circle
+         radials (lavender upper, peach lower) sharing the same off-screen
+         center line so they fuse into a single arc with a smooth vertical
+         color transition. A solid core up to ~45% of the radius gives the
+         arc a defined curved edge before softly fading to transparent. */
       radial-gradient(
-        circle at 50% 35%,
-        rgba(var(--home-glow-rgb), 0.08),
-        transparent 60%
+        circle 480px at -80px 40%,
+        var(--home-arc-left-top) 0%,
+        var(--home-arc-left-top) 42%,
+        transparent 82%
       ),
+      radial-gradient(
+        circle 540px at -80px 60%,
+        var(--home-arc-left-bottom) 0%,
+        var(--home-arc-left-bottom) 42%,
+        transparent 82%
+      ),
+      /* Right arc — mirrored, a touch smaller and softer. */
+        radial-gradient(
+          circle 480px at calc(100% + 80px) 40%,
+          var(--home-arc-right-top) 0%,
+          var(--home-arc-right-top) 42%,
+          transparent 82%
+        ),
+      radial-gradient(
+        circle 480px at calc(100% + 80px) 60%,
+        var(--home-arc-right-bottom) 0%,
+        var(--home-arc-right-bottom) 42%,
+        transparent 82%
+      ),
+      var(--home-surface-base);
+
+    /* Grid — one base color. Static line is very faint; pulse glow rides
+       on top of that same line and is only visible where the gradient lights
+       it up. */
+    --home-grid-line: rgba(
+      255,
+      255,
+      255,
+      0.72
+    ); /* soft white — invisible on white center, visible on colored arcs */
+    --home-grid-pulse: rgba(
+      255,
+      255,
+      255,
+      0.95
+    ); /* bright white travelling light, complements the white-toned grid */
+
+    /* Hero headline gradient — "No Code and AI" */
+    --home-headline-gradient: linear-gradient(
+      90deg,
+      #9b5cf6 0%,
+      #6a6bff 28%,
+      #4b7cff 48%,
+      #e15f8f 72%,
+      #ec4c5f 100%
+    );
+
+    /* ── Button-glass (Explore Templates / quick-prompt chips / Log In)
+     * Spec from design:
+     *   border-radius: 107.344px
+     *   border:        1px solid var(--Buttons-lg-buttonGlass-border, #C6D0D8)
+     *   background:    linear-gradient(90deg,
+     *                    rgba(240,240,255,0.60) 0%,
+     *                    rgba(242,242,250,0.36) 100%)
+     *   box-shadow:    0 4px 4px 0 #FFF inset,
+     *                  0 4.879px 29.276px 0 rgba(255,255,255,0.24)
+     * ─────────────────────────────────────────────────── */
+    --home-pill-radius: 107.344px;
+    --home-pill-border: 1px solid var(--Buttons-lg-buttonGlass-border, #c6d0d8);
+    --home-pill-bg: var(
+      --Buttons-lg-button-bgGlass-default,
       linear-gradient(
-        180deg,
-        var(--home-surface-start) 0%,
-        var(--home-surface-end) 100%
-      );
+        90deg,
+        rgba(240, 240, 255, 0.6) 0%,
+        rgba(242, 242, 250, 0.36) 100%
+      )
+    );
+    --home-pill-shadow:
+      0 4px 4px 0 #fff inset, 0 4.879px 29.276px 0 rgba(255, 255, 255, 0.24);
+
+    /* Navigation pill reuses glass tokens so everything aligns */
+    --home-nav-bg: var(--home-pill-bg);
+    --home-nav-border: var(--home-pill-border);
 
     /* Onboarding/auth branded surface */
     --n0-auth-shell-bg: #ffffff;
@@ -273,6 +353,254 @@
 
 .home-main-gradient {
   background: var(--home-main-gradient);
+}
+
+/* Mobile — soften the home surface to match the design:
+ * lighter arc tints and no animated grid/rails. */
+@media (max-width: 768px) {
+  :root {
+    --home-arc-left-top: rgba(206, 200, 236, 0.3);
+    --home-arc-left-bottom: rgba(250, 216, 203, 0.34);
+    --home-arc-right-top: rgba(226, 219, 242, 0.2);
+    --home-arc-right-bottom: rgba(247, 223, 227, 0.26);
+  }
+}
+
+/* Hero headline — exact spec from design tokens:
+ *   font2/n0-text-7xl — 64px / 125% line-height, weight 400, letter-spacing 0
+ *   Falls back to "Stack Sans Headline" → loaded "stack sans notch" → Geist.
+ */
+.home-headline {
+  text-align: center;
+  font-family:
+    var(--font-stack-headline), "Stack Sans Headline",
+    var(--font-2-text-7xl-font-family, "stack sans notch"),
+    var(--font-family-display), var(--font-family-base),
+    var(--font-family-fallback);
+  font-size: var(--font-2-text-7xl-font-size, 64px);
+  font-style: normal;
+  font-weight: var(--font-2-text-7xl-font-weight, 400);
+  line-height: 125%;
+  letter-spacing: var(--font-2-text-6xl-letter-spacing, 0);
+
+  @media (max-width: 768px) {
+    font-size: 44px;
+  }
+}
+
+.home-headline-gradient {
+  background: var(--home-headline-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+/* Decorative "N-Zero" wordmark used in the logged-in home footer.
+ * Responsive sizing so the glyphs always sit just within the viewport
+ * width — roomy on desktop, tucked in on mobile. Colour is a flat,
+ * slightly dark tinted grey so the text reads as a soft watermark. */
+.logged-in-footer-wordmark {
+  font-size: clamp(72px, 19vw, 272px);
+
+  @media (max-width: 768px) {
+    font-size: clamp(48px, 15vw, 110px);
+  }
+}
+
+/* Make the logged-in footer break out of the hero section's 16px horizontal
+ * padding on mobile so the bottom arc glow reaches the viewport edges and
+ * the "N-Zero" wordmark is visually centered within the full screen width. */
+.logged-in-footer {
+  width: 100%;
+
+  @media (max-width: 768px) {
+    margin-left: -16px;
+    margin-right: -16px;
+    width: calc(100% + 32px);
+    max-width: calc(100% + 32px);
+  }
+}
+
+/* Bottom arc glow for the logged-in footer.
+ * Colors match the DESKTOP `--home-arc-*` values (not the page-level tokens
+ * which get dimmed on mobile) so the radial gradient reads as a visible,
+ * faded sweep on every viewport. Circle sizes scale down on mobile so the
+ * arcs actually fit within the narrow footer and stay centered on the
+ * wordmark instead of sitting mostly off-screen. */
+.logged-in-footer-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(
+      circle 480px at 20% calc(100% + 80px),
+      rgba(206, 200, 236, 0.72) 0%,
+      rgba(206, 200, 236, 0.72) 42%,
+      transparent 82%
+    ),
+    radial-gradient(
+      circle 540px at 40% calc(100% + 80px),
+      rgba(250, 216, 203, 0.68) 0%,
+      rgba(250, 216, 203, 0.68) 42%,
+      transparent 82%
+    ),
+    radial-gradient(
+      circle 480px at 60% calc(100% + 80px),
+      rgba(226, 219, 242, 0.52) 0%,
+      rgba(226, 219, 242, 0.52) 42%,
+      transparent 82%
+    ),
+    radial-gradient(
+      circle 480px at 80% calc(100% + 80px),
+      rgba(247, 223, 227, 0.56) 0%,
+      rgba(247, 223, 227, 0.56) 42%,
+      transparent 82%
+    );
+
+  @media (max-width: 768px) {
+    background:
+      radial-gradient(
+        circle 220px at 18% calc(100% + 40px),
+        rgba(206, 200, 236, 0.78) 0%,
+        rgba(206, 200, 236, 0.78) 40%,
+        transparent 80%
+      ),
+      radial-gradient(
+        circle 260px at 42% calc(100% + 40px),
+        rgba(250, 216, 203, 0.72) 0%,
+        rgba(250, 216, 203, 0.72) 40%,
+        transparent 80%
+      ),
+      radial-gradient(
+        circle 220px at 62% calc(100% + 40px),
+        rgba(226, 219, 242, 0.6) 0%,
+        rgba(226, 219, 242, 0.6) 40%,
+        transparent 80%
+      ),
+      radial-gradient(
+        circle 220px at 86% calc(100% + 40px),
+        rgba(247, 223, 227, 0.64) 0%,
+        rgba(247, 223, 227, 0.64) 40%,
+        transparent 80%
+      );
+  }
+}
+
+/* My Projects — Sort by / Created by controls.
+ * On desktop they sit as compact auto-width buttons, on mobile they split the
+ * available row 50/50 so they stay on a single line with equal visual weight. */
+.projects-filter-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: nowrap;
+
+  @media (max-width: 768px) {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
+.projects-filter-button {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background-color: #ffffff;
+  color: #192028;
+  white-space: nowrap;
+
+  @media (max-width: 768px) {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 12px;
+  }
+}
+
+/* My Projects — category filter chips.
+ * On mobile they scroll horizontally in a single row (like the home quick
+ * prompts) instead of wrapping to multiple lines; on desktop they wrap. */
+.projects-category-chips {
+  margin-top: 16px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+
+  @media (max-width: 768px) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    /* Extend to the viewport edges and restore the section's horizontal
+     * padding via inline padding so the first chip aligns with the search
+     * field and the last chip can scroll off the right edge cleanly. */
+    margin-left: -16px;
+    margin-right: -16px;
+    padding-left: 16px;
+    padding-right: 16px;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
+/* Button-glass pill — shared across Explore Templates, quick-prompt chips,
+ * and Log In. Uses the exact design spec captured in the tokens above. */
+.home-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--home-pill-radius);
+  border: var(--home-pill-border);
+  background: var(--home-pill-bg);
+  box-shadow: var(--home-pill-shadow);
+  color: var(--n0-text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease,
+    border-color 0.2s ease;
+
+  &:hover {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.8) 0%,
+      rgba(255, 255, 255, 0.55) 100%
+    );
+    border-color: var(--Buttons-lg-buttonGlass-border, #c6d0d8);
+  }
+}
+
+/* Light "flowing" along a vertical line — the highlight translates from
+   above the viewport to below it. */
+@keyframes home-pulse-y {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100vh);
+  }
+}
+
+/* Same, but horizontal */
+@keyframes home-pulse-x {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100vw);
+  }
 }
 
 .n0-auth-shell {
