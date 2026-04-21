@@ -147,9 +147,20 @@ export function ShareProjectPanel({
       <div className={compact ? "px-3 py-3" : ""}>
         <div className={compact ? "mt-0 flex items-start gap-2" : "mt-4 flex items-start gap-2"}>
           <div className="flex-1 rounded-xl border border-[var(--n0-border-secondary)] bg-white">
-            <div className="flex items-start gap-2">
-              <div className="flex-1 min-h-[38px] max-h-[86px] overflow-y-auto pr-1">
-                <div className="flex flex-wrap items-center gap-1.5">
+            {/* items-center keeps the permission dropdown vertically
+             * centered against the chips/input area regardless of how
+             * many chips have wrapped — the chips themselves still stack
+             * top-down inside their own scroll container. */}
+            <div className="flex items-center gap-2">
+              {/* `flex items-center` vertically centers the chips/input
+               * row inside the 38px min-height container so the placeholder
+               * sits on the optical center line of the input, matching the
+               * `View` dropdown to its right. When enough chips wrap to
+               * grow past the min-height, the container simply expands
+               * (up to 86px) and then scrolls — centering still looks
+               * correct because the inner content fills the row. */}
+              <div className="flex-1 flex items-center min-h-[38px] max-h-[86px] overflow-y-auto pr-1">
+                <div className="flex flex-wrap items-center gap-1.5 w-full">
                   {chips.map((chip) => (
                     <span
                       key={chip.email}
@@ -184,7 +195,7 @@ export function ShareProjectPanel({
                     }}
                     onBlur={() => addEmails(input)}
                     placeholder={chips.length ? "Add more emails" : "Add emails here"}
-                    className="min-w-[130px] flex-1 bg-transparent px-2 pt-2 text-sm text-[var(--n0-text-primary)] outline-none placeholder:text-[#9AA0A6]"
+                    className="min-w-[130px] flex-1 bg-transparent px-2 py-1 text-sm text-[var(--n0-text-primary)] outline-none placeholder:text-[#9AA0A6]"
                   />
                 </div>
               </div>
@@ -198,12 +209,16 @@ export function ShareProjectPanel({
                     <ChevronDown className="h-4 w-4 text-[var(--n0-text-secondary)]" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="z-[1300] min-w-[110px]">
+                <DropdownMenuContent
+                  align="end"
+                  sideOffset={6}
+                  className="z-[1300] min-w-[140px] rounded-lg border border-[var(--n0-border-primary)] bg-white p-1.5 shadow-[0_12px_32px_rgba(32,46,60,0.14)]"
+                >
                   {(["View", "Edit", "Admin"] as SharePermission[]).map((role) => (
                     <DropdownMenuItem
                       key={role}
                       onSelect={() => setPermission(role)}
-                      className="flex items-center justify-between"
+                      className="cursor-pointer rounded-md px-2 py-1.5 text-sm text-[var(--n0-text-primary)] flex items-center justify-between hover:bg-[var(--n0-bg-hover)] focus:bg-[var(--n0-bg-hover)]"
                     >
                       {role}
                       {permission === role ? (
@@ -294,12 +309,16 @@ export function ShareProjectPanel({
                   <ChevronDown className="h-4 w-4 text-[var(--n0-text-secondary)]" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="z-[1300] w-[190px]">
+              <DropdownMenuContent
+                align="end"
+                sideOffset={6}
+                className="z-[1300] w-[220px] rounded-lg border border-[var(--n0-border-primary)] bg-white p-1.5 shadow-[0_12px_32px_rgba(32,46,60,0.14)]"
+              >
                 {linkAccessOptions.map((option) => (
                   <DropdownMenuItem
                     key={option}
                     onSelect={() => setLinkAccess(option)}
-                    className="py-2"
+                    className="cursor-pointer rounded-md px-2 py-2 hover:bg-[var(--n0-bg-hover)] focus:bg-[var(--n0-bg-hover)]"
                   >
                     <div className="flex w-full items-start justify-between gap-3">
                       <div className="text-left">

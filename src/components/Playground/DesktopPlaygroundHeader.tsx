@@ -28,12 +28,15 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Project } from "./types";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { assetPath } from "@/lib/assetPath";
-import { ProfileMenu } from "@/components/Profile/ProfileMenu";
 import type { UserProfile } from "@/components/Profile/types";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
+import { api } from "@/lib/api";
+import { useWorkspaceStore } from "@/stores/workspace.store";
+import { useProjectStore } from "@/stores/project.store";
 import type { PromptHistorySnapshot as ApiPromptHistorySnapshot } from "@/lib/api/prompts-history";
 import type {
   ChatTimelineItem as ApiChatTimelineItem,
@@ -228,8 +231,6 @@ interface DesktopPlaygroundHeaderProps {
 export function DesktopPlaygroundHeader({
   project,
   onConnectGithub,
-  onSettingsClick,
-  onSignOut,
   onPublishClick,
 }: DesktopPlaygroundHeaderProps) {
   const {
@@ -293,6 +294,93 @@ export function DesktopPlaygroundHeader({
       workspaceName: null,
     };
   }, [userName, userEmail, userInitials]);
+
+  // Workspace + sibling projects (shown in the header's project dropdown)
+  const router = useRouter();
+  const currentWorkspaceId = useWorkspaceStore(
+    (state) => state.currentWorkspaceId,
+  );
+  const workspaces = useWorkspaceStore((state) => state.workspaces);
+  const workspaceHasHydrated = useWorkspaceStore((state) => state.hasHydrated);
+  const setCurrentProjectId = useProjectStore(
+    (state) => state.setCurrentProjectId,
+  );
+
+  const currentWorkspace = useMemo(
+    () =>
+      workspaces.find((workspace) => workspace.id === currentWorkspaceId) ??
+      null,
+    [workspaces, currentWorkspaceId],
+  );
+
+  // First letter of the current workspace name (capitalised). Falls back to
+  // "W" so the avatar is never empty before the workspace store hydrates.
+  const workspaceInitial = useMemo(() => {
+    const source = currentWorkspace?.name?.trim();
+    if (!source) return "W";
+    return source.charAt(0).toUpperCase();
+  }, [currentWorkspace?.name]);
+
+  const [workspaceProjects, setWorkspaceProjects] = useState<
+    { id: string; name: string | null; created_at: string }[]
+  >([]);
+  const [isLoadingWorkspaceProjects, setIsLoadingWorkspaceProjects] =
+    useState(false);
+
+  useEffect(() => {
+    if (!workspaceHasHydrated) return;
+    if (!currentWorkspaceId) {
+      setWorkspaceProjects([]);
+      return;
+    }
+    let isActive = true;
+    const loadWorkspaceProjects = async () => {
+      setIsLoadingWorkspaceProjects(true);
+      try {
+        const result =
+          await api.projectHistory.getUserProjects(currentWorkspaceId);
+        if (!isActive) return;
+        if (result.ok) {
+          setWorkspaceProjects(result.data);
+        } else {
+          // Treat "no projects yet" (404) as an empty list; swallow other
+          // errors silently — the header dropdown is a convenience surface
+          // and shouldn't spam toasts while the main page is already loaded.
+          setWorkspaceProjects([]);
+        }
+      } catch {
+        if (isActive) setWorkspaceProjects([]);
+      } finally {
+        if (isActive) setIsLoadingWorkspaceProjects(false);
+      }
+    };
+    loadWorkspaceProjects();
+    return () => {
+      isActive = false;
+    };
+  }, [workspaceHasHydrated, currentWorkspaceId]);
+
+  const handleWorkspaceProjectSelect = (projectId: string) => {
+    if (!projectId || projectId === project?.id) return;
+    setCurrentProjectId(projectId);
+    router.push(`/project/${projectId}`);
+  };
+
+  // List rendered inside the project dropdown. The current project is
+  // guaranteed to appear even when the workspace fetch is still loading,
+  // fails, or doesn't include it yet (e.g. freshly-created ephemeral
+  // `prj_*` projects the backend hasn't persisted to the listing yet).
+  const displayedWorkspaceProjects = useMemo(() => {
+    const list = [...workspaceProjects];
+    if (project?.id && !list.some((entry) => entry.id === project.id)) {
+      list.unshift({
+        id: project.id,
+        name: project.name ?? null,
+        created_at: new Date(project.createdAt || Date.now()).toISOString(),
+      });
+    }
+    return list;
+  }, [workspaceProjects, project?.id, project?.name, project?.createdAt]);
 
   // Fetch user data on mount if store is empty (only once)
   useEffect(() => {
@@ -453,12 +541,22 @@ export function DesktopPlaygroundHeader({
           />
         </Link>
 
-        {/* User Avatar */}
-        <div className="w-6 h-6 rounded-md bg-[#D4A574] flex items-center justify-center text-white text-xs font-medium flex-shrink-0">
-          J
+        {/* Workspace Avatar — shows the first letter of the current
+         * workspace's name (e.g. "Y" for "Yotta"). Static / non-interactive. */}
+        <div
+          aria-label={
+            currentWorkspace?.name
+              ? `Workspace: ${currentWorkspace.name}`
+              : "Workspace"
+          }
+          title={currentWorkspace?.name ?? undefined}
+          className="w-6 h-6 rounded-md bg-[#D4A574] flex items-center justify-center text-white text-xs font-medium flex-shrink-0 select-none"
+        >
+          {workspaceInitial}
         </div>
 
-        {/* Project Dropdown */}
+        {/* Project Dropdown — lists every project in the current workspace
+         * so the user can jump between sibling projects from the header. */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -469,10 +567,63 @@ export function DesktopPlaygroundHeader({
               <ChevronDown className="w-4 h-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-56">
-            <DropdownMenuItem>
-              <span className="truncate">{project.name}</span>
-            </DropdownMenuItem>
+          <DropdownMenuContent
+            align="start"
+            sideOffset={6}
+            className="w-72 max-h-80 overflow-y-auto rounded-lg border border-[var(--n0-border-primary)] bg-white p-1.5 shadow-[0_12px_32px_rgba(32,46,60,0.14)]"
+          >
+            <div className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--n0-text-secondary)]">
+              {currentWorkspace?.name
+                ? `${currentWorkspace.name} · Projects`
+                : "Projects"}
+            </div>
+            {displayedWorkspaceProjects.length === 0 ? (
+              <DropdownMenuItem
+                disabled
+                className="text-sm text-[var(--n0-text-secondary)] focus:bg-transparent"
+              >
+                {isLoadingWorkspaceProjects
+                  ? "Loading projects…"
+                  : "No projects in this workspace"}
+              </DropdownMenuItem>
+            ) : (
+              <>
+                {displayedWorkspaceProjects.map((workspaceProject) => {
+                  const isActive = workspaceProject.id === project?.id;
+                  const label =
+                    workspaceProject.name?.trim() || "Untitled project";
+                  return (
+                    <DropdownMenuItem
+                      key={workspaceProject.id}
+                      onSelect={() =>
+                        handleWorkspaceProjectSelect(workspaceProject.id)
+                      }
+                      className={cn(
+                        "cursor-pointer rounded-md px-2 py-2 text-sm text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)] focus:bg-[var(--n0-bg-hover)]",
+                        isActive && "bg-[var(--n0-bg-hover)] font-medium",
+                      )}
+                    >
+                      <span className="flex w-full items-center gap-2">
+                        <span className="truncate flex-1">{label}</span>
+                        {isActive ? (
+                          <span className="text-[10px] uppercase tracking-wide text-[var(--n0-text-secondary)]">
+                            Current
+                          </span>
+                        ) : null}
+                      </span>
+                    </DropdownMenuItem>
+                  );
+                })}
+                {isLoadingWorkspaceProjects ? (
+                  <DropdownMenuItem
+                    disabled
+                    className="text-xs text-[var(--n0-text-secondary)] focus:bg-transparent"
+                  >
+                    Loading more…
+                  </DropdownMenuItem>
+                ) : null}
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -778,13 +929,16 @@ export function DesktopPlaygroundHeader({
           Publish
         </Button>
 
-        {/* Profile Menu - icon only in navbar */}
-        <ProfileMenu
-          user={userProfile}
-          onSettingsClick={onSettingsClick}
-          onSignOut={onSignOut}
-          iconOnly
-        />
+        {/* Static (non-interactive) profile avatar.
+         * Clicking should do nothing while the user is inside the project
+         * route — no ProfileDropdown, no ProfileDrawer. Rendered as a plain
+         * div so there's no button semantics or hover affordance. */}
+        <div
+          aria-label={userProfile?.name ?? "Profile"}
+          className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#435260] text-sm font-medium text-white select-none"
+        >
+          {userProfile?.initials || "U"}
+        </div>
       </div>
     </header>
   );

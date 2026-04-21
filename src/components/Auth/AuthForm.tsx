@@ -285,6 +285,11 @@ export function AuthForm({
           <Button
             variant="secondary"
             className="home-pill h-12 w-full min-w-0 shrink-0 [@media(max-height:820px)]:h-11"
+            // Apple OAuth isn't wired up yet, but we still want the button
+            // to match Google/GitHub's disabled visual state while any other
+            // auth flow is in progress — otherwise it looks like it's the
+            // only usable action when the rest of the form is busy.
+            disabled={isSubmitting || oauthLoading !== null}
           >
             <Image
               src={assetPath("/assets/Apple.svg")}

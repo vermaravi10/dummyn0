@@ -171,12 +171,19 @@ function ToastWrapper({
 
   const Icon = icons[type];
 
+  // Outer container is vertically centered so the close button always lines
+  // up with the icon/message row. When there's a description the close
+  // button stays anchored to the first line via `self-start` + a small
+  // top offset — this matches how most toast UIs behave (X near the top
+  // for multi-line, perfectly centered for single-line).
+  const hasDescription = Boolean(description);
+
   return (
-    <div className="flex w-full items-start gap-3" ref={ref}>
+    <div className="flex w-full items-center gap-3" ref={ref}>
       <div className="flex min-w-0 flex-1 items-center gap-2 pr-2">
-        <Icon data-icon className="w-5 h-5 flex-shrink-0" />
+        <Icon data-icon className="h-5 w-5 flex-shrink-0" />
         <div className="min-w-0 flex-1">
-          <div data-title className="break-words">
+          <div data-title className="break-words leading-5">
             {message}
           </div>
           {description && (
@@ -191,9 +198,11 @@ function ToastWrapper({
         onClick={onDismiss}
         data-close-button
         aria-label="Close"
-        className="ml-1 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-sm"
+        className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-sm opacity-80 transition-opacity hover:opacity-100 ${
+          hasDescription ? "self-start mt-0.5" : ""
+        }`}
       >
-        <X className="w-4 h-4" />
+        <X className="h-4 w-4" />
       </button>
     </div>
   );

@@ -9,23 +9,21 @@ import { assetPath } from "@/lib/assetPath";
 import { ArrowLeft, Check, OctagonAlert } from "lucide-react";
 import { validateEmail } from "@/lib/validation";
 import { useRouter } from "next/navigation";
+import { auth } from "@/lib/auth/auth-service";
+import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState(false);
   const [emailErrorMessage, setEmailErrorMessage] = useState("");
   const [emailSent, setEmailSent] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
-  const unregisteredEmailError =
-    "You haven't created an account with this email ID. Please use registered Email ID";
 
   const handleBack = () => {
     if (window?.history?.length > 1) router.back();
     else router.push("/");
   };
-
-  // Dummy registered email for validation
-  const REGISTERED_EMAIL = "rverma@yotta.com";
 
   const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setEmail(e.target.value);
@@ -33,7 +31,8 @@ export default function ForgotPasswordPage() {
     setEmailErrorMessage("");
   };
 
-  const handleSendResetLink = () => {
+  const handleSendResetLink = async () => {
+    if (isSubmitting) return;
     // Check if email is empty
     if (!email.trim()) {
       setEmailError(true);
@@ -48,21 +47,24 @@ export default function ForgotPasswordPage() {
       return;
     }
 
-    // Check if email is registered (dummy check)
-    if (email.toLowerCase() !== REGISTERED_EMAIL.toLowerCase()) {
+    setIsSubmitting(true);
+    try {
+      await auth.forgotPassword(email.trim());
+      // Success - show email sent screen
+      setEmailSent(true);
+      setEmailError(false);
+      setEmailErrorMessage("");
+    } catch (error) {
+      const normalized = toAppError(error, { scope: "auth" });
       setEmailError(true);
-      setEmailErrorMessage(unregisteredEmailError);
-      return;
+      setEmailErrorMessage(appErrorMessage(normalized, { scope: "auth" }));
+    } finally {
+      setIsSubmitting(false);
     }
-
-    // Success - show email sent screen
-    setEmailSent(true);
-    setEmailError(false);
-    setEmailErrorMessage("");
   };
 
   const handleResendEmail = () => {
-    handleSendResetLink();
+    void handleSendResetLink();
   };
 
   return (
@@ -119,6 +121,7 @@ export default function ForgotPasswordPage() {
                     value={email}
                     onChange={handleEmailChange}
                     placeholder="Enter your email"
+                    disabled={isSubmitting}
                     className={`h-[clamp(2.75rem,6vh,3rem)] rounded-[clamp(0.5rem,2vw,0.75rem)] border text-[clamp(0.813rem,3vw,1rem)] ${
                       emailError
                         ? "border-red-500 focus-visible:ring-red-500"
@@ -137,18 +140,6 @@ export default function ForgotPasswordPage() {
                       />
                       <span>
                         {emailErrorMessage}
-                        {emailErrorMessage === unregisteredEmailError && (
-                          <>
-                            {" "}
-                            <button
-                              type="button"
-                              onClick={() => router.push("/signup")}
-                              className="font-semibold text-[var(--n0-text-primary)] underline decoration-[var(--n0-text-primary)] underline-offset-2"
-                            >
-                              Create account
-                            </button>
-                          </>
-                        )}
                       </span>
                     </div>
                   )}
@@ -157,10 +148,11 @@ export default function ForgotPasswordPage() {
                 <Button
                   variant="primary"
                   size="default"
-                  onClick={handleSendResetLink}
+                  onClick={() => void handleSendResetLink()}
+                  disabled={isSubmitting}
                   className="w-full"
                 >
-                  Send reset link
+                  {isSubmitting ? "Sending..." : "Send reset link"}
                 </Button>
               </div>
             </>
@@ -219,6 +211,14 @@ export default function ForgotPasswordPage() {
                       Resend Email
                     </button>
                   </p>
+                  {emailError && emailErrorMessage && (
+                    <p
+                      role="alert"
+                      className="text-center text-[clamp(0.813rem,3vw,0.875rem)] text-[var(--n0-text-danger)]"
+                    >
+                      {emailErrorMessage}
+                    </p>
+                  )}
                 </div>
               </div>
             </>

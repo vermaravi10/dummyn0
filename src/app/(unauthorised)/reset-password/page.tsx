@@ -10,11 +10,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { assetPath } from "@/lib/assetPath";
+import { auth } from "@/lib/auth/auth-service";
+import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
 
 /** URL-driven states once the token is evaluated (not loading). */
 type ResetLinkStatus = "valid" | "invalid" | "expired";
-
-const VALID_RESET_TOKEN = "123";
 
 const EXPIRED_REASONS = new Set([
   "expired",
@@ -43,7 +43,7 @@ function resolveResetLinkStatus(searchParams: URLSearchParams): ResetLinkStatus 
     return "expired";
   }
 
-  if (token === VALID_RESET_TOKEN) {
+  if (token.length > 0) {
     return "valid";
   }
 
@@ -157,6 +157,8 @@ function ResetPasswordClient() {
   const [confirmPasswordError, setConfirmPasswordError] = useState(false);
   const [confirmPasswordErrorMessage, setConfirmPasswordErrorMessage] =
     useState("");
+  const [statusMessage, setStatusMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
   useEffect(() => {
@@ -169,6 +171,7 @@ function ResetPasswordClient() {
     setNewPassword(e.target.value);
     setNewPasswordError(false);
     setNewPasswordErrorMessage("");
+    setStatusMessage("");
   };
 
   const handleConfirmPasswordChange = (
@@ -177,9 +180,11 @@ function ResetPasswordClient() {
     setConfirmPassword(e.target.value);
     setConfirmPasswordError(false);
     setConfirmPasswordErrorMessage("");
+    setStatusMessage("");
   };
 
-  const handleResetPassword = () => {
+  const handleResetPassword = async () => {
+    if (isSubmitting) return;
     let hasError = false;
 
     // Check if new password is empty
@@ -210,17 +215,42 @@ function ResetPasswordClient() {
 
     if (hasError) return;
 
-    // Success - show success screen
-    setIsSuccess(true);
-    setNewPasswordError(false);
-    setNewPasswordErrorMessage("");
-    setConfirmPasswordError(false);
-    setConfirmPasswordErrorMessage("");
+    const token = searchParams.get("token")?.trim() ?? "";
+    if (!token) {
+      setLinkStatus("invalid");
+      return;
+    }
 
-    // Redirect to login after 3 seconds
-    setTimeout(() => {
-      router.push("/login");
-    }, 3000);
+    setIsSubmitting(true);
+    setStatusMessage("");
+    try {
+      await auth.resetPassword(token, newPassword);
+      // Success - show success screen
+      setIsSuccess(true);
+      setNewPasswordError(false);
+      setNewPasswordErrorMessage("");
+      setConfirmPasswordError(false);
+      setConfirmPasswordErrorMessage("");
+
+      // Redirect to login after 3 seconds
+      setTimeout(() => {
+        router.push("/login");
+      }, 3000);
+    } catch (error) {
+      const normalized = toAppError(error, { scope: "auth" });
+      const errorText = `${normalized.message} ${normalized.code}`.toLowerCase();
+      const isExpired =
+        errorText.includes("expired") || errorText.includes("token_expired");
+
+      if (isExpired) {
+        setLinkStatus("expired");
+        return;
+      }
+
+      setStatusMessage(appErrorMessage(normalized, { scope: "auth" }));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Loading state
@@ -383,9 +413,14 @@ function ResetPasswordClient() {
         </div>
 
         {/* Reset Password Button */}
-        <Button onClick={handleResetPassword} className="w-full">
-          Reset Password
+        <Button onClick={() => void handleResetPassword()} disabled={isSubmitting} className="w-full">
+          {isSubmitting ? "Resetting..." : "Reset Password"}
         </Button>
+        {statusMessage ? (
+          <p className="text-center text-[clamp(0.813rem,3vw,0.875rem)] text-[var(--n0-text-danger)]">
+            {statusMessage}
+          </p>
+        ) : null}
       </div>
     </ResetPasswordFlowShell>
   );
