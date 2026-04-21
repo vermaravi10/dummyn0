@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
 import { assetPath } from "@/lib/assetPath";
@@ -274,8 +273,8 @@ export function EmailVerificationFlow() {
   return (
     <div className="n0-auth-shell h-dvh overflow-hidden md:p-4 lg:p-4">
       <div className="n0-auth-surface relative isolate h-full overflow-hidden md:rounded-[24px]">
-        <header className="pointer-events-auto absolute left-0 top-0 z-20 flex items-center px-6 pt-12 sm:px-8 md:px-10 [@media(max-height:820px)]:pt-8">
-          <Link href="/" aria-label="Go to homepage">
+        <header className="absolute left-0 top-0 z-20 flex items-center px-6 pt-12 sm:px-8 md:px-10 [@media(max-height:820px)]:pt-8">
+          <div aria-hidden="true">
             <Image
               src={assetPath("/assets/YottaLogo.svg")}
               alt="N-zero logo"
@@ -284,7 +283,7 @@ export function EmailVerificationFlow() {
               className="h-auto w-[72px]"
               loading="eager"
             />
-          </Link>
+          </div>
         </header>
 
         <main className="flex h-full w-full flex-col items-center px-6 pb-10 pt-24 sm:px-8 md:px-10 md:py-20 [@media(max-height:820px)]:pb-4 [@media(max-height:820px)]:pt-16 [@media(max-height:820px)]:md:py-10">
