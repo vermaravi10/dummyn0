@@ -110,6 +110,10 @@ const logout = (opts: LogoutOptions = {}) => {
   removeItem(SESSION_STORAGE_KEYS.tokenType);
   removeItem(SESSION_STORAGE_KEYS.tokenExpiry);
   removeItem(SESSION_STORAGE_KEYS.authFlow);
+  removeItem(SESSION_STORAGE_KEYS.promptDraft);
+  removeItem(SESSION_STORAGE_KEYS.onboardingDraft);
+  removeItem(SESSION_STORAGE_KEYS.onboardingCompleted);
+  removeItem(SESSION_STORAGE_KEYS.onboardingStatus);
   if (opts.emit !== false) {
     emitAuthChanged();
   }
