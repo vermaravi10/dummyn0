@@ -12,7 +12,7 @@ export const PROJECT_KNOWLEDGE_INTRO =
   "Help the AI understand this specific project. Describe what your app does, its domain, and any project-specific rules.";
 
 export const WORKSPACE_KNOWLEDGE_TOOLTIP =
-  "Shared rules that apply to every project in your workspace (like your team's playbook).";
+  "Shared rules that apply to every project in your workspace (like your team’s playbook).";
 
 export const PROJECT_KNOWLEDGE_TOOLTIP =
   "Project-specific rules for this project only (purpose, scope, and implementation guidance).";

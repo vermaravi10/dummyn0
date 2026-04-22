@@ -99,8 +99,8 @@ export function KnowledgeContent({
   };
 
   return (
-    <div className="flex h-full min-w-0 flex-col overflow-hidden">
-      <div className="min-w-0 flex-1 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
+    <div className="flex h-full min-w-0 flex-col">
+      <div className="min-w-0 pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
         <div className="sticky top-0 z-10 hidden bg-white pb-3 md:block">
           <h2 className="text-lg font-semibold text-[#192028]">{title}</h2>
           <p className="mt-2 text-xs font-semibold text-[#192028]">
@@ -126,7 +126,7 @@ export function KnowledgeContent({
         </div>
 
         <div className="mt-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <label
               htmlFor="knowledge-description"
               className="text-sm font-semibold text-[#192028]"
@@ -134,23 +134,22 @@ export function KnowledgeContent({
               <span className="md:hidden">Input</span>
               <span className="hidden md:inline">Description</span>
             </label>
-            <span
-              className="inline-flex cursor-help"
-              title={inputTooltip}
-              aria-label={inputTooltip}
-            >
-              <CircleHelp className="h-4 w-4 text-[#6A6E72]" />
+            <span className="group relative inline-flex">
+              <button
+                type="button"
+                className="inline-flex cursor-pointer focus-visible:outline-none"
+                aria-label={inputTooltip}
+              >
+                <CircleHelp className="h-[16px] w-[16px] text-[#6A6E72]" />
+              </button>
+              <span
+                role="tooltip"
+                className="pointer-events-none invisible absolute left-full top-1/2 z-20 ml-2 w-[272px] -translate-y-1/2 h-[72px] rounded-[10px] border border-[#E3E7ED] bg-white px-3 py-2 text-sm leading-5 text-[#5F6368] opacity-0 shadow-[0_8px_24px_rgba(15,23,42,0.08)] transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+              >
+                {inputTooltip}
+              </span>
             </span>
           </div>
-
-          <span
-            className={cn(
-              "hidden text-xs font-medium sm:text-sm md:inline",
-              isAtOrOverWordLimit ? "text-[#D32822]" : "text-[#6A6E72]",
-            )}
-          >
-            {wordCount}/{maxWords} words
-          </span>
         </div>
 
         <div className="relative mt-2 min-w-0">
@@ -160,29 +159,25 @@ export function KnowledgeContent({
             onChange={(event) => setContent(event.target.value)}
             placeholder="Set coding style, conventions, and preferences for AI generated work..."
             className={cn(
-              "min-h-[220px] rounded-xl border p-3 pb-10 text-sm leading-7 text-[#192028] placeholder:text-[#ABB4BC] resize-none md:min-h-[260px]",
-              "border-[#E3ECF5] focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline-none",
+              "rounded-xl border p-3 pb-3 text-sm leading-7 text-[#192028] placeholder:text-[#ABB4BC] resize-none",
+              "h-[220px] min-h-[220px] flex-none",
+              "border-[#E8E9EA] focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline-none",
               isOverWordLimit ? "border-[#D32822]" : "border-[#E3ECF5]",
             )}
             disabled={isLoading || isUpdating || !entityId}
           />
           <span
             className={cn(
-              "pointer-events-none absolute bottom-2 right-3 text-xs font-medium md:hidden",
+              "pointer-events-none absolute bottom-3 right-4 text-xs font-medium",
               isAtOrOverWordLimit ? "text-[#D32822]" : "text-[#6A6E72]",
             )}
           >
             {wordCount}/{maxWords}
           </span>
-          {isOverWordLimit ? (
-            <p className="mt-2 text-xs text-[#D32822]">
-              Please keep this description within {maxWords} words.
-            </p>
-          ) : null}
         </div>
 
         {hasChanges ? (
-          <div className="sticky bottom-0 mt-4 flex items-center justify-end gap-3 bg-white pb-2 pt-3 md:static md:bg-transparent md:pb-0 md:pt-0">
+          <div className="absolute bottom-1 right-1 z-10 mt-4 flex items-center justify-end gap-3 bg-white py-3">
             <Button
               type="button"
               variant="secondary"
@@ -208,3 +203,4 @@ export function KnowledgeContent({
     </div>
   );
 }
+

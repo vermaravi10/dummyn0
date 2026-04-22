@@ -11,7 +11,7 @@ import {
   HelpCircle,
   LogOut,
   Globe,
-  BookText,
+  LibraryBig,
   Workflow,
   Shield,
   Plug,
@@ -164,7 +164,7 @@ export const settingsSidebarConfig: MenuSection[] = [
       {
         id: "workspace-knowledge",
         label: "Workspace Knowledge",
-        icon: BookText,
+        icon: LibraryBig,
       },
     ],
   },

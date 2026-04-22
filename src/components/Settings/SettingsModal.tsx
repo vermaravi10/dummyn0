@@ -94,7 +94,7 @@ export function SettingsModal({
       <DialogContent
         overlayClassName="bg-black/40 z-[1100] "
         showCloseButton={false}
-        className="w-[96vw] max-w-[96vw] md:w-[92vw] md:max-w-6xl z-[1101] h-[80vh] p-0 rounded-lg bg-white border border-[var(--n0-border-primary)] shadow-2xl overflow-hidden flex flex-col"
+        className="w-[96vw] max-w-[96vw] md:w-[92vw] md:max-w-6xl z-[1101] h-[80vh] p-0 rounded-lg bg-white border border-[#E7EDF5] shadow-2xl overflow-hidden flex flex-col"
       >
         <DialogTitle className="absolute w-px h-px p-0 -m-px overflow-hidden whitespace-nowrap border-0">
           Settings
