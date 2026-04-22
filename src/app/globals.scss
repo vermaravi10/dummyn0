@@ -621,15 +621,33 @@
 
 [data-sonner-toast] {
   border-radius: 8px;
-  padding: 12px;
+  padding: 12px 14px;
   min-width: 300px;
   max-width: 400px;
+  min-height: 0;
+  height: auto;
   display: flex;
   align-items: center;
   gap: 10px;
   font-size: 0.875rem;
   line-height: 1.25rem;
   box-shadow: var(--toast-shadow);
+
+  /* Ensure our custom content fills the horizontal space so the close
+     button actually sits flush to the right edge regardless of sonner's
+     internal wrapping. */
+  > * {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+/* Sonner wraps custom JSX inside [data-content]. Make it stretch to full
+   toast width so trailing actions (like the close button) can align right. */
+[data-sonner-toast] [data-content] {
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 [data-sonner-toast][data-type="success"] {

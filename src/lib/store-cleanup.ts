@@ -8,6 +8,7 @@
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { useCodeStore } from "@/stores/code-store";
+import { useProjectStore } from "@/stores/project.store";
 import { webContainerService } from "@/lib/webcontainer-service";
 
 /**
@@ -36,6 +37,12 @@ export function clearPlaygroundStores(projectId?: string | null): void {
 
     usePreviewStore.getState().reset();
     useCodeStore.getState().clearFilesystem();
+    useProjectStore.getState().clearCurrentProjectId();
+
+    // Clear persisted project selection from localStorage.
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem("n0-current-project");
+    }
 
     // Clear sessionStorage keys
     // Note: Currently using fixed keys (not project-scoped) for simplicity

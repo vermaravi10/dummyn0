@@ -91,16 +91,17 @@ const refreshAccessToken = async (): Promise<string | null> => {
     sessionBoundary.storage.keys.refreshToken
   );
   if (!refreshToken) return null;
+  const accessToken = sessionBoundary.auth.getAccessToken();
 
   const res = await fetch(`${resolveAuthApiBaseUrl()}${NEST_ENDPOINTS.auth.refresh}`, {
     method: "POST",
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
     },
     body: JSON.stringify({
       refreshToken,
-      refresh_token: refreshToken,
     }),
   });
 
@@ -218,17 +219,18 @@ const unauthorizedInterceptor: ErrorInterceptor = async (
   const isRefreshPath = request.path.includes(NEST_ENDPOINTS.auth.refresh);
   const isAuthLogoutPath = request.path.includes("/logout");
   const isAuthLoginPath = request.path.includes(NEST_ENDPOINTS.auth.login);
-  const isAuthSessionPath = request.path.includes(NEST_ENDPOINTS.auth.session);
   const hasRefreshToken = Boolean(
     sessionBoundary.storage.getItem(sessionBoundary.storage.keys.refreshToken)
   );
 
-  if (retried || isRefreshPath || isAuthLogoutPath || isAuthLoginPath || isAuthSessionPath) {
+  if (retried) {
     if (sessionBoundary.auth.isAuthenticated()) {
-      if (!isAuthSessionPath) {
-        forceLogout();
-      }
+      forceLogout();
     }
+    return error;
+  }
+
+  if (isRefreshPath || isAuthLogoutPath || isAuthLoginPath) {
     return error;
   }
 
@@ -245,26 +247,29 @@ const unauthorizedInterceptor: ErrorInterceptor = async (
 
     const nextAccessToken = await refreshPromise;
     if (!nextAccessToken) {
-      if (!isAuthSessionPath) {
-        forceLogout();
-      }
+      forceLogout();
       return error;
     }
+
+    const retryHeaders = { ...(request.headers ?? {}) };
+    delete retryHeaders.Authorization;
+    delete retryHeaders.authorization;
 
     const retryPayload = await context.retryRequest({
       ...request,
       headers: {
-        ...(request.headers ?? {}),
+        ...retryHeaders,
         Authorization: `Bearer ${nextAccessToken}`,
         "x-n0-auth-retried": "1",
       },
     });
     return { recovered: true, payload: retryPayload };
-  } catch {
-    if (!isAuthSessionPath) {
-      forceLogout();
+  } catch (retryError) {
+    if (retryError instanceof ApiError && retryError.status !== 401) {
+      return retryError;
     }
-    return error;
+    forceLogout();
+    return retryError;
   }
 };
 
