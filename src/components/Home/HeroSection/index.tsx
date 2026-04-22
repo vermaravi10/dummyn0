@@ -708,6 +708,9 @@ const HeroSection = () => {
 
   const promptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
+  const MAX_PROMPT_LENGTH = 10000;
+  const isPromptTooLong = prompt.length > MAX_PROMPT_LENGTH;
+
   // Grow the prompt textarea with content up to 5 lines (line-height 24px = 120px),
   // then lock the height and let it scroll internally.
   useEffect(() => {
@@ -740,6 +743,7 @@ const HeroSection = () => {
     if (isSubmittingRef.current) return;
     const trimmed = prompt.trim();
     if (!trimmed) return;
+    if (prompt.length > MAX_PROMPT_LENGTH) return;
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
@@ -863,7 +867,11 @@ const HeroSection = () => {
         {/* Prompt card — appears after chips on mobile, before chips on desktop */}
         <div className="order-2 md:order-none flex w-full max-w-[780px] flex-col mx-auto px-4 md:px-0">
           <div
-            className="rounded-[20px] bg-white border border-[var(--n0-border-primary)] p-4 md:p-5"
+            className={`rounded-[20px] bg-white border p-4 md:p-5 transition-colors ${
+              isPromptTooLong
+                ? "border-[var(--n0-text-danger,#E5484D)]"
+                : "border-[var(--n0-border-primary)]"
+            }`}
             style={{
               boxShadow:
                 "0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px rgba(15, 23, 42, 0.08)",
@@ -874,9 +882,11 @@ const HeroSection = () => {
               rows={1}
               placeholder={placeholder}
               value={prompt}
+              aria-invalid={isPromptTooLong || undefined}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey) {
                   event.preventDefault();
+                  if (isPromptTooLong) return;
                   handleSend();
                 }
               }}
@@ -916,7 +926,11 @@ const HeroSection = () => {
                   size="icon"
                   className="rounded-full h-8 w-8"
                   onClick={handleSend}
-                  disabled={isSubmitting || prompt.trim().length === 0}
+                  disabled={
+                    isSubmitting ||
+                    prompt.trim().length === 0 ||
+                    isPromptTooLong
+                  }
                   aria-label="Send"
                 >
                   <ArrowUp className="h-4 w-4" />
@@ -924,6 +938,21 @@ const HeroSection = () => {
               </div>
             </div>
           </div>
+          {isPromptTooLong ? (
+            <div
+              role="alert"
+              className="mt-2 flex items-center justify-between text-xs text-[var(--n0-text-danger,#E5484D)]"
+            >
+              <span>
+                Prompt exceeds the {MAX_PROMPT_LENGTH.toLocaleString()}{" "}
+                characters limit.
+              </span>
+              <span className="tabular-nums">
+                {prompt.length.toLocaleString()} /{" "}
+                {MAX_PROMPT_LENGTH.toLocaleString()}
+              </span>
+            </div>
+          ) : null}
         </div>
 
         {/* Suggestion Chips — single scrollable row on mobile, wrap/center on desktop.

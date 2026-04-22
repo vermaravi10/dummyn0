@@ -443,14 +443,16 @@ export function AuthForm({
               {submitError && (
                 <div
                   role="alert"
-                  className="mt-2 flex items-center justify-center gap-1.5 text-center text-sm text-[var(--n0-text-danger)]"
+                  className="mt-2 flex items-start gap-2 text-left text-sm leading-5 text-[var(--n0-text-danger)]"
                 >
                   <OctagonAlert
-                    className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
                     strokeWidth={2}
                     aria-hidden
                   />
-                  <span>{submitError}</span>
+                  <span className="min-w-0 flex-1 break-words whitespace-normal">
+                    {submitError}
+                  </span>
                 </div>
               )}
             </div>
