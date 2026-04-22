@@ -21,7 +21,7 @@ export function runAstPipeline(code: string, transformers: AstTransformer[] = []
   const withIds = assignNodeIds(ast);
   const injectedNodes = injectJsxNodeIds(withIds);
   if (injectedNodes.length > 0) {
-    console.log("[ast] Injected data-n0-id nodes:", injectedNodes);
+    // console.log("[ast] Injected data-n0-id nodes:", injectedNodes);
   }
   injectNonEditableDynamicMarkers(withIds);
   transformers.forEach((transformer) => transformer(withIds));
