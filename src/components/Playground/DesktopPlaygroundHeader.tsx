@@ -809,7 +809,7 @@ export function DesktopPlaygroundHeader({
                 <ChevronDown className="w-3.5 h-3.5 text-[var(--n0-text-secondary)]" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-48">
+            <DropdownMenuContent align="start" sideOffset={6} className="w-48">
               <DropdownMenuItem>
                 <span>Home</span>
               </DropdownMenuItem>

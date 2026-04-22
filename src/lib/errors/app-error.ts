@@ -95,12 +95,40 @@ const extractPayloadCode = (payload: unknown): string | null => {
 
 const extractPayloadMessage = (payload: unknown): string | null => {
   if (!isRecord(payload)) return null;
+  const errorsValue = payload.errors;
+  if (typeof errorsValue === "string" && errorsValue.trim().length > 0) {
+    return errorsValue;
+  }
+  if (Array.isArray(errorsValue)) {
+    const joined = errorsValue
+      .filter((item): item is string => typeof item === "string")
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .join(" ");
+    if (joined.length > 0) return joined;
+  }
+  if (isRecord(errorsValue)) {
+    const nested = Object.values(errorsValue)
+      .flatMap((value) =>
+        Array.isArray(value)
+          ? value
+          : typeof value === "string"
+            ? [value]
+            : [],
+      )
+      .filter((item): item is string => typeof item === "string")
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .join(" ");
+    if (nested.length > 0) return nested;
+  }
+
   const message =
-    typeof payload.message === "string"
+    typeof payload.message === "string" && payload.message.trim().length > 0
       ? payload.message
-      : typeof payload.error === "string"
-      ? payload.error
-      : null;
+      : typeof payload.error === "string" && payload.error.trim().length > 0
+        ? payload.error
+        : null;
   return message;
 };
 
@@ -216,6 +244,8 @@ export const appErrorMessageKey = (error: AppError): MessageKey =>
 
 export const appErrorMessage = (error: unknown, options?: NormalizeOptions): string => {
   const normalized = toAppError(error, options);
+  const apiMessage = normalized.message?.trim();
+  if (apiMessage) return apiMessage;
   const key = appErrorMessageKey(normalized);
   return msg(key);
 };

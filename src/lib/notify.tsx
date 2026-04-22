@@ -171,23 +171,32 @@ function ToastWrapper({
 
   const Icon = icons[type];
 
-  // Outer container is vertically centered so the close button always lines
-  // up with the icon/message row. When there's a description the close
-  // button stays anchored to the first line via `self-start` + a small
-  // top offset — this matches how most toast UIs behave (X near the top
-  // for multi-line, perfectly centered for single-line).
   const hasDescription = Boolean(description);
 
   return (
-    <div className="flex w-full items-center gap-3" ref={ref}>
-      <div className="flex min-w-0 flex-1 items-center gap-2 pr-2">
-        <Icon data-icon className="h-5 w-5 flex-shrink-0" />
+    <div
+      ref={ref}
+      className="flex w-full items-center gap-3"
+      style={{ minHeight: 0 }}
+    >
+      <div
+        className={`flex min-w-0 flex-1 gap-2 ${
+          hasDescription ? "items-start" : "items-center"
+        }`}
+      >
+        <Icon
+          data-icon
+          className={`h-5 w-5 flex-shrink-0 ${hasDescription ? "mt-0.5" : ""}`}
+        />
         <div className="min-w-0 flex-1">
-          <div data-title className="break-words leading-5">
+          <div data-title className="break-words whitespace-normal leading-5">
             {message}
           </div>
           {description && (
-            <p data-description className="text-sm opacity-90 break-words">
+            <p
+              data-description
+              className="mt-0.5 text-sm leading-5 opacity-90 break-words whitespace-normal"
+            >
               {description}
             </p>
           )}
@@ -195,12 +204,10 @@ function ToastWrapper({
       </div>
 
       <button
+        type="button"
         onClick={onDismiss}
-        data-close-button
         aria-label="Close"
-        className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-sm opacity-80 transition-opacity hover:opacity-100 ${
-          hasDescription ? "self-start mt-0.5" : ""
-        }`}
+        className="ml-auto flex h-6 w-6 flex-shrink-0 items-center justify-center self-center rounded-sm opacity-80 transition-opacity hover:opacity-100"
       >
         <X className="h-4 w-4" />
       </button>
