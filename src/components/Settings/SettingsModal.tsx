@@ -6,6 +6,7 @@ import { SettingsContent } from "./SettingsContent";
 import { SettingsMenuItemId } from "./menu-config";
 import { Workspace } from "@/components/Workspace/types";
 import { useRef, useState } from "react";
+import { useEffect } from "react";
 import { X } from "lucide-react";
 import { DialogTitle } from "@radix-ui/react-dialog";
 import { api } from "@/lib/api";
@@ -18,12 +19,14 @@ interface SettingsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialSelectedItemId?: SettingsMenuItemId;
+  allowProjectKnowledge?: boolean;
 }
 
 export function SettingsModal({
   open,
   onOpenChange,
   initialSelectedItemId,
+  allowProjectKnowledge = false,
 }: SettingsModalProps) {
   const [selectedItemId, setSelectedItemId] = useState<
     SettingsMenuItemId | "workspace" | undefined
@@ -33,6 +36,16 @@ export function SettingsModal({
   >();
   const userId = useUserStore((state) => state.userId);
   const latestWorkspaceRequestIdRef = useRef(0);
+
+  useEffect(() => {
+    if (!open) return;
+    const nextSelection =
+      !allowProjectKnowledge && initialSelectedItemId === "project-knowledge"
+        ? "workspace-knowledge"
+        : initialSelectedItemId;
+    setSelectedItemId(nextSelection);
+    setSelectedWorkspace(undefined);
+  }, [allowProjectKnowledge, initialSelectedItemId, open]);
 
   const handleItemSelect = (itemId: SettingsMenuItemId) => {
     setSelectedItemId(itemId);
@@ -49,7 +62,7 @@ export function SettingsModal({
   };
 
   const handleWorkspaceSidebarSelect = async (
-    workspace: Workspace | undefined
+    workspace: Workspace | undefined,
   ) => {
     setSelectedWorkspace(workspace);
     if (workspace) {
@@ -58,7 +71,9 @@ export function SettingsModal({
       const detailResult = await api.workspaces.getWorkspace(workspace.id);
       if (requestId !== latestWorkspaceRequestIdRef.current) return;
       if (!detailResult.ok) {
-        notify.error(appErrorMessage(detailResult.error, { scope: "workspace" }));
+        notify.error(
+          appErrorMessage(detailResult.error, { scope: "workspace" }),
+        );
         return;
       }
       setSelectedWorkspace((previous) => {
@@ -79,16 +94,16 @@ export function SettingsModal({
       <DialogContent
         overlayClassName="bg-black/40 z-[1100] "
         showCloseButton={false}
-        className="max-w-2xl lg:max-w-6xl w-full z-[1101] h-[60vh] lg:h-[80vh] p-0 rounded-lg bg-white border border-[var(--n0-border-primary)] shadow-2xl overflow-hidden flex flex-col"
+        className="w-[96vw] max-w-[96vw] md:w-[92vw] md:max-w-6xl z-[1101] h-[80vh] p-0 rounded-lg bg-white border border-[var(--n0-border-primary)] shadow-2xl overflow-hidden flex flex-col"
       >
         <DialogTitle className="absolute w-px h-px p-0 -m-px overflow-hidden whitespace-nowrap border-0">
           Settings
         </DialogTitle>
         {/* Close button only, no title */}
-        <div className="absolute top-4 right-4 z-10">
+        <div className="absolute top-4 right-4 z-30">
           <button
             onClick={() => onOpenChange(false)}
-            className="p-2 hover:bg-[var(--n0-bg-hover)] rounded-lg transition-colors"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#192028] transition-colors hover:bg-[var(--n0-bg-hover)]"
             aria-label="Close settings"
           >
             <X className="w-5 h-5 text-[var(--n0-text-primary)]" />
@@ -101,6 +116,7 @@ export function SettingsModal({
             selectedWorkspace={selectedWorkspace}
             onItemSelect={handleItemSelect}
             onWorkspaceSelect={handleWorkspaceSidebarSelect}
+            allowProjectKnowledge={allowProjectKnowledge}
           />
           <div className="flex-1 overflow-hidden">
             <SettingsContent
@@ -108,6 +124,7 @@ export function SettingsModal({
               selectedWorkspace={selectedWorkspace}
               onWorkspaceSelect={handleWorkspaceSelect}
               onLeave={() => onOpenChange(false)}
+              allowProjectKnowledge={allowProjectKnowledge}
             />
           </div>
         </div>
@@ -115,4 +132,3 @@ export function SettingsModal({
     </Dialog>
   );
 }
-

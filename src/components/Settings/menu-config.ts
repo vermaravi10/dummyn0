@@ -22,8 +22,10 @@ import { MenuSection } from "../Profile/types";
 
 export type SettingsMenuItemId =
   | "project-settings"
+  | "project-knowledge"
   | "domains"
   | "knowledge-base"
+  | "workspace-knowledge"
   | "integrations"
   | "privacy-security"
   | "connectors"
@@ -97,11 +99,6 @@ export const settingsSidebarConfig: MenuSection[] = [
         icon: Globe,
       },
       {
-        id: "knowledge-base",
-        label: "Knowledge Base",
-        icon: BookText,
-      },
-      {
         id: "integrations",
         label: "Integrations",
         icon: Workflow,
@@ -152,6 +149,22 @@ export const settingsSidebarConfig: MenuSection[] = [
         id: "cookies",
         label: "Cookies",
         icon: Cookie,
+      },
+    ],
+  },
+  {
+    id: "knowledge-base",
+    title: "KNOWLEDGE BASE",
+    items: [
+      {
+        id: "project-knowledge",
+        label: "Project Knowledge",
+        icon: Settings,
+      },
+      {
+        id: "workspace-knowledge",
+        label: "Workspace Knowledge",
+        icon: BookText,
       },
     ],
   },

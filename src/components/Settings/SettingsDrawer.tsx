@@ -31,6 +31,7 @@ interface SettingsDrawerProps {
   onBackToProfile?: () => void;
   closeProfileDrawer?: () => void;
   initialSelectedItemId?: SettingsMenuItemId;
+  allowProjectKnowledge?: boolean;
 }
 
 export function SettingsDrawer({
@@ -39,6 +40,7 @@ export function SettingsDrawer({
   onBackToProfile,
   closeProfileDrawer,
   initialSelectedItemId,
+  allowProjectKnowledge = false,
 }: SettingsDrawerProps) {
   const [currentView, setCurrentView] = useState<DrawerView>(
     initialSelectedItemId ? "people" : "menu"
@@ -80,6 +82,17 @@ export function SettingsDrawer({
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    const nextSelection =
+      !allowProjectKnowledge && initialSelectedItemId === "project-knowledge"
+        ? "workspace-knowledge"
+        : initialSelectedItemId;
+    setSelectedItemId(nextSelection);
+    setSelectedWorkspace(undefined);
+    setCurrentView(nextSelection ? "people" : "menu");
+  }, [allowProjectKnowledge, initialSelectedItemId, open]);
+
   const handleItemClick = (itemId: SettingsMenuItemId) => {
     setSelectedItemId(itemId);
     setCurrentView("people");
@@ -117,7 +130,9 @@ export function SettingsDrawer({
   };
 
   const SUB_PAGE_TITLES: Record<string, string> = {
+    "project-knowledge": "Project Knowledge",
     "privacy-security": "Privacy & Security",
+    "workspace-knowledge": "Workspace Knowledge",
     "knowledge-base": "Knowledge Base",
   };
 
@@ -143,7 +158,7 @@ export function SettingsDrawer({
   const renderContent = () => {
     if (currentView === "people" && selectedItemId) {
       return (
-        <div className="pb-4 max-h-[70vh] min-h-[70vh] overflow-y-auto">
+        <div className="h-full pb-2">
           <SettingsContent
             selectedItemId={selectedItemId}
             selectedWorkspace={selectedWorkspace}
@@ -159,6 +174,7 @@ export function SettingsDrawer({
               onOpenChange(false);
               closeProfileDrawer?.();
             }}
+            allowProjectKnowledge={allowProjectKnowledge}
           />
         </div>
       );
@@ -166,7 +182,7 @@ export function SettingsDrawer({
 
     if (currentView === "workspace-details" && selectedWorkspace) {
       return (
-        <div className="px-4 pb-4 max-h-[70vh] min-h-[70vh]">
+        <div className="h-full overflow-y-auto px-4 pb-4">
           <WorkspaceDetails
             workspace={selectedWorkspace}
             onSave={async (data) => {
@@ -407,37 +423,78 @@ export function SettingsDrawer({
               </div>
             </div>
           ))}
+
+        <Separator className="bg-[#E5E7EB]" />
+
+        {/* KNOWLEDGE BASE Section */}
+        {settingsSidebarConfig
+          ?.filter((section) => section?.id === "knowledge-base")
+          ?.map((section) => (
+            <div key={section?.id} className="space-y-2">
+              <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
+                {section?.title}
+              </h3>
+              <div className="space-y-1">
+                {section?.items?.map((item) => {
+                  if (item.id === "project-knowledge" && !allowProjectKnowledge) {
+                    return null;
+                  }
+                  const isSelected = selectedItemId === item?.id;
+                  return (
+                    <button
+                      key={item?.id}
+                      onClick={() =>
+                        handleItemClick(item?.id as SettingsMenuItemId)
+                      }
+                      className={cn(
+                        "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                        isSelected
+                          ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
+                          : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]",
+                      )}
+                    >
+                      <item.icon className="w-4 h-4" />
+                      <span className="text-sm font-medium">{item?.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
       </div>
     );
   };
 
   return (
     <Drawer open={open} onOpenChange={handleDrawerOpenChange}>
-      <DrawerContent className="max-h-[90vh] bg-white rounded-t-2xl">
-        <DrawerHeader className="pb-4">
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-            <div className="flex items-center gap-1 min-w-0">
-              {(currentView !== "menu" || (isMobile && onBackToProfile)) && (
+      <DrawerContent className="h-[88vh] max-h-[88vh] bg-white rounded-t-[24px]">
+        <DrawerHeader className="border-b border-[#E7EDF5] pb-3">
+          <div className="flex items-center gap-1.5 min-w-0">
+            {(currentView !== "menu" || (isMobile && onBackToProfile)) && (
+              <button
+                onClick={handleBack}
+                className="p-2 hover:bg-[var(--n0-bg-hover)] rounded-lg transition-colors -ml-2 flex-shrink-0"
+                aria-label="Go back"
+              >
+                <ArrowLeft className="w-5 h-5 text-[var(--n0-text-primary)]" />
+              </button>
+            )}
+            <div className="flex min-w-0 items-center gap-2">
+              {isSubPage ? (
                 <>
-                  <button
-                    onClick={handleBack}
-                    className="p-2 hover:bg-[var(--n0-bg-hover)] rounded-lg transition-colors -ml-2 flex-shrink-0"
-                    aria-label="Go back"
-                  >
-                    <ArrowLeft className="w-5 h-5 text-[var(--n0-text-primary)]" />
-                  </button>
-                  {isSubPage && (
-                    <span className="text-sm text-[var(--n0-text-secondary)] truncate">
-                      Settings
-                    </span>
-                  )}
+                  <span className="shrink-0 text-sm text-[var(--n0-text-secondary)]">
+                    Settings
+                  </span>
+                  <DrawerTitle className="truncate text-lg font-semibold text-[var(--n0-text-primary)]">
+                    {subPageTitle}
+                  </DrawerTitle>
                 </>
+              ) : (
+                <DrawerTitle className="text-lg font-semibold text-[var(--n0-text-primary)]">
+                  {getTitle()}
+                </DrawerTitle>
               )}
             </div>
-            <DrawerTitle className="text-lg font-semibold text-[var(--n0-text-primary)] text-center justify-self-center">
-              {getTitle()}
-            </DrawerTitle>
-            <div className="w-full" aria-hidden />
           </div>
         </DrawerHeader>
 

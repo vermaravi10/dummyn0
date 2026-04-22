@@ -13,8 +13,10 @@ import {
   parseCreateProjectVersionResult,
   parseNullableString,
   parseOAuthResponse,
+  parseProjectKnowledge,
   parseProjectSummaryList,
   parsePromptHistoryList,
+  parseWorkspaceKnowledge,
   parseWorkspaceRow,
   parseWorkspaceSummaryList,
 } from "@/lib/api/response-parsers";
@@ -97,6 +99,18 @@ export const nestApi: ApiLayer = {
         parseCreateProjectVersionResult,
         "project"
       ),
+    getProjectKnowledge: (projectId, workspaceId) =>
+      guard(
+        () => projectService.getProjectKnowledge(projectId, workspaceId),
+        parseProjectKnowledge,
+        "project"
+      ),
+    updateProjectKnowledge: (projectId, workspaceId, content) =>
+      guard(
+        () => projectService.updateProjectKnowledge(projectId, workspaceId, content),
+        parseProjectKnowledge,
+        "project"
+      ),
   },
   projectHistory: {
     getUserProjects: (workspaceId) =>
@@ -133,5 +147,17 @@ export const nestApi: ApiLayer = {
     },
     createWorkspace: (input) =>
       guard(() => workspaceService.createWorkspace(input), parseWorkspaceRow, "workspace"),
+    getWorkspaceKnowledge: (workspaceId) =>
+      guard(
+        () => workspaceService.getWorkspaceKnowledge(workspaceId),
+        parseWorkspaceKnowledge,
+        "workspace"
+      ),
+    updateWorkspaceKnowledge: (workspaceId, content) =>
+      guard(
+        () => workspaceService.updateWorkspaceKnowledge(workspaceId, content),
+        parseWorkspaceKnowledge,
+        "workspace"
+      ),
   },
 };

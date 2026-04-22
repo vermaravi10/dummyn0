@@ -27,12 +27,19 @@ const normalizePathInput = (path: unknown) =>
 
 export const resolveApiBaseUrlForPath = (path: string) => {
   const normalizedPath = normalizePathInput(path);
+  const isProjectKnowledgeUpdatePath =
+    normalizedPath.startsWith("/api/projects/knowledge/update");
   const isWorkspacePath =
     normalizedPath.startsWith("/api/workspaces") ||
     normalizedPath.startsWith("/workspaces");
   const isProjectsPath =
     normalizedPath.startsWith("/api/projects") ||
     normalizedPath.startsWith("/projects");
+
+  // Backend routes project knowledge update through the workspace/access host.
+  if (isProjectKnowledgeUpdatePath) {
+    return resolveWorkspaceProjectsApiBaseUrl();
+  }
 
   if (isWorkspacePath) {
     return resolveWorkspaceProjectsApiBaseUrl();

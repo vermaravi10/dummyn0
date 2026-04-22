@@ -54,6 +54,7 @@ import { notify } from "@/lib/notify";
 import { DesktopGitIntegration } from "./GitIntegrationUI";
 import { DesktopShareProject } from "./ShareProjectUI";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
+import { ProjectSideNavPanel } from "./ProjectSideNavPanel";
 
 // Transform API format back to builder format for replay
 function transformApiToBuilderSnapshot(
@@ -231,6 +232,7 @@ interface DesktopPlaygroundHeaderProps {
 export function DesktopPlaygroundHeader({
   project,
   onConnectGithub,
+  onSettingsClick,
   onPublishClick,
 }: DesktopPlaygroundHeaderProps) {
   const {
@@ -255,6 +257,7 @@ export function DesktopPlaygroundHeader({
   );
   const [isLoadingPrompts, setIsLoadingPrompts] = useState(false);
   const [isReplaying, setIsReplaying] = useState(false);
+  const [isProjectNavOpen, setIsProjectNavOpen] = useState(false);
 
   const { name: userName, email: userEmail } = useUserStore();
 
@@ -362,9 +365,14 @@ export function DesktopPlaygroundHeader({
 
   const handleWorkspaceProjectSelect = (projectId: string) => {
     if (!projectId || projectId === project?.id) return;
+    setIsProjectNavOpen(false);
     setCurrentProjectId(projectId);
     router.push(`/project/${projectId}`);
   };
+
+  useEffect(() => {
+    setIsProjectNavOpen(false);
+  }, [project?.id]);
 
   // List rendered inside the project dropdown. The current project is
   // guaranteed to appear even when the workspace fetch is still loading,
@@ -382,22 +390,14 @@ export function DesktopPlaygroundHeader({
     return list;
   }, [workspaceProjects, project?.id, project?.name, project?.createdAt]);
 
-  // Resolve the human-readable project name for the header trigger. The
-  // `project` prop is seeded from the URL id (see `createProjectFromId`), so
-  // its `.name` can be a synthetic "Project <id>" string. Prefer the real name
-  // from the workspace list when we have it, and fall back to the raw id so
-  // we never render a fake "Project xyz..." label.
-  const displayedProjectName = useMemo(() => {
-    if (!project?.id) return "";
-    const match = workspaceProjects.find((entry) => entry.id === project.id);
-    const realName = match?.name?.trim();
-    if (realName) return realName;
-    const propName = project.name?.trim();
-    if (propName && !propName.startsWith(`Project ${project.id}`)) {
-      return propName;
-    }
-    return project.id;
-  }, [workspaceProjects, project?.id, project?.name]);
+  const recentWorkspaceProjects = useMemo(() => {
+    return [...displayedWorkspaceProjects]
+      .sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      )
+      .slice(0, 6);
+  }, [displayedWorkspaceProjects]);
 
   // Fetch user data on mount if store is empty (only once)
   useEffect(() => {
@@ -572,80 +572,32 @@ export function DesktopPlaygroundHeader({
           {workspaceInitial}
         </div>
 
-        {/* Project Dropdown — lists every project in the current workspace
-         * so the user can jump between sibling projects from the header. */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-sm font-medium text-[var(--n0-text-primary)] min-w-0 flex-1 max-w-full"
-            >
-              <span className="truncate block" title={displayedProjectName}>
-                {displayedProjectName}
-              </span>
-              <ChevronDown className="w-4 h-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            sideOffset={6}
-            className="w-72 max-h-80 overflow-y-auto rounded-lg border border-[var(--n0-border-primary)] bg-white p-1.5 shadow-[0_12px_32px_rgba(32,46,60,0.14)]"
-          >
-            <div className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--n0-text-secondary)]">
-              {currentWorkspace?.name
-                ? `${currentWorkspace.name} · Projects`
-                : "Projects"}
-            </div>
-            {displayedWorkspaceProjects.length === 0 ? (
-              <DropdownMenuItem
-                disabled
-                className="text-sm text-[var(--n0-text-secondary)] focus:bg-transparent"
-              >
-                {isLoadingWorkspaceProjects
-                  ? "Loading projects…"
-                  : "No projects in this workspace"}
-              </DropdownMenuItem>
-            ) : (
-              <>
-                {displayedWorkspaceProjects.map((workspaceProject) => {
-                  const isActive = workspaceProject.id === project?.id;
-                  const label =
-                    workspaceProject.name?.trim() || workspaceProject.id;
-                  return (
-                    <DropdownMenuItem
-                      key={workspaceProject.id}
-                      onSelect={() =>
-                        handleWorkspaceProjectSelect(workspaceProject.id)
-                      }
-                      className={cn(
-                        "cursor-pointer rounded-md px-2 py-2 text-sm text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)] focus:bg-[var(--n0-bg-hover)]",
-                        isActive && "bg-[var(--n0-bg-hover)] font-medium",
-                      )}
-                    >
-                      <span className="flex w-full items-center gap-2">
-                        <span className="truncate flex-1">{label}</span>
-                        {isActive ? (
-                          <span className="text-[10px] uppercase tracking-wide text-[var(--n0-text-secondary)]">
-                            Current
-                          </span>
-                        ) : null}
-                      </span>
-                    </DropdownMenuItem>
-                  );
-                })}
-                {isLoadingWorkspaceProjects ? (
-                  <DropdownMenuItem
-                    disabled
-                    className="text-xs text-[var(--n0-text-secondary)] focus:bg-transparent"
-                  >
-                    Loading more…
-                  </DropdownMenuItem>
-                ) : null}
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
+        {/* Project Trigger -> custom fixed side nav panel */}
+        <button
+          type="button"
+          className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-[var(--n0-text-primary)] transition-colors hover:bg-[var(--n0-bg-hover)] min-w-0 flex-1 max-w-full"
+          aria-expanded={isProjectNavOpen}
+          aria-controls="project-side-nav-panel"
+          onClick={() => setIsProjectNavOpen((prev) => !prev)}
+        >
+          <span className="truncate block">{project.name}</span>
+          <ChevronDown className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
+        </button>
+        <ProjectSideNavPanel
+          open={isProjectNavOpen}
+          workspaceName={currentWorkspace?.name ?? null}
+          workspaceInitial={workspaceInitial}
+          recentProjects={recentWorkspaceProjects}
+          isLoadingProjects={isLoadingWorkspaceProjects}
+          activeProjectId={project?.id}
+          onOpenChange={setIsProjectNavOpen}
+          onSelectProject={handleWorkspaceProjectSelect}
+          onGoHome={() => {
+            setIsProjectNavOpen(false);
+            router.push("/");
+          }}
+          onOpenProjectKnowledge={() => onSettingsClick?.()}
+        />
         {/* History Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

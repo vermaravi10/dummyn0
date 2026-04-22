@@ -1,6 +1,7 @@
 import { ApiError } from "@/lib/api/client";
 import type { AuthResponse, Profile, Session } from "@/lib/api/auth";
 import type {
+  ProjectKnowledge,
   CreateProjectResult,
   CreateProjectVersionResult,
 } from "@/lib/api/projects";
@@ -8,7 +9,11 @@ import type {
   PromptHistoryEntry,
   ProjectSummary,
 } from "@/lib/api/project-history";
-import type { WorkspaceRow, WorkspaceSummary } from "@/lib/api/workspaces";
+import type {
+  WorkspaceKnowledge,
+  WorkspaceRow,
+  WorkspaceSummary,
+} from "@/lib/api/workspaces";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -258,3 +263,41 @@ export const parseNullableString = (input: unknown): string | null => {
   invalidContract("Expected string | null", input);
   return null;
 };
+
+const parseKnowledgeCommon = (
+  input: unknown,
+  idKey: "workspaceId" | "projectId"
+): WorkspaceKnowledge | ProjectKnowledge => {
+  const record = requireRecord(input, `Invalid ${idKey} response shape`);
+  const entityId = asString(record[idKey]) ?? "";
+  if (!entityId) {
+    invalidContract(`Missing ${idKey}`, input);
+  }
+
+  const versionValue = record.version;
+  const version =
+    typeof versionValue === "number" && Number.isFinite(versionValue)
+      ? versionValue
+      : null;
+
+  const common = {
+    content: typeof record.content === "string" ? record.content : "",
+    version,
+    createdAt: asString(record.createdAt) ?? asString(record.created_at) ?? null,
+    updatedAt: asString(record.updatedAt) ?? asString(record.updated_at) ?? null,
+    createdBy: asString(record.createdBy) ?? asString(record.created_by) ?? null,
+    updatedBy: asString(record.updatedBy) ?? asString(record.updated_by) ?? null,
+  };
+
+  if (idKey === "workspaceId") {
+    return { workspaceId: entityId, ...common };
+  }
+
+  return { projectId: entityId, ...common };
+};
+
+export const parseWorkspaceKnowledge = (input: unknown): WorkspaceKnowledge =>
+  parseKnowledgeCommon(input, "workspaceId") as WorkspaceKnowledge;
+
+export const parseProjectKnowledge = (input: unknown): ProjectKnowledge =>
+  parseKnowledgeCommon(input, "projectId") as ProjectKnowledge;

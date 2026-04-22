@@ -24,12 +24,16 @@ export const NEST_ENDPOINTS = {
     update: "/workspaces/update",
     byUser: (userId: string) => `/workspaces/user/${userId}`,
     byId: (workspaceId: string) => `/workspaces/${workspaceId}`,
+    knowledgeGet: "/workspaces/knowledge/get",
+    knowledgeUpdate: "/workspaces/knowledge/update",
   },
   projects: {
     createFromPrompt: "/projects/from-prompt",
     create: "/projects",
     createVersion: "/projects/versions",
     chatByProjectId: (projectId: string) => `/projects/${projectId}/chat`,
+    knowledgeGet: "/projects/knowledge/get",
+    knowledgeUpdate: "/projects/knowledge/update",
   },
   projectHistory: {
     userProjects: "/projects/by-workspace",

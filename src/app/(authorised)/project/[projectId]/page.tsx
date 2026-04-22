@@ -238,16 +238,40 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  const openIntegrationsInSettings = (mode: "modal" | "drawer") => {
-    setSettingsTargetItem("integrations");
-    if (mode === "modal") {
-      setSettingsModalInstanceKey((prev) => prev + 1);
-      setSettingsModalOpen(true);
+  const openSettingsSurface = (
+    itemId: SettingsMenuItemId,
+    mode: "auto" | "modal" | "drawer" = "auto"
+  ) => {
+    const shouldUseDrawer = mode === "drawer" || (mode === "auto" && isMobile);
+    setSettingsTargetItem(itemId);
+    if (shouldUseDrawer) {
+      setSettingsModalOpen(false);
+      setSettingsDrawerInstanceKey((prev) => prev + 1);
+      setSettingsDrawerOpen(true);
       return;
     }
-    setSettingsDrawerInstanceKey((prev) => prev + 1);
-    setSettingsDrawerOpen(true);
+    setSettingsDrawerOpen(false);
+    setSettingsModalInstanceKey((prev) => prev + 1);
+    setSettingsModalOpen(true);
   };
+
+  const openIntegrationsInSettings = (mode: "modal" | "drawer") => {
+    openSettingsSurface("integrations", mode);
+  };
+
+  useEffect(() => {
+    if (isMobile && settingsModalOpen) {
+      setSettingsModalOpen(false);
+      setSettingsDrawerInstanceKey((prev) => prev + 1);
+      setSettingsDrawerOpen(true);
+      return;
+    }
+    if (!isMobile && settingsDrawerOpen) {
+      setSettingsDrawerOpen(false);
+      setSettingsModalInstanceKey((prev) => prev + 1);
+      setSettingsModalOpen(true);
+    }
+  }, [isMobile, settingsDrawerOpen, settingsModalOpen]);
 
   const handleSignOut = async () => {
     try {
@@ -263,8 +287,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   };
 
   const handleSettingsClick = () => {
-    setSettingsTargetItem(undefined);
-    setSettingsModalOpen(true);
+    openSettingsSurface("project-knowledge", "auto");
   };
 
   return (
@@ -367,12 +390,14 @@ export default function ProjectPage({ params }: ProjectPageProps) {
         open={settingsModalOpen}
         onOpenChange={setSettingsModalOpen}
         initialSelectedItemId={settingsTargetItem}
+        allowProjectKnowledge
       />
       <SettingsDrawer
         key={`settings-drawer-${settingsDrawerInstanceKey}`}
         open={settingsDrawerOpen}
         onOpenChange={setSettingsDrawerOpen}
         initialSelectedItemId={settingsTargetItem}
+        allowProjectKnowledge
       />
       <PublishFlow
         open={publishFlowOpen}

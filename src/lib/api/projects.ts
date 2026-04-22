@@ -28,3 +28,13 @@ export type CreateProjectVersionResult = {
   entryPoint: string | null;
   storagePath: string;
 };
+
+export type ProjectKnowledge = {
+  projectId: string;
+  content: string;
+  version?: number | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  createdBy?: string | null;
+  updatedBy?: string | null;
+};

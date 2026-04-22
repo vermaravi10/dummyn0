@@ -1,6 +1,7 @@
 import type { AuthResponse, Session } from "./auth";
 import type {
   CreateProjectInput,
+  ProjectKnowledge,
   CreateProjectResult,
   CreateProjectVersionInput,
   CreateProjectVersionResult,
@@ -9,6 +10,7 @@ import type {
   CreateWorkspaceInput,
   UpdateWorkspaceInput,
   WorkspaceDetail,
+  WorkspaceKnowledge,
   WorkspaceRow,
   WorkspaceSummary,
 } from "./workspaces";
@@ -90,56 +92,95 @@ export type AuthApi = {
       AppError
     >
   >;
-  login: (email: string, password: string) => Promise<Result<AuthResponse, AppError>>;
+  login: (
+    email: string,
+    password: string,
+  ) => Promise<Result<AuthResponse, AppError>>;
   signup: (
     email: string,
     password: string,
-    name?: string
+    name?: string,
   ) => Promise<Result<AuthResponse, AppError>>;
   oauthLogin: (
     provider: "google" | "github",
-    redirectTo?: string
+    redirectTo?: string,
   ) => Promise<Result<{ data: { url: string } }, AppError>>;
   oauthExchange: (code: string) => Promise<Result<AuthResponse, AppError>>;
   forgotPassword: (email: string) => Promise<Result<{ data: null }, AppError>>;
-  checkResetPasswordLink: (token: string) => Promise<Result<{ data: null }, AppError>>;
-  resetPassword: (token: string, newPassword: string) => Promise<Result<{ data: null }, AppError>>;
+  checkResetPasswordLink: (
+    token: string,
+  ) => Promise<Result<{ data: null }, AppError>>;
+  resetPassword: (
+    token: string,
+    newPassword: string,
+  ) => Promise<Result<{ data: null }, AppError>>;
   logout: () => Promise<Result<{ data: null }, AppError>>;
   getSession: () => Promise<Result<AuthResponse, AppError>>;
   checkProfileGate: (
-    userId?: string
+    userId?: string,
   ) => Promise<
     Result<
-      { status: "missing" | "incomplete" | "complete"; profile: Session["profile"] | null },
+      {
+        status: "missing" | "incomplete" | "complete";
+        profile: Session["profile"] | null;
+      },
       AppError
     >
   >;
 };
 
 export type ProjectApi = {
-  getProjectChatId: (projectId: string) => Promise<Result<string | null, AppError>>;
-  createProjectFromPrompt: (prompt: string) => Promise<Result<CreateProjectResult, AppError>>;
-  createProject: (input: CreateProjectInput) => Promise<Result<CreateProjectResult, AppError>>;
+  getProjectChatId: (
+    projectId: string,
+  ) => Promise<Result<string | null, AppError>>;
+  createProjectFromPrompt: (
+    prompt: string,
+  ) => Promise<Result<CreateProjectResult, AppError>>;
+  createProject: (
+    input: CreateProjectInput,
+  ) => Promise<Result<CreateProjectResult, AppError>>;
   createProjectVersion: (
-    input: CreateProjectVersionInput
+    input: CreateProjectVersionInput,
   ) => Promise<Result<CreateProjectVersionResult, AppError>>;
+  getProjectKnowledge: (
+    projectId: string,
+    workspaceId: string,
+  ) => Promise<Result<ProjectKnowledge, AppError>>;
+  updateProjectKnowledge: (
+    projectId: string,
+    workspaceId: string,
+    content: string,
+  ) => Promise<Result<ProjectKnowledge, AppError>>;
 };
 
 export type ProjectHistoryApi = {
   getUserProjects: (
-    workspaceId?: string | null
+    workspaceId?: string | null,
   ) => Promise<Result<ProjectSummary[], AppError>>;
   getProjectPromptHistory: (
-    projectId: string
+    projectId: string,
   ) => Promise<Result<PromptHistoryEntry[], AppError>>;
 };
 
 export type WorkspaceApi = {
   getUserWorkspaces: () => Promise<Result<WorkspaceSummary[], AppError>>;
-  getWorkspace: (workspaceId: string) => Promise<Result<WorkspaceDetail, AppError>>;
-  updateWorkspace: (input: UpdateWorkspaceInput) => Promise<Result<WorkspaceDetail, AppError>>;
+  getWorkspace: (
+    workspaceId: string,
+  ) => Promise<Result<WorkspaceDetail, AppError>>;
+  updateWorkspace: (
+    input: UpdateWorkspaceInput,
+  ) => Promise<Result<WorkspaceDetail, AppError>>;
   deleteWorkspace: (workspaceId: string) => Promise<Result<void, AppError>>;
-  createWorkspace: (input: CreateWorkspaceInput) => Promise<Result<WorkspaceRow, AppError>>;
+  createWorkspace: (
+    input: CreateWorkspaceInput,
+  ) => Promise<Result<WorkspaceRow, AppError>>;
+  getWorkspaceKnowledge: (
+    workspaceId: string,
+  ) => Promise<Result<WorkspaceKnowledge, AppError>>;
+  updateWorkspaceKnowledge: (
+    workspaceId: string,
+    content: string,
+  ) => Promise<Result<WorkspaceKnowledge, AppError>>;
 };
 
 export type ApiLayer = {

@@ -24,6 +24,7 @@ interface SettingsContentProps {
   selectedWorkspace?: Workspace;
   onWorkspaceSelect?: (workspace: Workspace | undefined) => void;
   onLeave?: () => void;
+  allowProjectKnowledge?: boolean;
 }
 
 export function SettingsContent({
@@ -31,6 +32,7 @@ export function SettingsContent({
   selectedWorkspace,
   onWorkspaceSelect,
   onLeave,
+  allowProjectKnowledge = false,
 }: SettingsContentProps) {
   const router = useRouter();
   const { setWorkspaces, workspaces } = useWorkspaceStore();
@@ -147,10 +149,33 @@ export function SettingsContent({
     );
   }
 
+  if (selectedItemId === "project-knowledge") {
+    if (!allowProjectKnowledge) {
+      return (
+        <div className="p-5 h-full overflow-hidden">
+          <KnowledgeBaseDetails mode="workspace" />
+        </div>
+      );
+    }
+    return (
+      <div className="p-5 h-full overflow-hidden">
+        <KnowledgeBaseDetails mode="project" />
+      </div>
+    );
+  }
+
+  if (selectedItemId === "workspace-knowledge") {
+    return (
+      <div className="p-5 h-full overflow-hidden">
+        <KnowledgeBaseDetails mode="workspace" />
+      </div>
+    );
+  }
+
   if (selectedItemId === "knowledge-base") {
     return (
       <div className="p-5 h-full overflow-hidden">
-        <KnowledgeBaseDetails />
+        <KnowledgeBaseDetails mode={allowProjectKnowledge ? "project" : "workspace"} />
       </div>
     );
   }
