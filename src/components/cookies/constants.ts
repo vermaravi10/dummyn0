@@ -13,7 +13,7 @@ export type PreferenceItem = {
 export const COOKIE_COPY = {
   bannerTitle: "Cookies",
   bannerDescription:
-    "We use cookies to enhance your development experience and keep your data secure.",
+    "We use cookies to enhance your development experience and keep your data secure. Privacy Policy. Accept all OR ",
   privacyPolicyLabel: "Privacy Policy.",
   bannerPreferencesIntro:
     "Choose what you want to share. Your choices help us improve the product.",
@@ -22,8 +22,6 @@ export const COOKIE_COPY = {
   declineLabel: "Decline",
   acceptAllLabel: "Accept",
   storagePreferencesTitle: "Cookies",
-  storagePreferencesDescription:
-    'We use cookies to enhance your development experience and keep your data secure.',
   cookiePolicyLabel: "Cookie Policy.",
   manageCookiesLabel: "Manage Cookies",
 } as const;
@@ -69,9 +67,9 @@ contentBase: `
   border-none
   bg-[#FDFDFE] p-6
   shadow-[0_18px_44px_rgba(15,23,42,0.14)]
-  left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2
-  sm:left-auto sm:right-6 sm:top-auto sm:bottom-6
-  sm:translate-x-0 sm:translate-y-0
+  left-1/2 !top-auto bottom-[calc(env(safe-area-inset-bottom)+16px)] -translate-x-1/2 !translate-y-0
+  sm:left-auto sm:right-6 sm:bottom-6
+  sm:translate-x-0
   !outline-none !ring-0 focus:!outline-none focus:!ring-0 focus-visible:!outline-none focus-visible:!ring-0
 `,
   overlay: "z-[10000] bg-[#8E9299]/68",

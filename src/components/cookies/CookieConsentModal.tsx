@@ -96,8 +96,8 @@ export default function CookieConsentModal() {
                 {COOKIE_COPY.bannerDescription} {" "}
                 <Link href="/" className="text-inherit no-underline">
                   {preferencesOpen
-                    ? COOKIE_COPY.cookiePolicyLabel
-                    : COOKIE_COPY.privacyPolicyLabel}
+                    && COOKIE_COPY.cookiePolicyLabel
+                  }
                 </Link>
               </DialogDescription>
               {!preferencesOpen && (
