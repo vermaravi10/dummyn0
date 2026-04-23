@@ -64,6 +64,38 @@ const normalizeSession = (input: unknown): Session => {
   const profileRaw =
     (value.profile as Record<string, unknown> | undefined) ?? userContainer ??
     null;
+  const userMetadata = isRecord(userContainer?.user_metadata)
+    ? userContainer.user_metadata
+    : null;
+  const profileMetadata = isRecord(profileRaw?.user_metadata)
+    ? profileRaw.user_metadata
+    : null;
+  const resolvedEmailVerified =
+    typeof profileRaw?.is_email_verified === "boolean"
+      ? (profileRaw.is_email_verified as boolean)
+      : typeof profileRaw?.isEmailVerified === "boolean"
+      ? (profileRaw.isEmailVerified as boolean)
+      : typeof profileRaw?.email_verified === "boolean"
+      ? (profileRaw.email_verified as boolean)
+      : typeof profileRaw?.emailVerified === "boolean"
+      ? (profileRaw.emailVerified as boolean)
+      : typeof value.is_email_verified === "boolean"
+      ? (value.is_email_verified as boolean)
+      : typeof value.isEmailVerified === "boolean"
+      ? (value.isEmailVerified as boolean)
+      : typeof value.email_verified === "boolean"
+      ? (value.email_verified as boolean)
+      : typeof value.emailVerified === "boolean"
+      ? (value.emailVerified as boolean)
+      : typeof profileMetadata?.email_verified === "boolean"
+      ? (profileMetadata.email_verified as boolean)
+      : typeof profileMetadata?.emailVerified === "boolean"
+      ? (profileMetadata.emailVerified as boolean)
+      : typeof userMetadata?.email_verified === "boolean"
+      ? (userMetadata.email_verified as boolean)
+      : typeof userMetadata?.emailVerified === "boolean"
+      ? (userMetadata.emailVerified as boolean)
+      : null;
   const profile =
     profileRaw && typeof profileRaw === "object"
       ? {
@@ -86,12 +118,7 @@ const normalizeSession = (input: unknown): Session => {
           (profileRaw.project_type as string | undefined | null) ??
           (profileRaw.projectType as string | undefined | null) ??
           null,
-        is_email_verified:
-          typeof profileRaw.is_email_verified === "boolean"
-            ? (profileRaw.is_email_verified as boolean)
-            : typeof profileRaw.isEmailVerified === "boolean"
-            ? (profileRaw.isEmailVerified as boolean)
-            : null,
+        is_email_verified: resolvedEmailVerified,
       }
       : null;
 
