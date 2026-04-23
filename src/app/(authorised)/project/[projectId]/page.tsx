@@ -239,7 +239,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   }, []);
 
   const openSettingsSurface = (
-    itemId: SettingsMenuItemId,
+    itemId: SettingsMenuItemId | undefined,
     mode: "auto" | "modal" | "drawer" = "auto"
   ) => {
     const shouldUseDrawer = mode === "drawer" || (mode === "auto" && isMobile);
@@ -304,7 +304,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
               onSyncEnabledGithub={() => {
                 openIntegrationsInSettings("drawer");
               }}
-              onSettingsClick={handleSettingsClick}
+              onSettingsClick={() => openSettingsSurface(undefined, "drawer")}
               onSignOut={handleSignOut}
               onPublishClick={() => setPublishFlowOpen(true)}
             />

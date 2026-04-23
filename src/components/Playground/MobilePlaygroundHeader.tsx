@@ -33,6 +33,7 @@ export function MobilePlaygroundHeader({
   project,
   onConfigureGithub,
   onSyncEnabledGithub,
+  onSettingsClick,
   onPublishClick,
 }: MobilePlaygroundHeaderProps) {
   // Burger drawer open state. Kept local to the header so nothing else
@@ -247,6 +248,7 @@ export function MobilePlaygroundHeader({
         open={isDrawerOpen}
         onOpenChange={setIsDrawerOpen}
         currentProjectId={project?.id}
+        onSettingsClick={onSettingsClick}
       />
     </header>
   );
