@@ -188,7 +188,7 @@ export function KnowledgeContent({
 
           {isOverWordLimit ? (
             <p className="mt-1 text-xs font-medium text-[#D32822]">
-              chareactor limit exeted
+              character limit exceeded
             </p>
           ) : null}
 
