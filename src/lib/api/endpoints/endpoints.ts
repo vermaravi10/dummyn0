@@ -20,6 +20,8 @@ export const NEST_ENDPOINTS = {
   workspaces: {
     create: "/workspaces",
     my: "/workspaces/list",
+    get: "/workspaces/get",
+    update: "/workspaces/update",
     byUser: (userId: string) => `/workspaces/user/${userId}`,
     byId: (workspaceId: string) => `/workspaces/${workspaceId}`,
   },

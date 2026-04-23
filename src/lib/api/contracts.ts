@@ -7,6 +7,8 @@ import type {
 } from "./projects";
 import type {
   CreateWorkspaceInput,
+  UpdateWorkspaceInput,
+  WorkspaceDetail,
   WorkspaceRow,
   WorkspaceSummary,
 } from "./workspaces";
@@ -133,6 +135,8 @@ export type ProjectHistoryApi = {
 
 export type WorkspaceApi = {
   getUserWorkspaces: () => Promise<Result<WorkspaceSummary[], AppError>>;
+  getWorkspace: (workspaceId: string) => Promise<Result<WorkspaceDetail, AppError>>;
+  updateWorkspace: (input: UpdateWorkspaceInput) => Promise<Result<WorkspaceDetail, AppError>>;
   deleteWorkspace: (workspaceId: string) => Promise<Result<void, AppError>>;
   createWorkspace: (input: CreateWorkspaceInput) => Promise<Result<WorkspaceRow, AppError>>;
 };

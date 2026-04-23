@@ -16,6 +16,8 @@ import { KnowledgeBaseDetails } from "./KnowledgeBase";
 import { DomainsDetails } from "./Domains/DomainsDetails";
 import { appErrorMessage } from "@/lib/errors/app-error";
 import { useCookieStore } from "@/stores/useCookieStore";
+import { useUserStore } from "@/stores/user.store";
+import { mergeWorkspaceDetails } from "@/components/Workspace/workspace-utils";
 
 interface SettingsContentProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
@@ -31,7 +33,8 @@ export function SettingsContent({
   onLeave,
 }: SettingsContentProps) {
   const router = useRouter();
-  const { setWorkspaces } = useWorkspaceStore();
+  const { setWorkspaces, workspaces } = useWorkspaceStore();
+  const userId = useUserStore((state) => state.userId);
   const consent = useCookieStore((state) => state.consent);
 
   const enabledPreferences = [
@@ -46,8 +49,35 @@ export function SettingsContent({
       <div className="p-5 scrollbar-hide">
         <WorkspaceDetails
           workspace={selectedWorkspace}
-          onSave={(data) => {
-            console.log("Save workspace:", data);
+          onSave={async (data) => {
+            const updateResult = await api.workspaces.updateWorkspace({
+              id: selectedWorkspace.id,
+              name: data.name,
+              description: data.description,
+              avatar: data.avatarFile,
+            });
+            if (!updateResult.ok) {
+              notify.error(appErrorMessage(updateResult.error, { scope: "workspace" }));
+              return false;
+            }
+            const merged = mergeWorkspaceDetails(
+              selectedWorkspace,
+              updateResult.data,
+              userId
+            );
+            setWorkspaces(
+              workspaces.map((entry) =>
+                entry.id === merged.id
+                  ? {
+                      ...entry,
+                      name: merged.name,
+                    }
+                  : entry
+              )
+            );
+            onWorkspaceSelect?.(merged);
+            notify.success("Workspace updated successfully");
+            return true;
           }}
           onLeave={() => {
             router.push("/");

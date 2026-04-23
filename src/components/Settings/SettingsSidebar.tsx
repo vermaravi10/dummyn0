@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useUserStore } from "@/stores/user.store";
+import { toWorkspaceUiModel } from "@/components/Workspace/workspace-utils";
 
 interface SettingsSidebarProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
@@ -22,18 +23,9 @@ export function SettingsSidebar({
 }: SettingsSidebarProps) {
   const { workspaces, setCurrentWorkspaceId } = useWorkspaceStore();
   const userId = useUserStore((state) => state.userId);
-  const workspaceList: Workspace[] = workspaces.map((workspace, index) => {
-    const colors = ["#D32822", "#2F80ED", "#7D4AEA", "#0E9F6E", "#B45309"];
-    return {
-      id: workspace.id,
-      name: workspace.name,
-      description: "",
-      icon: workspace.name?.charAt(0).toUpperCase(),
-      iconColor: colors[index % colors.length],
-      isOwner: workspace.owner_id === userId,
-      createdAt: workspace.created_at,
-    };
-  });
+  const workspaceList: Workspace[] = workspaces.map((workspace, index) =>
+    toWorkspaceUiModel(workspace, index, userId)
+  );
 
   return (
     <div className="w-56 border-r border-[var(--n0-border-secondary)] bg-white flex-shrink-0 h-full overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">

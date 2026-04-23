@@ -5,9 +5,14 @@ import { SettingsSidebar } from "./SettingsSidebar";
 import { SettingsContent } from "./SettingsContent";
 import { SettingsMenuItemId } from "./menu-config";
 import { Workspace } from "@/components/Workspace/types";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { X } from "lucide-react";
 import { DialogTitle } from "@radix-ui/react-dialog";
+import { api } from "@/lib/api";
+import { notify } from "@/lib/notify";
+import { appErrorMessage } from "@/lib/errors/app-error";
+import { useUserStore } from "@/stores/user.store";
+import { mergeWorkspaceDetails } from "@/components/Workspace/workspace-utils";
 
 interface SettingsModalProps {
   open: boolean;
@@ -26,6 +31,8 @@ export function SettingsModal({
   const [selectedWorkspace, setSelectedWorkspace] = useState<
     Workspace | undefined
   >();
+  const userId = useUserStore((state) => state.userId);
+  const latestWorkspaceRequestIdRef = useRef(0);
 
   const handleItemSelect = (itemId: SettingsMenuItemId) => {
     setSelectedItemId(itemId);
@@ -36,6 +43,28 @@ export function SettingsModal({
     setSelectedWorkspace(workspace);
     if (workspace) {
       setSelectedItemId("workspace");
+    } else {
+      setSelectedItemId(undefined);
+    }
+  };
+
+  const handleWorkspaceSidebarSelect = async (
+    workspace: Workspace | undefined
+  ) => {
+    setSelectedWorkspace(workspace);
+    if (workspace) {
+      setSelectedItemId("workspace");
+      const requestId = ++latestWorkspaceRequestIdRef.current;
+      const detailResult = await api.workspaces.getWorkspace(workspace.id);
+      if (requestId !== latestWorkspaceRequestIdRef.current) return;
+      if (!detailResult.ok) {
+        notify.error(appErrorMessage(detailResult.error, { scope: "workspace" }));
+        return;
+      }
+      setSelectedWorkspace((previous) => {
+        if (!previous || previous.id !== workspace.id) return previous;
+        return mergeWorkspaceDetails(previous, detailResult.data, userId);
+      });
     } else {
       setSelectedItemId(undefined);
     }
@@ -71,7 +100,7 @@ export function SettingsModal({
             selectedItemId={selectedItemId}
             selectedWorkspace={selectedWorkspace}
             onItemSelect={handleItemSelect}
-            onWorkspaceSelect={handleWorkspaceSelect}
+            onWorkspaceSelect={handleWorkspaceSidebarSelect}
           />
           <div className="flex-1 overflow-hidden">
             <SettingsContent

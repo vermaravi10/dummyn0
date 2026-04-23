@@ -117,6 +117,10 @@ export const nestApi: ApiLayer = {
         parseWorkspaceSummaryList,
         "workspace"
       ),
+    getWorkspace: (workspaceId) =>
+      attempt(() => workspaceService.getWorkspace(workspaceId), "workspace"),
+    updateWorkspace: (input) =>
+      attempt(() => workspaceService.updateWorkspace(input), "workspace"),
     deleteWorkspace: async (workspaceId) => {
       try {
         await workspaceService.deleteWorkspace(workspaceId);
