@@ -23,8 +23,7 @@ interface KnowledgeContentProps {
   updateKnowledge: (entityId: string, content: string) => Promise<string>;
 }
 
-const countWords = (value: string) =>
-  value.trim().split(/\s+/).filter(Boolean).length;
+const countCharacters = (value: string) => value.length;
 
 export function KnowledgeContent({
   title,
@@ -41,9 +40,9 @@ export function KnowledgeContent({
   const [isLoading, setIsLoading] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
 
-  const wordCount = useMemo(() => countWords(content), [content]);
-  const isAtOrOverWordLimit = wordCount >= maxWords;
-  const isOverWordLimit = wordCount > maxWords;
+  const characterCount = useMemo(() => countCharacters(content), [content]);
+  const isAtOrOverWordLimit = characterCount >= maxWords;
+  const isOverWordLimit = characterCount > maxWords;
   const hasChanges = useMemo(
     () => content !== initialContent,
     [content, initialContent],
@@ -100,13 +99,22 @@ export function KnowledgeContent({
 
   return (
     <div className="flex h-full min-w-0 flex-col">
-      <div className="min-w-0 overflow-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
-        <div className="sticky top-0 z-10 hidden bg-white pb-3 md:block">
-          <h2 className="text-lg font-semibold text-[#192028]">{title}</h2>
-          <p className="mt-2 text-xs font-semibold text-[#192028]">
+      <div
+        className={cn(
+          "min-w-0 sm:overflow-auto lg:overflow-visible pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent",
+          hasChanges ? "pb-24 md:pb-0" : "pb-4",
+        )}
+      >
+        <div className="sticky top-0 z-10 bg-white pb-3">
+          <h2 className="hidden text-lg font-semibold text-[#192028] md:block">
+            {title}
+          </h2>
+          <p className="text-xl font-semibold text-[#192028] md:mt-2 md:text-xs">
             Instructions &amp; Guidelines
           </p>
-          <p className="mt-1 text-xs text-[#6A6E72]">{intro}</p>
+          <p className="mt-1 text-sm leading-6 text-[#6A6E72] md:text-xs md:leading-5">
+            {intro}
+          </p>
         </div>
 
         <div className="mt-0 rounded-xl border border-[#E3ECF5] bg-white p-4 md:mt-3">
@@ -174,13 +182,19 @@ export function KnowledgeContent({
                 isAtOrOverWordLimit ? "text-[#D32822]" : "text-[#6A6E72]",
               )}
             >
-              {wordCount}/{maxWords}
+              {characterCount}/{maxWords}
             </span>
           </div>
 
+          {isOverWordLimit ? (
+            <p className="mt-1 text-xs font-medium text-[#D32822]">
+              chareactor limit exeted
+            </p>
+          ) : null}
+
           <div
             className={cn(
-              "mt-3 flex min-w-0 items-center justify-end gap-3",
+              "mt-3 hidden min-w-0 items-center justify-end gap-3 md:flex",
               "min-h-[32px]",
               hasChanges ? "opacity-100" : "pointer-events-none opacity-0",
             )}
@@ -206,6 +220,33 @@ export function KnowledgeContent({
             </Button>
           </div>
         </div>
+      </div>
+
+      <div
+        className={cn(
+          "flex fixed border rounded-full bottom-0 items-center justify-center left-0 right-0 bg-[white] md:hidden gap-3 p-4",
+          hasChanges ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
+      >
+        <Button
+          type="button"
+          variant="secondary"
+          className="w-full"
+          onClick={handleDiscard}
+          disabled={isUpdating}
+        >
+          Discard
+        </Button>
+        <Button
+          type="button"
+          variant="default"
+          className="w-full"
+          onClick={handleUpdate}
+          loading={isUpdating}
+          disabled={isLoading || !entityId || isOverWordLimit}
+        >
+          Update
+        </Button>
       </div>
     </div>
   );

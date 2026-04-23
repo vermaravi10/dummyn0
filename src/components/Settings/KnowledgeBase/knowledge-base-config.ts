@@ -1,6 +1,6 @@
 import type { KnowledgeGuideItem } from "./KnowledgeContent";
 
-export const KNOWLEDGE_MAX_WORDS = 1000;
+export const KNOWLEDGE_MAX_WORDS = 10000;
 
 export const WORKSPACE_KNOWLEDGE_TITLE = "Workspace Knowledge";
 export const PROJECT_KNOWLEDGE_TITLE = "Project Knowledge";
