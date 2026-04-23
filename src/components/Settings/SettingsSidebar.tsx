@@ -14,6 +14,7 @@ interface SettingsSidebarProps {
   selectedWorkspace?: Workspace;
   onItemSelect: (itemId: SettingsMenuItemId) => void;
   onWorkspaceSelect: (workspace: Workspace | undefined) => void;
+  allowProjectKnowledge?: boolean;
 }
 
 export function SettingsSidebar({
@@ -21,7 +22,9 @@ export function SettingsSidebar({
   selectedWorkspace,
   onItemSelect,
   onWorkspaceSelect,
+  allowProjectKnowledge = false,
 }: SettingsSidebarProps) {
+  const sidebarIconColorClass = "text-[#656A6F]";
   const { workspaces, setCurrentWorkspaceId } = useWorkspaceStore();
   const userId = useUserStore((state) => state.userId);
   const [failedWorkspaceAvatars, setFailedWorkspaceAvatars] = useState<
@@ -32,8 +35,8 @@ export function SettingsSidebar({
   );
 
   return (
-    <div className="w-56 border-r border-[var(--n0-border-secondary)] bg-white flex-shrink-0 h-full overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
-      <div className="p-4 space-y-6 min-h-full">
+    <div className="w-[230px] border-r border-[var(--n0-border-secondary)] bg-white flex-shrink-0 h-full overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
+      <div className="py-[20px] px-[14px] space-y-5 min-h-full">
         {/* PROJECTS Section */}
         {settingsSidebarConfig
           .filter((section) => section.id === "projects")
@@ -56,7 +59,7 @@ export function SettingsSidebar({
                           : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
                       )}
                     >
-                      <item.icon className="w-4 h-4" />
+                      <item.icon className={cn("w-4 h-4", sidebarIconColorClass)} />
                       <span className="text-sm font-medium">{item.label}</span>
                     </button>
                   );
@@ -149,8 +152,8 @@ export function SettingsSidebar({
                         ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
                         : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
                     )}
-                  >
-                    <item.icon className="w-4 h-4" />
+                    >
+                    <item.icon className={cn("w-4 h-4", sidebarIconColorClass)} />
                     <span className="text-sm font-medium">{item.label}</span>
                   </button>
                 );
@@ -184,7 +187,44 @@ export function SettingsSidebar({
                           : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
                       )}
                     >
-                      <item.icon className="w-4 h-4" />
+                      <item.icon className={cn("w-4 h-4", sidebarIconColorClass)} />
+                      <span className="text-sm font-medium">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
+        <Separator className="bg-[#E5E7EB]" />
+
+        {/* KNOWLEDGE BASE Section */}
+        {settingsSidebarConfig
+          .filter((section) => section.id === "knowledge-base")
+          .map((section) => (
+            <div key={section.id} className="space-y-2">
+              <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
+                {section.title}
+              </h3>
+              <div className="space-y-1">
+                {section.items
+                  .filter((item) =>
+                    item.id === "project-knowledge" ? allowProjectKnowledge : true
+                  )
+                  .map((item) => {
+                  const isSelected = selectedItemId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => onItemSelect(item.id as SettingsMenuItemId)}
+                      className={cn(
+                        "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                        isSelected
+                          ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
+                          : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+                      )}
+                    >
+                      <item.icon className={cn("w-4 h-4", sidebarIconColorClass)} />
                       <span className="text-sm font-medium">{item.label}</span>
                     </button>
                   );

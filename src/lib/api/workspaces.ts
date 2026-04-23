@@ -23,3 +23,13 @@ export type UpdateWorkspaceInput = {
   description?: string;
   avatar?: File | null;
 };
+
+export type WorkspaceKnowledge = {
+  workspaceId: string;
+  content: string;
+  version?: number | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  createdBy?: string | null;
+  updatedBy?: string | null;
+};

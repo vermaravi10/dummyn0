@@ -13,6 +13,24 @@ const INVALID_HINTS = [
   "broken",
 ];
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * Extracts the backend-provided `errors` hint from an API error payload.
+ * The auth service contract returns one of: "used" | "invalid" | "expired".
+ */
+const extractErrorsHint = (details: unknown): string => {
+  if (!isRecord(details)) return "";
+  const raw = details.errors;
+  if (typeof raw === "string") return raw.toLowerCase().trim();
+  if (Array.isArray(raw)) {
+    const first = raw.find((item) => typeof item === "string");
+    return typeof first === "string" ? first.toLowerCase().trim() : "";
+  }
+  return "";
+};
+
 const safeBase64UrlDecode = (value: string): string | null => {
   try {
     const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -50,19 +68,35 @@ export const isTokenExpiredByTimestamp = (token: string): boolean => {
   return Date.now() >= expiryMs;
 };
 
-export const classifyAuthLinkFailure = (
+/**
+ * Attempts to classify an API error as a link-specific failure.
+ * Returns `null` when the error is unrelated to the link (e.g. network, 5xx),
+ * so callers can surface a generic inline error instead of an error screen.
+ */
+export const tryClassifyAuthLinkFailure = (
   error: unknown,
   token?: string | null,
-): Exclude<AuthLinkStatus, "valid"> => {
+): Exclude<AuthLinkStatus, "valid"> | null => {
+  const normalized = toAppError(error, { scope: "auth" });
+
+  // Primary signal: backend contract returns `errors: "used" | "invalid" | "expired"`.
+  const errorsHint = extractErrorsHint(normalized.details);
+  if (errorsHint === "expired") return "expired";
+  if (errorsHint === "invalid" || errorsHint === "used") return "invalid";
+
   if (token && isTokenExpiredByTimestamp(token)) {
     return "expired";
   }
 
-  const normalized = toAppError(error, { scope: "auth" });
-  const detailsText =
-    normalized.details && typeof normalized.details === "object"
-      ? JSON.stringify(normalized.details)
-      : "";
+  // Legacy free-text fallback: only act on 4xx responses so unrelated server
+  // errors (network/5xx) don't get misclassified as link problems.
+  const is4xx =
+    typeof normalized.status === "number" &&
+    normalized.status >= 400 &&
+    normalized.status < 500;
+  if (!is4xx) return null;
+
+  const detailsText = normalized.details ? JSON.stringify(normalized.details) : "";
   const text = `${normalized.message} ${normalized.code} ${detailsText}`
     .toLowerCase()
     .trim();
@@ -75,5 +109,16 @@ export const classifyAuthLinkFailure = (
     return "invalid";
   }
 
-  return "invalid";
+  return null;
 };
+
+/**
+ * Like {@link tryClassifyAuthLinkFailure} but never returns `null` — defaults
+ * to "invalid" when classification is inconclusive. Keep for callers that
+ * always want to fall back to an error screen.
+ */
+export const classifyAuthLinkFailure = (
+  error: unknown,
+  token?: string | null,
+): Exclude<AuthLinkStatus, "valid"> =>
+  tryClassifyAuthLinkFailure(error, token) ?? "invalid";

@@ -39,6 +39,7 @@ interface MobileProjectDrawerProps {
    * active entry in the "Recents" list.
    */
   currentProjectId?: string;
+  onSettingsClick?: () => void;
 }
 
 type WorkspaceProject = {
@@ -77,6 +78,7 @@ export function MobileProjectDrawer({
   open,
   onOpenChange,
   currentProjectId,
+  onSettingsClick,
 }: MobileProjectDrawerProps) {
   const router = useRouter();
 
@@ -449,7 +451,14 @@ export function MobileProjectDrawer({
 
           <div className="mt-3 flex items-center justify-between px-1">
             <div className="flex items-center gap-1">
-              <FooterIconButton ariaLabel="Settings" icon={Settings} />
+              <FooterIconButton
+                ariaLabel="Settings"
+                icon={Settings}
+                onClick={() => {
+                  close();
+                  onSettingsClick?.();
+                }}
+              />
               <FooterIconButton ariaLabel="Help" icon={HelpCircle} />
               <FooterIconButton ariaLabel="Downloads" icon={Download} />
             </div>

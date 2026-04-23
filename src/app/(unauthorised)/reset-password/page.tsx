@@ -12,43 +12,32 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { assetPath } from "@/lib/assetPath";
 import { auth } from "@/lib/auth/auth-service";
 import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
+import {
+  tryClassifyAuthLinkFailure,
+  type AuthLinkStatus,
+} from "@/lib/auth/link-status";
 
-/** URL-driven states once the token is evaluated (not loading). */
-type ResetLinkStatus = "valid" | "invalid" | "expired";
+type ResetLinkStatus = AuthLinkStatus;
 
-const EXPIRED_REASONS = new Set([
-  "expired",
-  "token_expired",
-  "link_expired",
-  "reset_token_expired",
-]);
-
-function resolveResetLinkStatus(searchParams: URLSearchParams): ResetLinkStatus {
-  const token = searchParams.get("token")?.trim() ?? "";
-  const reason = (
-    searchParams.get("reason") ??
-    searchParams.get("error") ??
-    searchParams.get("status") ??
-    ""
-  )
-    .toLowerCase()
-    .trim();
-
-  if (reason && EXPIRED_REASONS.has(reason)) {
-    return "expired";
+const extractUsedLinkMessage = (error: unknown): string | null => {
+  const normalized = toAppError(error, { scope: "auth" });
+  const details = normalized.details;
+  if (!details || typeof details !== "object" || Array.isArray(details)) {
+    return null;
   }
 
-  // Dev / QA: `?token=expired` simulates an expired link without backend.
-  if (token.toLowerCase() === "expired") {
-    return "expired";
+  const errors = (details as Record<string, unknown>).errors;
+  const message = (details as Record<string, unknown>).message;
+  if (
+    typeof errors === "string" &&
+    errors.toLowerCase().trim() === "used" &&
+    typeof message === "string" &&
+    message.trim().length > 0
+  ) {
+    return message.trim();
   }
-
-  if (token.length > 0) {
-    return "valid";
-  }
-
-  return "invalid";
-}
+  return null;
+};
 
 function ResetPasswordFlowShell({
   onBack,
@@ -93,22 +82,25 @@ function ResetPasswordFlowShell({
 
 function ResetLinkErrorContent({
   status,
+  invalidDescriptionOverride,
   onNavigate,
 }: {
   status: Exclude<ResetLinkStatus, "valid">;
+  invalidDescriptionOverride?: string | null;
   onNavigate: () => void;
 }) {
   const copy =
     status === "expired"
       ? {
           title: "Link expired",
-          description:
-            "Your link has been expired, Please Sign Up again",
+          description: "Your link has been expired, Please Sign Up again",
           cta: "Go to Sign Up",
         }
       : {
           title: "Invalid link",
-          description: "This link may be broken, Please resend email",
+          description:
+            invalidDescriptionOverride ||
+            "This link may be broken, Please resend email",
           cta: "Go to Home",
         };
 
@@ -120,14 +112,14 @@ function ResetLinkErrorContent({
         >
           {copy.title}
         </h1>
-        <p className="text-[clamp(0.875rem,3.5vw,1rem)] font-normal leading-relaxed text-[var(--n0-text-secondary)] [font-family:var(--font-family-base)]">
+        <p className="whitespace-nowrap text-[clamp(0.875rem,3.5vw,1rem)] font-normal leading-relaxed text-[var(--n0-text-secondary)] [font-family:var(--font-family-base)]">
           {copy.description}
         </p>
         <Button
           type="button"
           variant="primary"
           size="lg"
-          className="mt-1 h-12 w-full min-w-[200px] rounded-[999px] px-8 text-[15px] font-medium text-white [font-family:var(--font-family-base)]"
+          className="mt-1 h-10 min-w-[150px] rounded-[999px] px-6 text-[13px] font-medium text-white [font-family:var(--font-family-base)]"
           onClick={onNavigate}
         >
           {copy.cta}
@@ -140,6 +132,7 @@ function ResetLinkErrorContent({
 function ResetPasswordClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const token = searchParams.get("token")?.trim() ?? "";
 
   const handleBack = () => {
     if (typeof window !== "undefined" && window.history?.length > 1) {
@@ -160,10 +153,52 @@ function ResetPasswordClient() {
   const [statusMessage, setStatusMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [usedLinkMessage, setUsedLinkMessage] = useState<string | null>(null);
+
+  const passwordsMatch =
+    newPassword.length > 0 &&
+    confirmPassword.length > 0 &&
+    newPassword === confirmPassword;
+  const showInlineMismatch =
+    confirmPassword.length > 0 &&
+    newPassword.length > 0 &&
+    !passwordsMatch &&
+    !confirmPasswordErrorMessage;
 
   useEffect(() => {
-    setLinkStatus(resolveResetLinkStatus(searchParams));
-  }, [searchParams]);
+    let cancelled = false;
+
+    const checkLinkStatus = async () => {
+      if (!token) {
+        if (!cancelled) setLinkStatus("invalid");
+        return;
+      }
+
+      if (!cancelled) {
+        setLinkStatus(null);
+        setStatusMessage("");
+        setUsedLinkMessage(null);
+      }
+
+      try {
+        await auth.checkResetPasswordLink(token);
+        if (!cancelled) {
+          setLinkStatus("valid");
+          setUsedLinkMessage(null);
+        }
+      } catch (error) {
+        if (cancelled) return;
+        const linkFailure = tryClassifyAuthLinkFailure(error, token);
+        setUsedLinkMessage(extractUsedLinkMessage(error));
+        setLinkStatus(linkFailure ?? "invalid");
+      }
+    };
+
+    void checkLinkStatus();
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   const passwordRequirements = getPasswordRequirements(newPassword);
 
@@ -215,9 +250,7 @@ function ResetPasswordClient() {
 
     if (hasError) return;
 
-    const token = searchParams.get("token")?.trim() ?? "";
-    if (!token) {
-      setLinkStatus("invalid");
+    if (linkStatus !== "valid") {
       return;
     }
 
@@ -237,23 +270,18 @@ function ResetPasswordClient() {
         router.push("/login");
       }, 3000);
     } catch (error) {
-      const normalized = toAppError(error, { scope: "auth" });
-      const errorText = `${normalized.message} ${normalized.code}`.toLowerCase();
-      const isExpired =
-        errorText.includes("expired") || errorText.includes("token_expired");
-
-      if (isExpired) {
-        setLinkStatus("expired");
+      const linkFailure = tryClassifyAuthLinkFailure(error, token || undefined);
+      if (linkFailure) {
+        setUsedLinkMessage(extractUsedLinkMessage(error));
+        setLinkStatus(linkFailure);
         return;
       }
-
-      setStatusMessage(appErrorMessage(normalized, { scope: "auth" }));
+      setStatusMessage(appErrorMessage(error, { scope: "auth" }));
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Loading state
   if (linkStatus === null) {
     return (
       <ResetPasswordFlowShell onBack={handleBack}>
@@ -266,23 +294,13 @@ function ResetPasswordClient() {
     );
   }
 
-  if (linkStatus === "invalid") {
+  if (linkStatus === "invalid" || linkStatus === "expired") {
     return (
       <ResetPasswordFlowShell onBack={handleBack}>
         <ResetLinkErrorContent
-          status="invalid"
-          onNavigate={() => router.push("/")}
-        />
-      </ResetPasswordFlowShell>
-    );
-  }
-
-  if (linkStatus === "expired") {
-    return (
-      <ResetPasswordFlowShell onBack={handleBack}>
-        <ResetLinkErrorContent
-          status="expired"
-          onNavigate={() => router.push("/signup")}
+          status={linkStatus}
+          invalidDescriptionOverride={usedLinkMessage}
+          onNavigate={() => router.push(linkStatus === "expired" ? "/signup" : "/")}
         />
       </ResetPasswordFlowShell>
     );
@@ -410,10 +428,33 @@ function ResetPasswordClient() {
               <span>{confirmPasswordErrorMessage}</span>
             </div>
           )}
+          {showInlineMismatch && (
+            <div
+              role="alert"
+              className="mt-1 flex items-center gap-1 text-[clamp(0.688rem,2.5vw,0.75rem)] leading-snug text-[var(--n0-text-danger)]"
+            >
+              <OctagonAlert
+                className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
+                strokeWidth={2}
+                aria-hidden
+              />
+              <span>Password does not match</span>
+            </div>
+          )}
         </div>
 
         {/* Reset Password Button */}
-        <Button onClick={() => void handleResetPassword()} disabled={isSubmitting} className="w-full">
+        <Button
+          onClick={() => void handleResetPassword()}
+          disabled={
+            isSubmitting ||
+            linkStatus !== "valid" ||
+            !newPassword ||
+            !confirmPassword ||
+            !passwordsMatch
+          }
+          className="w-full"
+        >
           {isSubmitting ? "Resetting..." : "Reset Password"}
         </Button>
         {statusMessage ? (

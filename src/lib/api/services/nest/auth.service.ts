@@ -503,6 +503,14 @@ export const createNestAuthService = (http: HttpClient) => ({
     return { data: null as null };
   },
 
+  async checkResetPasswordLink(token: string) {
+    initAuthListener();
+    await http.get(
+      `${NEST_ENDPOINTS.auth.resetPassword}/confirm?token=${encodeURIComponent(token)}`
+    );
+    return { data: null as null };
+  },
+
   async resetPassword(token: string, newPassword: string) {
     initAuthListener();
     await http.post(NEST_ENDPOINTS.auth.resetPassword, {

@@ -54,6 +54,7 @@ import { notify } from "@/lib/notify";
 import { DesktopGitIntegration } from "./GitIntegrationUI";
 import { DesktopShareProject } from "./ShareProjectUI";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
+import { ProjectSideNavPanel } from "./ProjectSideNavPanel";
 
 // Transform API format back to builder format for replay
 function transformApiToBuilderSnapshot(
@@ -231,6 +232,7 @@ interface DesktopPlaygroundHeaderProps {
 export function DesktopPlaygroundHeader({
   project,
   onConnectGithub,
+  onSettingsClick,
   onPublishClick,
 }: DesktopPlaygroundHeaderProps) {
   const {
@@ -256,6 +258,7 @@ export function DesktopPlaygroundHeader({
   );
   const [isLoadingPrompts, setIsLoadingPrompts] = useState(false);
   const [isReplaying, setIsReplaying] = useState(false);
+  const [isProjectNavOpen, setIsProjectNavOpen] = useState(false);
 
   const { name: userName, email: userEmail } = useUserStore();
 
@@ -363,6 +366,7 @@ export function DesktopPlaygroundHeader({
 
   const handleWorkspaceProjectSelect = (projectId: string) => {
     if (!projectId || projectId === activeProjectId) return;
+    setIsProjectNavOpen(false);
     setCurrentProjectId(projectId);
     router.push(`/project/${projectId}`);
   };
@@ -373,6 +377,9 @@ export function DesktopPlaygroundHeader({
     }
     return project?.id ?? "";
   }, [generatedProjectId, project?.id]);
+  useEffect(() => {
+    setIsProjectNavOpen(false);
+  }, [project?.id]);
 
   // List rendered inside the project dropdown. The current project is
   // guaranteed to appear even when the workspace fetch is still loading,
@@ -396,6 +403,14 @@ export function DesktopPlaygroundHeader({
   // from the workspace list when we have it, and fall back to the raw id so
   // we never render a fake "Project xyz..." label.
   const displayedProjectName = activeProjectId;
+  const recentWorkspaceProjects = useMemo(() => {
+    return [...displayedWorkspaceProjects]
+      .sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      )
+      .slice(0, 6);
+  }, [displayedWorkspaceProjects]);
 
   // Fetch user data on mount if store is empty (only once)
   useEffect(() => {
@@ -572,7 +587,7 @@ export function DesktopPlaygroundHeader({
 
         {/* Project Dropdown — lists every project in the current workspace
          * so the user can jump between sibling projects from the header. */}
-        <DropdownMenu>
+        {/* <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
@@ -648,8 +663,34 @@ export function DesktopPlaygroundHeader({
               </>
             )}
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu> */}
 
+        {/* Project Trigger -> custom fixed side nav panel */}
+        <button
+          type="button"
+          className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-[var(--n0-text-primary)] transition-colors hover:bg-[var(--n0-bg-hover)] min-w-0 flex-1 max-w-full"
+          aria-expanded={isProjectNavOpen}
+          aria-controls="project-side-nav-panel"
+          onClick={() => setIsProjectNavOpen((prev) => !prev)}
+        >
+          <span className="truncate block">{project.name}</span>
+          <ChevronDown className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
+        </button>
+        <ProjectSideNavPanel
+          open={isProjectNavOpen}
+          workspaceName={currentWorkspace?.name ?? null}
+          workspaceInitial={workspaceInitial}
+          recentProjects={recentWorkspaceProjects}
+          isLoadingProjects={isLoadingWorkspaceProjects}
+          activeProjectId={project?.id}
+          onOpenChange={setIsProjectNavOpen}
+          onSelectProject={handleWorkspaceProjectSelect}
+          onGoHome={() => {
+            setIsProjectNavOpen(false);
+            router.push("/");
+          }}
+          onOpenProjectKnowledge={() => onSettingsClick?.()}
+        />
         {/* History Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

@@ -10,9 +10,14 @@ import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { useUserStore } from "@/stores/user.store";
 import { auth } from "@/lib/auth/auth-service";
 import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
+import { ApiError } from "@/lib/api/client";
 import { resolveAuthApiBaseUrl } from "@/lib/api/base-url";
 import { NEST_ENDPOINTS } from "@/lib/api/endpoints/endpoints";
 import { isEmailVerifiedPayload } from "@/lib/auth/email-verification";
+import {
+  tryClassifyAuthLinkFailure,
+  type AuthLinkStatus,
+} from "@/lib/auth/link-status";
 
 const REDIRECT_DELAY_MS = 1800;
 const POLL_INTERVAL_MS = 30000;
@@ -67,7 +72,7 @@ const extractUserId = (payload: unknown): string | null => {
   return userId.trim() || null;
 };
 
-const extractUserIdFromJwt = (token: string): string | null => {
+const decodeJwtPayload = (token: string): Record<string, unknown> | null => {
   try {
     const compactToken = token.replace(/^Bearer\s+/i, "").trim();
     const [, payloadPart] = compactToken.split(".");
@@ -76,15 +81,47 @@ const extractUserIdFromJwt = (token: string): string | null => {
       .replace(/-/g, "+")
       .replace(/_/g, "/")
       .padEnd(Math.ceil(payloadPart.length / 4) * 4, "=");
-    const payload = JSON.parse(atob(normalized)) as Record<string, unknown>;
-    const userId =
-      (typeof payload.sub === "string" && payload.sub) ||
-      (typeof payload.user_id === "string" && payload.user_id) ||
-      "";
-    return userId.trim() || null;
+    return JSON.parse(atob(normalized)) as Record<string, unknown>;
   } catch {
     return null;
   }
+};
+
+const extractUserIdFromJwt = (token: string): string | null => {
+  const payload = decodeJwtPayload(token);
+  if (!payload) return null;
+  const userId =
+    (typeof payload.sub === "string" && payload.sub) ||
+    (typeof payload.user_id === "string" && payload.user_id) ||
+    "";
+  return userId.trim() || null;
+};
+
+const extractEmailFromJwt = (token: string): string | null => {
+  const payload = decodeJwtPayload(token);
+  if (!payload) return null;
+  const email = typeof payload.email === "string" ? payload.email : "";
+  return email.trim() || null;
+};
+
+const extractUsedLinkMessage = (error: unknown): string | null => {
+  const normalized = toAppError(error, { scope: "auth" });
+  const details = normalized.details;
+  if (!details || typeof details !== "object" || Array.isArray(details)) {
+    return null;
+  }
+
+  const errors = (details as Record<string, unknown>).errors;
+  const message = (details as Record<string, unknown>).message;
+  if (
+    typeof errors === "string" &&
+    errors.toLowerCase().trim() === "used" &&
+    typeof message === "string" &&
+    message.trim().length > 0
+  ) {
+    return message.trim();
+  }
+  return null;
 };
 
 const requestEmailVerificationConfirm = async (
@@ -104,8 +141,10 @@ const requestEmailVerificationConfirm = async (
     .then(async (response) => {
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(
+        throw new ApiError(
+          response.status,
           (payload as any)?.message ?? "Unable to verify email link.",
+          payload,
         );
       }
       return payload;
@@ -123,15 +162,23 @@ export function EmailVerificationFlow() {
   const searchParams = useSearchParams();
   const verificationToken = searchParams.get("token");
   const emailFromStore = useUserStore((state) => state.email);
+  const emailFromToken = useMemo(
+    () => (verificationToken ? extractEmailFromJwt(verificationToken) : null),
+    [verificationToken],
+  );
   const email = useMemo(
-    () => searchParams.get("email") || emailFromStore || "",
-    [emailFromStore, searchParams],
+    () =>
+      searchParams.get("email") || emailFromToken || emailFromStore || "",
+    [emailFromStore, emailFromToken, searchParams],
   );
 
   const [isVerified, setIsVerified] = useState(false);
   const [isResending, setIsResending] = useState(false);
-  const [isConfirming, setIsConfirming] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(Boolean(verificationToken));
+  const [isCheckingLink, setIsCheckingLink] = useState(Boolean(verificationToken));
   const [statusMessage, setStatusMessage] = useState("");
+  const [linkStatus, setLinkStatus] = useState<AuthLinkStatus | null>(null);
+  const [usedLinkMessage, setUsedLinkMessage] = useState<string | null>(null);
   const handleAuthExpiry = (error: unknown) => {
     const normalized = toAppError(error, { scope: "auth" });
     const isExpiredSession =
@@ -177,7 +224,10 @@ export function EmailVerificationFlow() {
     let isCancelled = false;
     const confirmVerification = async () => {
       setIsConfirming(true);
+      setIsCheckingLink(true);
       setStatusMessage("");
+      setLinkStatus(null);
+      setUsedLinkMessage(null);
       try {
         const payload = await requestEmailVerificationConfirm(verificationToken);
 
@@ -197,6 +247,8 @@ export function EmailVerificationFlow() {
 
         if (!isCancelled) {
           setIsVerified(true);
+          setLinkStatus("valid");
+          setUsedLinkMessage(null);
           const onboarding = await auth
             .getOnboardingCurrent()
             .catch(() => null);
@@ -210,15 +262,26 @@ export function EmailVerificationFlow() {
       } catch (error) {
         if (handleAuthExpiry(error)) return;
         if (!isCancelled) {
-          setStatusMessage(
-            error instanceof Error
-              ? error.message
-              : "Unable to verify email link.",
+          const classified = tryClassifyAuthLinkFailure(
+            error,
+            verificationToken,
           );
+          if (classified) {
+            setLinkStatus(classified);
+            setUsedLinkMessage(extractUsedLinkMessage(error));
+            setStatusMessage("");
+          } else {
+            setStatusMessage(
+              error instanceof Error
+                ? error.message
+                : "Unable to verify email link.",
+            );
+          }
         }
       } finally {
         if (!isCancelled) {
           setIsConfirming(false);
+          setIsCheckingLink(false);
         }
       }
     };
@@ -332,6 +395,8 @@ export function EmailVerificationFlow() {
       if (!res.ok) {
         throw new Error((payload as any)?.message ?? "Unable to resend email.");
       }
+      setLinkStatus(null);
+      setUsedLinkMessage(null);
       setStatusMessage("Verification email sent again.");
     } catch (error) {
       setStatusMessage(
@@ -341,6 +406,10 @@ export function EmailVerificationFlow() {
       setIsResending(false);
     }
   };
+
+  const isLinkError = linkStatus === "expired" || linkStatus === "invalid";
+  const showTokenLoader =
+    Boolean(verificationToken) && isCheckingLink && !isVerified && !isLinkError;
 
   return (
     <div className="n0-auth-shell h-dvh overflow-hidden md:p-4 lg:p-4">
@@ -361,30 +430,70 @@ export function EmailVerificationFlow() {
         <main className="flex h-full w-full flex-col items-center px-6 pb-10 pt-24 sm:px-8 md:px-10 md:py-20 [@media(max-height:820px)]:pb-4 [@media(max-height:820px)]:pt-16 [@media(max-height:820px)]:md:py-10">
           <div className="flex w-full max-w-[440px] flex-1 flex-col">
             <div className="mt-10 flex flex-1 flex-col justify-start text-center md:mt-0 md:justify-center">
-              <div className="space-y-[clamp(1.5rem,5vh,2rem)]">
-                <div className="mb-6 flex justify-center">
-                  <div className="relative">
-                    <div className="flex h-[clamp(100px,25vw,140px)] w-[clamp(100px,25vw,140px)] items-center justify-center">
-                      <Image
-                        src={assetPath("/assets/EnvelopeSimple.svg")}
-                        alt="Email"
-                        width={120}
-                        height={120}
-                        className="h-full w-full object-contain"
-                      />
-                    </div>
-                    {isVerified && (
-                      <div className="absolute bottom-[5%] right-[5%] flex h-[clamp(32px,8vw,40px)] w-[clamp(32px,8vw,40px)] items-center justify-center rounded-full border-[3px] border-white bg-[#4CAF50] shadow-md">
-                        <Check
-                          className="h-[clamp(16px,4vw,20px)] w-[clamp(16px,4vw,20px)] text-white"
-                          strokeWidth={3}
+              <div className="space-y-[clamp(1rem,4vh,1.5rem)]">
+                {!isLinkError && !showTokenLoader && (
+                  <div className="mb-6 flex justify-center">
+                    <div className="relative">
+                      <div className="flex h-[clamp(100px,25vw,140px)] w-[clamp(100px,25vw,140px)] items-center justify-center">
+                        <Image
+                          src={assetPath("/assets/EnvelopeSimple.svg")}
+                          alt="Email"
+                          width={120}
+                          height={120}
+                          className="h-full w-full object-contain"
                         />
                       </div>
-                    )}
+                      {isVerified && (
+                        <div className="absolute bottom-[5%] right-[5%] flex h-[clamp(32px,8vw,40px)] w-[clamp(32px,8vw,40px)] items-center justify-center rounded-full border-[3px] border-white bg-[#4CAF50] shadow-md">
+                          <Check
+                            className="h-[clamp(16px,4vw,20px)] w-[clamp(16px,4vw,20px)] text-white"
+                            strokeWidth={3}
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
 
-                {isVerified ? (
+                {showTokenLoader ? (
+                  <div className="flex flex-col items-center gap-4 py-4">
+                    <div className="flex items-center gap-2" aria-hidden="true">
+                      <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#192028] [animation-delay:-0.2s]" />
+                      <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#192028] [animation-delay:-0.1s]" />
+                      <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#192028]" />
+                    </div>
+                    <h1 className="font-stackSans text-[clamp(20px,5vw,24px)] font-medium leading-normal tracking-[-0.4px] text-[#192028] sm:text-[clamp(24px,5vw,28px)]">
+                      Checking your link...
+                    </h1>
+                    <p className="px-4 text-[clamp(0.875rem,3.5vw,1rem)] text-[#6A6E72]">
+                      Please wait while we validate your email verification link.
+                    </p>
+                  </div>
+                ) : isLinkError ? (
+                  <>
+                    <h1 className="font-stackSans text-[clamp(20px,5vw,24px)] font-medium leading-normal tracking-[-0.4px] text-[#192028] sm:text-[clamp(24px,5vw,28px)]">
+                      {linkStatus === "expired" ? "Link expired" : "Invalid link"}
+                    </h1>
+                    <p className="px-4 text-[clamp(0.875rem,3.5vw,1rem)] text-[#6A6E72]">
+                      {linkStatus === "expired"
+                        ? "Your link has been expired, Please retry action"
+                        : usedLinkMessage ||
+                          "This link isn't valid. Request a new one to continue."}
+                    </p>
+                    <div className="flex justify-center pt-1">
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="lg"
+                        className="h-10 min-w-[150px] rounded-[999px] px-6 text-[13px] font-medium text-white [font-family:var(--font-family-base)]"
+                        onClick={handleResendEmail}
+                        disabled={isResending || !email}
+                      >
+                        {isResending ? "Sending..." : "Send me a new link"}
+                      </Button>
+                    </div>
+                  </>
+                ) : isVerified ? (
                   <>
                     <h1 className="font-stackSans text-[clamp(20px,5vw,24px)] font-medium leading-normal tracking-[-0.4px] text-[#192028] sm:text-[clamp(24px,5vw,28px)]">
                       Email verified. Redirecting...
@@ -397,9 +506,7 @@ export function EmailVerificationFlow() {
                 ) : (
                   <>
                     <h1 className="font-stackSans text-[clamp(20px,5vw,24px)] font-medium leading-normal tracking-[-0.4px] text-[#192028] sm:text-[clamp(24px,5vw,28px)]">
-                      {isConfirming
-                        ? "Verifying your email..."
-                        : "Verification Email Sent"}
+                      {isConfirming ? "Checking your link..." : "Verification Email Sent"}
                     </h1>
 
                     <p className="px-4 text-[clamp(0.875rem,3.5vw,1rem)] text-[#6A6E72]">

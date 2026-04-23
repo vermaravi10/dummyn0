@@ -435,6 +435,7 @@ const HeroSection = () => {
   const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [projectsLoading, setProjectsLoading] = useState(false);
+  const [projectsRefreshTick, setProjectsRefreshTick] = useState(0);
   const [userProjects, setUserProjects] = useState<
     { id: string; name: string | null; created_at: string }[]
   >([]);
@@ -582,18 +583,22 @@ const HeroSection = () => {
   }, []);
 
   useEffect(() => {
-    const authFlow =
-      typeof window !== "undefined" ? sessionBoundary.auth.getAuthFlow() : null;
-    if (
-      !workspaceHasHydrated ||
-      !isLoggedIn ||
-      authFlow === "signup"
-    ) {
+    if (typeof window === "undefined") return;
+    const handlePageShow = () => {
+      setProjectsRefreshTick((prev) => prev + 1);
+    };
+    window.addEventListener("pageshow", handlePageShow);
+    return () => {
+      window.removeEventListener("pageshow", handlePageShow);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!workspaceHasHydrated || !isLoggedIn) {
       if (process.env.NODE_ENV !== "production") {
         console.log("[HeroSection] project-load:skip", {
           workspaceHasHydrated,
           isLoggedIn,
-          authFlow,
         });
       }
       return;
@@ -662,7 +667,7 @@ const HeroSection = () => {
     return () => {
       isActive = false;
     };
-  }, [workspaceHasHydrated, isLoggedIn, currentWorkspaceId]);
+  }, [workspaceHasHydrated, isLoggedIn, currentWorkspaceId, projectsRefreshTick]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

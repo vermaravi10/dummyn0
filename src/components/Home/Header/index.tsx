@@ -18,6 +18,7 @@ import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
 import { ProfileMenu } from "@/components/Profile/ProfileMenu";
 import { SettingsModal } from "@/components/Settings/SettingsModal";
+import { SettingsDrawer } from "@/components/Settings/SettingsDrawer";
 import { CreateWorkspace } from "@/components/Workspace/CreateWorkspace";
 import { notify, notifyKey } from "../../../lib/notify";
 import { UserProfile } from "@/components/Profile/types";
@@ -38,6 +39,7 @@ export function Header() {
   const [userLoggedIn, setUserLoggedIn] = useState(false);
   const [profile, setProfile] = useState<UserProfile | undefined>(undefined);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [settingsDrawerOpen, setSettingsDrawerOpen] = useState(false);
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
   const setUser = useUserStore((state) => state.setUser);
   const clearUser = useUserStore((state) => state.clearUser);
@@ -127,6 +129,28 @@ export function Header() {
 
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
+
+  const openSettingsSurface = () => {
+    if (isMobile) {
+      setSettingsModalOpen(false);
+      setSettingsDrawerOpen(true);
+      return;
+    }
+    setSettingsDrawerOpen(false);
+    setSettingsModalOpen(true);
+  };
+
+  useEffect(() => {
+    if (isMobile && settingsModalOpen) {
+      setSettingsModalOpen(false);
+      setSettingsDrawerOpen(true);
+      return;
+    }
+    if (!isMobile && settingsDrawerOpen) {
+      setSettingsDrawerOpen(false);
+      setSettingsModalOpen(true);
+    }
+  }, [isMobile, settingsDrawerOpen, settingsModalOpen]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -348,7 +372,7 @@ export function Header() {
                 workspaceLoading={workspacesLoading}
                 workspaceError={workspacesError}
                 onRetryWorkspaces={loadWorkspaces}
-                onSettingsClick={() => setSettingsModalOpen(true)}
+                onSettingsClick={openSettingsSurface}
                 onSignOut={async () => {
                   try {
                     await auth.logout();
@@ -477,7 +501,7 @@ export function Header() {
                     workspaceError={workspacesError}
                     onRetryWorkspaces={loadWorkspaces}
                     onSettingsClick={() => {
-                      setSettingsModalOpen(true);
+                      openSettingsSurface();
                       setMobileMenuOpen(false);
                     }}
                     onSignOut={() => {
@@ -514,6 +538,10 @@ export function Header() {
       <SettingsModal
         open={settingsModalOpen}
         onOpenChange={setSettingsModalOpen}
+      />
+      <SettingsDrawer
+        open={settingsDrawerOpen}
+        onOpenChange={setSettingsDrawerOpen}
       />
 
       {/* Create Workspace Modal */}
