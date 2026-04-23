@@ -44,8 +44,10 @@ export function WorkspaceDetails({
   const [selectedAvatarFile, setSelectedAvatarFile] = useState<File | null>(null);
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
   const [hasAvatarLoadError, setHasAvatarLoadError] = useState(false);
+  const [avatarRenderNonce, setAvatarRenderNonce] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setFormData(originalData);
@@ -62,8 +64,22 @@ export function WorkspaceDetails({
   }, [avatarPreviewUrl]);
 
   useEffect(() => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
     setHasAvatarLoadError(false);
+    setAvatarRenderNonce(0);
   }, [avatarPreviewUrl, workspace.iconUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const hasChanges = useMemo(() => {
     return (
@@ -208,7 +224,8 @@ export function WorkspaceDetails({
     }
   };
 
-  const displayedIconUrl = avatarPreviewUrl || workspace.iconUrl;
+  const baseDisplayedIconUrl = (avatarPreviewUrl || workspace.iconUrl || "").trim();
+  const displayedIconUrl = baseDisplayedIconUrl || null;
   const shouldShowImage = Boolean(displayedIconUrl) && !hasAvatarLoadError;
 
   return (
@@ -255,10 +272,24 @@ export function WorkspaceDetails({
             >
               {shouldShowImage ? (
                 <img
-                  src={displayedIconUrl}
+                  key={`${workspace.id}:${avatarRenderNonce}`}
+                  src={displayedIconUrl ?? undefined}
                   alt={`${workspace.name} icon`}
                   className="w-full h-full object-cover"
-                  onError={() => setHasAvatarLoadError(true)}
+                  onLoad={() => setHasAvatarLoadError(false)}
+                  onError={() => {
+                    if (avatarPreviewUrl) {
+                      setHasAvatarLoadError(true);
+                      return;
+                    }
+
+                    if (retryTimerRef.current) {
+                      clearTimeout(retryTimerRef.current);
+                      retryTimerRef.current = null;
+                    }
+
+                    setHasAvatarLoadError(true);
+                  }}
                 />
               ) : (
                 workspace.icon
