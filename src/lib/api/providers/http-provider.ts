@@ -68,6 +68,8 @@ export const nestApi: ApiLayer = {
     oauthExchange: (code) =>
       guard(() => authService.oauthExchange(code), parseAuthResponse, "auth"),
     forgotPassword: (email) => attempt(() => authService.forgotPassword(email), "auth"),
+    checkResetPasswordLink: (token) =>
+      attempt(() => authService.checkResetPasswordLink(token), "auth"),
     resetPassword: (token, newPassword) =>
       attempt(() => authService.resetPassword(token, newPassword), "auth"),
     logout: () => attempt(() => authService.logout(), "auth"),

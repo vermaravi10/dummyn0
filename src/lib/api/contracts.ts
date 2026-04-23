@@ -102,6 +102,7 @@ export type AuthApi = {
   ) => Promise<Result<{ data: { url: string } }, AppError>>;
   oauthExchange: (code: string) => Promise<Result<AuthResponse, AppError>>;
   forgotPassword: (email: string) => Promise<Result<{ data: null }, AppError>>;
+  checkResetPasswordLink: (token: string) => Promise<Result<{ data: null }, AppError>>;
   resetPassword: (token: string, newPassword: string) => Promise<Result<{ data: null }, AppError>>;
   logout: () => Promise<Result<{ data: null }, AppError>>;
   getSession: () => Promise<Result<AuthResponse, AppError>>;
