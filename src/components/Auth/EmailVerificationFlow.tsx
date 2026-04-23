@@ -269,8 +269,14 @@ export function EmailVerificationFlow() {
             clearInterval(intervalId);
             intervalId = null;
           }
+          const onboarding = await auth
+            .getOnboardingCurrent()
+            .catch(() => null);
+          const onboardingStatus = onboarding?.data?.session?.status;
+          const isOnboardingDone =
+            onboardingStatus === "completed" || onboardingStatus === "skipped";
           redirectTimeoutId = setTimeout(() => {
-            router.replace("/on-boarding");
+            router.replace(isOnboardingDone ? "/" : "/on-boarding");
           }, REDIRECT_DELAY_MS);
         }
       } catch (error) {

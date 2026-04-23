@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { auth } from "@/lib/auth/auth-service";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
@@ -16,6 +16,7 @@ interface AuthorizedRouteGuardProps {
 
 export function AuthorizedRouteGuard({ children }: AuthorizedRouteGuardProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [canRender, setCanRender] = useState(false);
 
   useEffect(() => {
@@ -53,6 +54,20 @@ export function AuthorizedRouteGuard({ children }: AuthorizedRouteGuardProps) {
           sessionBoundary.auth.markEmailVerifiedForUser(session.userId);
         }
 
+        const onboarding = await auth.getOnboardingCurrent().catch(() => null);
+        const onboardingStatus = onboarding?.data?.session?.status;
+        const needsOnboarding =
+          onboardingStatus === "not_started" || onboardingStatus === "in_progress";
+        const isOnboardingRoute = pathname === "/on-boarding";
+        if (needsOnboarding && !isOnboardingRoute) {
+          router.replace("/on-boarding");
+          return;
+        }
+        if (!needsOnboarding && isOnboardingRoute) {
+          router.replace("/");
+          return;
+        }
+
         if (!cancelled) {
           setCanRender(true);
         }
@@ -76,7 +91,7 @@ export function AuthorizedRouteGuard({ children }: AuthorizedRouteGuardProps) {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [pathname, router]);
 
   if (!canRender) {
     return null;

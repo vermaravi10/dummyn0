@@ -20,6 +20,7 @@ export function UnauthorisedRouteGuard({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const verificationToken = searchParams.get("token");
   const [canRender, setCanRender] = useState(false);
 
   useEffect(() => {
@@ -33,7 +34,7 @@ export function UnauthorisedRouteGuard({
       }
 
       // Always allow token-based verification links to be processed.
-      const hasVerificationToken = Boolean(searchParams.get("token"));
+      const hasVerificationToken = Boolean(verificationToken);
       if (pathname === "/email-verification" && hasVerificationToken) {
         if (!cancelled) setCanRender(true);
         return;
@@ -87,7 +88,7 @@ export function UnauthorisedRouteGuard({
     return () => {
       cancelled = true;
     };
-  }, [pathname, router, searchParams]);
+  }, [pathname, router, verificationToken]);
 
   if (!canRender) {
     return null;
