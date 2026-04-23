@@ -682,7 +682,7 @@ export function DesktopPlaygroundHeader({
           workspaceInitial={workspaceInitial}
           recentProjects={recentWorkspaceProjects}
           isLoadingProjects={isLoadingWorkspaceProjects}
-          activeProjectId={project?.id}
+          activeProjectId={activeProjectId}
           onOpenChange={setIsProjectNavOpen}
           onSelectProject={handleWorkspaceProjectSelect}
           onGoHome={() => {
