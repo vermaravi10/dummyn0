@@ -6,6 +6,13 @@ export interface PasswordRequirements {
   hasSpecialChar: boolean;
 }
 
+export type PasswordStrengthLevel = "weak" | "fair" | "good" | "strong";
+
+export interface PasswordStrength {
+  score: number;
+  level: PasswordStrengthLevel;
+}
+
 /**
  * Validates email format and checks for spaces
  * @param email - Email string to validate
@@ -49,6 +56,32 @@ export function validatePassword(pwd: string): boolean {
     requirements.hasNumber &&
     requirements.hasSpecialChar
   );
+}
+
+/**
+ * Calculates password strength score based on character class coverage.
+ * Score range: 0-4 (uppercase, lowercase, number, special character).
+ */
+export function getPasswordStrength(
+  requirements: PasswordRequirements
+): PasswordStrength {
+  const score = [
+    requirements.hasUppercase,
+    requirements.hasLowercase,
+    requirements.hasNumber,
+    requirements.hasSpecialChar,
+  ].filter(Boolean).length;
+
+  if (score <= 1) {
+    return { score, level: "weak" };
+  }
+  if (score === 2) {
+    return { score, level: "fair" };
+  }
+  if (score === 3) {
+    return { score, level: "good" };
+  }
+  return { score, level: "strong" };
 }
 
 /**

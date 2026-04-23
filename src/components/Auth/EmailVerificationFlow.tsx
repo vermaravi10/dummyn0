@@ -12,19 +12,13 @@ import { auth } from "@/lib/auth/auth-service";
 import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
 import { resolveAuthApiBaseUrl } from "@/lib/api/base-url";
 import { NEST_ENDPOINTS } from "@/lib/api/endpoints/endpoints";
+import { isEmailVerifiedPayload } from "@/lib/auth/email-verification";
 
 const REDIRECT_DELAY_MS = 1800;
 const POLL_INTERVAL_MS = 30000;
 const MAX_POLL_ATTEMPTS = 20;
 const AUTH_API_BASE_URL = resolveAuthApiBaseUrl();
-
-const isEmailVerifiedPayload = (payload: any) =>
-  Boolean(
-    payload?.is_email_verified ??
-    payload?.isEmailVerified ??
-    payload?.email_confirmed_at ??
-    payload?.user_metadata?.email_verified,
-  );
+const verificationConfirmRequests = new Map<string, Promise<unknown>>();
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -36,7 +30,12 @@ const extractTokens = (
     return { accessToken: null, refreshToken: null };
   }
   const data = isRecord(payload.data) ? payload.data : payload;
-  const tokenBucket = isRecord(data.tokens) ? data.tokens : data;
+  const session = isRecord(data.session) ? data.session : null;
+  const tokenBucket = isRecord(data.tokens)
+    ? data.tokens
+    : isRecord(session?.tokens)
+      ? session.tokens
+      : session ?? data;
   const accessToken =
     (typeof tokenBucket.accessToken === "string" && tokenBucket.accessToken) ||
     (typeof tokenBucket.access_token === "string" &&
@@ -51,9 +50,78 @@ const extractTokens = (
   return { accessToken, refreshToken };
 };
 
+const extractUserId = (payload: unknown): string | null => {
+  if (!isRecord(payload)) return null;
+  const data = isRecord(payload.data) ? payload.data : payload;
+  const session = isRecord(data.session) ? data.session : null;
+  const user = isRecord(data.user) ? data.user : null;
+  const userId =
+    (typeof session?.userId === "string" && session.userId) ||
+    (typeof session?.user_id === "string" && session.user_id) ||
+    (typeof user?.id === "string" && user.id) ||
+    (typeof user?.userId === "string" && user.userId) ||
+    (typeof user?.user_id === "string" && user.user_id) ||
+    (typeof data.userId === "string" && data.userId) ||
+    (typeof data.user_id === "string" && data.user_id) ||
+    "";
+  return userId.trim() || null;
+};
+
+const extractUserIdFromJwt = (token: string): string | null => {
+  try {
+    const compactToken = token.replace(/^Bearer\s+/i, "").trim();
+    const [, payloadPart] = compactToken.split(".");
+    if (!payloadPart) return null;
+    const normalized = payloadPart
+      .replace(/-/g, "+")
+      .replace(/_/g, "/")
+      .padEnd(Math.ceil(payloadPart.length / 4) * 4, "=");
+    const payload = JSON.parse(atob(normalized)) as Record<string, unknown>;
+    const userId =
+      (typeof payload.sub === "string" && payload.sub) ||
+      (typeof payload.user_id === "string" && payload.user_id) ||
+      "";
+    return userId.trim() || null;
+  } catch {
+    return null;
+  }
+};
+
+const requestEmailVerificationConfirm = async (
+  verificationToken: string,
+): Promise<unknown> => {
+  const existingRequest = verificationConfirmRequests.get(verificationToken);
+  if (existingRequest) {
+    return existingRequest;
+  }
+
+  const request = fetch(
+    `${AUTH_API_BASE_URL}${NEST_ENDPOINTS.auth.emailVerificationConfirm}?token=${encodeURIComponent(
+      verificationToken,
+    )}`,
+    { method: "GET" },
+  )
+    .then(async (response) => {
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(
+          (payload as any)?.message ?? "Unable to verify email link.",
+        );
+      }
+      return payload;
+    })
+    .finally(() => {
+      verificationConfirmRequests.delete(verificationToken);
+    });
+
+  verificationConfirmRequests.set(verificationToken, request);
+  return request;
+};
+
 export function EmailVerificationFlow() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const verificationToken = searchParams.get("token");
   const emailFromStore = useUserStore((state) => state.email);
   const email = useMemo(
     () => searchParams.get("email") || emailFromStore || "",
@@ -104,7 +172,6 @@ export function EmailVerificationFlow() {
   }, []);
 
   useEffect(() => {
-    const verificationToken = searchParams.get("token");
     if (!verificationToken) return;
 
     let isCancelled = false;
@@ -112,26 +179,20 @@ export function EmailVerificationFlow() {
       setIsConfirming(true);
       setStatusMessage("");
       try {
-        const response = await fetch(
-          `${AUTH_API_BASE_URL}${NEST_ENDPOINTS.auth.emailVerificationConfirm}?token=${encodeURIComponent(
-            verificationToken,
-          )}`,
-          { method: "GET" },
-        );
-        const payload = await response.json().catch(() => null);
-        if (!response.ok) {
-          throw new Error(
-            (payload as any)?.message ?? "Unable to verify email link.",
-          );
-        }
+        const payload = await requestEmailVerificationConfirm(verificationToken);
 
         const { accessToken, refreshToken } = extractTokens(payload);
+        const payloadUserId = extractUserId(payload);
         if (accessToken) {
           sessionBoundary.auth.login({
             accessToken,
             refreshToken,
             tokenType: "email",
           });
+          const userId = payloadUserId ?? extractUserIdFromJwt(accessToken);
+          if (userId) {
+            sessionBoundary.auth.markEmailVerifiedForUser(userId);
+          }
         }
 
         if (!isCancelled) {
@@ -166,10 +227,10 @@ export function EmailVerificationFlow() {
     return () => {
       isCancelled = true;
     };
-  }, [router, searchParams]);
+  }, [verificationToken]);
 
   useEffect(() => {
-    if (searchParams.get("token")) return;
+    if (verificationToken) return;
     let cancelled = false;
     let intervalId: ReturnType<typeof setInterval> | null = null;
     let redirectTimeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -198,14 +259,25 @@ export function EmailVerificationFlow() {
         if (cancelled) return;
 
         if (isEmailVerifiedPayload(profile)) {
+          const userId = sessionRes?.data?.session?.userId;
+          if (typeof userId === "string" && userId.trim()) {
+            sessionBoundary.auth.markEmailVerifiedForUser(userId);
+          }
           setIsVerified(true);
           setStatusMessage("");
           if (intervalId) {
             clearInterval(intervalId);
             intervalId = null;
           }
+          const onboarding = await auth
+            .getOnboardingCurrent()
+            .catch(() => null);
+          if (cancelled) return;
+          const onboardingStatus = onboarding?.data?.session?.status;
+          const isOnboardingDone =
+            onboardingStatus === "completed" || onboardingStatus === "skipped";
           redirectTimeoutId = setTimeout(() => {
-            router.replace("/on-boarding");
+            router.replace(isOnboardingDone ? "/" : "/on-boarding");
           }, REDIRECT_DELAY_MS);
         }
       } catch (error) {
@@ -232,7 +304,7 @@ export function EmailVerificationFlow() {
       if (intervalId) clearInterval(intervalId);
       if (redirectTimeoutId) clearTimeout(redirectTimeoutId);
     };
-  }, [router, searchParams]);
+  }, [verificationToken]);
 
   const handleResendEmail = async () => {
     if (isResending) return;

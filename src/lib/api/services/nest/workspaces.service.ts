@@ -6,6 +6,8 @@ import {
 } from "@/lib/api/constants/error-constants";
 import type {
   CreateWorkspaceInput,
+  UpdateWorkspaceInput,
+  WorkspaceDetail,
   WorkspaceRow,
   WorkspaceSummary,
 } from "@/lib/api/workspaces";
@@ -65,7 +67,31 @@ const normalizeWorkspace = (value: unknown): WorkspaceRow => {
     created_at:
       (row.created_at as string | undefined) ??
       (row.createdAt as string | undefined),
+    description:
+      (row.description as string | undefined) ??
+      (row.workspaceDescription as string | undefined),
+    avatarUrl:
+      (row.avatarUrl as string | undefined) ??
+      (row.avatar_url as string | undefined) ??
+      (row.iconUrl as string | undefined) ??
+      (row.icon_url as string | undefined),
+    slug: (row.slug as string | undefined) ?? (row.workspaceSlug as string | undefined),
   };
+};
+
+const normalizeWorkspaceDetail = (value: unknown): WorkspaceDetail =>
+  normalizeWorkspace(value);
+
+const unwrapWorkspaceEntity = (value: unknown): unknown => {
+  const unwrapped = unwrapData(value as { data?: unknown });
+  const record =
+    unwrapped && typeof unwrapped === "object"
+      ? (unwrapped as Record<string, unknown>)
+      : null;
+  if (record?.workspace && typeof record.workspace === "object") {
+    return record.workspace;
+  }
+  return unwrapped;
 };
 
 const normalizeWorkspaceListPayload = (value: unknown): WorkspaceSummary[] => {
@@ -100,6 +126,47 @@ export const createNestWorkspaceService = (http: HttpClient) => ({
       const bTime = b.created_at ? new Date(b.created_at).getTime() : 0;
       return aTime - bTime;
     });
+  },
+
+  async getWorkspace(workspaceId: string): Promise<WorkspaceDetail> {
+    const id = requireNonEmptyString(
+      workspaceId,
+      NEST_API_ERROR_MESSAGES.workspaceIdRequired
+    );
+    const payload = await http.post<WorkspaceDetail | { data?: WorkspaceDetail }>(
+      NEST_ENDPOINTS.workspaces.get,
+      { workspaceId: id }
+    );
+    return normalizeWorkspaceDetail(unwrapWorkspaceEntity(payload));
+  },
+
+  async updateWorkspace(input: UpdateWorkspaceInput): Promise<WorkspaceDetail> {
+    const id = requireNonEmptyString(
+      input.id,
+      NEST_API_ERROR_MESSAGES.workspaceIdRequired
+    );
+
+    const formData = new FormData();
+    formData.append("id", id);
+
+    if (typeof input.name === "string") {
+      formData.append("name", input.name.trim());
+    }
+    if (typeof input.slug === "string") {
+      formData.append("slug", input.slug.trim());
+    }
+    if (typeof input.description === "string") {
+      formData.append("description", input.description);
+    }
+    if (input.avatar) {
+      formData.append("avatar", input.avatar);
+    }
+
+    const payload = await http.post<WorkspaceDetail | { data?: WorkspaceDetail }>(
+      NEST_ENDPOINTS.workspaces.update,
+      formData
+    );
+    return normalizeWorkspaceDetail(unwrapWorkspaceEntity(payload));
   },
 
   async deleteWorkspace(workspaceId: string): Promise<void> {

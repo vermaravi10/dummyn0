@@ -9,8 +9,9 @@ import {
 import { SettingsMenuItemId, settingsSidebarConfig } from "./menu-config";
 import { WorkspaceDetails } from "@/components/Workspace/WorkspaceDetails";
 import { Workspace } from "@/components/Workspace/types";
+import { mergeWorkspaceDetails, toWorkspaceUiModel } from "@/components/Workspace/workspace-utils";
 import { Separator } from "@/components/ui/separator";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
@@ -49,6 +50,9 @@ export function SettingsDrawer({
     Workspace | undefined
   >();
   const [isMobile, setIsMobile] = useState(false);
+  const [failedWorkspaceAvatars, setFailedWorkspaceAvatars] = useState<
+    Record<string, string>
+  >({});
   const {
     workspaces,
     currentWorkspaceId,
@@ -59,18 +63,10 @@ export function SettingsDrawer({
     (state) => state.clearCurrentProjectId,
   );
   const userId = useUserStore((state) => state.userId);
-  const workspaceList = workspaces?.map((workspace, index) => {
-    const colors = ["#D32822", "#2F80ED", "#7D4AEA", "#0E9F6E", "#B45309"];
-    return {
-      id: workspace.id,
-      name: workspace.name,
-      description: "",
-      icon: workspace.name?.charAt(0).toUpperCase(),
-      iconColor: colors[index % colors.length],
-      isOwner: workspace.owner_id === userId,
-      createdAt: workspace.created_at,
-    };
-  });
+  const workspaceList = workspaces?.map((workspace, index) =>
+    toWorkspaceUiModel(workspace, index, userId)
+  );
+  const latestWorkspaceRequestIdRef = useRef(0);
   const router = useRouter();
 
   useEffect(() => {
@@ -89,11 +85,22 @@ export function SettingsDrawer({
     setCurrentView("people");
   };
 
-  const handleWorkspaceClick = (workspace: Workspace) => {
+  const handleWorkspaceClick = async (workspace: Workspace) => {
     setSelectedWorkspace(workspace);
     clearCurrentProjectId();
     setCurrentWorkspaceId(workspace.id);
     setCurrentView("workspace-details");
+    const requestId = ++latestWorkspaceRequestIdRef.current;
+    const detailResult = await api.workspaces.getWorkspace(workspace.id);
+    if (requestId !== latestWorkspaceRequestIdRef.current) return;
+    if (!detailResult.ok) {
+      notify.error(appErrorMessage(detailResult.error, { scope: "workspace" }));
+      return;
+    }
+    setSelectedWorkspace((previous) => {
+      if (!previous || previous.id !== workspace.id) return previous;
+      return mergeWorkspaceDetails(previous, detailResult.data, userId);
+    });
   };
 
   const handleBack = () => {
@@ -162,8 +169,41 @@ export function SettingsDrawer({
         <div className="px-4 pb-4 max-h-[70vh] min-h-[70vh]">
           <WorkspaceDetails
             workspace={selectedWorkspace}
-            onSave={(data) => {
-              console.log("Save workspace:", data);
+            onSave={async (data) => {
+              const savingWorkspaceId = selectedWorkspace.id;
+              const updateResult = await api.workspaces.updateWorkspace({
+                id: savingWorkspaceId,
+                name: data.name,
+                description: data.description,
+                avatar: data.avatarFile,
+              });
+              if (!updateResult.ok) {
+                notify.error(appErrorMessage(updateResult.error, { scope: "workspace" }));
+                return false;
+              }
+
+              const merged = mergeWorkspaceDetails(
+                selectedWorkspace,
+                updateResult.data,
+                userId
+              );
+              setSelectedWorkspace((previous) =>
+                previous?.id === savingWorkspaceId ? merged : previous
+              );
+              setWorkspaces(
+                workspaces.map((entry) =>
+                  entry.id === merged.id
+                    ? {
+                        ...entry,
+                        name: merged.name,
+                        description: merged.description ?? entry.description,
+                        avatarUrl: merged.iconUrl ?? entry.avatarUrl,
+                      }
+                    : entry
+                )
+              );
+              notify.success("Workspace updated successfully");
+              return true;
             }}
             onLeave={() => {
               router.push("/");
@@ -260,6 +300,10 @@ export function SettingsDrawer({
             {/* Dynamic Workspace Items */}
             {workspaceList?.map((workspace: any) => {
               const isSelected = currentWorkspaceId === workspace.id;
+              const avatarUrl = workspace.iconUrl ?? "";
+              const isAvatarFailed =
+                Boolean(avatarUrl) &&
+                failedWorkspaceAvatars[workspace.id] === avatarUrl;
               return (
                 <button
                   key={workspace?.id}
@@ -272,10 +316,25 @@ export function SettingsDrawer({
                   )}
                 >
                   <div
-                    className="w-4 h-4 rounded flex items-center justify-center text-white text-[10px] font-medium flex-shrink-0"
+                    className="relative w-5 h-5 rounded flex items-center justify-center text-white text-[10px] font-medium flex-shrink-0 overflow-hidden"
                     style={{ backgroundColor: workspace?.iconColor }}
                   >
                     {workspace?.icon}
+                    {avatarUrl && !isAvatarFailed ? (
+                      <img
+                        key={`${workspace.id}:${avatarUrl}`}
+                        src={avatarUrl}
+                        alt={`${workspace.name} avatar`}
+                        className="absolute inset-0 h-full w-full object-cover"
+                        loading="lazy"
+                        onError={() => {
+                          setFailedWorkspaceAvatars((prev) => ({
+                            ...prev,
+                            [workspace.id]: avatarUrl,
+                          }));
+                        }}
+                      />
+                    ) : null}
                   </div>
                   <span
                     className="flex-1 min-w-0 whitespace-normal break-words text-sm font-medium"

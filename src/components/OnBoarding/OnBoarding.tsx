@@ -66,6 +66,7 @@ const PLATFORM_VALUE_TO_LABEL: Record<string, string> = {
 
 const PROJECT_TYPE_OPTIONS = ["Personal", "Work", "Just Exploring"];
 const NAME_ALLOWED_PATTERN = /^[A-Za-z\s]+$/;
+const MAX_NAME_LENGTH = 100;
 const PROJECT_INTENT_TO_LABEL: Record<string, string> = {
   personal: "Personal",
   work: "Work",
@@ -336,8 +337,20 @@ export function OnBoarding() {
   }, [formData, isBootstrappingOnboarding, isSubmitting]);
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/[^A-Za-z\s]/g, "");
-    setFormData((prev) => ({ ...prev, name: value }));
+    const sanitizedValue = e.target.value.replace(/[^A-Za-z\s]/g, "");
+    const exceedsMaxLength = sanitizedValue.length > MAX_NAME_LENGTH;
+    const nextValue = exceedsMaxLength
+      ? sanitizedValue.slice(0, MAX_NAME_LENGTH)
+      : sanitizedValue;
+
+    setFormData((prev) => ({ ...prev, name: nextValue }));
+
+    if (exceedsMaxLength) {
+      setNameError(true);
+      setNameErrorMessage(`Name cannot exceed ${MAX_NAME_LENGTH} characters.`);
+      return;
+    }
+
     setNameError(false);
     setNameErrorMessage("");
   };
@@ -392,6 +405,12 @@ export function OnBoarding() {
       });
       setNameError(true);
       setNameErrorMessage("Name can only include letters and spaces.");
+      return;
+    }
+
+    if (normalizedName.length > MAX_NAME_LENGTH) {
+      setNameError(true);
+      setNameErrorMessage(`Name cannot exceed ${MAX_NAME_LENGTH} characters.`);
       return;
     }
 

@@ -3,13 +3,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useUserStore } from "./user.store";
-
-export type WorkspaceSummary = {
-  id: string;
-  name: string;
-  owner_id: string;
-  created_at?: string;
-};
+import type { WorkspaceSummary } from "@/lib/api/workspaces";
 
 type WorkspaceState = {
   workspaces: WorkspaceSummary[];

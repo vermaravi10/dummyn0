@@ -42,10 +42,6 @@ export type HttpClient = {
   ) => Promise<T>;
 };
 
-const DEFAULT_HEADERS: Record<string, string> = {
-  "Content-Type": "application/json",
-};
-
 const withQuery = (
   path: string,
   query: Record<string, QueryValue> | undefined
@@ -110,10 +106,26 @@ export const createNestHttpClient = (): HttpClient => {
         });
       }
     }
+    const isFormDataBody =
+      typeof FormData !== "undefined" && config.body instanceof FormData;
+    const headers = { ...(config.headers ?? {}) };
+    const hasExplicitContentType = Object.keys(headers).some(
+      (key) => key.toLowerCase() === "content-type"
+    );
+    if (!isFormDataBody && !hasExplicitContentType) {
+      headers["Content-Type"] = "application/json";
+    }
+    const requestBody =
+      config.body === undefined
+        ? undefined
+        : isFormDataBody
+        ? (config.body as FormData)
+        : JSON.stringify(config.body);
+
     const res = await fetch(buildApiUrl(requestPath), {
       method: config.method,
-      headers: { ...DEFAULT_HEADERS, ...(config.headers ?? {}) },
-      body: config.body !== undefined ? JSON.stringify(config.body) : undefined,
+      headers,
+      body: requestBody,
       signal: config.signal,
       credentials: config.credentials,
     });

@@ -8,6 +8,7 @@ export const SESSION_STORAGE_KEYS = {
   refreshToken: "n0_refresh_token",
   tokenType: "n0_token_type",
   tokenExpiry: "n0_token_expiry",
+  emailVerifiedUserId: "n0_email_verified_user_id",
   authFlow: "n0_auth_flow",
   promptDraft: "n0_prompt_draft",
   onboardingDraft: "n0_onboarding_draft",
@@ -109,6 +110,7 @@ const logout = (opts: LogoutOptions = {}) => {
   removeItem(SESSION_STORAGE_KEYS.refreshToken);
   removeItem(SESSION_STORAGE_KEYS.tokenType);
   removeItem(SESSION_STORAGE_KEYS.tokenExpiry);
+  removeItem(SESSION_STORAGE_KEYS.emailVerifiedUserId);
   removeItem(SESSION_STORAGE_KEYS.authFlow);
   removeItem(SESSION_STORAGE_KEYS.promptDraft);
   removeItem(SESSION_STORAGE_KEYS.onboardingDraft);
@@ -166,6 +168,12 @@ export const sessionBoundary = {
     setAuthFlow: (flow: AuthFlow) => setItem(SESSION_STORAGE_KEYS.authFlow, flow),
     getAuthFlow: () => getItem(SESSION_STORAGE_KEYS.authFlow) as AuthFlow | null,
     isAuthenticated: () => Boolean(getItem(SESSION_STORAGE_KEYS.accessToken)),
+    markEmailVerifiedForUser: (userId: string) => {
+      const normalized = userId.trim();
+      if (!normalized) return;
+      setItem(SESSION_STORAGE_KEYS.emailVerifiedUserId, normalized);
+    },
+    getEmailVerifiedUserId: () => getItem(SESSION_STORAGE_KEYS.emailVerifiedUserId),
   },
   promptDraft: {
     get: () => getItem(SESSION_STORAGE_KEYS.promptDraft),

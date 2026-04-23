@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { SettingsMenuItemId, settingsSidebarConfig } from "./menu-config";
 import { Workspace } from "@/components/Workspace/types";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useUserStore } from "@/stores/user.store";
+import { toWorkspaceUiModel } from "@/components/Workspace/workspace-utils";
 
 interface SettingsSidebarProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
@@ -22,18 +24,12 @@ export function SettingsSidebar({
 }: SettingsSidebarProps) {
   const { workspaces, setCurrentWorkspaceId } = useWorkspaceStore();
   const userId = useUserStore((state) => state.userId);
-  const workspaceList: Workspace[] = workspaces.map((workspace, index) => {
-    const colors = ["#D32822", "#2F80ED", "#7D4AEA", "#0E9F6E", "#B45309"];
-    return {
-      id: workspace.id,
-      name: workspace.name,
-      description: "",
-      icon: workspace.name?.charAt(0).toUpperCase(),
-      iconColor: colors[index % colors.length],
-      isOwner: workspace.owner_id === userId,
-      createdAt: workspace.created_at,
-    };
-  });
+  const [failedWorkspaceAvatars, setFailedWorkspaceAvatars] = useState<
+    Record<string, string>
+  >({});
+  const workspaceList: Workspace[] = workspaces.map((workspace, index) =>
+    toWorkspaceUiModel(workspace, index, userId)
+  );
 
   return (
     <div className="w-56 border-r border-[var(--n0-border-secondary)] bg-white flex-shrink-0 h-full overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
@@ -83,6 +79,10 @@ export function SettingsSidebar({
               const isSelected =
                 selectedItemId === "workspace" &&
                 selectedWorkspace?.id === workspace.id;
+              const avatarUrl = workspace.iconUrl ?? "";
+              const isAvatarFailed =
+                Boolean(avatarUrl) &&
+                failedWorkspaceAvatars[workspace.id] === avatarUrl;
               return (
                 <button
                   key={workspace.id}
@@ -98,10 +98,25 @@ export function SettingsSidebar({
                   )}
                 >
                   <div
-                    className="w-4 h-4 rounded flex items-center justify-center text-white text-[10px] font-medium flex-shrink-0"
+                    className="relative w-5 h-5 rounded flex items-center justify-center text-white text-[10px] font-medium flex-shrink-0 overflow-hidden"
                     style={{ backgroundColor: workspace.iconColor }}
                   >
                     {workspace.icon}
+                    {avatarUrl && !isAvatarFailed ? (
+                      <img
+                        key={`${workspace.id}:${avatarUrl}`}
+                        src={avatarUrl}
+                        alt={`${workspace.name} avatar`}
+                        className="absolute inset-0 h-full w-full object-cover"
+                        loading="lazy"
+                        onError={() => {
+                          setFailedWorkspaceAvatars((prev) => ({
+                            ...prev,
+                            [workspace.id]: avatarUrl,
+                          }));
+                        }}
+                      />
+                    ) : null}
                   </div>
                   <span
                     className="flex-1 min-w-0 whitespace-normal break-words text-sm font-medium"

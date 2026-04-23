@@ -124,6 +124,13 @@ const parseWorkspace = (input: unknown): WorkspaceRow => {
     name,
     owner_id,
     created_at: asOptionalString(workspace.created_at),
+    description: asStringOrNull(workspace.description) ?? undefined,
+    avatarUrl:
+      asOptionalString(workspace.avatarUrl) ??
+      asOptionalString(workspace.avatar_url) ??
+      asOptionalString(workspace.iconUrl) ??
+      asOptionalString(workspace.icon_url),
+    slug: asOptionalString(workspace.slug),
   };
 };
 
