@@ -272,6 +272,7 @@ export function EmailVerificationFlow() {
           const onboarding = await auth
             .getOnboardingCurrent()
             .catch(() => null);
+          if (cancelled) return;
           const onboardingStatus = onboarding?.data?.session?.status;
           const isOnboardingDone =
             onboardingStatus === "completed" || onboardingStatus === "skipped";

@@ -54,16 +54,24 @@ export function AuthorizedRouteGuard({ children }: AuthorizedRouteGuardProps) {
           sessionBoundary.auth.markEmailVerifiedForUser(session.userId);
         }
 
-        const onboarding = await auth.getOnboardingCurrent().catch(() => null);
-        const onboardingStatus = onboarding?.data?.session?.status;
+        let onboardingStatus: string | null = null;
+        try {
+          const onboarding = await auth.getOnboardingCurrent();
+          onboardingStatus = onboarding?.data?.session?.status ?? null;
+        } catch {
+          // Keep route unchanged when onboarding status cannot be determined.
+          onboardingStatus = null;
+        }
         const needsOnboarding =
           onboardingStatus === "not_started" || onboardingStatus === "in_progress";
+        const isOnboardingDone =
+          onboardingStatus === "completed" || onboardingStatus === "skipped";
         const isOnboardingRoute = pathname === "/on-boarding";
         if (needsOnboarding && !isOnboardingRoute) {
           router.replace("/on-boarding");
           return;
         }
-        if (!needsOnboarding && isOnboardingRoute) {
+        if (isOnboardingDone && isOnboardingRoute) {
           router.replace("/");
           return;
         }

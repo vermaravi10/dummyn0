@@ -50,6 +50,9 @@ export function SettingsDrawer({
     Workspace | undefined
   >();
   const [isMobile, setIsMobile] = useState(false);
+  const [failedWorkspaceAvatars, setFailedWorkspaceAvatars] = useState<
+    Record<string, string>
+  >({});
   const {
     workspaces,
     currentWorkspaceId,
@@ -167,8 +170,9 @@ export function SettingsDrawer({
           <WorkspaceDetails
             workspace={selectedWorkspace}
             onSave={async (data) => {
+              const savingWorkspaceId = selectedWorkspace.id;
               const updateResult = await api.workspaces.updateWorkspace({
-                id: selectedWorkspace.id,
+                id: savingWorkspaceId,
                 name: data.name,
                 description: data.description,
                 avatar: data.avatarFile,
@@ -183,7 +187,9 @@ export function SettingsDrawer({
                 updateResult.data,
                 userId
               );
-              setSelectedWorkspace(merged);
+              setSelectedWorkspace((previous) =>
+                previous?.id === savingWorkspaceId ? merged : previous
+              );
               setWorkspaces(
                 workspaces.map((entry) =>
                   entry.id === merged.id
@@ -294,6 +300,10 @@ export function SettingsDrawer({
             {/* Dynamic Workspace Items */}
             {workspaceList?.map((workspace: any) => {
               const isSelected = currentWorkspaceId === workspace.id;
+              const avatarUrl = workspace.iconUrl ?? "";
+              const isAvatarFailed =
+                Boolean(avatarUrl) &&
+                failedWorkspaceAvatars[workspace.id] === avatarUrl;
               return (
                 <button
                   key={workspace?.id}
@@ -310,14 +320,18 @@ export function SettingsDrawer({
                     style={{ backgroundColor: workspace?.iconColor }}
                   >
                     {workspace?.icon}
-                    {workspace?.iconUrl ? (
+                    {avatarUrl && !isAvatarFailed ? (
                       <img
-                        src={workspace.iconUrl}
+                        key={`${workspace.id}:${avatarUrl}`}
+                        src={avatarUrl}
                         alt={`${workspace.name} avatar`}
                         className="absolute inset-0 h-full w-full object-cover"
                         loading="lazy"
-                        onError={(event) => {
-                          event.currentTarget.style.display = "none";
+                        onError={() => {
+                          setFailedWorkspaceAvatars((prev) => ({
+                            ...prev,
+                            [workspace.id]: avatarUrl,
+                          }));
                         }}
                       />
                     ) : null}

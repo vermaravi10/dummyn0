@@ -35,9 +35,11 @@ export const mergeWorkspaceDetails = (
         ? details.description
         : (current.description ?? ""),
     icon: getWorkspaceInitial(nextName),
-    iconUrl: details.avatarUrl ?? current.iconUrl,
+    iconUrl: details.avatarUrl ?? undefined,
     isOwner: details.owner_id
-      ? Boolean(userId) && details.owner_id === userId
+      ? typeof userId === "string" && userId.trim().length > 0
+        ? details.owner_id === userId
+        : current.isOwner
       : current.isOwner,
     createdAt: details.created_at ?? current.createdAt,
   };

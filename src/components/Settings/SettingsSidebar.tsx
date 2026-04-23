@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { SettingsMenuItemId, settingsSidebarConfig } from "./menu-config";
 import { Workspace } from "@/components/Workspace/types";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,9 @@ export function SettingsSidebar({
 }: SettingsSidebarProps) {
   const { workspaces, setCurrentWorkspaceId } = useWorkspaceStore();
   const userId = useUserStore((state) => state.userId);
+  const [failedWorkspaceAvatars, setFailedWorkspaceAvatars] = useState<
+    Record<string, string>
+  >({});
   const workspaceList: Workspace[] = workspaces.map((workspace, index) =>
     toWorkspaceUiModel(workspace, index, userId)
   );
@@ -75,6 +79,10 @@ export function SettingsSidebar({
               const isSelected =
                 selectedItemId === "workspace" &&
                 selectedWorkspace?.id === workspace.id;
+              const avatarUrl = workspace.iconUrl ?? "";
+              const isAvatarFailed =
+                Boolean(avatarUrl) &&
+                failedWorkspaceAvatars[workspace.id] === avatarUrl;
               return (
                 <button
                   key={workspace.id}
@@ -94,14 +102,18 @@ export function SettingsSidebar({
                     style={{ backgroundColor: workspace.iconColor }}
                   >
                     {workspace.icon}
-                    {workspace.iconUrl ? (
+                    {avatarUrl && !isAvatarFailed ? (
                       <img
-                        src={workspace.iconUrl}
+                        key={`${workspace.id}:${avatarUrl}`}
+                        src={avatarUrl}
                         alt={`${workspace.name} avatar`}
                         className="absolute inset-0 h-full w-full object-cover"
                         loading="lazy"
-                        onError={(event) => {
-                          event.currentTarget.style.display = "none";
+                        onError={() => {
+                          setFailedWorkspaceAvatars((prev) => ({
+                            ...prev,
+                            [workspace.id]: avatarUrl,
+                          }));
                         }}
                       />
                     ) : null}
