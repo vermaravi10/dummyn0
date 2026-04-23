@@ -395,6 +395,7 @@ export const createNestAuthService = (http: HttpClient) => ({
       refreshToken: sessionCandidate.refreshToken ?? tokens.refreshToken,
     };
     persistSession(session, "email");
+    sessionBoundary.auth.markEmailVerifiedForUser(session.userId);
     return { data: { session } } satisfies AuthResponse;
   },
 
