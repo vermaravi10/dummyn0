@@ -100,7 +100,7 @@ export function KnowledgeContent({
 
   return (
     <div className="flex h-full min-w-0 flex-col">
-      <div className="min-w-0 pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
+      <div className="min-w-0 overflow-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
         <div className="sticky top-0 z-10 hidden bg-white pb-3 md:block">
           <h2 className="text-lg font-semibold text-[#192028]">{title}</h2>
           <p className="mt-2 text-xs font-semibold text-[#192028]">
@@ -152,36 +152,43 @@ export function KnowledgeContent({
           </div>
         </div>
 
-        <div className="relative mt-2 min-w-0">
-          <Textarea
-            id="knowledge-description"
-            value={content}
-            onChange={(event) => setContent(event.target.value)}
-            placeholder="Set coding style, conventions, and preferences for AI generated work..."
+        <div className="mt-2 min-w-0">
+          <div className="relative min-w-0">
+            <Textarea
+              id="knowledge-description"
+              value={content}
+              onChange={(event) => setContent(event.target.value)}
+              placeholder="Set coding style, conventions, and preferences for AI generated work..."
+              className={cn(
+                "rounded-xl border p-3 pb-3 text-sm leading-7 text-[#192028] placeholder:text-[#ABB4BC] resize-none",
+                "h-[180px] min-h-[180px] max-h-[180px] lg:h-[220px] lg:min-h-[220px] lg:max-h-[220px] flex-none",
+                "overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+                "border-[#E8E9EA] outline-none focus:outline-none focus:ring-0 focus:ring-offset-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0",
+                isOverWordLimit ? "border-[#D32822]" : "border-[#E3ECF5]",
+              )}
+              disabled={isLoading || isUpdating || !entityId}
+            />
+            <span
+              className={cn(
+                "pointer-events-none absolute bottom-3 right-4 text-xs font-medium",
+                isAtOrOverWordLimit ? "text-[#D32822]" : "text-[#6A6E72]",
+              )}
+            >
+              {wordCount}/{maxWords}
+            </span>
+          </div>
+
+          <div
             className={cn(
-              "rounded-xl border p-3 pb-3 text-sm leading-7 text-[#192028] placeholder:text-[#ABB4BC] resize-none",
-              "h-[220px] min-h-[220px] flex-none",
-              "border-[#E8E9EA] focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline-none",
-              isOverWordLimit ? "border-[#D32822]" : "border-[#E3ECF5]",
-            )}
-            disabled={isLoading || isUpdating || !entityId}
-          />
-          <span
-            className={cn(
-              "pointer-events-none absolute bottom-3 right-4 text-xs font-medium",
-              isAtOrOverWordLimit ? "text-[#D32822]" : "text-[#6A6E72]",
+              "mt-3 flex min-w-0 items-center justify-end gap-3",
+              "min-h-[32px]",
+              hasChanges ? "opacity-100" : "pointer-events-none opacity-0",
             )}
           >
-            {wordCount}/{maxWords}
-          </span>
-        </div>
-
-        {hasChanges ? (
-          <div className="absolute bottom-1 right-1 z-10 mt-4 flex items-center justify-end gap-3 bg-white py-3">
             <Button
               type="button"
               variant="secondary"
-              className="h-10 flex-1 rounded-full md:w-[160px] md:flex-none md:rounded-[12px]"
+              className="h-[32px] flex-1 rounded-full px-[16px] py-[12px] focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 md:w-[80px] md:flex-none md:rounded-[24px]"
               onClick={handleDiscard}
               disabled={isUpdating}
             >
@@ -190,7 +197,7 @@ export function KnowledgeContent({
             <Button
               type="button"
               variant="default"
-              className="h-10 flex-1 rounded-full md:w-[160px] md:flex-none md:rounded-[12px]"
+              className="h-[32px] flex-1 rounded-full px-[16px] py-[12px] focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 md:w-[80px] md:flex-none md:rounded-[24px]"
               onClick={handleUpdate}
               loading={isUpdating}
               disabled={isLoading || !entityId || isOverWordLimit}
@@ -198,7 +205,7 @@ export function KnowledgeContent({
               Update
             </Button>
           </div>
-        ) : null}
+        </div>
       </div>
     </div>
   );

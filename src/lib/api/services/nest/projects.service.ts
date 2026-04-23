@@ -19,6 +19,21 @@ import {
 } from "@/lib/api/services/nest/common";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const normalizeUuidProjectId = (value: string) => {
+  const trimmed = value.trim();
+  const candidate = trimmed.startsWith("prj_") ? trimmed.slice(4) : trimmed;
+  if (!UUID_REGEX.test(candidate)) {
+    throw new ApiError(400, "projectId must be a UUID", {
+      code: NEST_API_ERROR_CODES.requestInvalid,
+      projectId: value,
+    });
+  }
+  return candidate;
+};
+
 const normalizeCreateProjectResult = (
   value: unknown,
   fallbackPrompt = ""
@@ -182,9 +197,8 @@ export const createNestProjectService = (http: HttpClient) => ({
     projectId: string,
     workspaceId: string
   ): Promise<ProjectKnowledge> {
-    const normalizedProjectId = requireNonEmptyString(
-      projectId,
-      NEST_API_ERROR_MESSAGES.missingProjectId
+    const normalizedProjectId = normalizeUuidProjectId(
+      requireNonEmptyString(projectId, NEST_API_ERROR_MESSAGES.missingProjectId)
     );
     const normalizedWorkspaceId = requireNonEmptyString(
       workspaceId,
@@ -206,9 +220,8 @@ export const createNestProjectService = (http: HttpClient) => ({
     workspaceId: string,
     content: string
   ): Promise<ProjectKnowledge> {
-    const normalizedProjectId = requireNonEmptyString(
-      projectId,
-      NEST_API_ERROR_MESSAGES.missingProjectId
+    const normalizedProjectId = normalizeUuidProjectId(
+      requireNonEmptyString(projectId, NEST_API_ERROR_MESSAGES.missingProjectId)
     );
     const normalizedWorkspaceId = requireNonEmptyString(
       workspaceId,

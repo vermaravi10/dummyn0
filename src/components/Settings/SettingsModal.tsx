@@ -28,9 +28,10 @@ export function SettingsModal({
   initialSelectedItemId,
   allowProjectKnowledge = false,
 }: SettingsModalProps) {
+  const DEFAULT_TAB: SettingsMenuItemId = "workspace-knowledge";
   const [selectedItemId, setSelectedItemId] = useState<
     SettingsMenuItemId | "workspace" | undefined
-  >(initialSelectedItemId);
+  >(DEFAULT_TAB);
   const [selectedWorkspace, setSelectedWorkspace] = useState<
     Workspace | undefined
   >();
@@ -39,10 +40,15 @@ export function SettingsModal({
 
   useEffect(() => {
     if (!open) return;
-    const nextSelection =
-      !allowProjectKnowledge && initialSelectedItemId === "project-knowledge"
-        ? "workspace-knowledge"
-        : initialSelectedItemId;
+
+    let nextSelection: SettingsMenuItemId | "workspace" = DEFAULT_TAB;
+    if (initialSelectedItemId) {
+      nextSelection =
+        !allowProjectKnowledge && initialSelectedItemId === "project-knowledge"
+          ? "workspace-knowledge"
+          : initialSelectedItemId;
+    }
+
     setSelectedItemId(nextSelection);
     setSelectedWorkspace(undefined);
   }, [allowProjectKnowledge, initialSelectedItemId, open]);

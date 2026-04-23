@@ -24,6 +24,7 @@ export function SettingsSidebar({
   onWorkspaceSelect,
   allowProjectKnowledge = false,
 }: SettingsSidebarProps) {
+  const sidebarIconColorClass = "text-[#656A6F]";
   const { workspaces, setCurrentWorkspaceId } = useWorkspaceStore();
   const userId = useUserStore((state) => state.userId);
   const [failedWorkspaceAvatars, setFailedWorkspaceAvatars] = useState<
@@ -58,7 +59,7 @@ export function SettingsSidebar({
                           : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
                       )}
                     >
-                      <item.icon className="w-4 h-4" />
+                      <item.icon className={cn("w-4 h-4", sidebarIconColorClass)} />
                       <span className="text-sm font-medium">{item.label}</span>
                     </button>
                   );
@@ -151,8 +152,8 @@ export function SettingsSidebar({
                         ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
                         : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
                     )}
-                  >
-                    <item.icon className="w-4 h-4" />
+                    >
+                    <item.icon className={cn("w-4 h-4", sidebarIconColorClass)} />
                     <span className="text-sm font-medium">{item.label}</span>
                   </button>
                 );
@@ -186,7 +187,7 @@ export function SettingsSidebar({
                           : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
                       )}
                     >
-                      <item.icon className="w-4 h-4" />
+                      <item.icon className={cn("w-4 h-4", sidebarIconColorClass)} />
                       <span className="text-sm font-medium">{item.label}</span>
                     </button>
                   );
@@ -223,7 +224,7 @@ export function SettingsSidebar({
                           : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
                       )}
                     >
-                      <item.icon className="w-4 h-4" />
+                      <item.icon className={cn("w-4 h-4", sidebarIconColorClass)} />
                       <span className="text-sm font-medium">{item.label}</span>
                     </button>
                   );
