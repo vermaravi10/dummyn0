@@ -224,7 +224,7 @@ export function KnowledgeContent({
 
       <div
         className={cn(
-          "flex fixed border rounded-full bottom-0 items-center justify-center left-0 right-0 bg-[white] md:hidden gap-3 p-4",
+          "flex fixed rounded-t-lg bottom-0 items-center justify-center left-0 right-0 bg-[white] md:hidden gap-3 p-4",
           hasChanges ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >

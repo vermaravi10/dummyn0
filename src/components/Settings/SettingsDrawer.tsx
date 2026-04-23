@@ -467,7 +467,7 @@ export function SettingsDrawer({
 
   return (
     <Drawer open={open} onOpenChange={handleDrawerOpenChange}>
-      <DrawerContent className="h-[88vh] max-h-[88vh] bg-white rounded-t-[24px]">
+      <DrawerContent className="h-[88vh] max-h-[88vh] bg-white rounded-t-[24px] [&_.fixed.bottom-0]:border-0 [&_.fixed.bottom-0_button]:rounded-full">
         <DrawerHeader className="border-b border-[#E7EDF5] pb-3">
           <div className="flex items-center gap-1.5 min-w-0">
             {(currentView !== "menu" || (isMobile && onBackToProfile)) && (
