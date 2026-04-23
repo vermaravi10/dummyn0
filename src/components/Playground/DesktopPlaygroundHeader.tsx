@@ -242,6 +242,7 @@ export function DesktopPlaygroundHeader({
     toggleDeviceView,
     isVisualEditEnabled,
     toggleVisualEditEnabled,
+    projectId: generatedProjectId,
   } = usePlaygroundStore();
   const { filesystem, getFilesystemSnapshot } = useCodeStore();
   const { previewUrl, status, buildPreview } = usePreviewStore();
@@ -361,10 +362,17 @@ export function DesktopPlaygroundHeader({
   }, [workspaceHasHydrated, currentWorkspaceId]);
 
   const handleWorkspaceProjectSelect = (projectId: string) => {
-    if (!projectId || projectId === project?.id) return;
+    if (!projectId || projectId === activeProjectId) return;
     setCurrentProjectId(projectId);
     router.push(`/project/${projectId}`);
   };
+
+  const activeProjectId = useMemo(() => {
+    if (generatedProjectId && !isEphemeralSeedProject(generatedProjectId)) {
+      return generatedProjectId;
+    }
+    return project?.id ?? "";
+  }, [generatedProjectId, project?.id]);
 
   // List rendered inside the project dropdown. The current project is
   // guaranteed to appear even when the workspace fetch is still loading,
@@ -372,32 +380,22 @@ export function DesktopPlaygroundHeader({
   // `prj_*` projects the backend hasn't persisted to the listing yet).
   const displayedWorkspaceProjects = useMemo(() => {
     const list = [...workspaceProjects];
-    if (project?.id && !list.some((entry) => entry.id === project.id)) {
+    if (activeProjectId && !list.some((entry) => entry.id === activeProjectId)) {
       list.unshift({
-        id: project.id,
+        id: activeProjectId,
         name: project.name ?? null,
         created_at: new Date(project.createdAt || Date.now()).toISOString(),
       });
     }
     return list;
-  }, [workspaceProjects, project?.id, project?.name, project?.createdAt]);
+  }, [workspaceProjects, activeProjectId, project?.name, project?.createdAt]);
 
   // Resolve the human-readable project name for the header trigger. The
   // `project` prop is seeded from the URL id (see `createProjectFromId`), so
   // its `.name` can be a synthetic "Project <id>" string. Prefer the real name
   // from the workspace list when we have it, and fall back to the raw id so
   // we never render a fake "Project xyz..." label.
-  const displayedProjectName = useMemo(() => {
-    if (!project?.id) return "";
-    const match = workspaceProjects.find((entry) => entry.id === project.id);
-    const realName = match?.name?.trim();
-    if (realName) return realName;
-    const propName = project.name?.trim();
-    if (propName && !propName.startsWith(`Project ${project.id}`)) {
-      return propName;
-    }
-    return project.id;
-  }, [workspaceProjects, project?.id, project?.name]);
+  const displayedProjectName = activeProjectId;
 
   // Fetch user data on mount if store is empty (only once)
   useEffect(() => {
@@ -608,9 +606,8 @@ export function DesktopPlaygroundHeader({
             ) : (
               <>
                 {displayedWorkspaceProjects.map((workspaceProject) => {
-                  const isActive = workspaceProject.id === project?.id;
-                  const label =
-                    workspaceProject.name?.trim() || workspaceProject.id;
+                  const isActive = workspaceProject.id === activeProjectId;
+                  const label = workspaceProject.name?.trim();
                   return (
                     <DropdownMenuItem
                       key={workspaceProject.id}
@@ -622,8 +619,15 @@ export function DesktopPlaygroundHeader({
                         isActive && "bg-[var(--n0-bg-hover)] font-medium",
                       )}
                     >
-                      <span className="flex w-full items-center gap-2">
-                        <span className="truncate flex-1">{label}</span>
+                      <span className="flex w-full items-center gap-2 min-w-0">
+                        <span className="flex min-w-0 flex-col flex-1">
+                          {label ? (
+                            <span className="truncate">{label}</span>
+                          ) : null}
+                          <span className="truncate text-[11px] text-[var(--n0-text-secondary)]">
+                            {workspaceProject.id}
+                          </span>
+                        </span>
                         {isActive ? (
                           <span className="text-[10px] uppercase tracking-wide text-[var(--n0-text-secondary)]">
                             Current

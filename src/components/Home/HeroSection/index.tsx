@@ -587,14 +587,12 @@ const HeroSection = () => {
     if (
       !workspaceHasHydrated ||
       !isLoggedIn ||
-      !userName?.trim() ||
       authFlow === "signup"
     ) {
       if (process.env.NODE_ENV !== "production") {
         console.log("[HeroSection] project-load:skip", {
           workspaceHasHydrated,
           isLoggedIn,
-          hasUserName: Boolean(userName?.trim()),
           authFlow,
         });
       }
@@ -664,7 +662,7 @@ const HeroSection = () => {
     return () => {
       isActive = false;
     };
-  }, [workspaceHasHydrated, isLoggedIn, userName, currentWorkspaceId]);
+  }, [workspaceHasHydrated, isLoggedIn, currentWorkspaceId]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

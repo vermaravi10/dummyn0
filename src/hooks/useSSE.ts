@@ -10,14 +10,25 @@ import {
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { useCodeStore } from "@/stores/code-store";
 import { usePreviewStore } from "@/stores/preview-store";
+import { useWorkspaceStore } from "@/stores/workspace.store";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
 import { withPreviewCacheBust } from "@/lib/preview-url";
 import { buildPreviewProxyUrl, isValidPreviewTargetUrl } from "@/lib/preview-proxy";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 const DEFAULT_MODEL = "gpt";
 const DEFAULT_SSE_ENDPOINT = "https://uiapi-alpha.n0.dev/ai/generate";
 const isEphemeralSeedProject = (id?: string | null) =>
   typeof id === "string" && id.startsWith("prj_");
+const isUuid = (value?: string | null) =>
+  typeof value === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value.trim(),
+  );
+const createIdempotencyKey = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? `seed-${crypto.randomUUID()}`
+    : `seed-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
 export function useSSE(projectId: string): {
   startStream: (prompt: string) => Promise<void>;
@@ -38,6 +49,7 @@ export function useSSE(projectId: string): {
   const {
     setIsStreaming,
     setConversationId,
+    setProjectId,
     conversationId,
     addMessage,
     setThinking,
@@ -64,6 +76,16 @@ export function useSSE(projectId: string): {
     setPromptHistory,
     modelFamily,
   } = usePlaygroundStore();
+  const currentWorkspaceId = useWorkspaceStore((state) => state.currentWorkspaceId);
+  const resolveWorkspaceId = () => {
+    const store = useWorkspaceStore.getState();
+    return (
+      store.currentWorkspaceId ??
+      currentWorkspaceId ??
+      store.workspaces[0]?.id ??
+      null
+    );
+  };
 
   // Track if we've already switched to code mode for this stream
   const hasSwitchedToCodeRef = useRef(false);
@@ -104,6 +126,7 @@ export function useSSE(projectId: string): {
             normalize(trimmed)
           );
         } catch {
+          console.log("[useSSE] toUserFriendlyErrorMessage: value is a string but not JSON, using raw string", { value });
           const concise =
             trimmed.match(/Build failure:\s*([^]+?)(?:\{"step"|\"logs\"|$)/i)?.[1] ||
             trimmed.match(/vite build failed:\s*([^]+?)(?:\{"step"|\"logs\"|$)/i)?.[1] ||
@@ -165,6 +188,43 @@ export function useSSE(projectId: string): {
   const handleEvent = useCallback(
     (event: SSEEvent) => {
       console.log("Handling event:", event.event_type, event);
+      const rawEvent = event as unknown as Record<string, unknown>;
+      const rawEventType =
+        typeof rawEvent.event_type === "string" ? rawEvent.event_type : "";
+      if (rawEventType === "generation.context") {
+        const payload =
+          rawEvent.payload && typeof rawEvent.payload === "object"
+            ? (rawEvent.payload as Record<string, unknown>)
+            : null;
+        const nextProjectId =
+          typeof rawEvent.project_id === "string"
+            ? rawEvent.project_id
+            : typeof payload?.project_id === "string"
+              ? payload.project_id
+              : null;
+        const nextChatId =
+          typeof rawEvent.chat_id === "string"
+            ? rawEvent.chat_id
+            : typeof payload?.chat_id === "string"
+              ? payload.chat_id
+              : null;
+        const nextConversationId =
+          typeof rawEvent.conversation_id === "string"
+            ? rawEvent.conversation_id
+            : typeof payload?.conversation_id === "string"
+              ? payload.conversation_id
+            : nextChatId;
+        if (isUuid(nextProjectId)) {
+          setProjectId(nextProjectId);
+        }
+        if (isUuid(nextChatId)) {
+          setChatId(nextChatId);
+        }
+        if (isUuid(nextConversationId)) {
+          setConversationId(nextConversationId);
+        }
+        return;
+      }
 
       // Collect all events for future POST (except stream lifecycle completion events)
       if (
@@ -886,7 +946,7 @@ export function useSSE(projectId: string): {
 
             collectedEventsRef.current = [];
             setCurrentPromptValue(null);
-            refreshPromptHistory(1500, 6);
+            // refreshPromptHistory(1500, 6);
 
             useCodeStore.getState().establishEditorSaveBaseline();
           }
@@ -1050,15 +1110,33 @@ export function useSSE(projectId: string): {
         const sseEndpoint =
           (process.env.NEXT_PUBLIC_SSE_ENDPOINT ?? "").trim() || DEFAULT_SSE_ENDPOINT;
 
-        const requestPayload = {
+        const seedFlow = isEphemeralSeedProject(projectId);
+        const requestPayloadBase = {
           prompt,
           user_input: prompt,
           model_family: modelFamily,
           requested_model: modelFamily,
           stream: true,
-          project_id: projectId,
-          chat_id: convId,
         } as const;
+        const resolvedWorkspaceId = resolveWorkspaceId();
+        const requestPayload = seedFlow
+          ? {
+              ...requestPayloadBase,
+              workspace_id: resolvedWorkspaceId ?? undefined,
+              is_seed_prompt: true,
+            }
+          : {
+              ...requestPayloadBase,
+              workspace_id: resolvedWorkspaceId ?? undefined,
+              project_id: isUuid(projectId) ? projectId : undefined,
+              chat_id: isUuid(convId) ? convId : undefined,
+            };
+        const requestHeaders = {
+          "x-idempotency-key": createIdempotencyKey(),
+          ...(sessionBoundary.auth.getAccessToken()
+            ? { Authorization: `Bearer ${sessionBoundary.auth.getAccessToken()}` }
+            : {}),
+        };
 
         sseService.connect(
           sseEndpoint,
@@ -1091,6 +1169,7 @@ export function useSSE(projectId: string): {
           convId,
           prompt,
           requestPayload as unknown as Record<string, unknown>,
+          requestHeaders,
         );
       } catch (error) {
         console.error("Failed to start stream:", error);
@@ -1107,6 +1186,7 @@ export function useSSE(projectId: string): {
       projectId,
       conversationId,
       modelFamily,
+      currentWorkspaceId,
       setIsGenerating,
       setIsStreaming,
       setConversationId,
@@ -1165,13 +1245,53 @@ export function useSSE(projectId: string): {
         const streamUrl =
           process.env.NEXT_PUBLIC_SSE_ENDPOINT || DEFAULT_SSE_ENDPOINT;
 
+        const resolvedWorkspaceId = resolveWorkspaceId();
+        const storeState = usePlaygroundStore.getState();
+        const fallbackPrompt =
+          input.prompt ??
+          currentPromptValueRef.current ??
+          storeState.currentPromptValue ??
+          "";
+        const effectiveProjectId = isUuid(storeState.projectId)
+          ? (storeState.projectId as string)
+          : isUuid(input.project_id)
+            ? input.project_id
+            : undefined;
+        const effectiveChatId = isUuid(storeState.chatId)
+          ? (storeState.chatId as string)
+          : isUuid(storeState.conversationId)
+            ? (storeState.conversationId as string)
+            : isUuid(input.chat_id)
+              ? input.chat_id
+              : undefined;
+        const normalizedResponses = input.responses.map((response) => {
+          const responseRecord = response as Record<string, unknown>;
+          const { project_id: _projectId, chat_id: _chatId, ...rest } =
+            responseRecord;
+          return {
+            ...rest,
+            ...(effectiveProjectId ? { project_id: effectiveProjectId } : {}),
+            ...(effectiveChatId ? { chat_id: effectiveChatId } : {}),
+          };
+        });
         const bodyOverride = {
           ...input,
-          user_input: input.prompt ?? "",
+          responses: normalizedResponses,
+          prompt: fallbackPrompt,
+          user_input: fallbackPrompt,
           model_family: modelFamily,
           requested_model: modelFamily,
           stream: true,
+          workspace_id: resolvedWorkspaceId ?? undefined,
+          project_id: effectiveProjectId,
+          chat_id: effectiveChatId,
         } as const;
+        const requestHeaders = {
+          "x-idempotency-key": createIdempotencyKey(),
+          ...(sessionBoundary.auth.getAccessToken()
+            ? { Authorization: `Bearer ${sessionBoundary.auth.getAccessToken()}` }
+            : {}),
+        };
 
         sseService.connect(
           streamUrl,
@@ -1204,6 +1324,7 @@ export function useSSE(projectId: string): {
           convId,
           undefined,
           bodyOverride as unknown as Record<string, unknown>,
+          requestHeaders,
         );
       } catch (error) {
         console.error("Failed to start follow-up stream:", error);
@@ -1220,6 +1341,7 @@ export function useSSE(projectId: string): {
       projectId,
       conversationId,
       modelFamily,
+      currentWorkspaceId,
       setConversationId,
       setIsGenerating,
       setIsStreaming,
@@ -1228,6 +1350,7 @@ export function useSSE(projectId: string): {
       handleEvent,
       createNewEditTimelineInstance,
       createNewProgressInstance,
+      setProjectId,
     ],
   );
 

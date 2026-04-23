@@ -30,6 +30,15 @@ interface ProjectPageProps {
   params: Promise<{ projectId: string }>;
 }
 
+const isEphemeralSeedProject = (id?: string | null) =>
+  typeof id === "string" && id.startsWith("prj_");
+
+const isUuid = (value?: string | null) =>
+  typeof value === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value.trim(),
+  );
+
 // Floating Device Toggle Component for Mobile
 function FloatingDeviceToggle() {
   const { mobileView, deviceView, setDeviceView, previewUrl } =
@@ -154,6 +163,26 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       prevProjectIdRef.current = currentProjectId;
     });
   }, [params, setStoreProjectId, setDesktopContentView]);
+
+  // Seed flow starts on a temporary `prj_*` route and later receives a real
+  // project UUID from stream context. Keep stream alive by updating URL with
+  // history API (no Next router navigation/remount).
+  useEffect(() => {
+    if (!projectId || !isEphemeralSeedProject(projectId)) return;
+    const nextProjectId =
+      typeof storeProjectId === "string" && isUuid(storeProjectId)
+        ? storeProjectId
+        : null;
+    if (!nextProjectId || nextProjectId === projectId) return;
+    setProjectId(nextProjectId);
+    setProject(createProjectFromId(nextProjectId));
+    if (typeof window !== "undefined") {
+      const nextPath = `/project/${nextProjectId}`;
+      if (window.location.pathname !== nextPath) {
+        window.history.replaceState(window.history.state, "", nextPath);
+      }
+    }
+  }, [projectId, storeProjectId]);
 
   // Get SSE hook - use projectId from state (will be set after params resolve)
   // Use storeProjectId as fallback in case params haven't resolved yet
