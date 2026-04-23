@@ -90,10 +90,21 @@ export function SettingsSidebar({
                   )}
                 >
                   <div
-                    className="w-4 h-4 rounded flex items-center justify-center text-white text-[10px] font-medium flex-shrink-0"
+                    className="relative w-5 h-5 rounded flex items-center justify-center text-white text-[10px] font-medium flex-shrink-0 overflow-hidden"
                     style={{ backgroundColor: workspace.iconColor }}
                   >
                     {workspace.icon}
+                    {workspace.iconUrl ? (
+                      <img
+                        src={workspace.iconUrl}
+                        alt={`${workspace.name} avatar`}
+                        className="absolute inset-0 h-full w-full object-cover"
+                        loading="lazy"
+                        onError={(event) => {
+                          event.currentTarget.style.display = "none";
+                        }}
+                      />
+                    ) : null}
                   </div>
                   <span
                     className="flex-1 min-w-0 whitespace-normal break-words text-sm font-medium"

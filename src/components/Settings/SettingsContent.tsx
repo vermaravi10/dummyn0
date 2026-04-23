@@ -71,6 +71,8 @@ export function SettingsContent({
                   ? {
                       ...entry,
                       name: merged.name,
+                      description: merged.description ?? entry.description,
+                      avatarUrl: merged.iconUrl ?? entry.avatarUrl,
                     }
                   : entry
               )
