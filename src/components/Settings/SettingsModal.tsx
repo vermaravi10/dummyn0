@@ -102,7 +102,7 @@ export function SettingsModal({
             onItemSelect={handleItemSelect}
             onWorkspaceSelect={handleWorkspaceSidebarSelect}
           />
-          <div className="flex-1 overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden [scrollbar-width:thin] [scrollbar-color:#D8E0EA_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D8E0EA] [&::-webkit-scrollbar-thumb:hover]:bg-[#C8D3E0]">
             <SettingsContent
               selectedItemId={selectedItemId}
               selectedWorkspace={selectedWorkspace}

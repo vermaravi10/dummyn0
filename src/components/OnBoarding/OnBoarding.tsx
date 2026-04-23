@@ -479,7 +479,7 @@ export function OnBoarding() {
       }
 
       notify.success("Profile completed.");
-      router.push("/");
+      router.replace("/");
     } catch (err: unknown) {
       if (handleAuthExpiry(err)) return;
       console.error("[onboarding] personalization failed", err);
@@ -498,7 +498,7 @@ export function OnBoarding() {
         sessionBoundary.onboardingDraft.clear();
         sessionBoundary.onboardingDraft.markCompleted("skipped");
       }
-      router.push("/");
+      router.replace("/");
     } catch (err) {
       if (handleAuthExpiry(err)) return;
       setSubmitError(appErrorMessage(err, { scope: "auth" }));
