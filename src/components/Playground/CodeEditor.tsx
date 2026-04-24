@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils";
 import { postCodeSaveBuild } from "@/lib/api/code-save-build";
 import { validateDirtyFilesWithMonaco } from "@/lib/monaco-validate";
 
-import { withPreviewCacheBust } from "@/lib/preview-url";
 
 import {
   createVisualEditSession,
@@ -609,10 +608,9 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
         files: dirty,
         commit_message: "Code Changes",
       });
-      const freshPreviewUrl = withPreviewCacheBust(url);
-
-      usePlaygroundStore.getState().setPreviewUrl(freshPreviewUrl);
-      usePreviewStore.getState().setPreviewUrl(freshPreviewUrl);
+      usePlaygroundStore.getState().setPreviewUrl(url);
+      usePreviewStore.getState().setPreviewUrl(url);
+      usePreviewStore.getState().setRawPreviewUrl(url);
       usePreviewStore.getState().setStatus("ready");
       usePreviewStore.getState().setError(null);
       establishEditorSaveBaseline();

@@ -10,6 +10,7 @@ import { usePreviewStore } from "@/stores/preview-store";
 import { useCodeStore } from "@/stores/code-store";
 import { useProjectStore } from "@/stores/project.store";
 import { webContainerService } from "@/lib/webcontainer-service";
+import { isWebContainerFallbackEnabled } from "@/lib/preview-flags";
 
 /**
  * Clear all playground stores and sessionStorage keys
@@ -35,7 +36,11 @@ export function clearPlaygroundStores(projectId?: string | null): void {
       playgroundStore.setConversationId(null);
     }
 
-    usePreviewStore.getState().reset();
+    const previewStore = usePreviewStore.getState();
+    if (projectId) {
+      previewStore.clearPreviewForProject(projectId);
+    }
+    previewStore.reset();
     useCodeStore.getState().clearFilesystem();
     useProjectStore.getState().clearCurrentProjectId();
 
@@ -64,10 +69,16 @@ export function clearPlaygroundStores(projectId?: string | null): void {
     }
     keysToRemove.forEach((key) => sessionStorage.removeItem(key));
 
-    // Stop WebContainer dev server (fire and forget)
-    webContainerService.stopDevServer().catch((error) => {
-      console.warn("[store-cleanup] Error stopping dev server:", error);
-    });
+    if (isWebContainerFallbackEnabled()) {
+      // Stop WebContainer dev server (fire and forget)
+      webContainerService.stopDevServer().catch((error) => {
+        console.warn("[store-cleanup] Error stopping dev server:", error);
+      });
+    } else {
+      console.info(
+        "[store-cleanup] WebContainer fallback disabled; skipping dev server stop"
+      );
+    }
 
     console.log("[store-cleanup] Cleared all playground stores", {
       projectId: projectId || "all",
