@@ -1,7 +1,7 @@
 import { useCodeStore } from "@/stores/code-store";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
-import { buildPreviewProxyUrl, isValidPreviewTargetUrl } from "@/lib/preview-proxy";
+import { isValidPreviewTargetUrl } from "@/lib/preview-proxy";
 
 type PublishOptions = {
   commitMessage?: string;
@@ -68,17 +68,11 @@ export const publishPreviewFromFilesystem = async (
     );
   }
 
-  const proxiedBaseUrl = buildPreviewProxyUrl(projectId, rawUrl) ?? rawUrl;
-  const refreshNonce = Date.now();
-  const proxiedUrl = `${proxiedBaseUrl}${
-    proxiedBaseUrl.includes("?") ? "&" : "?"
-  }_n0_refresh=${refreshNonce}`;
-
   usePreviewStore.getState().setRawPreviewUrl(rawUrl);
-  usePreviewStore.getState().setPreviewUrl(proxiedUrl);
+  usePreviewStore.getState().setPreviewUrl(rawUrl);
   usePreviewStore.getState().setStatus("ready");
   usePreviewStore.getState().setError(null);
-  usePlaygroundStore.getState().setPreviewUrl(proxiedUrl);
+  usePlaygroundStore.getState().setPreviewUrl(rawUrl);
 
-  return proxiedUrl;
+  return rawUrl;
 };

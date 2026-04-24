@@ -55,6 +55,7 @@ import { DesktopGitIntegration } from "./GitIntegrationUI";
 import { DesktopShareProject } from "./ShareProjectUI";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { ProjectSideNavPanel } from "./ProjectSideNavPanel";
+import { isWebContainerFallbackEnabled } from "@/lib/preview-flags";
 
 // Transform API format back to builder format for replay
 function transformApiToBuilderSnapshot(
@@ -248,6 +249,7 @@ export function DesktopPlaygroundHeader({
   } = usePlaygroundStore();
   const { filesystem, getFilesystemSnapshot } = useCodeStore();
   const { previewUrl, status, buildPreview } = usePreviewStore();
+  const webContainerFallbackEnabled = isWebContainerFallbackEnabled();
   const [userInitials, setUserInitials] = useState<string>("U");
   const isFetchingRef = useRef(false);
 
@@ -856,6 +858,12 @@ export function DesktopPlaygroundHeader({
           <button
             type="button"
             onClick={async () => {
+              if (!webContainerFallbackEnabled) {
+                console.info(
+                  "[DesktopPlaygroundHeader] WebContainer fallback disabled; rebuild is unavailable",
+                );
+                return;
+              }
               if (!filesystem) {
                 console.warn(
                   "[DesktopPlaygroundHeader] No filesystem available for rebuild",
@@ -876,6 +884,7 @@ export function DesktopPlaygroundHeader({
               await buildPreview(snapshot, 1);
             }}
             disabled={
+              !webContainerFallbackEnabled ||
               status === "booting" ||
               status === "installing" ||
               status === "starting" ||
@@ -886,12 +895,15 @@ export function DesktopPlaygroundHeader({
               status === "booting" ||
                 status === "installing" ||
                 status === "starting" ||
+                !webContainerFallbackEnabled ||
                 !filesystem
                 ? "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50"
                 : "text-[var(--n0-text-secondary)] hover:bg-white/50 hover:text-[var(--n0-text-primary)]",
             )}
             title={
-              !filesystem
+              !webContainerFallbackEnabled
+                ? "WebContainer fallback is disabled"
+                : !filesystem
                 ? "No filesystem available"
                 : status === "booting" ||
                     status === "installing" ||

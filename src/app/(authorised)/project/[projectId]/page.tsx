@@ -127,6 +127,9 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     isStreaming,
     promptHistory,
   } = usePlaygroundStore();
+  const restorePreviewForProject = usePreviewStore(
+    (state) => state.restorePreviewForProject
+  );
 
   // Track if we've already started the initial stream
   const hasStartedInitialStream = useRef(false);
@@ -154,6 +157,9 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       }
 
       setProjectId(currentProjectId);
+      if (currentProjectId) {
+        restorePreviewForProject(currentProjectId);
+      }
       setProject(createProjectFromId(currentProjectId));
       // Also set in store
       setStoreProjectId(currentProjectId);
@@ -162,7 +168,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
 
       prevProjectIdRef.current = currentProjectId;
     });
-  }, [params, setStoreProjectId, setDesktopContentView]);
+  }, [params, restorePreviewForProject, setStoreProjectId, setDesktopContentView]);
 
   // Seed flow starts on a temporary `prj_*` route and later receives a real
   // project UUID from stream context. Keep stream alive by updating URL with
