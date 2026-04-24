@@ -47,6 +47,15 @@ export function ProfileDropdown({
   onRetryWorkspaces,
   iconOnly = false,
 }: ProfileDropdownProps) {
+  const resolveWorkspaceAvatarUrl = (workspace: unknown): string => {
+    const record = (workspace ?? {}) as Record<string, unknown>;
+    const value =
+      record.avatarUrl ??
+      record.avatar_url ??
+      record.iconUrl ??
+      record.icon_url;
+    return typeof value === "string" ? value.trim() : "";
+  };
   const [open, setOpen] = useState(false);
   const [failedWorkspaceAvatars, setFailedWorkspaceAvatars] = useState<
     Record<string, string>
@@ -130,7 +139,7 @@ export function ProfileDropdown({
               </div>
             ) : workspaces.length > 0 ? (
               workspaces.map((workspace) => {
-                const avatarUrl = (workspace.avatarUrl ?? "").trim();
+                const avatarUrl = resolveWorkspaceAvatarUrl(workspace);
                 const isAvatarFailed =
                   Boolean(avatarUrl) &&
                   failedWorkspaceAvatars[workspace.id] === avatarUrl;
