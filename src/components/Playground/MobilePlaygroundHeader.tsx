@@ -19,13 +19,12 @@ import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
-
 interface MobilePlaygroundHeaderProps {
   project: Project;
   onConfigureGithub?: () => void;
   onSyncEnabledGithub?: () => void;
   onSettingsClick?: () => void;
-  
+
   onPublishClick?: () => void;
   onSignOut?: () => void | Promise<void>;
 }
@@ -258,4 +257,3 @@ export function MobilePlaygroundHeader({
     </header>
   );
 }
-

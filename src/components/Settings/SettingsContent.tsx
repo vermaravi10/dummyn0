@@ -48,7 +48,7 @@ export function SettingsContent({
   // Show workspace details when a workspace is selected
   if (selectedItemId === "workspace" && selectedWorkspace) {
     return (
-      <div className="p-5 scrollbar-hide">
+      <div className="h-full overflow-y-auto p-5 scrollbar-hide">
         <WorkspaceDetails
           workspace={selectedWorkspace}
           onSave={async (data) => {
@@ -123,7 +123,7 @@ export function SettingsContent({
     //   </div>
     // );
     return (
-      <div className="p-5 h-full overflow-hidden">
+      <div className="h-full overflow-y-auto p-5">
         <PeopleDetails />
       </div>
     );
@@ -131,19 +131,23 @@ export function SettingsContent({
 
   if (selectedItemId === "account") {
     return (
-      <div className="p-5 h-full overflow-hidden">
+      <div className="h-full overflow-y-auto p-5">
         <AccountDetails />
       </div>
     );
   }
 
   if (selectedItemId === "integrations") {
-    return <IntegrationsDetails />;
+    return (
+      <div className="h-full overflow-y-auto p-5">
+        <IntegrationsDetails />
+      </div>
+    );
   }
 
   if (selectedItemId === "privacy-security") {
     return (
-      <div className="p-5 h-full overflow-hidden">
+      <div className="h-full overflow-y-auto p-5">
         <PrivacySecurityDetails />
       </div>
     );
@@ -152,13 +156,13 @@ export function SettingsContent({
   if (selectedItemId === "project-knowledge") {
     if (!allowProjectKnowledge) {
       return (
-        <div className="p-5 h-full overflow-hidden">
+        <div className="h-full overflow-y-auto p-5">
           <KnowledgeBaseDetails mode="workspace" />
         </div>
       );
     }
     return (
-      <div className="p-5 h-full overflow-hidden">
+      <div className="h-full overflow-y-auto p-5">
         <KnowledgeBaseDetails mode="project" />
       </div>
     );
@@ -166,7 +170,7 @@ export function SettingsContent({
 
   if (selectedItemId === "workspace-knowledge") {
     return (
-      <div className="p-5 h-full overflow-hidden">
+      <div className="h-full overflow-y-auto p-5">
         <KnowledgeBaseDetails mode="workspace" />
       </div>
     );
@@ -174,14 +178,18 @@ export function SettingsContent({
 
   if (selectedItemId === "knowledge-base") {
     return (
-      <div className="p-5 h-full overflow-hidden">
+      <div className="h-full overflow-y-auto p-5">
         <KnowledgeBaseDetails mode={allowProjectKnowledge ? "project" : "workspace"} />
       </div>
     );
   }
 
   if (selectedItemId === "domains") {
-    return <DomainsDetails />;
+    return (
+      <div className="h-full overflow-y-auto p-5">
+        <DomainsDetails />
+      </div>
+    );
   }
 
   if (
@@ -190,7 +198,7 @@ export function SettingsContent({
     selectedItemId === "website-info"
   ) {
     return (
-      <div className="flex h-full flex-col justify-center items-center p-5">
+      <div className="flex h-full flex-col items-center justify-center overflow-y-auto p-5">
         <h2 className="text-lg font-semibold text-[var(--n0-text-primary)] mb-4">
           {selectedItemId
             .split("-")
@@ -204,16 +212,16 @@ export function SettingsContent({
 
   if (selectedItemId === "labs") {
     return (
-      <div className="flex h-full flex-col  justify-center items-center p-5">
-                <h2 className="text-lg font-semibold text-[var(--n0-text-primary)] mb-4">Labs</h2>
-                <p className="text-sm text-[var(--n0-text-secondary)]">Labs coming soon...</p>
+      <div className="flex h-full flex-col items-center justify-center overflow-y-auto p-5">
+        <h2 className="text-lg font-semibold text-[var(--n0-text-primary)] mb-4">Labs</h2>
+        <p className="text-sm text-[var(--n0-text-secondary)]">Labs coming soon...</p>
       </div>
     );
   }
 
   if (selectedItemId === "cookies") {
     return (
-      <div className="flex h-full flex-col bg-[#FBFCFE] p-6">
+      <div className="flex h-full flex-col overflow-y-auto bg-[#FBFCFE] p-6">
         <div className="max-w-[560px] space-y-5">
           <div className="space-y-2">
             <h2 className="text-xl font-semibold text-[#192028]">
@@ -257,7 +265,7 @@ export function SettingsContent({
   }
 
   return (
-    <div className="flex h-full  justify-center items-center p-5">
+    <div className="flex h-full items-center justify-center overflow-y-auto p-5">
       <p className=" text-sm text-[var(--n0-text-secondary)]">
         Select a menu item to get started
       </p>
