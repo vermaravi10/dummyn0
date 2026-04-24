@@ -674,7 +674,12 @@ const HeroSection = () => {
     return () => {
       isActive = false;
     };
-  }, [workspaceHasHydrated, isLoggedIn, currentWorkspaceId, projectsRefreshTick]);
+  }, [
+    workspaceHasHydrated,
+    isLoggedIn,
+    currentWorkspaceId,
+    projectsRefreshTick,
+  ]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1130,13 +1135,13 @@ const HeroSection = () => {
                       key={project.id}
                       role="button"
                       tabIndex={0}
-                      onClick={() => handleProjectCardClick(project.id)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          handleProjectCardClick(project.id);
-                        }
-                      }}
+                      // onClick={() => handleProjectCardClick(project.id)}
+                      // onKeyDown={(event) => {
+                      //   if (event.key === "Enter" || event.key === " ") {
+                      //     event.preventDefault();
+                      //     handleProjectCardClick(project.id);
+                      //   }
+                      // }}
                       style={{
                         cursor: "pointer",
                         display: "flex",

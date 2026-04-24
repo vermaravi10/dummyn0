@@ -9,10 +9,10 @@ export function isWebContainerFallbackEnabled(): boolean {
 
   if (!hasLoggedFlagState && typeof window !== "undefined") {
     hasLoggedFlagState = true;
-    console.info(
+    console.log(
       `[PreviewFlags] NEXT_PUBLIC_ENABLE_WEBCONTAINER_FALLBACK=${String(
-        rawValue
-      )} -> enabled=${enabled}`
+        rawValue,
+      )} -> enabled=${enabled}`,
     );
   }
 
