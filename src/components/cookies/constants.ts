@@ -66,7 +66,7 @@ contentBase: `
   !rounded-[24px]
   border-none
   bg-[#FDFDFE] p-6
-  shadow-[0_18px_44px_rgba(15,23,42,0.14)]
+  shadow-[0_32px_54px_-12px_rgba(16,25,40,0.18)]
   left-1/2 !top-auto bottom-[calc(env(safe-area-inset-bottom)+16px)] -translate-x-1/2 !translate-y-0
   sm:left-auto sm:right-6 sm:bottom-6
   sm:translate-x-0

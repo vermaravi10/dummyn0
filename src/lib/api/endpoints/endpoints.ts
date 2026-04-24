@@ -1,4 +1,9 @@
 export const NEST_ENDPOINTS = {
+  access: {
+    consentCurrentVersion: "/access/consent/current-version",
+    consentSave: "/access/consent/save",
+    cookieConsentActive: "/access/cookie-consent/active",
+  },
   auth: {
     login: "/login",
     signup: "/signup",

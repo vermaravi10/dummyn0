@@ -27,12 +27,17 @@ const normalizePathInput = (path: unknown) =>
 
 export const resolveApiBaseUrlForPath = (path: string) => {
   const normalizedPath = normalizePathInput(path);
+  const isAccessPath = normalizedPath.startsWith("/access");
   const isWorkspacePath =
     normalizedPath.startsWith("/api/workspaces") ||
     normalizedPath.startsWith("/workspaces");
   const isProjectsPath =
     normalizedPath.startsWith("/api/projects") ||
     normalizedPath.startsWith("/projects");
+
+  if (isAccessPath) {
+    return resolveWorkspaceProjectsApiBaseUrl();
+  }
 
   if (isWorkspacePath) {
     return resolveWorkspaceProjectsApiBaseUrl();

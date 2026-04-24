@@ -75,7 +75,9 @@ const normalizeCreateProjectVersionResult = (
 ): CreateProjectVersionResult => {
   const raw = (value ?? {}) as Record<string, unknown>;
   const result: CreateProjectVersionResult = {
-    versionId: String(raw.versionId ?? raw.version_id ?? raw.id ?? ""),
+    versionId: String(
+      raw.versionId ?? raw.version_id ?? raw.visitorId ?? raw.id ?? ""
+    ),
     versionNumber: Number(raw.versionNumber ?? raw.version_number ?? 1),
     entryPoint:
       (raw.entryPoint as string | null | undefined) ??
