@@ -13,6 +13,7 @@ import { usePlaygroundStore } from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import {
   ChevronDown,
+  Check,
   Code2,
   Database,
   ExternalLink,
@@ -27,7 +28,6 @@ import {
   Smartphone,
 } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Project } from "./types";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -547,8 +547,15 @@ export function DesktopPlaygroundHeader({
     >
       {/* Left Section - Matches chat panel width (380px) */}
       <div className="flex items-center gap-2 justify-self-start w-[380px] min-w-[380px]">
-        {/* Logo */}
-        <Link href="/" className="flex items-center flex-shrink-0">
+        {/* Logo -> opens project side drawer */}
+        <button
+          type="button"
+          className="flex items-center flex-shrink-0 rounded-md p-1 transition-colors hover:bg-[var(--n0-bg-hover)]"
+          aria-label="Open project navigation"
+          aria-expanded={isProjectNavOpen}
+          aria-controls="project-side-nav-panel"
+          onClick={() => setIsProjectNavOpen((prev) => !prev)}
+        >
           <Image
             src={assetPath("/assets/YottaLogo.svg")}
             width={40}
@@ -556,7 +563,7 @@ export function DesktopPlaygroundHeader({
             alt="N0 Logo"
             className="h-6 w-auto"
           />
-        </Link>
+        </button>
 
         {/* Workspace Avatar — shows the first letter of the current
          * workspace's name (e.g. "Y" for "Yotta"). Static / non-interactive. */}
@@ -572,17 +579,69 @@ export function DesktopPlaygroundHeader({
           {workspaceInitial}
         </div>
 
-        {/* Project Trigger -> custom fixed side nav panel */}
-        <button
-          type="button"
-          className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-[var(--n0-text-primary)] transition-colors hover:bg-[var(--n0-bg-hover)] min-w-0 flex-1 max-w-full"
-          aria-expanded={isProjectNavOpen}
-          aria-controls="project-side-nav-panel"
-          onClick={() => setIsProjectNavOpen((prev) => !prev)}
-        >
-          <span className="truncate block">{project.name}</span>
-          <ChevronDown className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
-        </button>
+        {/* Project dropdown -> recent projects list (mobile-style) */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="flex min-w-0 max-w-full flex-1 items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-[var(--n0-text-primary)] transition-colors hover:bg-[var(--n0-bg-hover)]"
+            >
+              <span className="truncate block">{project.name}</span>
+              <ChevronDown className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            sideOffset={6}
+            className="w-72 max-h-80 overflow-y-auto rounded-lg border border-[var(--n0-border-primary)] bg-white p-1.5 shadow-[0_12px_32px_rgba(32,46,60,0.14)]"
+          >
+            {recentWorkspaceProjects.length === 0 ? (
+              <DropdownMenuItem
+                disabled
+                className="text-sm text-[var(--n0-text-secondary)] focus:bg-transparent"
+              >
+                {isLoadingWorkspaceProjects
+                  ? "Loading projects…"
+                  : "No recent projects yet."}
+              </DropdownMenuItem>
+            ) : (
+              <>
+                {recentWorkspaceProjects.map((workspaceProject) => {
+                  const isActive = workspaceProject.id === project?.id;
+                  const label =
+                    workspaceProject.name?.trim() || workspaceProject.id;
+                  return (
+                    <DropdownMenuItem
+                      key={workspaceProject.id}
+                      onSelect={() =>
+                        handleWorkspaceProjectSelect(workspaceProject.id)
+                      }
+                      className={cn(
+                        "cursor-pointer rounded-md px-2 py-2 text-sm text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)] focus:bg-[var(--n0-bg-hover)]",
+                        isActive && "bg-[var(--n0-bg-hover)] font-medium",
+                      )}
+                    >
+                      <span className="flex w-full items-center gap-2">
+                        <span className="flex-1 truncate">{label}</span>
+                        {isActive ? (
+                          <Check className="h-3.5 w-3.5 flex-shrink-0 text-[var(--n0-text-secondary)]" />
+                        ) : null}
+                      </span>
+                    </DropdownMenuItem>
+                  );
+                })}
+                {isLoadingWorkspaceProjects ? (
+                  <DropdownMenuItem
+                    disabled
+                    className="text-xs text-[var(--n0-text-secondary)] focus:bg-transparent"
+                  >
+                    Loading more…
+                  </DropdownMenuItem>
+                ) : null}
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
         <ProjectSideNavPanel
           open={isProjectNavOpen}
           workspaceName={currentWorkspace?.name ?? null}

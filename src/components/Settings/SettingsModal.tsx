@@ -116,7 +116,7 @@ export function SettingsModal({
           </button>
         </div>
 
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex flex-1 min-h-0 overflow-hidden">
           <SettingsSidebar
             selectedItemId={selectedItemId}
             selectedWorkspace={selectedWorkspace}
@@ -124,7 +124,7 @@ export function SettingsModal({
             onWorkspaceSelect={handleWorkspaceSidebarSelect}
             allowProjectKnowledge={allowProjectKnowledge}
           />
-          <div className="flex-1 overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-hidden">
             <SettingsContent
               selectedItemId={selectedItemId}
               selectedWorkspace={selectedWorkspace}

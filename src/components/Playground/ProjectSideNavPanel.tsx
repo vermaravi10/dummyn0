@@ -117,14 +117,6 @@ export function ProjectSideNavPanel({
           </div>
 
           <div className="flex-1 overflow-y-auto px-2 py-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D4DCE8] [&::-webkit-scrollbar-track]:bg-transparent">
-            <div className="mb-1 px-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6A6E72]">
-                {(workspaceName
-                  ? `${workspaceName} - Projects`
-                  : "Workspace - Projects"
-                ).toUpperCase()}
-              </p>
-            </div>
             <nav className="space-y-1">
               <button
                 type="button"
