@@ -494,6 +494,7 @@ export const createNestAuthService = (http: HttpClient) => ({
     });
 
     persistSession(session, "oauth");
+    sessionBoundary.auth.markEmailVerifiedForUser(session.userId);
     return { data: { session } } satisfies AuthResponse;
   },
 
