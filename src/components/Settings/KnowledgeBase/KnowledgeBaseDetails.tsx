@@ -123,8 +123,8 @@ export function KnowledgeBaseDetails({
   );
 
   return (
-   <div className="flex h-full flex-col overflow-hidden bg-white pb-4 md:bg-transparent md:pb-6 focus:outline-none focus:ring-0 focus-within:outline-none focus-within:ring-0">
-      <div className="mx-auto flex h-full w-full max-w-full flex-col md:max-w-5xl">
+   <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-white pb-4 md:bg-transparent md:pb-6 focus:outline-none focus:ring-0 focus-within:outline-none focus-within:ring-0">
+      <div className="mx-auto flex h-full min-h-0 w-full max-w-full flex-col md:max-w-5xl">
         <KnowledgeContent
           title={title}
           intro={intro}
