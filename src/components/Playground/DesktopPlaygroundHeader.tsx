@@ -13,6 +13,8 @@ import { usePlaygroundStore } from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import {
   ChevronDown,
+  ChevronLeft,
+  ChevronUp,
   Code2,
   Database,
   ExternalLink,
@@ -25,6 +27,8 @@ import {
   Monitor,
   Tablet,
   Smartphone,
+  ArrowLeft ,
+  ChevronsUpDown 
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -245,8 +249,13 @@ export function DesktopPlaygroundHeader({
     isVisualEditEnabled,
     toggleVisualEditEnabled,
     projectId: generatedProjectId,
+    previewMode,
+    timelineBuildSelection,
+    closeTimelineBuildPreview,
+    setMobileView,
+    openTimelineBuildPreview,
   } = usePlaygroundStore();
-  const { filesystem, getFilesystemSnapshot } = useCodeStore();
+  const { filesystem, getFilesystemSnapshot, openOnlyFile } = useCodeStore();
   const { previewUrl, status, buildPreview } = usePreviewStore();
   const [userInitials, setUserInitials] = useState<string>("U");
   const isFetchingRef = useRef(false);
@@ -537,6 +546,22 @@ export function DesktopPlaygroundHeader({
   // Check if filesystem has at least one file/folder node
   const isFilesystemEmpty =
     !filesystem || !filesystem.children || filesystem.children.size === 0;
+  const activeTimelineBuildFile = useMemo(() => {
+    if (!timelineBuildSelection) return null;
+    return (
+      timelineBuildSelection.files.find(
+        (file) => file.id === timelineBuildSelection.activeFileId,
+      ) || timelineBuildSelection.files[0] || null
+    );
+  }, [timelineBuildSelection]);
+  const areAllTimelineFilesExpanded = useMemo(() => {
+    if (!timelineBuildSelection || timelineBuildSelection.files.length === 0) {
+      return false;
+    }
+    return timelineBuildSelection.files.every((file) =>
+      timelineBuildSelection.expandedFileIds.includes(file.id),
+    );
+  }, [timelineBuildSelection]);
 
   // Keep "code" locked in navbar unless filesystem exists.
   // If persisted state lands on code without files, force preview.
@@ -758,6 +783,65 @@ export function DesktopPlaygroundHeader({
 
       {/* Center Section - View Toggle + Page Selection */}
       <div className="flex items-center gap-2 justify-start">
+        {previewMode === "timelineBuild" ? (
+          <div className="flex items-center justify-between w-full">
+            <button
+              type="button"
+              onClick={closeTimelineBuildPreview}
+              className="h-7 px-3 inline-flex items-center gap-1 rounded-full border border-[var(--n0-border-primary)]  bg-[var(--n0-bg-hover)] text-sm text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+            >
+              <ArrowLeft  className="w-4 h-4" />
+              Back to preview
+            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!timelineBuildSelection) return;
+                  const expandedFileIds = areAllTimelineFilesExpanded
+                    ? []
+                    : timelineBuildSelection.files.map((file) => file.id);
+                  openTimelineBuildPreview({
+                    ...timelineBuildSelection,
+                    expandedFileIds,
+                    activeFileId:
+                      timelineBuildSelection.activeFileId ||
+                      timelineBuildSelection.files[0]?.id ||
+                      null,
+                  });
+                }}
+                className="h-7 w-9 inline-flex items-center justify-center   rounded-2xl bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
+                title={areAllTimelineFilesExpanded ? "Hide all files" : "Show all files"}
+                aria-label={areAllTimelineFilesExpanded ? "Hide all files" : "Show all files"}
+              >
+                {/* {areAllTimelineFilesExpanded ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronsUpDown  className="w-4 h-4" />
+                )} */}
+                <ChevronsUpDown  className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const filePath =
+                    activeTimelineBuildFile?.resolvedPath ||
+                    activeTimelineBuildFile?.path;
+                  if (!filePath) return;
+                  closeTimelineBuildPreview();
+                  openOnlyFile(filePath);
+                  setDesktopContentView("code");
+                  setMobileView("code");
+                }}
+                className="h-7 px-3 inline-flex items-center gap-1 bg-[var(--n0-bg-hover)] text-sm text-[var(--n0-text-primary)] rounded-2xl"
+              >
+                <Code2 className="w-4 h-4" />
+                Code Diff.
+              </button>
+            </div>
+          </div>
+        ) : (
+        <>
         {/* Preview/Code/Visual-Edit/DB Glass Pill */}
         <div
           className="flex items-center h-9 ml-6 rounded-full p-1 gap-0.5 border border-[#D6E1EE] shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
@@ -975,6 +1059,8 @@ export function DesktopPlaygroundHeader({
             </button>
           </div>
         </div>
+        </>
+        )}
       </div>
 
       {/* Right Section */}

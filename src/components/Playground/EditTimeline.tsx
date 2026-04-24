@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import { useCodeStore } from "@/stores/code-store";
 
 // Dynamic import Monaco to avoid SSR issues
 const Editor = dynamic(
@@ -94,6 +95,10 @@ function getLabel(entry: EditTimelineEntry) {
 
 function getFileName(path: string) {
   return path.split("/").pop() || path;
+}
+
+function normalizePath(path: string) {
+  return path.replace(/\\/g, "/").replace(/^\.?\//, "");
 }
 
 // Typing animation component for code using Monaco Editor
@@ -319,7 +324,49 @@ function EditTimelineContent({
 }: {
   editTimeline: EditTimelineEntry[];
 }) {
+  const { getFilesystemSnapshot } = useCodeStore();
+  const { openTimelineBuildPreview } = usePlaygroundStore();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const buildPreviewFiles = () => {
+    const snapshot = getFilesystemSnapshot();
+    const byPath = new Map<string, string>();
+    snapshot.forEach((content, path) => {
+      byPath.set(normalizePath(path), content);
+    });
+
+    return editTimeline
+      .filter((entry) => entry.type === "start" || entry.type === "end")
+      .map((entry, index) => {
+        const normalized = normalizePath(entry.path || "");
+        const matchedContent = byPath.get(normalized) || entry.content || "";
+        return {
+          id: `${entry.id}_${index}`,
+          entryId: entry.id,
+          path: entry.path || normalized,
+          resolvedPath: normalized || entry.path || "",
+          content: matchedContent,
+        };
+      })
+      .filter((file) => file.resolvedPath);
+  };
+
+  const openBuildPreview = (entry: EditTimelineEntry) => {
+    const files = buildPreviewFiles();
+    if (files.length === 0) return;
+    const normalized = normalizePath(entry.path || "");
+    const activeFileId =
+      files.find((file) => file.resolvedPath === normalized)?.id ||
+      files.find((file) => file.path === entry.path)?.id ||
+      files[0]?.id ||
+      null;
+
+    openTimelineBuildPreview({
+      activeFileId,
+      expandedFileIds: activeFileId ? [activeFileId] : [],
+      files,
+    });
+  };
 
   useEffect(() => {
     requestAnimationFrame(() => {
@@ -340,7 +387,11 @@ function EditTimelineContent({
 
         return (
           <div key={entry.id} className="space-y-2">
-            <div className="flex items-center gap-3 text-sm text-[var(--n0-text-secondary)]">
+            <button
+              type="button"
+              onClick={() => openBuildPreview(entry)}
+              className="w-full flex items-center gap-3 text-sm text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] rounded-md px-1 py-1"
+            >
               {getIcon(entry.type)}
               <span className="text-[var(--n0-text-primary)]">{getLabel(entry)}</span>
               <span className="ml-2 bg-[#E3ECF5] px-1 rounded text-xs font-mono">
@@ -349,7 +400,7 @@ function EditTimelineContent({
               <span className="ml-auto text-xs text-[var(--n0-text-muted)]">
                 {formatTimeAgo(entry.timestamp)}
               </span>
-            </div>
+            </button>
 
             {isEditing && (
               <TypingCode
