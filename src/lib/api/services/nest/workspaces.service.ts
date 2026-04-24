@@ -8,12 +8,17 @@ import type {
   CreateWorkspaceInput,
   UpdateWorkspaceInput,
   WorkspaceDetail,
+  WorkspaceKnowledge,
   WorkspaceRow,
   WorkspaceSummary,
 } from "@/lib/api/workspaces";
 import type { HttpClient } from "@/lib/api/client/http-client";
 import { NEST_ENDPOINTS } from "@/lib/api/endpoints/endpoints";
-import { requireNonEmptyString, unwrapData } from "@/lib/api/services/nest/common";
+import {
+  requireAuthorizationHeaders,
+  requireNonEmptyString,
+  unwrapData,
+} from "@/lib/api/services/nest/common";
 import { useUserStore } from "@/stores/user.store";
 
 const toSlug = (name: string) =>
@@ -112,6 +117,47 @@ const normalizeWorkspaceListPayload = (value: unknown): WorkspaceSummary[] => {
   return list.map(normalizeWorkspace);
 };
 
+const asOptionalString = (value: unknown): string | null =>
+  typeof value === "string" ? value : null;
+
+const asOptionalNumber = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
+const normalizeWorkspaceKnowledge = (
+  value: unknown,
+  fallbackWorkspaceId?: string
+): WorkspaceKnowledge => {
+  const row = (value ?? {}) as Record<string, unknown>;
+  const workspaceId =
+    (row.workspaceId as string | undefined) ??
+    (row.workspace_id as string | undefined) ??
+    fallbackWorkspaceId ??
+    "";
+  if (!workspaceId) {
+    throw new ApiError(500, NEST_API_ERROR_MESSAGES.invalidWorkspaceResponse, {
+      code: NEST_API_ERROR_CODES.invalidContract,
+      payload: value,
+    });
+  }
+  return {
+    workspaceId,
+    content: typeof row.content === "string" ? row.content : "",
+    version: asOptionalNumber(row.version),
+    createdAt:
+      asOptionalString(row.createdAt) ??
+      asOptionalString(row.created_at),
+    updatedAt:
+      asOptionalString(row.updatedAt) ??
+      asOptionalString(row.updated_at),
+    createdBy:
+      asOptionalString(row.createdBy) ??
+      asOptionalString(row.created_by),
+    updatedBy:
+      asOptionalString(row.updatedBy) ??
+      asOptionalString(row.updated_by),
+  };
+};
+
 export const createNestWorkspaceService = (http: HttpClient) => ({
   async getUserWorkspaces(): Promise<WorkspaceSummary[]> {
     const payload = await http.get<
@@ -203,5 +249,43 @@ export const createNestWorkspaceService = (http: HttpClient) => ({
       }
     );
     return normalizeWorkspace(unwrapData(payload));
+  },
+
+  async getWorkspaceKnowledge(workspaceId: string): Promise<WorkspaceKnowledge> {
+    const id = requireNonEmptyString(
+      workspaceId,
+      NEST_API_ERROR_MESSAGES.workspaceIdRequired
+    );
+    const payload = await http.post<unknown>(NEST_ENDPOINTS.workspaces.knowledgeGet, {
+        workspaceId: id,
+      }, {
+        headers: requireAuthorizationHeaders(),
+      });
+    const record = (payload ?? {}) as Record<string, unknown>;
+    const data = ("data" in record ? record.data : record) as unknown;
+    return normalizeWorkspaceKnowledge(data, id);
+  },
+
+  async updateWorkspaceKnowledge(
+    workspaceId: string,
+    content: string
+  ): Promise<WorkspaceKnowledge> {
+    const id = requireNonEmptyString(
+      workspaceId,
+      NEST_API_ERROR_MESSAGES.workspaceIdRequired
+    );
+    const payload = await http.post<unknown>(NEST_ENDPOINTS.workspaces.knowledgeUpdate, {
+        workspaceId: id,
+        content: typeof content === "string" ? content : "",
+      }, {
+        headers: requireAuthorizationHeaders(),
+      });
+
+    const record = (payload ?? {}) as Record<string, unknown>;
+    const data = ("data" in record ? record.data : record) as unknown;
+    const dataRecord = (data ?? {}) as Record<string, unknown>;
+    const knowledge =
+      "knowledge" in dataRecord ? dataRecord.knowledge : data;
+    return normalizeWorkspaceKnowledge(knowledge, id);
   },
 });

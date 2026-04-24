@@ -13,8 +13,10 @@ import {
   parseCreateProjectVersionResult,
   parseNullableString,
   parseOAuthResponse,
+  parseProjectKnowledge,
   parseProjectSummaryList,
   parsePromptHistoryList,
+  parseWorkspaceKnowledge,
   parseWorkspaceRow,
   parseWorkspaceSummaryList,
 } from "@/lib/api/response-parsers";
@@ -68,6 +70,8 @@ export const nestApi: ApiLayer = {
     oauthExchange: (code) =>
       guard(() => authService.oauthExchange(code), parseAuthResponse, "auth"),
     forgotPassword: (email) => attempt(() => authService.forgotPassword(email), "auth"),
+    checkResetPasswordLink: (token) =>
+      attempt(() => authService.checkResetPasswordLink(token), "auth"),
     resetPassword: (token, newPassword) =>
       attempt(() => authService.resetPassword(token, newPassword), "auth"),
     logout: () => attempt(() => authService.logout(), "auth"),
@@ -93,6 +97,18 @@ export const nestApi: ApiLayer = {
       guard(
         () => projectService.createProjectVersion(input),
         parseCreateProjectVersionResult,
+        "project"
+      ),
+    getProjectKnowledge: (projectId, workspaceId) =>
+      guard(
+        () => projectService.getProjectKnowledge(projectId, workspaceId),
+        parseProjectKnowledge,
+        "project"
+      ),
+    updateProjectKnowledge: (projectId, workspaceId, content) =>
+      guard(
+        () => projectService.updateProjectKnowledge(projectId, workspaceId, content),
+        parseProjectKnowledge,
         "project"
       ),
   },
@@ -131,5 +147,17 @@ export const nestApi: ApiLayer = {
     },
     createWorkspace: (input) =>
       guard(() => workspaceService.createWorkspace(input), parseWorkspaceRow, "workspace"),
+    getWorkspaceKnowledge: (workspaceId) =>
+      guard(
+        () => workspaceService.getWorkspaceKnowledge(workspaceId),
+        parseWorkspaceKnowledge,
+        "workspace"
+      ),
+    updateWorkspaceKnowledge: (workspaceId, content) =>
+      guard(
+        () => workspaceService.updateWorkspaceKnowledge(workspaceId, content),
+        parseWorkspaceKnowledge,
+        "workspace"
+      ),
   },
 };

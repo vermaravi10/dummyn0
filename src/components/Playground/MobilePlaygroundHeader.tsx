@@ -13,6 +13,7 @@ import { MobileProjectDrawer } from "./MobileProjectDrawer";
 import { MobileShareProject } from "./ShareProjectUI";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useProjectStore } from "@/stores/project.store";
+import { usePlaygroundStore } from "@/stores/playground-store";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
@@ -33,12 +34,16 @@ export function MobilePlaygroundHeader({
   project,
   onConfigureGithub,
   onSyncEnabledGithub,
+  onSettingsClick,
   onPublishClick,
 }: MobilePlaygroundHeaderProps) {
   // Burger drawer open state. Kept local to the header so nothing else
   // re-renders when it toggles. Closes automatically after navigation from
   // within the drawer (see MobileProjectDrawer).
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const generatedProjectId = usePlaygroundStore((state) => state.projectId);
+  const isEphemeralSeedProject = (id?: string | null) =>
+    typeof id === "string" && id.startsWith("prj_");
 
   // Workspace + sibling projects powering the project dropdown. Kept in sync
   // with DesktopPlaygroundHeader so mobile users see the same list/styling.
@@ -96,40 +101,37 @@ export function MobilePlaygroundHeader({
   }, [workspaceHasHydrated, currentWorkspaceId]);
 
   const handleWorkspaceProjectSelect = (projectId: string) => {
-    if (!projectId || projectId === project?.id) return;
+    if (!projectId || projectId === activeProjectId) return;
     setCurrentProjectId(projectId);
     router.push(`/project/${projectId}`);
   };
+
+  const activeProjectId = useMemo(() => {
+    if (generatedProjectId && !isEphemeralSeedProject(generatedProjectId)) {
+      return generatedProjectId;
+    }
+    return project?.id ?? "";
+  }, [generatedProjectId, project?.id]);
 
   // Guarantee the currently-open project shows up even when the list hasn't
   // loaded yet or the backend hasn't persisted it to the workspace listing.
   const displayedWorkspaceProjects = useMemo(() => {
     const list = [...workspaceProjects];
-    if (project?.id && !list.some((entry) => entry.id === project.id)) {
+    if (activeProjectId && !list.some((entry) => entry.id === activeProjectId)) {
       list.unshift({
-        id: project.id,
+        id: activeProjectId,
         name: project.name ?? null,
         created_at: new Date(project.createdAt || Date.now()).toISOString(),
       });
     }
     return list;
-  }, [workspaceProjects, project?.id, project?.name, project?.createdAt]);
+  }, [workspaceProjects, activeProjectId, project?.name, project?.createdAt]);
 
   // Resolve the human-readable project name. `project.name` may be a synthetic
   // "Project <id>" string from the URL-only fallback, so prefer the real name
   // from the workspace list, then fall back to the raw id — never an id-shaped
   // placeholder.
-  const displayedProjectName = useMemo(() => {
-    if (!project?.id) return "";
-    const match = workspaceProjects.find((entry) => entry.id === project.id);
-    const realName = match?.name?.trim();
-    if (realName) return realName;
-    const propName = project.name?.trim();
-    if (propName && !propName.startsWith(`Project ${project.id}`)) {
-      return propName;
-    }
-    return project.id;
-  }, [workspaceProjects, project?.id, project?.name]);
+  const displayedProjectName = activeProjectId;
 
   return (
     <header
@@ -182,9 +184,8 @@ export function MobilePlaygroundHeader({
           ) : (
             <>
               {displayedWorkspaceProjects.map((workspaceProject) => {
-                const isActive = workspaceProject.id === project?.id;
-                const label =
-                  workspaceProject.name?.trim() || workspaceProject.id;
+                const isActive = workspaceProject.id === activeProjectId;
+                const label = workspaceProject.name?.trim();
                 return (
                   <DropdownMenuItem
                     key={workspaceProject.id}
@@ -196,8 +197,13 @@ export function MobilePlaygroundHeader({
                       isActive && "bg-[var(--n0-bg-hover)] font-medium",
                     )}
                   >
-                    <span className="flex w-full items-center gap-2">
-                      <span className="truncate flex-1">{label}</span>
+                    <span className="flex w-full items-center gap-2 min-w-0">
+                      <span className="flex min-w-0 flex-col flex-1">
+                        {label ? <span className="truncate">{label}</span> : null}
+                        <span className="truncate text-[11px] text-[var(--n0-text-secondary)]">
+                          {workspaceProject.id}
+                        </span>
+                      </span>
                       {isActive ? (
                         <span className="text-[10px] uppercase tracking-wide text-[var(--n0-text-secondary)]">
                           Current
@@ -247,6 +253,7 @@ export function MobilePlaygroundHeader({
         open={isDrawerOpen}
         onOpenChange={setIsDrawerOpen}
         currentProjectId={project?.id}
+        onSettingsClick={onSettingsClick}
       />
     </header>
   );

@@ -5,14 +5,34 @@ import {
 } from "@/lib/api/constants/error-constants";
 import type {
   CreateProjectInput,
+  ProjectKnowledge,
   CreateProjectResult,
   CreateProjectVersionInput,
   CreateProjectVersionResult,
 } from "@/lib/api/projects";
 import type { HttpClient } from "@/lib/api/client/http-client";
 import { NEST_ENDPOINTS } from "@/lib/api/endpoints/endpoints";
-import { requireNonEmptyString, unwrapData } from "@/lib/api/services/nest/common";
+import {
+  requireAuthorizationHeaders,
+  requireNonEmptyString,
+  unwrapData,
+} from "@/lib/api/services/nest/common";
 import { useWorkspaceStore } from "@/stores/workspace.store";
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const normalizeUuidProjectId = (value: string) => {
+  const trimmed = value.trim();
+  const candidate = trimmed.startsWith("prj_") ? trimmed.slice(4) : trimmed;
+  if (!UUID_REGEX.test(candidate)) {
+    throw new ApiError(400, "projectId must be a UUID", {
+      code: NEST_API_ERROR_CODES.requestInvalid,
+      projectId: value,
+    });
+  }
+  return candidate;
+};
 
 const normalizeCreateProjectResult = (
   value: unknown,
@@ -70,6 +90,47 @@ const normalizeCreateProjectVersionResult = (
     });
   }
   return result;
+};
+
+const asOptionalString = (value: unknown): string | null =>
+  typeof value === "string" ? value : null;
+
+const asOptionalNumber = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
+const normalizeProjectKnowledge = (
+  value: unknown,
+  fallbackProjectId?: string
+): ProjectKnowledge => {
+  const row = (value ?? {}) as Record<string, unknown>;
+  const projectId =
+    (row.projectId as string | undefined) ??
+    (row.project_id as string | undefined) ??
+    fallbackProjectId ??
+    "";
+  if (!projectId) {
+    throw new ApiError(500, NEST_API_ERROR_MESSAGES.invalidProjectResponse, {
+      code: NEST_API_ERROR_CODES.invalidContract,
+      payload: value,
+    });
+  }
+  return {
+    projectId,
+    content: typeof row.content === "string" ? row.content : "",
+    version: asOptionalNumber(row.version),
+    createdAt:
+      asOptionalString(row.createdAt) ??
+      asOptionalString(row.created_at),
+    updatedAt:
+      asOptionalString(row.updatedAt) ??
+      asOptionalString(row.updated_at),
+    createdBy:
+      asOptionalString(row.createdBy) ??
+      asOptionalString(row.created_by),
+    updatedBy:
+      asOptionalString(row.updatedBy) ??
+      asOptionalString(row.updated_by),
+  };
 };
 
 export const createNestProjectService = (http: HttpClient) => ({
@@ -130,5 +191,54 @@ export const createNestProjectService = (http: HttpClient) => ({
       CreateProjectVersionResult | { data?: CreateProjectVersionResult }
     >(NEST_ENDPOINTS.projects.createVersion, input);
     return normalizeCreateProjectVersionResult(unwrapData(payload));
+  },
+
+  async getProjectKnowledge(
+    projectId: string,
+    workspaceId: string
+  ): Promise<ProjectKnowledge> {
+    const normalizedProjectId = normalizeUuidProjectId(
+      requireNonEmptyString(projectId, NEST_API_ERROR_MESSAGES.missingProjectId)
+    );
+    const normalizedWorkspaceId = requireNonEmptyString(
+      workspaceId,
+      NEST_API_ERROR_MESSAGES.workspaceIdRequired
+    );
+    const payload = await http.post<unknown>(NEST_ENDPOINTS.projects.knowledgeGet, {
+        projectId: normalizedProjectId,
+        workspaceId: normalizedWorkspaceId,
+      }, {
+        headers: requireAuthorizationHeaders(),
+      });
+    const record = (payload ?? {}) as Record<string, unknown>;
+    const data = ("data" in record ? record.data : record) as unknown;
+    return normalizeProjectKnowledge(data, normalizedProjectId);
+  },
+
+  async updateProjectKnowledge(
+    projectId: string,
+    workspaceId: string,
+    content: string
+  ): Promise<ProjectKnowledge> {
+    const normalizedProjectId = normalizeUuidProjectId(
+      requireNonEmptyString(projectId, NEST_API_ERROR_MESSAGES.missingProjectId)
+    );
+    const normalizedWorkspaceId = requireNonEmptyString(
+      workspaceId,
+      NEST_API_ERROR_MESSAGES.workspaceIdRequired
+    );
+    const payload = await http.post<unknown>(NEST_ENDPOINTS.projects.knowledgeUpdate, {
+        projectId: normalizedProjectId,
+        workspaceId: normalizedWorkspaceId,
+        content: typeof content === "string" ? content : "",
+      }, {
+        headers: requireAuthorizationHeaders(),
+      });
+    const record = (payload ?? {}) as Record<string, unknown>;
+    const data = ("data" in record ? record.data : record) as unknown;
+    const dataRecord = (data ?? {}) as Record<string, unknown>;
+    const knowledge =
+      "knowledge" in dataRecord ? dataRecord.knowledge : data;
+    return normalizeProjectKnowledge(knowledge, normalizedProjectId);
   },
 });

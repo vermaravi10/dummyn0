@@ -48,6 +48,9 @@ export function ProfileDropdown({
   iconOnly = false,
 }: ProfileDropdownProps) {
   const [open, setOpen] = useState(false);
+  const [failedWorkspaceAvatars, setFailedWorkspaceAvatars] = useState<
+    Record<string, string>
+  >({});
   const { workspaces, currentWorkspaceId, setCurrentWorkspaceId } =
     useWorkspaceStore();
 
@@ -126,27 +129,49 @@ export function ProfileDropdown({
                 </button>
               </div>
             ) : workspaces.length > 0 ? (
-              workspaces.map((workspace) => (
-                <button
-                  key={workspace.id}
-                  onClick={() => setCurrentWorkspaceId(workspace.id)}
-                  className="w-full min-w-0 flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-left"
-                >
-                  <div className="w-6 h-6 rounded bg-[#F2F7FF] flex items-center justify-center text-[var(--n0-text-subtle)] text-xs font-medium">
-                    {workspace.name?.charAt(0).toUpperCase()}
-                  </div>
-                  <span
-                    className="flex-1 min-w-0 whitespace-normal break-words text-sm text-[var(--n0-text-subtle)]"
-                    style={{ maxWidth: "22ch" }}
-                    title={workspace.name}
+              workspaces.map((workspace) => {
+                const avatarUrl = (workspace.avatarUrl ?? "").trim();
+                const isAvatarFailed =
+                  Boolean(avatarUrl) &&
+                  failedWorkspaceAvatars[workspace.id] === avatarUrl;
+
+                return (
+                  <button
+                    key={workspace.id}
+                    onClick={() => setCurrentWorkspaceId(workspace.id)}
+                    className="w-full min-w-0 flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-left"
                   >
-                    {workspace.name}
-                  </span>
-                  {workspace.id === currentWorkspaceId && (
-                    <Check className="w-4 h-4 text-[blue] ml-auto" />
-                  )}
-                </button>
-              ))
+                    <div className="relative w-6 h-6 rounded bg-[#F2F7FF] flex items-center justify-center text-[var(--n0-text-subtle)] text-xs font-medium overflow-hidden">
+                      {workspace.name?.charAt(0).toUpperCase()}
+                      {avatarUrl && !isAvatarFailed ? (
+                        <img
+                          key={`${workspace.id}:${avatarUrl}`}
+                          src={avatarUrl}
+                          alt={`${workspace.name} avatar`}
+                          className="absolute inset-0 h-full w-full object-cover"
+                          loading="lazy"
+                          onError={() => {
+                            setFailedWorkspaceAvatars((prev) => ({
+                              ...prev,
+                              [workspace.id]: avatarUrl,
+                            }));
+                          }}
+                        />
+                      ) : null}
+                    </div>
+                    <span
+                      className="flex-1 min-w-0 whitespace-normal break-words text-sm text-[var(--n0-text-subtle)]"
+                      style={{ maxWidth: "22ch" }}
+                      title={workspace.name}
+                    >
+                      {workspace.name}
+                    </span>
+                    {workspace.id === currentWorkspaceId && (
+                      <Check className="w-4 h-4 text-[blue] ml-auto" />
+                    )}
+                  </button>
+                );
+              })
             ) : (
               <div className="px-2 py-1.5 text-sm text-[var(--n0-text-secondary)]">
                 No workspaces yet.

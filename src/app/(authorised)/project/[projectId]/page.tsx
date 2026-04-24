@@ -30,6 +30,15 @@ interface ProjectPageProps {
   params: Promise<{ projectId: string }>;
 }
 
+const isEphemeralSeedProject = (id?: string | null) =>
+  typeof id === "string" && id.startsWith("prj_");
+
+const isUuid = (value?: string | null) =>
+  typeof value === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value.trim(),
+  );
+
 // Floating Device Toggle Component for Mobile
 function FloatingDeviceToggle() {
   const { mobileView, deviceView, setDeviceView, previewUrl } =
@@ -155,6 +164,26 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     });
   }, [params, setStoreProjectId, setDesktopContentView]);
 
+  // Seed flow starts on a temporary `prj_*` route and later receives a real
+  // project UUID from stream context. Keep stream alive by updating URL with
+  // history API (no Next router navigation/remount).
+  useEffect(() => {
+    if (!projectId || !isEphemeralSeedProject(projectId)) return;
+    const nextProjectId =
+      typeof storeProjectId === "string" && isUuid(storeProjectId)
+        ? storeProjectId
+        : null;
+    if (!nextProjectId || nextProjectId === projectId) return;
+    setProjectId(nextProjectId);
+    setProject(createProjectFromId(nextProjectId));
+    if (typeof window !== "undefined") {
+      const nextPath = `/project/${nextProjectId}`;
+      if (window.location.pathname !== nextPath) {
+        window.history.replaceState(window.history.state, "", nextPath);
+      }
+    }
+  }, [projectId, storeProjectId]);
+
   // Get SSE hook - use projectId from state (will be set after params resolve)
   // Use storeProjectId as fallback in case params haven't resolved yet
   const effectiveProjectId = projectId || storeProjectId || "";
@@ -238,16 +267,40 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  const openIntegrationsInSettings = (mode: "modal" | "drawer") => {
-    setSettingsTargetItem("integrations");
-    if (mode === "modal") {
-      setSettingsModalInstanceKey((prev) => prev + 1);
-      setSettingsModalOpen(true);
+  const openSettingsSurface = (
+    itemId: SettingsMenuItemId | undefined,
+    mode: "auto" | "modal" | "drawer" = "auto"
+  ) => {
+    const shouldUseDrawer = mode === "drawer" || (mode === "auto" && isMobile);
+    setSettingsTargetItem(itemId);
+    if (shouldUseDrawer) {
+      setSettingsModalOpen(false);
+      setSettingsDrawerInstanceKey((prev) => prev + 1);
+      setSettingsDrawerOpen(true);
       return;
     }
-    setSettingsDrawerInstanceKey((prev) => prev + 1);
-    setSettingsDrawerOpen(true);
+    setSettingsDrawerOpen(false);
+    setSettingsModalInstanceKey((prev) => prev + 1);
+    setSettingsModalOpen(true);
   };
+
+  const openIntegrationsInSettings = (mode: "modal" | "drawer") => {
+    openSettingsSurface("integrations", mode);
+  };
+
+  useEffect(() => {
+    if (isMobile && settingsModalOpen) {
+      setSettingsModalOpen(false);
+      setSettingsDrawerInstanceKey((prev) => prev + 1);
+      setSettingsDrawerOpen(true);
+      return;
+    }
+    if (!isMobile && settingsDrawerOpen) {
+      setSettingsDrawerOpen(false);
+      setSettingsModalInstanceKey((prev) => prev + 1);
+      setSettingsModalOpen(true);
+    }
+  }, [isMobile, settingsDrawerOpen, settingsModalOpen]);
 
   const handleSignOut = async () => {
     try {
@@ -263,8 +316,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   };
 
   const handleSettingsClick = () => {
-    setSettingsTargetItem(undefined);
-    setSettingsModalOpen(true);
+    openSettingsSurface("project-knowledge", "auto");
   };
 
   return (
@@ -281,7 +333,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
               onSyncEnabledGithub={() => {
                 openIntegrationsInSettings("drawer");
               }}
-              onSettingsClick={handleSettingsClick}
+              onSettingsClick={() => openSettingsSurface(undefined, "drawer")}
               onSignOut={handleSignOut}
               onPublishClick={() => setPublishFlowOpen(true)}
             />
@@ -367,12 +419,14 @@ export default function ProjectPage({ params }: ProjectPageProps) {
         open={settingsModalOpen}
         onOpenChange={setSettingsModalOpen}
         initialSelectedItemId={settingsTargetItem}
+        allowProjectKnowledge
       />
       <SettingsDrawer
         key={`settings-drawer-${settingsDrawerInstanceKey}`}
         open={settingsDrawerOpen}
         onOpenChange={setSettingsDrawerOpen}
         initialSelectedItemId={settingsTargetItem}
+        allowProjectKnowledge
       />
       <PublishFlow
         open={publishFlowOpen}

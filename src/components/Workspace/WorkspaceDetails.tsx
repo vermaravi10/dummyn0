@@ -229,7 +229,7 @@ export function WorkspaceDetails({
   const shouldShowImage = Boolean(displayedIconUrl) && !hasAvatarLoadError;
 
   return (
-    <div className="flex flex-col max-h-[80%] min-h-full">
+    <div className="flex min-h-full flex-col">
       <div className="space-y-4 flex-1">
         <h1 className="text-lg font-semibold text-[var(--n0-text-primary)]">Workspace</h1>
 

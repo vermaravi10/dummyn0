@@ -28,6 +28,8 @@ export const auth = {
     unwrapResult(await api.auth.oauthExchange(code)),
   forgotPassword: async (email: string) =>
     unwrapResult(await api.auth.forgotPassword(email)),
+  checkResetPasswordLink: async (token: string) =>
+    unwrapResult(await api.auth.checkResetPasswordLink(token)),
   resetPassword: async (token: string, newPassword: string) =>
     unwrapResult(await api.auth.resetPassword(token, newPassword)),
   logout: async () => unwrapResult(await api.auth.logout()),
