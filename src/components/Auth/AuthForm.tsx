@@ -158,7 +158,7 @@ export function AuthForm({
         const onboardingStatus = onboarding?.data?.session?.status;
         const needsOnboarding =
           onboardingStatus === "not_started" || onboardingStatus === "in_progress";
-        router.push(needsOnboarding ? "/on-boarding" : "/");
+        router.replace(needsOnboarding ? "/on-boarding" : "/");
       } catch (err: unknown) {
         setSubmitError(appErrorMessage(err, { scope: "auth" }));
       } finally {
@@ -194,7 +194,7 @@ export function AuthForm({
         sessionBoundary.auth.setAuthFlow("signup");
         setUser({ userId, email: email ?? null });
       }
-      router.push(`/email-verification?email=${encodeURIComponent(email)}`);
+      router.replace(`/email-verification?email=${encodeURIComponent(email)}`);
     } catch (err: unknown) {
       const normalized = toAppError(err, { scope: "auth" });
       if (normalized.code === "auth_profile_incomplete") {
@@ -209,7 +209,7 @@ export function AuthForm({
         if (userId && typeof window !== "undefined") {
           setUser({ userId, email });
           notifyKey("auth.signup.accountExists.completeProfile");
-          router.push(
+          router.replace(
             `/email-verification?email=${encodeURIComponent(email || "")}`,
           );
           setIsSubmitting(false);

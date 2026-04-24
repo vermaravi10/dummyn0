@@ -244,6 +244,7 @@ export function DesktopPlaygroundHeader({
     toggleDeviceView,
     isVisualEditEnabled,
     toggleVisualEditEnabled,
+    projectId: generatedProjectId,
   } = usePlaygroundStore();
   const { filesystem, getFilesystemSnapshot } = useCodeStore();
   const { previewUrl, status, buildPreview } = usePreviewStore();
@@ -364,12 +365,18 @@ export function DesktopPlaygroundHeader({
   }, [workspaceHasHydrated, currentWorkspaceId]);
 
   const handleWorkspaceProjectSelect = (projectId: string) => {
-    if (!projectId || projectId === project?.id) return;
+    if (!projectId || projectId === activeProjectId) return;
     setIsProjectNavOpen(false);
     setCurrentProjectId(projectId);
     router.push(`/project/${projectId}`);
   };
 
+  const activeProjectId = useMemo(() => {
+    if (generatedProjectId && !isEphemeralSeedProject(generatedProjectId)) {
+      return generatedProjectId;
+    }
+    return project?.id ?? "";
+  }, [generatedProjectId, project?.id]);
   useEffect(() => {
     setIsProjectNavOpen(false);
   }, [project?.id]);
@@ -380,16 +387,25 @@ export function DesktopPlaygroundHeader({
   // `prj_*` projects the backend hasn't persisted to the listing yet).
   const displayedWorkspaceProjects = useMemo(() => {
     const list = [...workspaceProjects];
-    if (project?.id && !list.some((entry) => entry.id === project.id)) {
+    if (
+      activeProjectId &&
+      !list.some((entry) => entry.id === activeProjectId)
+    ) {
       list.unshift({
-        id: project.id,
+        id: activeProjectId,
         name: project.name ?? null,
         created_at: new Date(project.createdAt || Date.now()).toISOString(),
       });
     }
     return list;
-  }, [workspaceProjects, project?.id, project?.name, project?.createdAt]);
+  }, [workspaceProjects, activeProjectId, project?.name, project?.createdAt]);
 
+  // Resolve the human-readable project name for the header trigger. The
+  // `project` prop is seeded from the URL id (see `createProjectFromId`), so
+  // its `.name` can be a synthetic "Project <id>" string. Prefer the real name
+  // from the workspace list when we have it, and fall back to the raw id so
+  // we never render a fake "Project xyz..." label.
+  const displayedProjectName = activeProjectId;
   const recentWorkspaceProjects = useMemo(() => {
     return [...displayedWorkspaceProjects]
       .sort(
@@ -648,7 +664,7 @@ export function DesktopPlaygroundHeader({
           workspaceInitial={workspaceInitial}
           recentProjects={recentWorkspaceProjects}
           isLoadingProjects={isLoadingWorkspaceProjects}
-          activeProjectId={project?.id}
+          activeProjectId={activeProjectId}
           onOpenChange={setIsProjectNavOpen}
           onSelectProject={handleWorkspaceProjectSelect}
           onGoHome={() => {

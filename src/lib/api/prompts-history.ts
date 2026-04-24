@@ -35,6 +35,10 @@ export const promptsHistoryApi = {
     if (!projectId) {
       throw new ApiError(400, "Missing projectId");
     }
+    // Prompt-history API is temporarily disabled.
+    const promptHistoryDisabled = true;
+    if (promptHistoryDisabled) return [];
+
     const result = await api.projectHistory.getProjectPromptHistory(projectId);
     if (!result.ok) {
       throw new ApiError(

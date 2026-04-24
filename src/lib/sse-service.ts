@@ -23,6 +23,7 @@ export class SSEService {
     conversationId?: string,
     prompt?: string,
     bodyOverride?: Record<string, unknown>,
+    requestHeaders?: Record<string, string>,
   ): void {
     this.callbacks = callbacks;
     this.disconnect(); // Close any existing connection
@@ -39,6 +40,7 @@ export class SSEService {
           conversationId,
           prompt || "",
           bodyOverride,
+          requestHeaders,
         ).catch((error) => {
           this.isConnected = false;
           const errorMessage =
@@ -172,6 +174,7 @@ export class SSEService {
     conversationId: string | undefined,
     prompt: string,
     bodyOverride?: Record<string, unknown>,
+    requestHeaders?: Record<string, string>,
   ): Promise<void> {
     this.abortController = new AbortController();
     this.isConnected = true;
@@ -202,6 +205,7 @@ export class SSEService {
           "Content-Type": "application/json",
           Accept: "text/event-stream",
           ...(isSeedFlowProject ? { "X-N0-Seed-Flow": "1" } : {}),
+          ...(requestHeaders ?? {}),
         },
         body: JSON.stringify(requestBody),
         signal: this.abortController.signal,
