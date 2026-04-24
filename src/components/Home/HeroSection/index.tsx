@@ -28,11 +28,11 @@ import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useUserStore } from "@/stores/user.store";
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
-import { replaySnapshot } from "@/lib/replay-service";
 import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { ManageCookiesButton } from "@/components/cookies/ManageCookiesButton";
 import { ModelFamilySelect } from "@/components/Playground/ModelFamilySelect";
+import { replaySnapshot } from "@/lib/replay-service";
 
 /* ------------------------------------------------------------------ */
 /* Filled glyph icons for the home-page quick-prompt pills.
@@ -483,13 +483,17 @@ const HeroSection = () => {
   };
 
   const handleProjectCardClick = async (projectId: string) => {
+    setProjectId(projectId);
+    setChatId(null);
+    setPromptHistory([]);
+
     try {
       const res = await api.projectHistory.getProjectPromptHistory(projectId);
       if (!res.ok) {
         throw res.error;
       }
+
       if (res.data) {
-        setProjectId(projectId);
         if (res.data[0]?.project_chat_id) {
           setChatId(res.data[0].project_chat_id);
         }
@@ -500,15 +504,18 @@ const HeroSection = () => {
             prompt_id: entry.prompt_id ?? "",
           })),
         );
+
         if (res.data[0]?.storage_data) {
           await replaySnapshot(res.data[0].storage_data as any);
         }
-        router.push(`/project/${projectId}`);
-      } else {
-        console.log("Error");
       }
     } catch (err) {
-      notify.error(appErrorMessage(err, { scope: "project" }));
+      console.warn(
+        "[HeroSection] Failed to preload project history; routing anyway",
+        err,
+      );
+    } finally {
+      router.push(`/project/${projectId}`);
     }
   };
 
