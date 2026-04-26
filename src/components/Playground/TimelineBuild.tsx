@@ -1,10 +1,12 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { cn } from "@/lib/utils";
 import { useCodeStore } from "@/stores/code-store";
 import { TimelineBuildSelection, usePlaygroundStore } from "@/stores/playground-store";
+import { DiffEditor, Editor } from "@monaco-editor/react";
 import { ChevronDown, ChevronRight,ChevronsUpDown, Copy, Eye, FileText, MessageSquare, PanelRightClose } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 interface TimelineBuildProps {
   selection: TimelineBuildSelection;
@@ -84,6 +86,175 @@ export function TimelineBuild({ selection, showHeader = false }: TimelineBuildPr
       // noop
     }
   };
+
+ const handleTheme = (editor: any, monaco: any) => {
+  monaco.editor.defineTheme("fileGreenTheme", {
+    base: "vs", // light base
+    inherit: true,
+    rules: [],
+    colors: {
+      // 🧼 VERY LIGHT BACKGROUND
+      "editor.background": "#f8fffb", // 👈 halka greenish white
+      "editor.foreground": "#1B2A1E",
+
+      // line numbers
+      "editorLineNumber.foreground": "#9CA3AF",
+
+      // 🟢 added (soft green)
+      "diffEditor.insertedTextBackground": "#d1fae5",
+      "diffEditor.insertedLineBackground": "#ecfdf5",
+
+      // 🔴 removed (soft red)
+      "diffEditor.removedTextBackground": "#fee2e2",
+      "diffEditor.removedLineBackground": "#fef2f2",
+
+      // ➕➖ gutter indicators
+      "editorGutter.addedBackground": "#22c55e",
+      "editorGutter.deletedBackground": "#ef4444",
+
+      // selection
+      "editor.selectionBackground": "#c7f9e9",
+    },
+  });
+
+  monaco.editor.setTheme("fileGreenTheme");
+};
+
+const originalCode = `import { forwardRef, type HTMLAttributes } from 'react';
+
+const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
+  ({ className = '', ...props }, ref) => (
+    <div
+      ref={ref}
+      className={\`rounded-xl border border-border bg-card text-card-foreground shadow-sm \${className}\`}
+      {...props}
+    />
+  )
+);
+Card.displayName = "Card";
+
+const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
+  ({ className = '', ...props }, ref) => (
+    <div
+      ref={ref}
+      className={\`flex flex-col space-y-1.5 p-6 \${className}\`}
+      {...props}
+    />
+  )
+);
+CardHeader.displayName = "CardHeader";
+
+const CardTitle = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadingElement>>(
+  ({ className = '', ...props }, ref) => (
+    <h3
+      ref={ref}
+      className={\`font-semibold leading-none tracking-tight \${className}\`}
+      {...props}
+    />
+  )
+);
+CardTitle.displayName = "CardTitle";
+
+const CardDescription = forwardRef<HTMLParagraphElement, HTMLAttributes<HTMLParagraphElement>>(
+  ({ className = '', ...props }, ref) => (
+    <p
+      ref={ref}
+      className={\`text-sm text-muted-foreground \${className}\`}
+      {...props}
+    />
+  )
+);
+CardDescription.displayName = "CardDescription";
+
+const CardContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
+  ({ className = '', ...props }, ref) => (
+    <div ref={ref} className={\`p-6 pt-0 \${className}\`} {...props} />
+  )
+);
+CardContent.displayName = "CardContent";
+
+const CardFooter = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
+  ({ className = '', ...props }, ref) => (
+    <div
+      ref={ref}
+      className={\`flex items-center p-6 pt-0 \${className}\`}
+      {...props}
+    />
+  )
+);
+CardFooter.displayName = "CardFooter";
+
+export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter };`;
+
+const modifiedCode = `import { forwardRef, type HTMLAttributes } from 'react';
+
+const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
+  ({ className = '', ...props }, ref) => (
+    <div
+      ref={ref}
+      className={\`rounded-2xl border border-border bg-card text-card-foreground shadow-lg \${className}\`}
+      {...props}
+    />
+  )
+);
+Card.displayName = "Card";
+
+const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
+  ({ className = '', ...props }, ref) => (
+    <div
+      ref={ref}
+      className={\`flex flex-col space-y-1.5 p-6 \${className}\`}
+      {...props}
+    />
+  )
+);
+CardHeader.displayName = "CardHeader";
+
+const CardTitle = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadingElement>>(
+  ({ className = '', ...props }, ref) => (
+    <h3
+      ref={ref}
+      className={\`font-semibold leading-none tracking-tight \${className}\`}
+      {...props}
+    />
+  )
+);
+CardTitle.displayName = "CardTitle";
+
+const CardDescription = forwardRef<HTMLParagraphElement, HTMLAttributes<HTMLParagraphElement>>(
+  ({ className = '', ...props }, ref) => (
+    <p
+      ref={ref}
+      className={\`text-sm text-muted-foreground \${className}\`}
+      {...props}
+    />
+  )
+);
+CardDescription.displayName = "CardDescriptions";
+
+const CardContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
+  ({ className = '', ...props }, ref) => (
+    <div ref={ref} className={\`p-6 pt-0 \${className}\`} {...props} />
+  )
+);
+CardContent.displayName = "CardContentflow";
+
+const CardFooter = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
+  ({ className = '', ...props }, ref) => (
+    <div
+      ref={ref}
+      className={\`flex items-center p-6 pt-0 \${className}\`}
+      {...props}
+    />
+  )
+);
+CardFooter.displayName = "CardFooters";
+
+export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter };`;
+
+
+const [oldCode, setOldCode] = useState(originalCode);
+const [newCode, setNewCode] = useState(modifiedCode);
 
   return (
     <div className="p-3 md:p-4 space-y-3 sticky top-0">
@@ -168,11 +339,28 @@ export function TimelineBuild({ selection, showHeader = false }: TimelineBuildPr
                       <Copy className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <pre className="m-0 p-3 text-xs leading-5 overflow-auto max-h-[55vh] bg-[#b8d8bf] text-[#1B2A1E] border-t border-[#a7c9af]">
-                    <code data-language={getLanguage(displayPath)}>
-                      {file.content || "No code available for this file."}
-                    </code>
-                  </pre>
+              <div className="border-t border-[var(--n0-border-primary)]">
+               <DiffEditor
+                  height="300px"
+                  theme="fileGreenTheme"
+                  original={oldCode}
+                  modified={newCode}
+                  language="typescript"
+                  onMount={handleTheme}
+                  options={{
+                    readOnly: true,
+                    minimap: { enabled: false },
+                    renderSideBySide: false,
+                    renderIndicators: true,
+                    ignoreTrimWhitespace: false,
+                    fontSize: 13,
+                    lineNumbers: "on",
+                    wordWrap: "on",
+                    scrollBeyondLastLine: false,
+                    automaticLayout: true,
+                  }}
+                />
+              </div>
                 </div>
               ) : null}
             </article>
