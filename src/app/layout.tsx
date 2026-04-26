@@ -9,6 +9,7 @@ import "./globals.scss";
 import StyledComponentsRegistry from "@/lib/registry";
 import { NotificationProvider } from "@/components/Notification/NotificationProvider";
 import { ConsoleConfig } from "@/components/common/ConsoleConfig";
+import { PreviewFlagBootstrap } from "@/components/common/PreviewFlagBootstrap";
 import CookieProvider from "@/components/cookies/CookieProvider";
 import {
   CONSENT_COOKIE_NAME,
@@ -169,6 +170,7 @@ export default async function RootLayout({
         className={`${StackSansNotch.variable} ${StackSansHeadline.variable} ${geistSans.variable}  antialiased  `}
       >
         <ConsoleConfig />
+        <PreviewFlagBootstrap />
         <StyledComponentsRegistry>
           <NotificationProvider />
           <CookieProvider initialConsent={initialConsent}>

@@ -13,10 +13,8 @@ import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
 import { trackableTransformer } from "@/ast/pipeline/trackableTransformer";
 import traverse from "@babel/traverse";
 import { injectPreviewBridge } from "@/lib/preview-bridge";
-import {
-  buildPreviewProxyUrl,
-  isLikelyAbsoluteHttpUrl,
-} from "@/lib/preview-proxy";
+import { isLikelyAbsoluteHttpUrl } from "@/lib/preview-proxy";
+import { isWebContainerFallbackEnabled } from "@/lib/preview-flags";
 
 export type PromptHistorySnapshot = {
   chat: ChatTimelineItem[] | null;
@@ -290,15 +288,14 @@ export async function replaySnapshot(
       snapshotPreviewUrl && isLikelyAbsoluteHttpUrl(snapshotPreviewUrl)
         ? snapshotPreviewUrl
         : null;
-    const resolvedPreviewUrl =
-      rawPreviewUrl && projectId
-        ? buildPreviewProxyUrl(projectId, rawPreviewUrl) ?? snapshotPreviewUrl
-        : snapshotPreviewUrl;
+    const resolvedPreviewUrl = rawPreviewUrl ?? snapshotPreviewUrl;
     const currentPreviewStatus = previewStore?.status;
     const isDevServerRunning =
       currentPreviewStatus === "ready" || currentPreviewStatus === "starting";
 
-    if (resolvedPreviewUrl && isDevServerRunning) {
+    const isFallbackEnabled = isWebContainerFallbackEnabled();
+
+    if (resolvedPreviewUrl && isDevServerRunning && isFallbackEnabled) {
       // Dev server is running, update files in WebContainer and use existing preview URL
       // Mount files to WebContainer so dev server picks up changes via HMR
       try {
@@ -365,18 +362,27 @@ export async function replaySnapshot(
       }
     } else if (resolvedPreviewUrl) {
       // Preview URL exists but dev server is not running, set URL directly
-      previewStore?.setRawPreviewUrl(rawPreviewUrl);
-      previewStore?.setPreviewUrl(resolvedPreviewUrl);
+      if (projectId) {
+        previewStore?.setPreviewForProject(projectId, resolvedPreviewUrl, rawPreviewUrl);
+      } else {
+        previewStore?.setRawPreviewUrl(rawPreviewUrl);
+        previewStore?.setPreviewUrl(resolvedPreviewUrl);
+      }
       previewStore?.setStatus("ready");
       console.log(
         "[replay-service] Preview URL restored (dev server not running)"
       );
-    } else if (filesystemMap.size > 0) {
+    } else if (filesystemMap.size > 0 && isFallbackEnabled) {
       // No preview URL but we have code, rebuild preview
       console.log("[replay-service] Rebuilding preview with code files");
       previewStore?.buildPreview(filesystemMap).catch((error) => {
         console.error("[replay-service] Failed to build preview:", error);
       });
+    } else if (filesystemMap.size > 0) {
+      previewStore?.setStatus("idle");
+      console.log(
+        "[replay-service] No preview URL and WebContainer fallback disabled; staying idle"
+      );
     }
   } else {
     // No code in snapshot, just handle preview URL if available
@@ -386,13 +392,14 @@ export async function replaySnapshot(
       snapshotPreviewUrl && isLikelyAbsoluteHttpUrl(snapshotPreviewUrl)
         ? snapshotPreviewUrl
         : null;
-    const resolvedPreviewUrl =
-      rawPreviewUrl && projectId
-        ? buildPreviewProxyUrl(projectId, rawPreviewUrl) ?? snapshotPreviewUrl
-        : snapshotPreviewUrl;
+    const resolvedPreviewUrl = rawPreviewUrl ?? snapshotPreviewUrl;
     if (resolvedPreviewUrl) {
-      previewStore?.setRawPreviewUrl(rawPreviewUrl);
-      previewStore?.setPreviewUrl(resolvedPreviewUrl);
+      if (projectId) {
+        previewStore?.setPreviewForProject(projectId, resolvedPreviewUrl, rawPreviewUrl);
+      } else {
+        previewStore?.setRawPreviewUrl(rawPreviewUrl);
+        previewStore?.setPreviewUrl(resolvedPreviewUrl);
+      }
       previewStore?.setStatus("ready");
     }
   }

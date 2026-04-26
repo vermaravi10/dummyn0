@@ -15,6 +15,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronUp,
+  Check,
   Code2,
   Database,
   ExternalLink,
@@ -31,7 +32,6 @@ import {
   ChevronsUpDown 
 } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Project } from "./types";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -59,6 +59,7 @@ import { DesktopGitIntegration } from "./GitIntegrationUI";
 import { DesktopShareProject } from "./ShareProjectUI";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { ProjectSideNavPanel } from "./ProjectSideNavPanel";
+import { isWebContainerFallbackEnabled } from "@/lib/preview-flags";
 
 // Transform API format back to builder format for replay
 function transformApiToBuilderSnapshot(
@@ -257,6 +258,7 @@ export function DesktopPlaygroundHeader({
   } = usePlaygroundStore();
   const { filesystem, getFilesystemSnapshot, openOnlyFile } = useCodeStore();
   const { previewUrl, status, buildPreview } = usePreviewStore();
+  const webContainerFallbackEnabled = isWebContainerFallbackEnabled();
   const [userInitials, setUserInitials] = useState<string>("U");
   const isFetchingRef = useRef(false);
 
@@ -396,7 +398,10 @@ export function DesktopPlaygroundHeader({
   // `prj_*` projects the backend hasn't persisted to the listing yet).
   const displayedWorkspaceProjects = useMemo(() => {
     const list = [...workspaceProjects];
-    if (activeProjectId && !list.some((entry) => entry.id === activeProjectId)) {
+    if (
+      activeProjectId &&
+      !list.some((entry) => entry.id === activeProjectId)
+    ) {
       list.unshift({
         id: activeProjectId,
         name: project.name ?? null,
@@ -585,8 +590,15 @@ export function DesktopPlaygroundHeader({
     >
       {/* Left Section - Matches chat panel width (380px) */}
       <div className="flex items-center gap-2 justify-self-start w-[380px] min-w-[380px]">
-        {/* Logo */}
-        <Link href="/" className="flex items-center flex-shrink-0">
+        {/* Logo -> opens project side drawer */}
+        <button
+          type="button"
+          className="flex items-center flex-shrink-0 rounded-md p-1 transition-colors hover:bg-[var(--n0-bg-hover)]"
+          aria-label="Open project navigation"
+          aria-expanded={isProjectNavOpen}
+          aria-controls="project-side-nav-panel"
+          onClick={() => setIsProjectNavOpen((prev) => !prev)}
+        >
           <Image
             src={assetPath("/assets/YottaLogo.svg")}
             width={40}
@@ -594,7 +606,7 @@ export function DesktopPlaygroundHeader({
             alt="N0 Logo"
             className="h-6 w-auto"
           />
-        </Link>
+        </button>
 
         {/* Workspace Avatar — shows the first letter of the current
          * workspace's name (e.g. "Y" for "Yotta"). Static / non-interactive. */}
@@ -610,18 +622,15 @@ export function DesktopPlaygroundHeader({
           {workspaceInitial}
         </div>
 
-        {/* Project Dropdown — lists every project in the current workspace
-         * so the user can jump between sibling projects from the header. */}
-        {/* <DropdownMenu>
+        {/* Project dropdown -> recent projects list (mobile-style) */}
+        <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-sm font-medium text-[var(--n0-text-primary)] min-w-0 flex-1 max-w-full"
+              className="flex min-w-0 max-w-full flex-1 items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-[var(--n0-text-primary)] transition-colors hover:bg-[var(--n0-bg-hover)]"
             >
-              <span className="truncate block" title={displayedProjectName}>
-                {displayedProjectName}
-              </span>
-              <ChevronDown className="w-4 h-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
+              <span className="truncate block">{project.name}</span>
+              <ChevronDown className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -629,25 +638,21 @@ export function DesktopPlaygroundHeader({
             sideOffset={6}
             className="w-72 max-h-80 overflow-y-auto rounded-lg border border-[var(--n0-border-primary)] bg-white p-1.5 shadow-[0_12px_32px_rgba(32,46,60,0.14)]"
           >
-            <div className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--n0-text-secondary)]">
-              {currentWorkspace?.name
-                ? `${currentWorkspace.name} · Projects`
-                : "Projects"}
-            </div>
-            {displayedWorkspaceProjects.length === 0 ? (
+            {recentWorkspaceProjects.length === 0 ? (
               <DropdownMenuItem
                 disabled
                 className="text-sm text-[var(--n0-text-secondary)] focus:bg-transparent"
               >
                 {isLoadingWorkspaceProjects
                   ? "Loading projects…"
-                  : "No projects in this workspace"}
+                  : "No recent projects yet."}
               </DropdownMenuItem>
             ) : (
               <>
-                {displayedWorkspaceProjects.map((workspaceProject) => {
-                  const isActive = workspaceProject.id === activeProjectId;
-                  const label = workspaceProject.name?.trim();
+                {recentWorkspaceProjects.map((workspaceProject) => {
+                  const isActive = workspaceProject.id === project?.id;
+                  const label =
+                    workspaceProject.name?.trim() || workspaceProject.id;
                   return (
                     <DropdownMenuItem
                       key={workspaceProject.id}
@@ -659,19 +664,10 @@ export function DesktopPlaygroundHeader({
                         isActive && "bg-[var(--n0-bg-hover)] font-medium",
                       )}
                     >
-                      <span className="flex w-full items-center gap-2 min-w-0">
-                        <span className="flex min-w-0 flex-col flex-1">
-                          {label ? (
-                            <span className="truncate">{label}</span>
-                          ) : null}
-                          <span className="truncate text-[11px] text-[var(--n0-text-secondary)]">
-                            {workspaceProject.id}
-                          </span>
-                        </span>
+                      <span className="flex w-full items-center gap-2">
+                        <span className="flex-1 truncate">{label}</span>
                         {isActive ? (
-                          <span className="text-[10px] uppercase tracking-wide text-[var(--n0-text-secondary)]">
-                            Current
-                          </span>
+                          <Check className="h-3.5 w-3.5 flex-shrink-0 text-[var(--n0-text-secondary)]" />
                         ) : null}
                       </span>
                     </DropdownMenuItem>
@@ -688,19 +684,7 @@ export function DesktopPlaygroundHeader({
               </>
             )}
           </DropdownMenuContent>
-        </DropdownMenu> */}
-
-        {/* Project Trigger -> custom fixed side nav panel */}
-        <button
-          type="button"
-          className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-[var(--n0-text-primary)] transition-colors hover:bg-[var(--n0-bg-hover)] min-w-0 flex-1 max-w-full"
-          aria-expanded={isProjectNavOpen}
-          aria-controls="project-side-nav-panel"
-          onClick={() => setIsProjectNavOpen((prev) => !prev)}
-        >
-          <span className="truncate block">{project.name}</span>
-          <ChevronDown className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
-        </button>
+        </DropdownMenu>
         <ProjectSideNavPanel
           open={isProjectNavOpen}
           workspaceName={currentWorkspace?.name ?? null}
@@ -958,6 +942,12 @@ export function DesktopPlaygroundHeader({
           <button
             type="button"
             onClick={async () => {
+              if (!webContainerFallbackEnabled) {
+                console.info(
+                  "[DesktopPlaygroundHeader] WebContainer fallback disabled; rebuild is unavailable",
+                );
+                return;
+              }
               if (!filesystem) {
                 console.warn(
                   "[DesktopPlaygroundHeader] No filesystem available for rebuild",
@@ -978,6 +968,7 @@ export function DesktopPlaygroundHeader({
               await buildPreview(snapshot, 1);
             }}
             disabled={
+              !webContainerFallbackEnabled ||
               status === "booting" ||
               status === "installing" ||
               status === "starting" ||
@@ -988,12 +979,15 @@ export function DesktopPlaygroundHeader({
               status === "booting" ||
                 status === "installing" ||
                 status === "starting" ||
+                !webContainerFallbackEnabled ||
                 !filesystem
                 ? "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50"
                 : "text-[var(--n0-text-secondary)] hover:bg-white/50 hover:text-[var(--n0-text-primary)]",
             )}
             title={
-              !filesystem
+              !webContainerFallbackEnabled
+                ? "WebContainer fallback is disabled"
+                : !filesystem
                 ? "No filesystem available"
                 : status === "booting" ||
                     status === "installing" ||

@@ -12,8 +12,7 @@ import { useCodeStore } from "@/stores/code-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
-import { withPreviewCacheBust } from "@/lib/preview-url";
-import { buildPreviewProxyUrl, isValidPreviewTargetUrl } from "@/lib/preview-proxy";
+import { isValidPreviewTargetUrl } from "@/lib/preview-proxy";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 const DEFAULT_MODEL = "gpt";
@@ -907,23 +906,17 @@ export function useSSE(projectId: string): {
                 deployedUrl,
               );
             } else if (deployedUrl) {
-              const proxiedPreviewUrl = buildPreviewProxyUrl(
-                projectId,
-                deployedUrl,
-              );
-              if (!proxiedPreviewUrl) {
-                addError({
-                  scope: "build",
-                  message: "Could not build preview proxy URL.",
-                });
+              if (projectId) {
+                usePreviewStore
+                  .getState()
+                  .setPreviewForProject(projectId, deployedUrl, deployedUrl);
               } else {
-                const freshPreviewUrl = withPreviewCacheBust(proxiedPreviewUrl);
                 usePreviewStore.getState().setRawPreviewUrl(deployedUrl);
-                usePreviewStore.getState().setPreviewUrl(freshPreviewUrl);
-                usePreviewStore.getState().setStatus("ready");
-                usePreviewStore.getState().setError(null);
-                setPreviewUrl(freshPreviewUrl);
+                usePreviewStore.getState().setPreviewUrl(deployedUrl);
               }
+              usePreviewStore.getState().setStatus("ready");
+              usePreviewStore.getState().setError(null);
+              setPreviewUrl(deployedUrl);
             } else {
               console.warn(
                 "[useSSE] stream.complete received without deployed_url/deployment.url",

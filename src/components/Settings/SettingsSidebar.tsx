@@ -35,7 +35,8 @@ export function SettingsSidebar({
   );
 
   return (
-    <div className="w-[230px] border-r border-[var(--n0-border-secondary)] bg-white flex-shrink-0 h-full overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
+    <div className="relative w-[230px] border-r border-[var(--n0-border-secondary)] bg-white flex-shrink-0 h-full overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
+      <div className="pointer-events-none sticky top-0 z-10 h-4 bg-white" />
       <div className="py-[20px] px-[14px] space-y-5 min-h-full">
         {/* PROJECTS Section */}
         {settingsSidebarConfig
@@ -233,6 +234,7 @@ export function SettingsSidebar({
             </div>
           ))}
       </div>
+      <div className="pointer-events-none sticky bottom-0 z-10 h-4 bg-white" />
     </div>
   );
 }

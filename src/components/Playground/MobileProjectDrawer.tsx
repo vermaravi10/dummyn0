@@ -366,10 +366,8 @@ export function MobileProjectDrawer({
                     const isActive = project.id === currentProjectId;
                     const label = project.name?.trim() || "Untitled project";
                     return (
-                      <button
+                      <div
                         key={project.id}
-                        type="button"
-                        onClick={() => handleProjectClick(project.id)}
                         className={cn(
                           "flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-[var(--n0-text-primary)] transition-colors",
                           isActive
@@ -385,7 +383,7 @@ export function MobileProjectDrawer({
                         {isActive ? (
                           <Check className="h-3.5 w-3.5 flex-shrink-0 text-[var(--n0-text-secondary)]" />
                         ) : null}
-                      </button>
+                      </div>
                     );
                   })
                 )}
@@ -451,14 +449,7 @@ export function MobileProjectDrawer({
 
           <div className="mt-3 flex items-center justify-between px-1">
             <div className="flex items-center gap-1">
-              <FooterIconButton
-                ariaLabel="Settings"
-                icon={Settings}
-                onClick={() => {
-                  close();
-                  onSettingsClick?.();
-                }}
-              />
+              <FooterIconButton ariaLabel="Settings" icon={Settings} />
               <FooterIconButton ariaLabel="Help" icon={HelpCircle} />
               <FooterIconButton ariaLabel="Downloads" icon={Download} />
             </div>
