@@ -62,7 +62,7 @@ const asStr = (v: unknown) =>
   typeof v === "string" && v.trim() ? v : null;
 
 const unwrap = <T>(v: ConsentApiEnvelope<T> | T): T =>
-  isRecord(v) && "data" in v ? (v as any).data ?? v : v;
+  isRecord(v) && "data" in v ? (v as any).data ?? v : v as any;
 
 const buildQuery = (cookieId: string) => {
   const q = new URLSearchParams();
