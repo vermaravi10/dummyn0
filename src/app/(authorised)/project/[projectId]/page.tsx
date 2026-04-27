@@ -22,7 +22,9 @@ import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SettingsMenuItemId } from "@/components/Settings/menu-config";
 import { auth } from "@/lib/auth/auth-service";
+import { useUserStore } from "@/stores/user.store";
 import { useRouter } from "next/navigation";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 interface ProjectPageProps {
   params: Promise<{ projectId: string }>;
@@ -107,6 +109,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   >(undefined);
   const [settingsModalInstanceKey, setSettingsModalInstanceKey] = useState(0);
   const [settingsDrawerInstanceKey, setSettingsDrawerInstanceKey] = useState(0);
+  const clearUser = useUserStore((state) => state.clearUser);
   const router = useRouter();
   const [projectId, setProjectId] = useState<string>("");
   const [project, setProject] = useState<ReturnType<
@@ -310,9 +313,12 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       await auth.logout();
     } catch (err) {
       console.warn("Logout error", err);
+    } finally {
+      sessionBoundary.auth.logout();
+      clearUser();
+      notifyKey("auth.logout.success");
+      router.push("/");
     }
-    notifyKey("auth.logout.success");
-    router.push("/");
   };
 
   const handleSettingsClick = () => {

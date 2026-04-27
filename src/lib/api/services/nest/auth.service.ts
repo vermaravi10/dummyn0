@@ -24,27 +24,9 @@ type OnboardingFlow = {
 
 let authListenerInitialized = false;
 
-const LOGOUT_REVOKE_FAILURE_EVENT = "n0-auth-logout-revoke-failed";
-
 const initAuthListener = () => {
   if (authListenerInitialized || typeof window === "undefined") return;
   authListenerInitialized = true;
-};
-
-const emitLogoutRevokeFailure = (error: unknown) => {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(
-    new CustomEvent(LOGOUT_REVOKE_FAILURE_EVENT, {
-      detail: {
-        scope: "auth.logout",
-        action: "revoke_failed",
-        error:
-          error instanceof Error
-            ? { name: error.name, message: error.message }
-            : { message: String(error) },
-      },
-    })
-  );
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -541,20 +523,6 @@ export const createNestAuthService = (http: HttpClient) => ({
 
   async logout() {
     initAuthListener();
-    const accessToken = sessionBoundary.auth.getAccessToken();
-    const refreshToken = sessionBoundary.storage.getItem(
-      sessionBoundary.storage.keys.refreshToken
-    );
-
-    if (accessToken && refreshToken) {
-      try {
-        await http.post(NEST_ENDPOINTS.auth.logout, { refreshToken });
-      } catch (error) {
-        console.error("[Auth] logout revoke failed, clearing local session", error);
-        emitLogoutRevokeFailure(error);
-      }
-    }
-
     clearStoredSession();
     const { clearPlaygroundStores } = await import("@/lib/store-cleanup");
     clearPlaygroundStores();

@@ -240,7 +240,7 @@ const unauthorizedInterceptor: ErrorInterceptor = async (
     request.headers?.["x-n0-auth-retried"] === "1" ||
     request.headers?.["X-N0-Auth-Retried"] === "1";
   const isRefreshPath = request.path.includes(NEST_ENDPOINTS.auth.refresh);
-  const isAuthLogoutPath = request.path.includes(NEST_ENDPOINTS.auth.logout);
+  const isAuthLogoutPath = request.path.includes("/logout");
   const isAuthLoginPath = request.path.includes(NEST_ENDPOINTS.auth.login);
   const hasRefreshToken = Boolean(
     sessionBoundary.storage.getItem(sessionBoundary.storage.keys.refreshToken),

@@ -42,6 +42,7 @@ export function Header() {
   const [settingsDrawerOpen, setSettingsDrawerOpen] = useState(false);
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
   const setUser = useUserStore((state) => state.setUser);
+  const clearUser = useUserStore((state) => state.clearUser);
   const {
     setWorkspaces,
     clearWorkspaces,
@@ -377,9 +378,12 @@ export function Header() {
                     await auth.logout();
                   } catch (err) {
                     console.warn("Logout error", err);
+                  } finally {
+                    sessionBoundary.auth.logout();
+                    clearUser();
+                    setUserLoggedIn(false);
+                    notifyKey("auth.logout.success");
                   }
-                  setUserLoggedIn(false);
-                  notifyKey("auth.logout.success");
                 }}
                 onCreateWorkspace={() => setCreateWorkspaceOpen(true)}
               />
@@ -500,15 +504,15 @@ export function Header() {
                       openSettingsSurface();
                       setMobileMenuOpen(false);
                     }}
-                    onSignOut={async () => {
-                      try {
-                        await auth.logout();
-                      } catch (err) {
-                        console.warn("Logout error", err);
-                      }
-                      setUserLoggedIn(false);
+                    onSignOut={() => {
+                      auth.logout().finally(() => {
+                        sessionBoundary.auth.logout();
+                        clearUser();
+                        setUserLoggedIn(false);
+                        setMobileMenuOpen(false);
+                        notifyKey("auth.logout.success");
+                      });
                       setMobileMenuOpen(false);
-                      notifyKey("auth.logout.success");
                     }}
                     onCreateWorkspace={() => {
                       setCreateWorkspaceOpen(true);
