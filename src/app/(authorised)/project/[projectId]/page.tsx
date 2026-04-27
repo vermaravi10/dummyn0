@@ -116,6 +116,12 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     mobileView,
     isChatSidebarOpen,
     currentPromptValue,
+    messages,
+    progressInstances,
+    editTimelineInstances,
+    suggestions,
+    errors,
+    questions,
     setCurrentPromptValue,
     setDesktopContentView,
     setProjectId: setStoreProjectId,
@@ -125,7 +131,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     promptHistory,
   } = usePlaygroundStore();
   const restorePreviewForProject = usePreviewStore(
-    (state) => state.restorePreviewForProject
+    (state) => state.restorePreviewForProject,
   );
 
   // Track if we've already started the initial stream
@@ -165,7 +171,12 @@ export default function ProjectPage({ params }: ProjectPageProps) {
 
       prevProjectIdRef.current = currentProjectId;
     });
-  }, [params, restorePreviewForProject, setStoreProjectId, setDesktopContentView]);
+  }, [
+    params,
+    restorePreviewForProject,
+    setStoreProjectId,
+    setDesktopContentView,
+  ]);
 
   // Seed flow starts on a temporary `prj_*` route and later receives a real
   // project UUID from stream context. Keep stream alive by updating URL with
@@ -201,6 +212,15 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   useEffect(() => {
     if (!effectiveProjectId || isStreaming || currentPromptValue) return;
     if (hasReplayedHistoryRef.current) return;
+    const hasLocalChatState =
+      messages.length > 0 ||
+      questions.length > 0 ||
+      suggestions.length > 0 ||
+      errors.length > 0 ||
+      progressInstances.length > 0 ||
+      editTimelineInstances.length > 0;
+    // Preserve the current in-progress chat UI across page reloads.
+    if (hasLocalChatState) return;
 
     const latest = promptHistory?.[0];
     if (!latest?.storage_data) return;
@@ -209,7 +229,18 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       console.error("[ProjectPage] Failed to replay history:", error);
     });
     hasReplayedHistoryRef.current = true;
-  }, [effectiveProjectId, isStreaming, currentPromptValue, promptHistory]);
+  }, [
+    effectiveProjectId,
+    isStreaming,
+    currentPromptValue,
+    promptHistory,
+    messages,
+    questions,
+    suggestions,
+    errors,
+    progressInstances,
+    editTimelineInstances,
+  ]);
 
   // Auto-start SSE with initial prompt when project loads
   useEffect(() => {
@@ -272,7 +303,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
 
   const openSettingsSurface = (
     itemId: SettingsMenuItemId | undefined,
-    mode: "auto" | "modal" | "drawer" = "auto"
+    mode: "auto" | "modal" | "drawer" = "auto",
   ) => {
     const shouldUseDrawer = mode === "drawer" || (mode === "auto" && isMobile);
     setSettingsTargetItem(itemId);
