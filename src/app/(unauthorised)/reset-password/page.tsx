@@ -3,10 +3,8 @@
 import { PasswordRequirementsMessage } from "@/components/Auth/PasswordRequirements";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
-import {
-  getPasswordRequirements,
-  passesPasswordExitGate,
-} from "@/lib/validation";
+import { getPasswordRequirements } from "@/lib/validation";
+import { passesPasswordExitGate } from "@/lib/password-strength";
 import { ArrowLeft, Check, OctagonAlert } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
