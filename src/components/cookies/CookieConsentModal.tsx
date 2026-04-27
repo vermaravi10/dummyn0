@@ -68,16 +68,16 @@ export default function CookieConsentModal() {
   const preferencesOpen = modalView === "preferences";
 
   return (
-    <Dialog open={modalOpen} onOpenChange={() => {}}>
+    <Dialog open={modalOpen} onOpenChange={() => {}} modal={false}>
       <DialogContent
         showCloseButton={false}
         className={cn(
           COOKIE_MODAL_CLASS_NAMES.contentBase,
         )}
-        overlayClassName={COOKIE_MODAL_CLASS_NAMES.overlay}
-        onPointerDownOutside={(event) => event.preventDefault()}
-        onInteractOutside={(event) => event.preventDefault()}
-        onEscapeKeyDown={(event) => event.preventDefault()}
+        overlayClassName={cn(
+          COOKIE_MODAL_CLASS_NAMES.overlay,
+          "pointer-events-none bg-transparent"
+        )}
       >
         <DialogHeader
           className={cn(
