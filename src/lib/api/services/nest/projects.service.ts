@@ -17,7 +17,12 @@ import {
   requireNonEmptyString,
   unwrapData,
 } from "@/lib/api/services/nest/common";
+import { createReadDedupe } from "@/lib/api/services/nest/read-dedupe";
 import { useWorkspaceStore } from "@/stores/workspace.store";
+const READ_DEDUPE_WINDOW_MS = 1200;
+const projectKnowledgeReadDedupe = createReadDedupe<ProjectKnowledge>(
+  READ_DEDUPE_WINDOW_MS
+);
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -204,15 +209,18 @@ export const createNestProjectService = (http: HttpClient) => ({
       workspaceId,
       NEST_API_ERROR_MESSAGES.workspaceIdRequired
     );
-    const payload = await http.post<unknown>(NEST_ENDPOINTS.projects.knowledgeGet, {
-        projectId: normalizedProjectId,
-        workspaceId: normalizedWorkspaceId,
-      }, {
-        headers: requireAuthorizationHeaders(),
-      });
-    const record = (payload ?? {}) as Record<string, unknown>;
-    const data = ("data" in record ? record.data : record) as unknown;
-    return normalizeProjectKnowledge(data, normalizedProjectId);
+    const cacheKey = `${normalizedWorkspaceId}:${normalizedProjectId}`;
+    return projectKnowledgeReadDedupe.run(cacheKey, async () => {
+      const payload = await http.post<unknown>(NEST_ENDPOINTS.projects.knowledgeGet, {
+          projectId: normalizedProjectId,
+          workspaceId: normalizedWorkspaceId,
+        }, {
+          headers: requireAuthorizationHeaders(),
+        });
+      const record = (payload ?? {}) as Record<string, unknown>;
+      const data = ("data" in record ? record.data : record) as unknown;
+      return normalizeProjectKnowledge(data, normalizedProjectId);
+    });
   },
 
   async updateProjectKnowledge(

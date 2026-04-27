@@ -8,6 +8,7 @@ import { NEST_ENDPOINTS } from "@/lib/api/endpoints/endpoints";
 import type { HttpClient } from "@/lib/api/client/http-client";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { unwrapData } from "@/lib/api/services/nest/common";
+import { createReadDedupe } from "@/lib/api/services/nest/read-dedupe";
 import { useUserStore } from "@/stores/user.store";
 
 type SessionEnvelope = { session: Session };
@@ -21,10 +22,18 @@ type OnboardingFlow = {
   key: string;
   questions: Array<{ key: string } & Record<string, unknown>>;
 };
+type OnboardingCurrentResponse = {
+  data: {
+    flow: OnboardingFlow;
+    session: OnboardingSession;
+  };
+};
 
 let authListenerInitialized = false;
 
 const LOGOUT_REVOKE_FAILURE_EVENT = "n0-auth-logout-revoke-failed";
+const sessionReadDedupe = createReadDedupe<AuthResponse>(1200);
+const onboardingReadDedupe = createReadDedupe<OnboardingCurrentResponse>(1200);
 
 const initAuthListener = () => {
   if (authListenerInitialized || typeof window === "undefined") return;
@@ -45,6 +54,11 @@ const emitLogoutRevokeFailure = (error: unknown) => {
       },
     })
   );
+};
+
+const clearAuthReadCache = () => {
+  sessionReadDedupe.clear();
+  onboardingReadDedupe.clear();
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -223,6 +237,7 @@ const persistSession = (session: Session | null, tokenType: "email" | "oauth" = 
 };
 
 const clearStoredSession = () => {
+  clearAuthReadCache();
   sessionBoundary.auth.logout({ emit: false });
   useUserStore.getState().clearUser();
   sessionBoundary.events.emitAuthChanged();
@@ -298,19 +313,21 @@ const parseOnboardingFlow = (
 
 export const createNestAuthService = (http: HttpClient) => ({
   async getOnboardingCurrent() {
-    const payload = await http.get<{ data?: Record<string, unknown> }>(
-      NEST_ENDPOINTS.auth.onboardingCurrent,
-      {
-        headers: getAuthHeader(),
-      }
-    );
-    const data = unwrapData(payload) as Record<string, unknown>;
-    return {
-      data: {
-        flow: parseOnboardingFlow(data.flow, data.questions),
-        session: parseOnboardingSession(data.session),
-      },
-    };
+    return onboardingReadDedupe.run("auth:onboarding-current", async () => {
+      const payload = await http.get<{ data?: Record<string, unknown> }>(
+        NEST_ENDPOINTS.auth.onboardingCurrent,
+        {
+          headers: getAuthHeader(),
+        }
+      );
+      const data = unwrapData(payload) as Record<string, unknown>;
+      return {
+        data: {
+          flow: parseOnboardingFlow(data.flow, data.questions),
+          session: parseOnboardingSession(data.session),
+        },
+      } as OnboardingCurrentResponse;
+    });
   },
 
   async saveOnboardingCurrent(input: {
@@ -397,6 +414,7 @@ export const createNestAuthService = (http: HttpClient) => ({
 
   async login(email: string, password: string): Promise<AuthResponse> {
     initAuthListener();
+    clearAuthReadCache();
     const payload = await http.post<AuthResponse | { data: SessionEnvelope } | Record<string, unknown>>(
       NEST_ENDPOINTS.auth.login,
       { email, password }
@@ -419,6 +437,7 @@ export const createNestAuthService = (http: HttpClient) => ({
 
   async signup(email: string, password: string, name?: string): Promise<AuthResponse> {
     initAuthListener();
+    clearAuthReadCache();
     const payload = await http.post<AuthResponse | { data: SessionEnvelope } | Record<string, unknown>>(
       NEST_ENDPOINTS.auth.signup,
       {
@@ -463,6 +482,7 @@ export const createNestAuthService = (http: HttpClient) => ({
 
   async oauthExchange(code: string): Promise<AuthResponse> {
     initAuthListener();
+    clearAuthReadCache();
     const payload = await http.post<
       AuthResponse | { data: SessionEnvelope } | Record<string, unknown>
     >(NEST_ENDPOINTS.auth.oauthExchange, { code });
@@ -541,6 +561,7 @@ export const createNestAuthService = (http: HttpClient) => ({
 
   async logout() {
     initAuthListener();
+    clearAuthReadCache();
     const accessToken = sessionBoundary.auth.getAccessToken();
     const refreshToken = sessionBoundary.storage.getItem(
       sessionBoundary.storage.keys.refreshToken
@@ -563,18 +584,20 @@ export const createNestAuthService = (http: HttpClient) => ({
 
   async getSession(): Promise<AuthResponse> {
     initAuthListener();
-    const payload = await http.get<AuthResponse | { data: SessionEnvelope } | Record<string, unknown>>(
-      NEST_ENDPOINTS.auth.session
-    );
-    const data = unwrapData(payload);
-    const session =
-      data && typeof data === "object" && "session" in data
-        ? normalizeSession((data as SessionEnvelope).session)
-        : normalizeSession(data);
-    const tokenType =
-      sessionBoundary.auth.getTokenType()?.toLowerCase() === "oauth" ? "oauth" : "email";
-    persistSession(session, tokenType);
-    return { data: { session } } satisfies AuthResponse;
+    return sessionReadDedupe.run("auth:session", async () => {
+      const payload = await http.get<AuthResponse | { data: SessionEnvelope } | Record<string, unknown>>(
+        NEST_ENDPOINTS.auth.session
+      );
+      const data = unwrapData(payload);
+      const session =
+        data && typeof data === "object" && "session" in data
+          ? normalizeSession((data as SessionEnvelope).session)
+          : normalizeSession(data);
+      const tokenType =
+        sessionBoundary.auth.getTokenType()?.toLowerCase() === "oauth" ? "oauth" : "email";
+      persistSession(session, tokenType);
+      return { data: { session } } satisfies AuthResponse;
+    });
   },
 
   async checkProfileGate(userId?: string) {
