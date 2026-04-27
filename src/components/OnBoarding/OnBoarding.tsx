@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 import { auth } from "@/lib/auth/auth-service";
 import { notify } from "@/lib/notify";
-import { AlertOctagon, BatteryFull, Loader2, Signal, Wifi } from "lucide-react";
+import { AlertOctagon, Loader2 } from "lucide-react";
 import { useUserStore } from "@/stores/user.store";
 import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
@@ -562,15 +562,6 @@ export function OnBoarding() {
 
       <div className="n0-auth-mobile-surface h-full overflow-y-auto md:hidden">
         <div className="mx-auto w-full max-w-[375px] px-4 pb-28 pt-3">
-          <div className="flex items-center justify-between px-1 text-[10px] leading-none text-[#111827]">
-            <span>12:30</span>
-            <div className="inline-flex items-center gap-1">
-              <Signal className="h-[10px] w-[10px]" strokeWidth={2.1} />
-              <Wifi className="h-[10px] w-[10px]" strokeWidth={2.1} />
-              <BatteryFull className="h-[10px] w-[10px]" strokeWidth={2.1} />
-            </div>
-          </div>
-
           <div className="mt-6 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <button

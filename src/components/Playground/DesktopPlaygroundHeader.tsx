@@ -404,7 +404,9 @@ export function DesktopPlaygroundHeader({
   const setCurrentProjectName = useProjectStore(
     (state) => state.setCurrentProjectName,
   );
-  const currentProjectName = useProjectStore((state) => state.currentProjectName);
+  const currentProjectName = useProjectStore(
+    (state) => state.currentProjectName,
+  );
 
   const currentWorkspace = useMemo(
     () =>
