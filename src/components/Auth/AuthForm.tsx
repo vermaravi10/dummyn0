@@ -6,9 +6,9 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import {
   getPasswordRequirements,
-  passesPasswordExitGate,
   validateEmail,
 } from "@/lib/validation";
+import { passesPasswordExitGate } from "@/lib/password-strength";
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
 import Link from "next/link";
@@ -246,7 +246,7 @@ export function AuthForm({
       ? "Sign Up with Apple"
       : "Log In with Apple";
   const githubLabel = isSignup ? "Sign Up with Github" : "Log In with Github";
-  const isSignupExitGateValid = passesPasswordExitGate(password);
+  const isSignupExitGateValid = isSignup ? passesPasswordExitGate(password) : true;
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[420px] px-0">

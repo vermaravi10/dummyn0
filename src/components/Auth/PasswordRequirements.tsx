@@ -1,7 +1,7 @@
 import {
-  getPasswordStrength,
   PasswordRequirements as PasswordRequirementsType,
 } from "@/lib/validation";
+import { getPasswordStrength } from "@/lib/password-strength";
 import { OctagonAlert } from "lucide-react";
 
 interface PasswordRequirementsProps {

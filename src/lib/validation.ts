@@ -1,5 +1,3 @@
-import zxcvbn from "zxcvbn";
-
 export interface PasswordRequirements {
   hasMinLength: boolean;
   hasUppercase: boolean;
@@ -58,38 +56,6 @@ export function validatePassword(pwd: string): boolean {
     requirements.hasNumber &&
     requirements.hasSpecialChar
   );
-}
-
-export function passesPasswordExitGate(pwd: string): boolean {
-  const requirements = getPasswordRequirements(pwd);
-  const score = zxcvbn(pwd || "").score;
-  return (
-    requirements.hasMinLength &&
-    requirements.hasUppercase &&
-    requirements.hasLowercase &&
-    requirements.hasNumber &&
-    requirements.hasSpecialChar &&
-    score >= 2
-  );
-}
-
-/**
- * Calculates password strength score based on character class coverage.
- * Score range: 0-4 (uppercase, lowercase, number, special character).
- */
-export function getPasswordStrength(password: string): PasswordStrength {
-  const score = zxcvbn(password || "").score;
-
-  if (score <= 1) {
-    return { score, level: "weak" };
-  }
-  if (score === 2) {
-    return { score, level: "fair" };
-  }
-  if (score === 3) {
-    return { score, level: "good" };
-  }
-  return { score, level: "strong" };
 }
 
 /**
