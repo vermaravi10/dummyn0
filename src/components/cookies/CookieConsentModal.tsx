@@ -59,7 +59,6 @@ export default function CookieConsentModal() {
   );
   const acceptAll = useCookieStore((state) => state.acceptAll);
   const closePreferences = useCookieStore((state) => state.closePreferences);
-  const consent = useCookieStore((state) => state.consent);
   const draftPreferences = useCookieStore((state) => state.draftPreferences);
   const declineAll = useCookieStore((state) => state.declineAll);
   const modalOpen = useCookieStore((state) => state.modalOpen);
@@ -67,14 +66,6 @@ export default function CookieConsentModal() {
   const openPreferences = useCookieStore((state) => state.openPreferences);
   const setDraftPreference = useCookieStore((state) => state.setDraftPreference);
   const preferencesOpen = modalView === "preferences";
-  const handleClose = () => {
-    if (!consent.consentGiven) {
-      declineAll();
-      return;
-    }
-
-    closePreferences();
-  };
 
   return (
     <Dialog open={modalOpen} onOpenChange={() => {}}>
@@ -82,9 +73,6 @@ export default function CookieConsentModal() {
         showCloseButton={false}
         className={cn(
           COOKIE_MODAL_CLASS_NAMES.contentBase,
-          // preferencesOpen
-          //   ? COOKIE_MODAL_CLASS_NAMES.contentPreferences
-          //   : COOKIE_MODAL_CLASS_NAMES.contentSummary
         )}
         overlayClassName={COOKIE_MODAL_CLASS_NAMES.overlay}
         onPointerDownOutside={(event) => event.preventDefault()}
@@ -98,7 +86,7 @@ export default function CookieConsentModal() {
           )}
         >
           <div className="flex items-start justify-between gap-4">
-            <div className="space-y-3">
+            <div className="space-y-4">
               <DialogTitle className={COOKIE_MODAL_CLASS_NAMES.title}>
                 {preferencesOpen
                   ? COOKIE_COPY.storagePreferencesTitle
@@ -106,10 +94,10 @@ export default function CookieConsentModal() {
               </DialogTitle>
               <DialogDescription className={COOKIE_MODAL_CLASS_NAMES.description}>
                 {COOKIE_COPY.bannerDescription} {" "}
-                <Link href="/" className="dark:text-[#E1E4E8]">
+                <Link href="/" className="text-inherit no-underline">
                   {preferencesOpen
-                    ? COOKIE_COPY.cookiePolicyLabel
-                    : COOKIE_COPY.privacyPolicyLabel}
+                    && COOKIE_COPY.cookiePolicyLabel
+                  }
                 </Link>
               </DialogDescription>
               {!preferencesOpen && (
@@ -126,7 +114,7 @@ export default function CookieConsentModal() {
             <button
               type="button"
               aria-label={COOKIE_COPY.closePreferencesAriaLabel}
-              onClick={handleClose}
+              onClick={closePreferences}
               className={COOKIE_MODAL_CLASS_NAMES.closeButton}
             >
               <X className="h-4 w-4 stroke-[2.25]" />
@@ -194,8 +182,7 @@ export default function CookieConsentModal() {
                   acceptDraftPreferences();
                   return;
                 }
-
-                acceptAll();
+              acceptAll();
               }}
               className={COOKIE_MODAL_CLASS_NAMES.footerAcceptButton}
             >
