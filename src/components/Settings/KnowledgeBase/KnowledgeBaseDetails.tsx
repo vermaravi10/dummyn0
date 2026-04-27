@@ -22,6 +22,14 @@ import {
 
 const toError = (error: unknown, scope: "workspace" | "project") =>
   new Error(appErrorMessage(error, { scope }));
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const toUuidOrNull = (value?: string | null) => {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return UUID_REGEX.test(trimmed) ? trimmed : null;
+};
 
 export function KnowledgeBaseDetails({
   mode = "auto",
@@ -33,15 +41,27 @@ export function KnowledgeBaseDetails({
   const projectIdFromStore = useProjectStore((state) => state.currentProjectId);
   const projectIdFromPlayground = usePlaygroundStore((state) => state.projectId);
   const isProjectRoute = pathname?.startsWith("/project/");
-  const routeProjectId = isProjectRoute
-    ? projectIdFromStore ?? projectIdFromPlayground
-    : null;
+  const routeProjectId = useMemo(() => {
+    if (!isProjectRoute || !pathname) return null;
+    const segments = pathname.split("/").filter(Boolean);
+    const lastSegment = segments[segments.length - 1] ?? null;
+    return toUuidOrNull(lastSegment);
+  }, [isProjectRoute, pathname]);
+  const resolvedProjectId = useMemo(
+    () =>
+      toUuidOrNull(projectIdFromPlayground) ??
+      toUuidOrNull(routeProjectId) ??
+      toUuidOrNull(projectIdFromStore),
+    [projectIdFromPlayground, routeProjectId, projectIdFromStore]
+  );
   const activeProjectId =
     mode === "project"
-      ? projectIdFromStore ?? projectIdFromPlayground
+      ? resolvedProjectId
       : mode === "workspace"
       ? null
-      : routeProjectId;
+      : isProjectRoute
+      ? resolvedProjectId
+      : null;
 
   const isProjectKnowledge = Boolean(
     (mode === "project" || mode === "auto") &&

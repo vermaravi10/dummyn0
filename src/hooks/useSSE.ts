@@ -11,6 +11,7 @@ import { usePlaygroundStore } from "@/stores/playground-store";
 import { useCodeStore } from "@/stores/code-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { useWorkspaceStore } from "@/stores/workspace.store";
+import { useProjectStore } from "@/stores/project.store";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
 import { isValidPreviewTargetUrl } from "@/lib/preview-proxy";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
@@ -215,6 +216,7 @@ export function useSSE(projectId: string): {
             : nextChatId;
         if (isUuid(nextProjectId)) {
           setProjectId(nextProjectId);
+          useProjectStore.getState().setCurrentProjectId(nextProjectId as string);
         }
         if (isUuid(nextChatId)) {
           setChatId(nextChatId);
