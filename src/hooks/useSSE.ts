@@ -77,6 +77,9 @@ export function useSSE(projectId: string): {
     modelFamily,
   } = usePlaygroundStore();
   const currentWorkspaceId = useWorkspaceStore((state) => state.currentWorkspaceId);
+  const setCurrentProjectName = useProjectStore(
+    (state) => state.setCurrentProjectName,
+  );
   const resolveWorkspaceId = () => {
     const store = useWorkspaceStore.getState();
     return (
@@ -839,6 +842,20 @@ export function useSSE(projectId: string): {
           };
           const finishReason = (event.payload as { finish_reason?: string })
             ?.finish_reason;
+          const projectNameFromEvent = (() => {
+            const payload =
+              event.payload && typeof event.payload === "object"
+                ? (event.payload as Record<string, unknown>)
+                : null;
+            const rawEvent = event as unknown as { project_name?: unknown };
+            if (typeof payload?.project_name === "string") {
+              return payload.project_name.trim();
+            }
+            if (typeof rawEvent.project_name === "string") {
+              return rawEvent.project_name.trim();
+            }
+            return "";
+          })();
           const isFailed = finishReason === "unknown";
           const deployedUrl =
             streamEvent.deployed_url || streamEvent.deployment?.url || null;
@@ -889,6 +906,9 @@ export function useSSE(projectId: string): {
             setCurrentPromptValue(null);
             collectedEventsRef.current = [];
           } else {
+            if (projectNameFromEvent) {
+              setCurrentProjectName(projectNameFromEvent);
+            }
             const deploymentError = streamEvent.deployment?.error;
             if (deploymentError && String(deploymentError).trim()) {
               addError({
@@ -930,11 +950,14 @@ export function useSSE(projectId: string): {
               mobileView: currentMobileView,
             } = usePlaygroundStore.getState();
 
-            if (!hasSwitchedToCodeRef.current) {
-              if (currentDesktopView === "code") {
+            if (deployedUrl) {
+              // Any fresh deployed URL should bring user back to preview and
+              // default to browser (desktop) frame first.
+              if (currentDesktopView !== "preview") {
                 setDesktopContentView("preview");
               }
-              if (currentMobileView === "code") {
+              usePlaygroundStore.getState().setDeviceView("desktop");
+              if (currentMobileView !== "preview") {
                 usePlaygroundStore.getState().setMobileView("preview");
               }
             }

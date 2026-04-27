@@ -628,6 +628,26 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     getDirtyFilesForSave,
     establishEditorSaveBaseline,
   ]);
+
+  useEffect(() => {
+    const handleHeaderCommand = (event: Event) => {
+      const command = (event as CustomEvent<{ command?: string }>).detail
+        ?.command;
+      if (command === "save") {
+        void handleSaveBuild();
+        return;
+      }
+
+      const editor = editorRef.current;
+      if (!editor || (command !== "undo" && command !== "redo")) return;
+      editor.trigger("desktop-header", command, null);
+    };
+
+    window.addEventListener("n0:code-editor-command", handleHeaderCommand);
+    return () =>
+      window.removeEventListener("n0:code-editor-command", handleHeaderCommand);
+  }, [handleSaveBuild]);
+
   const handleManualSave = useCallback(async () => {
     if (!activeTab || !activeFileNode || !editorRef.current?.getValue) return;
     try {

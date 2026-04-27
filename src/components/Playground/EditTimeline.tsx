@@ -337,6 +337,9 @@ function EditTimelineContent({
     >
       {editTimeline.map((entry) => {
         const isEditing = entry.type === "start";
+        const renderContent =
+          typeof entry.content === "string" ? entry.content : "";
+        const hasRenderableContent = renderContent.trim().length > 0;
 
         return (
           <div key={entry.id} className="space-y-2">
@@ -351,9 +354,9 @@ function EditTimelineContent({
               </span>
             </div>
 
-            {isEditing && (
+            {isEditing && hasRenderableContent && (
               <TypingCode
-                content={entry.content || ""}
+                content={renderContent}
                 filePath={entry.path || ""}
               />
             )}
