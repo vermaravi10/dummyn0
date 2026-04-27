@@ -2,6 +2,7 @@ export const NEST_ENDPOINTS = {
   auth: {
     login: "/login",
     signup: "/signup",
+    logout: "/logout",
     refresh: "/refresh",
     oauthGoogle: "/google",
     oauthGithub: "/github",
