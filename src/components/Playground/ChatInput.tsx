@@ -1,12 +1,10 @@
 "use client";
 
-import { useState, useRef, KeyboardEvent, useEffect, useMemo } from "react";
+import { useState, useRef, KeyboardEvent, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { usePlaygroundStore } from "@/stores/playground-store";
-import { usePreviewStore } from "@/stores/preview-store";
 import { useSSE } from "@/hooks/useSSE";
-import { setSelectedNodeId } from "@/ast/visual-edit";
-import { Plus, MessageSquare, Mic, Square, PencilRuler } from "lucide-react";
+import { Plus, MessageSquare, Mic, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buildAllQuestionResponses } from "@/lib/utils/question-payload";
 import { ModelFamilySelect } from "@/components/Playground/ModelFamilySelect";
@@ -20,6 +18,9 @@ interface ChatInputProps {
 
 export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const lastSubmittedPromptRef = useRef<{ text: string; at: number } | null>(
+    null,
+  );
   const [isFocused, setIsFocused] = useState(false);
   const {
     inputValue,
@@ -37,8 +38,6 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     setStreamState,
     setIsGenerating,
     setIsStreaming,
-    isVisualEditEnabled,
-    setVisualEditEnabled,
   } = usePlaygroundStore();
   const hasModalProgress = progressMode === "modal";
   const isAwaitingQuestion = streamState === "awaiting_question";
@@ -47,8 +46,6 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
   );
   const isPromptTooLong = inputValue.length > MAX_PROMPT_LENGTH;
 
-  const previewStatus = usePreviewStore((state) => state.status);
-  const isPreviewReady = previewStatus === "ready";
   // Use projectId from props or generate one
   // Line 27 - Move to useMemo or useState
   const effectiveProjectId = useMemo(
@@ -57,6 +54,22 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
   );
   const { startStream, stopStreaming, sendMessage } =
     useSSE(effectiveProjectId);
+
+  const isDuplicatePromptSubmit = (text: string) => {
+    const normalized = text.trim();
+    if (!normalized) return false;
+    const previous = lastSubmittedPromptRef.current;
+    const now = Date.now();
+    if (
+      previous &&
+      previous.text === normalized &&
+      now - previous.at < 1200
+    ) {
+      return true;
+    }
+    lastSubmittedPromptRef.current = { text: normalized, at: now };
+    return false;
+  };
 
   const handleSubmit = async () => {
     if (isAwaitingQuestion && hasChoiceQuestions) return;
@@ -97,7 +110,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
       const userInput = chatInputText || undefined;
 
       try {
-        if (chatInputText) {
+        if (chatInputText && !isDuplicatePromptSubmit(chatInputText)) {
           usePlaygroundStore.getState().addMessage({
             id: `msg_user_${Date.now()}_${Math.random()
               .toString(36)
@@ -140,6 +153,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     if (!inputValue.trim() || isGenerating) return;
 
     const prompt = inputValue.trim();
+    if (isDuplicatePromptSubmit(prompt)) return;
     setInputValue("");
 
     // Add user message
@@ -164,26 +178,6 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
   const handleStop = () => {
     stopStreaming();
   };
-
-  const handleVisualEditToggle = () => {
-    if (!isPreviewReady) {
-      setVisualEditEnabled(false);
-      setSelectedNodeId(null);
-      return;
-    }
-
-    const nextEnabled = !isVisualEditEnabled;
-    setVisualEditEnabled(nextEnabled);
-    if (!nextEnabled) {
-      setSelectedNodeId(null);
-    }
-  };
-
-  useEffect(() => {
-    if (isPreviewReady || !isVisualEditEnabled) return;
-    setVisualEditEnabled(false);
-    setSelectedNodeId(null);
-  }, [isPreviewReady, isVisualEditEnabled, setVisualEditEnabled]);
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -271,30 +265,6 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
             <span>Discuss</span>
           </button> */}
 
-            <button
-              type="button"
-              onClick={handleVisualEditToggle}
-              disabled={!isPreviewReady}
-              className={cn(
-                "h-8 inline-flex items-center gap-1.5 px-3 rounded-full border transition-colors text-sm",
-                isVisualEditEnabled
-                  ? "border-[#435260] bg-[#F0F5FA] text-[#192028]"
-                  : "border-[#E3ECF5] bg-white text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028]",
-                !isPreviewReady &&
-                  "opacity-50 cursor-not-allowed hover:bg-transparent",
-              )}
-              aria-pressed={isVisualEditEnabled}
-              title={
-                !isPreviewReady
-                  ? "Load preview to enable visual edits"
-                  : isVisualEditEnabled
-                    ? "Disable visual edits"
-                    : "Enable visual edits"
-              }
-            >
-              <PencilRuler className={actionIconSize} />
-              <span>Edit</span>
-            </button>
           </div>
 
           <div className="flex items-center gap-2">

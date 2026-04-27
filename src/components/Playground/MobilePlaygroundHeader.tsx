@@ -251,7 +251,9 @@ export function MobilePlaygroundHeader({
       <MobileProjectDrawer
         open={isDrawerOpen}
         onOpenChange={setIsDrawerOpen}
-        currentProjectId={project?.id}
+        currentProjectId={activeProjectId}
+        currentProjectName={project?.name ?? null}
+        showWorkspaceSwitcher={false}
         onSettingsClick={onSettingsClick}
       />
     </header>

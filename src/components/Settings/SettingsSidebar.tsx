@@ -102,7 +102,7 @@ export function SettingsSidebar({
                   )}
                 >
                   <div
-                    className="relative w-5 h-5 rounded flex items-center justify-center text-white text-[10px] font-medium flex-shrink-0 overflow-hidden"
+                    className="relative h-6 w-6 rounded-md flex items-center justify-center text-white text-xs font-medium flex-shrink-0 overflow-hidden"
                     style={{ backgroundColor: workspace.iconColor }}
                   >
                     {workspace.icon}

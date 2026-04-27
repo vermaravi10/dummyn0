@@ -49,7 +49,8 @@ const buttonVariants = cva(
           "disabled:bg-[#FFEFEF]",
 
         destructive: "bg-[#D32822] text-white hover:bg-[#B71C1A]",
-        ghost: "bg-transparent hover:bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]",
+        ghost:
+          "bg-transparent hover:bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]",
         link: "bg-transparent ",
 
         "icon-primary":
@@ -72,7 +73,7 @@ const buttonVariants = cva(
       size: {
         default: "h-10 px-4 rounded-[12px]", // medium
         md: "h-10 px-4 rounded-[12px]",
-        lg: "h-12 px-4 rounded-[12px]", // 48px
+        lg: "h-12 px-4 rounded-[28px]", // 48px
         sm: "h-9 px-3 rounded-[8px]", // ~36px
 
         // Icon buttons
@@ -149,11 +150,12 @@ const buttonVariants = cva(
       loading: false,
       checked: false,
     },
-  }
+  },
 );
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+  extends
+    React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean;
   loading?: boolean;
@@ -172,7 +174,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       disabled,
       ...props
     },
-    ref
+    ref,
   ) => {
     const Comp = asChild ? Slot : "button";
 
@@ -192,15 +194,14 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             loading: effectiveLoading,
             checked,
             className,
-          })
+          }),
         )}
         {...props}
       />
     );
-  }
+  },
 );
 
 Button.displayName = "Button";
 
 export { Button, buttonVariants };
-
