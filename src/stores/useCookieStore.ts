@@ -61,8 +61,13 @@ const asBool = (v: unknown) => (typeof v === "boolean" ? v : null);
 const asStr = (v: unknown) =>
   typeof v === "string" && v.trim() ? v : null;
 
-const unwrap = <T>(v: ConsentApiEnvelope<T> | T): T =>
-  isRecord(v) && "data" in v ? (v as any).data ?? v : v as any;
+const unwrap = <T>(v: ConsentApiEnvelope<T> | T): T => {
+  if (isRecord(v) && "data" in v) {
+    const envelope = v as ConsentApiEnvelope<T>;
+    return envelope.data ?? (v as T);
+  }
+  return v as T;
+};
 
 const buildQuery = (cookieId: string) => {
   const q = new URLSearchParams();

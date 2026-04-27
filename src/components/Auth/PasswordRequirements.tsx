@@ -1,7 +1,7 @@
 import {
-  getUnmetRequirementsText,
   PasswordRequirements as PasswordRequirementsType,
 } from "@/lib/validation";
+import { getPasswordStrength } from "@/lib/password-strength";
 import { OctagonAlert } from "lucide-react";
 
 interface PasswordRequirementsProps {
@@ -13,7 +13,7 @@ interface PasswordRequirementsProps {
 }
 
 export function PasswordRequirementsMessage({
-  requirements,
+  requirements: _requirements,
   showRequirements,
   hasError = false,
   isEmpty = false,
@@ -21,32 +21,80 @@ export function PasswordRequirementsMessage({
 }: PasswordRequirementsProps) {
   if (!showRequirements) return null;
 
-  const text = getUnmetRequirementsText(requirements, hasError, isEmpty);
-  const metCount = [
-    requirements.hasMinLength,
-    requirements.hasUppercase,
-    requirements.hasLowercase,
-    requirements.hasSpecialChar,
-  ].filter(Boolean).length;
-  const strengthLevel = hasError || passwordValue.length === 0 ? "weak" : metCount <= 2 ? "fair" : "good";
-  const strengthLabel = strengthLevel === "weak" ? "Weak" : strengthLevel === "fair" ? "Fair" : "Good";
-  const filledSegments = strengthLevel === "weak" ? 1 : strengthLevel === "fair" ? 2 : 3;
+  const strength = getPasswordStrength(passwordValue);
+  const requirements = _requirements;
+  const hasAllCompositionRules =
+    requirements.hasMinLength &&
+    requirements.hasUppercase &&
+    requirements.hasLowercase &&
+    requirements.hasNumber &&
+    requirements.hasSpecialChar;
+
+  // Product requirement: "Meets all requirements" must only appear once
+  // composition rules are fully satisfied. So we clamp display strength to
+  // weak/fair until all composition checks pass.
+  const strengthLevel =
+    hasError || isEmpty || passwordValue.length === 0
+      ? "weak"
+      : hasAllCompositionRules
+        ? strength.level
+        : strength.score <= 1
+          ? "weak"
+          : "fair";
+  const normalizedStrengthLabel =
+    strengthLevel === "weak"
+      ? "Weak"
+      : strengthLevel === "fair"
+        ? "Fair"
+        : strengthLevel === "good"
+          ? "Good"
+          : "Strong";
+  const filledSegments =
+    strengthLevel === "weak"
+      ? 1
+      : strengthLevel === "fair"
+        ? 2
+        : strengthLevel === "good"
+          ? 3
+          : 4;
   const strengthColor =
     strengthLevel === "weak" ? "bg-[#D32822]" : strengthLevel === "fair" ? "bg-[#CF9B1C]" : "bg-[#41B883]";
-  const helperText =
-    strengthLevel === "good" && !text
-      ? "Password meets all security requirements"
-      : text
-      ? `Password must contain ${text}`
-      : "";
+  const helperText = (() => {
+    const missingRequirements: string[] = [];
+    if (!requirements.hasMinLength) missingRequirements.push("at least 8 characters");
+    if (!requirements.hasUppercase) missingRequirements.push("uppercase letter");
+    if (!requirements.hasLowercase) missingRequirements.push("lowercase letter");
+    if (!requirements.hasNumber) missingRequirements.push("number");
+    if (!requirements.hasSpecialChar)
+      missingRequirements.push("special character like !@#$");
+
+    const missingText =
+      missingRequirements.length > 1
+        ? `${missingRequirements.slice(0, -1).join(", ")}, and ${missingRequirements[missingRequirements.length - 1]}`
+        : (missingRequirements[0] ?? "");
+
+    if (strengthLevel === "weak") {
+      return missingText ? `Password must contain ${missingText}` : "";
+    }
+    if (strengthLevel === "fair") {
+      return missingText
+        ? `Password must contain ${missingText}`
+        : "Make it less predictable by avoiding common words, sequences, or repeats";
+    }
+    if (strengthLevel === "good") {
+      return "Password meets all security requirements";
+    }
+    if (strengthLevel === "strong") {
+      return "Great! Password is very well protected";
+    }
+    return "";
+  })();
   const helperTextClass =
     strengthLevel === "weak"
       ? "text-[#B43531]"
       : strengthLevel === "fair"
       ? "text-[var(--n0-text-secondary)]"
       : "text-[#5F7D71]";
-
-  if (!helperText) return null;
 
   return (
     <div className="mt-2 space-y-2">
@@ -60,18 +108,24 @@ export function PasswordRequirementsMessage({
           />
         ))}
         <span className="ml-2 min-w-[36px] text-[14px] font-medium text-[var(--n0-text-primary)]">
-          {strengthLabel}
+          {normalizedStrengthLabel}
         </span>
       </div>
-      <div
-        className={`flex items-start gap-1 ${helperTextClass}`}
-        role={strengthLevel === "weak" ? "alert" : undefined}
-      >
-        {strengthLevel === "weak" ? (
-          <OctagonAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden />
-        ) : null}
-        <p className="text-[12px] leading-relaxed">{helperText}</p>
-      </div>
+      {helperText ? (
+        <div
+          className={`flex items-start gap-1 ${helperTextClass}`}
+          role={strengthLevel === "weak" ? "alert" : undefined}
+        >
+          {strengthLevel === "weak" ? (
+            <OctagonAlert
+              className="mt-0.5 h-3.5 w-3.5 shrink-0"
+              strokeWidth={2}
+              aria-hidden
+            />
+          ) : null}
+          <p className="text-[12px] leading-relaxed">{helperText}</p>
+        </div>
+      ) : null}
     </div>
   );
 }

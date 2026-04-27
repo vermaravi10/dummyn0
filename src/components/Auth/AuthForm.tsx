@@ -7,8 +7,8 @@ import { PasswordInput } from "@/components/ui/password-input";
 import {
   getPasswordRequirements,
   validateEmail,
-  validatePassword,
 } from "@/lib/validation";
+import { passesPasswordExitGate } from "@/lib/password-strength";
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
 import Link from "next/link";
@@ -87,7 +87,7 @@ export function AuthForm({
       setPasswordErrorMessage("Please enter a password");
       return false;
     }
-    if (!isLoginFlow && !validatePassword(password)) {
+    if (!isLoginFlow && !passesPasswordExitGate(password)) {
       setPasswordError(true);
       setPasswordErrorMessage("");
       return false;
@@ -246,6 +246,7 @@ export function AuthForm({
       ? "Sign Up with Apple"
       : "Log In with Apple";
   const githubLabel = isSignup ? "Sign Up with Github" : "Log In with Github";
+  const isSignupExitGateValid = isSignup ? passesPasswordExitGate(password) : true;
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[420px] px-0">
@@ -427,7 +428,9 @@ export function AuthForm({
                 variant="primary"
                 size="default"
                 className="mt-1 h-11 w-full rounded-[999px] text-[14px] font-medium sm:h-12 sm:text-[16px] [@media(max-height:820px)]:h-10"
-                disabled={isSubmitting}
+                disabled={
+                  isSubmitting || (isSignup && (!email.trim() || !isSignupExitGateValid))
+                }
               >
                 {isSubmitting ? (
                   <span className="inline-flex items-center justify-center gap-2">
