@@ -166,7 +166,18 @@ initialize: async (initialConsent) => {
     readActiveConsent(cookieId).catch(() => null),
   ]);
 
-  const consent = active?.consent ?? initialConsent ?? defaultConsent;
+  const isFirstTime = !active;
+
+  const consent: ConsentState = isFirstTime
+    ? {
+        essential: true,
+        analytics: true,
+        advertising: true,
+        personalization: true,
+        consentGiven: false,
+      }
+    : active.consent ?? initialConsent ?? defaultConsent;
+
   const versionId = current?.versionId ?? active?.versionId ?? null;
 
   writeConsentCookie(consent);
@@ -175,9 +186,7 @@ initialize: async (initialConsent) => {
     consent,
     draftPreferences: consentToUpdates(consent),
     hasHydrated: true,
-
     modalOpen: current?.showBanner ?? true,
-
     cookieId,
     versionId,
   });
