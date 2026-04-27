@@ -3,7 +3,10 @@
 import { PasswordRequirementsMessage } from "@/components/Auth/PasswordRequirements";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
-import { getPasswordRequirements, validatePassword } from "@/lib/validation";
+import {
+  getPasswordRequirements,
+  passesPasswordExitGate,
+} from "@/lib/validation";
 import { ArrowLeft, Check, OctagonAlert } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -229,7 +232,7 @@ function ResetPasswordClient() {
       hasError = true;
     }
     // Validate new password requirements
-    else if (!validatePassword(newPassword)) {
+    else if (!passesPasswordExitGate(newPassword)) {
       setNewPasswordError(true);
       setNewPasswordErrorMessage("");
       hasError = true;
@@ -389,7 +392,7 @@ function ResetPasswordClient() {
             requirements={passwordRequirements}
             showRequirements={
               (newPasswordError && !newPasswordErrorMessage) ||
-              (newPassword?.length > 0 && !validatePassword(newPassword))
+              newPassword.length > 0
             }
             hasError={newPasswordError && !newPasswordErrorMessage}
             isEmpty={newPassword.length === 0}
@@ -451,7 +454,8 @@ function ResetPasswordClient() {
             linkStatus !== "valid" ||
             !newPassword ||
             !confirmPassword ||
-            !passwordsMatch
+            !passwordsMatch ||
+            !passesPasswordExitGate(newPassword)
           }
           className="w-full"
         >
