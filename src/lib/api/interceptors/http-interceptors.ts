@@ -1,17 +1,20 @@
 import { ApiError } from "@/lib/api/client";
-import type { HttpClient, HttpRequestConfig } from "@/lib/api/client/http-client";
+import type {
+  HttpClient,
+  HttpRequestConfig,
+} from "@/lib/api/client/http-client";
 import { NEST_ENDPOINTS } from "@/lib/api/endpoints/endpoints";
 import { resolveAuthApiBaseUrl } from "@/lib/api/base-url";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { useUserStore } from "@/stores/user.store";
 
 type RequestInterceptor = (
-  config: HttpRequestConfig
+  config: HttpRequestConfig,
 ) => HttpRequestConfig | Promise<HttpRequestConfig>;
 
 type ResponseInterceptor = <T>(
   payload: T,
-  request: HttpRequestConfig
+  request: HttpRequestConfig,
 ) => T | Promise<T>;
 
 type ErrorInterceptorContext<T> = {
@@ -26,11 +29,14 @@ type InterceptorRecovery<T> = {
 type ErrorInterceptor = <T>(
   error: unknown,
   request: HttpRequestConfig,
-  context: ErrorInterceptorContext<T>
-) => unknown | InterceptorRecovery<T> | Promise<unknown | InterceptorRecovery<T>>;
+  context: ErrorInterceptorContext<T>,
+) =>
+  | unknown
+  | InterceptorRecovery<T>
+  | Promise<unknown | InterceptorRecovery<T>>;
 
 const isInterceptorRecovery = <T>(
-  value: unknown
+  value: unknown,
 ): value is InterceptorRecovery<T> =>
   typeof value === "object" &&
   value !== null &&
@@ -58,8 +64,13 @@ const asStringOrNull = (value: unknown): string | null =>
   typeof value === "string" && value.trim().length > 0 ? value : null;
 
 const extractRefreshedTokens = (
-  rawPayload: unknown
-): { accessToken: string; refreshToken?: string | null; expiresIn?: number | null; expiresAt?: number | null } | null => {
+  rawPayload: unknown,
+): {
+  accessToken: string;
+  refreshToken?: string | null;
+  expiresIn?: number | null;
+  expiresAt?: number | null;
+} | null => {
   const payload = unwrapPayload(rawPayload);
   const tokenBucket =
     (payload.tokens as Record<string, unknown> | undefined) ?? payload;
@@ -88,22 +99,25 @@ let refreshPromise: Promise<string | null> | null = null;
 
 const refreshAccessToken = async (): Promise<string | null> => {
   const refreshToken = sessionBoundary.storage.getItem(
-    sessionBoundary.storage.keys.refreshToken
+    sessionBoundary.storage.keys.refreshToken,
   );
   if (!refreshToken) return null;
   const accessToken = sessionBoundary.auth.getAccessToken();
 
-  const res = await fetch(`${resolveAuthApiBaseUrl()}${NEST_ENDPOINTS.auth.refresh}`, {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+  const res = await fetch(
+    `${resolveAuthApiBaseUrl()}${NEST_ENDPOINTS.auth.refresh}`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body: JSON.stringify({
+        refreshToken,
+      }),
     },
-    body: JSON.stringify({
-      refreshToken,
-    }),
-  });
+  );
 
   const payload = await res.json().catch(() => null);
   if (!res.ok) return null;
@@ -131,7 +145,7 @@ export const createInterceptedHttpClient = (
     requestInterceptors?: RequestInterceptor[];
     responseInterceptors?: ResponseInterceptor[];
     errorInterceptors?: ErrorInterceptor[];
-  } = {}
+  } = {},
 ): HttpClient => {
   const requestInterceptors = options.requestInterceptors ?? [];
   const responseInterceptors = options.responseInterceptors ?? [];
@@ -167,25 +181,29 @@ export const createInterceptedHttpClient = (
 
   return {
     request,
-    get: <T>(path: string, options?: Omit<HttpRequestConfig, "path" | "method">) =>
-      request<T>({ ...(options ?? {}), path, method: "GET" }),
+    get: <T>(
+      path: string,
+      options?: Omit<HttpRequestConfig, "path" | "method">,
+    ) => request<T>({ ...(options ?? {}), path, method: "GET" }),
     post: <T>(
       path: string,
       body?: unknown,
-      options?: Omit<HttpRequestConfig, "path" | "method" | "body">
+      options?: Omit<HttpRequestConfig, "path" | "method" | "body">,
     ) => request<T>({ ...(options ?? {}), path, body, method: "POST" }),
     put: <T>(
       path: string,
       body?: unknown,
-      options?: Omit<HttpRequestConfig, "path" | "method" | "body">
+      options?: Omit<HttpRequestConfig, "path" | "method" | "body">,
     ) => request<T>({ ...(options ?? {}), path, body, method: "PUT" }),
     patch: <T>(
       path: string,
       body?: unknown,
-      options?: Omit<HttpRequestConfig, "path" | "method" | "body">
+      options?: Omit<HttpRequestConfig, "path" | "method" | "body">,
     ) => request<T>({ ...(options ?? {}), path, body, method: "PATCH" }),
-    delete: <T>(path: string, options?: Omit<HttpRequestConfig, "path" | "method">) =>
-      request<T>({ ...(options ?? {}), path, method: "DELETE" }),
+    delete: <T>(
+      path: string,
+      options?: Omit<HttpRequestConfig, "path" | "method">,
+    ) => request<T>({ ...(options ?? {}), path, method: "DELETE" }),
   };
 };
 
@@ -193,7 +211,8 @@ const authTokenInterceptor: RequestInterceptor = async (config) => {
   const token = sessionBoundary.auth.getAccessToken();
   if (!token) return config;
   const hasAuth =
-    Boolean(config.headers?.Authorization) || Boolean(config.headers?.authorization);
+    Boolean(config.headers?.Authorization) ||
+    Boolean(config.headers?.authorization);
   if (hasAuth) return config;
   return {
     ...config,
@@ -205,11 +224,15 @@ const authTokenInterceptor: RequestInterceptor = async (config) => {
 };
 
 const unauthorizedInterceptor: ErrorInterceptor = async (
-  error,
+  error: any,
   request,
-  context
+  context,
 ) => {
-  if (!(error instanceof ApiError) || error.status !== 401) {
+  const isAuthError =
+    error.status === 401 ||
+    (error.status === 400 &&
+      error.message === "Invalid or expired access token");
+  if (!(error instanceof ApiError) || !isAuthError) {
     return error;
   }
 
@@ -220,7 +243,7 @@ const unauthorizedInterceptor: ErrorInterceptor = async (
   const isAuthLogoutPath = request.path.includes(NEST_ENDPOINTS.auth.logout);
   const isAuthLoginPath = request.path.includes(NEST_ENDPOINTS.auth.login);
   const hasRefreshToken = Boolean(
-    sessionBoundary.storage.getItem(sessionBoundary.storage.keys.refreshToken)
+    sessionBoundary.storage.getItem(sessionBoundary.storage.keys.refreshToken),
   );
 
   if (retried) {
@@ -273,7 +296,9 @@ const unauthorizedInterceptor: ErrorInterceptor = async (
   }
 };
 
-export const applyDefaultNestInterceptors = (baseClient: HttpClient): HttpClient =>
+export const applyDefaultNestInterceptors = (
+  baseClient: HttpClient,
+): HttpClient =>
   createInterceptedHttpClient(baseClient, {
     requestInterceptors: [authTokenInterceptor],
     errorInterceptors: [unauthorizedInterceptor],

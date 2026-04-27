@@ -10,6 +10,8 @@ import { devtools, persist, createJSONStorage } from "zustand/middleware";
 import { webContainerService } from "@/lib/webcontainer-service";
 import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
 import { injectPreviewBridge, injectPreviewBridgeHtml } from "@/lib/preview-bridge";
+import { isWebContainerFallbackEnabled } from "@/lib/preview-flags";
+import { usePlaygroundStore } from "@/stores/playground-store";
 
 export type PreviewStatus =
   | "idle"
@@ -24,12 +26,27 @@ interface PreviewState {
   previewUrl: string | null;
   rawPreviewUrl: string | null;
   error: string | null;
+  previewsByProject: Record<
+    string,
+    {
+      previewUrl: string | null;
+      rawPreviewUrl: string | null;
+      updatedAt: number;
+    }
+  >;
 
   // Actions
   setStatus: (status: PreviewStatus) => void;
   setPreviewUrl: (url: string | null) => void;
   setRawPreviewUrl: (url: string | null) => void;
   setError: (error: string | null) => void;
+  setPreviewForProject: (
+    projectId: string,
+    previewUrl: string | null,
+    rawPreviewUrl?: string | null
+  ) => void;
+  restorePreviewForProject: (projectId: string) => void;
+  clearPreviewForProject: (projectId: string) => void;
 
   // Build preview from filesystem snapshot (replay-aware)
   buildPreview: (
@@ -82,6 +99,13 @@ function hasCriticalFiles(files: Map<string, string>): {
   return { hasPackageJson, hasEntryFile, entryFile };
 }
 
+function getActiveProjectId(): string | null {
+  const projectId = usePlaygroundStore.getState().projectId;
+  return typeof projectId === "string" && projectId.trim().length > 0
+    ? projectId
+    : null;
+}
+
 export const usePreviewStore = create<PreviewState>()(
   devtools(
     persist(
@@ -90,20 +114,110 @@ export const usePreviewStore = create<PreviewState>()(
         previewUrl: null,
         rawPreviewUrl: null,
         error: null,
+        previewsByProject: {},
 
         setStatus: (status) => set({ status }),
-        setPreviewUrl: (url) => set({ previewUrl: url }),
-        setRawPreviewUrl: (url) => set({ rawPreviewUrl: url }),
+        setPreviewUrl: (url) =>
+          set((state) => {
+            const activeProjectId = getActiveProjectId();
+            if (!activeProjectId) {
+              return { previewUrl: url };
+            }
+            const currentRecord = state.previewsByProject[activeProjectId];
+            return {
+              previewUrl: url,
+              previewsByProject: {
+                ...state.previewsByProject,
+                [activeProjectId]: {
+                  previewUrl: url,
+                  rawPreviewUrl: currentRecord?.rawPreviewUrl ?? state.rawPreviewUrl,
+                  updatedAt: Date.now(),
+                },
+              },
+            };
+          }),
+        setRawPreviewUrl: (url) =>
+          set((state) => {
+            const activeProjectId = getActiveProjectId();
+            if (!activeProjectId) {
+              return { rawPreviewUrl: url };
+            }
+            const currentRecord = state.previewsByProject[activeProjectId];
+            return {
+              rawPreviewUrl: url,
+              previewsByProject: {
+                ...state.previewsByProject,
+                [activeProjectId]: {
+                  previewUrl: currentRecord?.previewUrl ?? state.previewUrl,
+                  rawPreviewUrl: url,
+                  updatedAt: Date.now(),
+                },
+              },
+            };
+          }),
         setError: (error) => set({ error }),
+        setPreviewForProject: (projectId, previewUrl, rawPreviewUrl = null) =>
+          set((state) => ({
+            previewUrl,
+            rawPreviewUrl,
+            previewsByProject: {
+              ...state.previewsByProject,
+              [projectId]: {
+                previewUrl,
+                rawPreviewUrl,
+                updatedAt: Date.now(),
+              },
+            },
+          })),
+        restorePreviewForProject: (projectId) =>
+          set((state) => {
+            const cachedPreview = state.previewsByProject[projectId];
+            if (!cachedPreview) {
+              return {
+                status: "idle",
+                previewUrl: null,
+                rawPreviewUrl: null,
+              };
+            }
+            return {
+              status: cachedPreview.previewUrl ? "ready" : "idle",
+              previewUrl: cachedPreview.previewUrl,
+              rawPreviewUrl: cachedPreview.rawPreviewUrl,
+              error: null,
+            };
+          }),
+        clearPreviewForProject: (projectId) =>
+          set((state) => {
+            const { [projectId]: _, ...remaining } = state.previewsByProject;
+            const activeProjectId = getActiveProjectId();
+            const shouldClearCurrent = activeProjectId === projectId;
+            return {
+              previewsByProject: remaining,
+              ...(shouldClearCurrent
+                ? {
+                    status: "idle" as const,
+                    previewUrl: null,
+                    rawPreviewUrl: null,
+                    error: null,
+                  }
+                : {}),
+            };
+          }),
 
         reset: () => {
-          // Stop dev server if running (fire and forget)
-          webContainerService.stopDevServer().catch((error) => {
-            console.warn(
-              "[PreviewStore] Error stopping dev server during reset:",
-              error
+          if (isWebContainerFallbackEnabled()) {
+            // Stop dev server if running (fire and forget)
+            webContainerService.stopDevServer().catch((error) => {
+              console.warn(
+                "[PreviewStore] Error stopping dev server during reset:",
+                error
+              );
+            });
+          } else {
+            console.info(
+              "[PreviewStore] WebContainer fallback disabled; skipping dev server stop in reset"
             );
-          });
+          }
 
           set({
             status: "idle",
@@ -117,6 +231,12 @@ export const usePreviewStore = create<PreviewState>()(
           filesystemSnapshot: Map<string, string>,
           retryCount = 0
         ) => {
+          if (!isWebContainerFallbackEnabled()) {
+            console.info(
+              "[PreviewStore] WebContainer fallback disabled; skipping buildPreview"
+            );
+            return;
+          }
           const state = get();
           const MAX_RETRIES = 2;
 
@@ -429,6 +549,12 @@ export const usePreviewStore = create<PreviewState>()(
         },
 
         updateFile: async (path: string, content: string) => {
+          if (!isWebContainerFallbackEnabled()) {
+            console.info(
+              "[PreviewStore] WebContainer fallback disabled; skipping updateFile"
+            );
+            return;
+          }
           const state = get();
 
           // If preview is not ready, don't update files
@@ -460,6 +586,12 @@ export const usePreviewStore = create<PreviewState>()(
         },
 
         deleteFile: async (path: string) => {
+          if (!isWebContainerFallbackEnabled()) {
+            console.info(
+              "[PreviewStore] WebContainer fallback disabled; skipping deleteFile"
+            );
+            return;
+          }
           const state = get();
 
           // If preview is not ready, don't delete files
@@ -482,14 +614,12 @@ export const usePreviewStore = create<PreviewState>()(
         name: "n0-preview-v1",
         storage: createJSONStorage(() => sessionStorage),
         partialize: (state) => {
-          // Only persist previewUrl, not status or error
-          // Status will be reset to "idle" on rehydration if WebContainer not ready
           return {
             previewUrl: state.previewUrl,
             rawPreviewUrl: state.rawPreviewUrl,
+            previewsByProject: state.previewsByProject,
           };
         },
-        // Handle rehydration - reset status if WebContainer not booted
         onRehydrateStorage: () => (state) => {
           if (state) {
             console.log("[PreviewStore] Rehydrating preview state", {
@@ -497,21 +627,14 @@ export const usePreviewStore = create<PreviewState>()(
               previewUrl: state.previewUrl,
               rawPreviewUrl: state.rawPreviewUrl,
               status: state.status,
+              persistedProjects: Object.keys(state.previewsByProject ?? {}).length,
             });
 
-            // Clear error on rehydration
             state.error = null;
-
-            // If previewUrl exists, reset status to idle on rehydration
-            // This will trigger rebuild when user switches to preview view
-            // (WebContainer will be reinitialized when needed)
             if (state.previewUrl) {
-              state.status = "idle";
-              console.log(
-                "[PreviewStore] Preview URL restored, status set to idle for rebuild"
-              );
+              state.status = "ready";
             } else {
-              console.log("[PreviewStore] No preview URL to restore");
+              state.status = "idle";
             }
           }
         },
