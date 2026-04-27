@@ -22,16 +22,29 @@ type RequestOptions = {
   body?: unknown;
   signal?: AbortSignal;
   credentials?: RequestCredentials;
+  includeAuth?: boolean;
+};
+
+const getErrorMessage = (payload: unknown) => {
+  if (
+    payload &&
+    typeof payload === "object" &&
+    "message" in payload &&
+    typeof (payload as { message?: unknown }).message === "string"
+  ) {
+    return (payload as { message: string }).message;
+  }
+  return "Request failed";
 };
 
 export async function apiFetch<T>(path: string, opts: RequestOptions = {}): Promise<T> {
-  const token =
-    sessionBoundary.auth.getAccessToken();
+  const token = sessionBoundary.auth.getAccessToken();
+  const includeAuth = opts.includeAuth ?? true;
   const hasAuthHeader =
     Boolean(opts.headers?.Authorization) ||
     Boolean((opts.headers as Record<string, string> | undefined)?.authorization);
   const authHeader: Record<string, string> =
-    token && !hasAuthHeader ? { Authorization: `Bearer ${token}` } : {};
+    includeAuth && token && !hasAuthHeader ? { Authorization: `Bearer ${token}` } : {};
   const res = await fetch(buildApiUrl(path), {
     method: opts.method ?? "GET",
     headers: { ...DEFAULT_HEADERS, ...authHeader, ...opts.headers },
@@ -43,7 +56,7 @@ export async function apiFetch<T>(path: string, opts: RequestOptions = {}): Prom
   const payload = await safeJson(res);
 
   if (!res.ok) {
-    throw new ApiError(res.status, (payload as any)?.message ?? "Request failed", payload);
+    throw new ApiError(res.status, getErrorMessage(payload), payload);
   }
 
   return payload as T;
