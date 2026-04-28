@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { useCodeStore } from "@/stores/code-store";
 import { TimelineBuildSelection, usePlaygroundStore } from "@/stores/playground-store";
 import { DiffEditor, Editor } from "@monaco-editor/react";
-import { ChevronDown, ChevronRight,ChevronsUpDown, Copy, Eye, FileText, MessageSquare, PanelRightClose } from "lucide-react";
+import { ChevronsUpDown, Copy, Edit, Eye, FileText, MessageSquare, PanelRightClose } from "lucide-react";
 import { useMemo, useState } from "react";
 
 interface TimelineBuildProps {
@@ -13,17 +13,17 @@ interface TimelineBuildProps {
   showHeader?: boolean;
 }
 
-function getLanguage(path: string) {
-  const ext = path.split(".").pop()?.toLowerCase();
-  if (!ext) return "text";
-  if (["ts", "tsx"].includes(ext)) return "typescript";
-  if (["js", "jsx"].includes(ext)) return "javascript";
-  if (ext === "json") return "json";
-  if (["css", "scss"].includes(ext)) return "css";
-  if (ext === "html") return "html";
-  if (ext === "md") return "markdown";
-  return "text";
-}
+// function getLanguage(path: string) {
+//   const ext = path.split(".").pop()?.toLowerCase();
+//   if (!ext) return "text";
+//   if (["ts", "tsx"].includes(ext)) return "typescript";
+//   if (["js", "jsx"].includes(ext)) return "javascript";
+//   if (ext === "json") return "json";
+//   if (["css", "scss"].includes(ext)) return "css";
+//   if (ext === "html") return "html";
+//   if (ext === "md") return "markdown";
+//   return "text";
+// }
 
 function getFileName(path: string) {
   const normalized = path.replace(/\\/g, "/");
@@ -89,30 +89,19 @@ export function TimelineBuild({ selection, showHeader = false }: TimelineBuildPr
 
  const handleTheme = (editor: any, monaco: any) => {
   monaco.editor.defineTheme("fileGreenTheme", {
-    base: "vs", // light base
+    base: "vs",
     inherit: true,
     rules: [],
     colors: {
-      // 🧼 VERY LIGHT BACKGROUND
-      "editor.background": "#f8fffb", // 👈 halka greenish white
+      "editor.background": "#f8fffb",
       "editor.foreground": "#1B2A1E",
-
-      // line numbers
       "editorLineNumber.foreground": "#9CA3AF",
-
-      // 🟢 added (soft green)
       "diffEditor.insertedTextBackground": "#d1fae5",
       "diffEditor.insertedLineBackground": "#ecfdf5",
-
-      // 🔴 removed (soft red)
       "diffEditor.removedTextBackground": "#fee2e2",
       "diffEditor.removedLineBackground": "#fef2f2",
-
-      // ➕➖ gutter indicators
       "editorGutter.addedBackground": "#22c55e",
       "editorGutter.deletedBackground": "#ef4444",
-
-      // selection
       "editor.selectionBackground": "#c7f9e9",
     },
   });
@@ -120,141 +109,8 @@ export function TimelineBuild({ selection, showHeader = false }: TimelineBuildPr
   monaco.editor.setTheme("fileGreenTheme");
 };
 
-const originalCode = `import { forwardRef, type HTMLAttributes } from 'react';
-
-const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
-  ({ className = '', ...props }, ref) => (
-    <div
-      ref={ref}
-      className={\`rounded-xl border border-border bg-card text-card-foreground shadow-sm \${className}\`}
-      {...props}
-    />
-  )
-);
-Card.displayName = "Card";
-
-const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
-  ({ className = '', ...props }, ref) => (
-    <div
-      ref={ref}
-      className={\`flex flex-col space-y-1.5 p-6 \${className}\`}
-      {...props}
-    />
-  )
-);
-CardHeader.displayName = "CardHeader";
-
-const CardTitle = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadingElement>>(
-  ({ className = '', ...props }, ref) => (
-    <h3
-      ref={ref}
-      className={\`font-semibold leading-none tracking-tight \${className}\`}
-      {...props}
-    />
-  )
-);
-CardTitle.displayName = "CardTitle";
-
-const CardDescription = forwardRef<HTMLParagraphElement, HTMLAttributes<HTMLParagraphElement>>(
-  ({ className = '', ...props }, ref) => (
-    <p
-      ref={ref}
-      className={\`text-sm text-muted-foreground \${className}\`}
-      {...props}
-    />
-  )
-);
-CardDescription.displayName = "CardDescription";
-
-const CardContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
-  ({ className = '', ...props }, ref) => (
-    <div ref={ref} className={\`p-6 pt-0 \${className}\`} {...props} />
-  )
-);
-CardContent.displayName = "CardContent";
-
-const CardFooter = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
-  ({ className = '', ...props }, ref) => (
-    <div
-      ref={ref}
-      className={\`flex items-center p-6 pt-0 \${className}\`}
-      {...props}
-    />
-  )
-);
-CardFooter.displayName = "CardFooter";
-
-export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter };`;
-
-const modifiedCode = `import { forwardRef, type HTMLAttributes } from 'react';
-
-const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
-  ({ className = '', ...props }, ref) => (
-    <div
-      ref={ref}
-      className={\`rounded-2xl border border-border bg-card text-card-foreground shadow-lg \${className}\`}
-      {...props}
-    />
-  )
-);
-Card.displayName = "Card";
-
-const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
-  ({ className = '', ...props }, ref) => (
-    <div
-      ref={ref}
-      className={\`flex flex-col space-y-1.5 p-6 \${className}\`}
-      {...props}
-    />
-  )
-);
-CardHeader.displayName = "CardHeader";
-
-const CardTitle = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadingElement>>(
-  ({ className = '', ...props }, ref) => (
-    <h3
-      ref={ref}
-      className={\`font-semibold leading-none tracking-tight \${className}\`}
-      {...props}
-    />
-  )
-);
-CardTitle.displayName = "CardTitle";
-
-const CardDescription = forwardRef<HTMLParagraphElement, HTMLAttributes<HTMLParagraphElement>>(
-  ({ className = '', ...props }, ref) => (
-    <p
-      ref={ref}
-      className={\`text-sm text-muted-foreground \${className}\`}
-      {...props}
-    />
-  )
-);
-CardDescription.displayName = "CardDescriptions";
-
-const CardContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
-  ({ className = '', ...props }, ref) => (
-    <div ref={ref} className={\`p-6 pt-0 \${className}\`} {...props} />
-  )
-);
-CardContent.displayName = "CardContentflow";
-
-const CardFooter = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
-  ({ className = '', ...props }, ref) => (
-    <div
-      ref={ref}
-      className={\`flex items-center p-6 pt-0 \${className}\`}
-      {...props}
-    />
-  )
-);
-CardFooter.displayName = "CardFooters";
-
-export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter };`;
-
-
-const [oldCode, setOldCode] = useState(originalCode);
-const [newCode, setNewCode] = useState(modifiedCode);
+// const [oldCode, setOldCode] = useState(originalCode);
+// const [newCode, setNewCode] = useState(modifiedCode);
 
   return (
     <div className="p-3 md:p-4 space-y-3 sticky top-0">
@@ -340,7 +196,7 @@ const [newCode, setNewCode] = useState(modifiedCode);
                     </button>
                   </div>
               <div className="border-t border-[var(--n0-border-primary)]">
-               <DiffEditor
+               {/* <DiffEditor
                   height="300px"
                   theme="fileGreenTheme"
                   original={oldCode}
@@ -359,6 +215,18 @@ const [newCode, setNewCode] = useState(modifiedCode);
                     scrollBeyondLastLine: false,
                     automaticLayout: true,
                   }}
+                /> */}
+                <Editor
+                  height="300px"
+                  theme="fileGreenTheme"
+                  defaultLanguage="typescript"
+                  value={file.content || "// No content available"}
+                  options={{
+                    readOnly: true,
+                    minimap: { enabled: false },
+                    fontSize: 13,
+                  }}
+                  onMount={handleTheme}
                 />
               </div>
                 </div>
