@@ -397,8 +397,8 @@ function EditTimelineContent({
             >
               {getIcon(entry.type)}
               <span className="text-[var(--n0-text-primary)]">{getLabel(entry)}</span>
-              <span className="ml-2 bg-[#E3ECF5] px-1 rounded text-xs font-mono">
-                {getFileName(entry.path)}
+              <span className="ml-2 px-2 py-[2px] rounded-md text-xs font-mono border border-gray-300 bg-gray-100 text-[#192028] hover:border-gray-900 transition-all duration-200">
+                  {getFileName(entry.path)}
               </span>
               <span className="ml-auto text-xs text-[var(--n0-text-muted)]">
                 {formatTimeAgo(entry.timestamp)}
