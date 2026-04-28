@@ -23,13 +23,18 @@ import {
   History,
   PanelLeft,
   Pencil,
+  Pin,
   Plus,
+  Redo2,
   RefreshCw,
+  Save,
+  ShieldCheck,
   Monitor,
   Tablet,
   Smartphone,
   ArrowLeft ,
-  ChevronsUpDown 
+  ChevronsUpDown ,
+  Undo2,
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -58,8 +63,14 @@ import { notify } from "@/lib/notify";
 import { DesktopGitIntegration } from "./GitIntegrationUI";
 import { DesktopShareProject } from "./ShareProjectUI";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
-import { ProjectSideNavPanel } from "./ProjectSideNavPanel";
+import { MobileProjectDrawer } from "./MobileProjectDrawer";
 import { isWebContainerFallbackEnabled } from "@/lib/preview-flags";
+import {
+  getVisualEditHistory,
+  onVisualEditHistoryChange,
+  resetVisualEditHistoryEntry,
+  type VisualEditHistoryEntry,
+} from "@/ast/visual-edit";
 
 // Transform API format back to builder format for replay
 function transformApiToBuilderSnapshot(
@@ -77,6 +88,7 @@ function transformApiToBuilderSnapshot(
   const isBuilderSnapshot =
     Array.isArray(apiSnapshot?.chat) &&
     apiSnapshot.chat.some(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (item: any) =>
         item &&
         typeof item === "object" &&
@@ -234,6 +246,28 @@ interface DesktopPlaygroundHeaderProps {
   onSignOut?: () => void | Promise<void>;
 }
 
+type HeaderToolId = "preview" | "code" | "visual" | "cloud" | "security";
+
+const HEADER_TOOL_STORAGE_KEY = "n0-desktop-header-pinned-tools";
+const DEFAULT_PINNED_HEADER_TOOLS: HeaderToolId[] = [
+  "preview",
+  "code",
+  "visual",
+  "cloud",
+];
+
+const HEADER_TOOLS: Array<{
+  id: HeaderToolId;
+  label: string;
+  icon: typeof Eye;
+}> = [
+  { id: "preview", label: "Preview", icon: Eye },
+  { id: "code", label: "Code", icon: Code2 },
+  { id: "visual", label: "Visual Edits", icon: Pencil },
+  { id: "cloud", label: "Cloud", icon: Database },
+  { id: "security", label: "Security", icon: ShieldCheck },
+];
+
 export function DesktopPlaygroundHeader({
   project,
   onConnectGithub,
@@ -248,19 +282,34 @@ export function DesktopPlaygroundHeader({
     deviceView,
     toggleDeviceView,
     isVisualEditEnabled,
-    toggleVisualEditEnabled,
+    setVisualEditEnabled,
     projectId: generatedProjectId,
-    previewMode,
+    // previewMode,
     timelineBuildSelection,
-    closeTimelineBuildPreview,
-    setMobileView,
-    openTimelineBuildPreview,
+    // closeTimelineBuildPreview,
+    // setMobileView,
+    // openTimelineBuildPreview,
   } = usePlaygroundStore();
-  const { filesystem, getFilesystemSnapshot, openOnlyFile } = useCodeStore();
-  const { previewUrl, status, buildPreview } = usePreviewStore();
+  const {
+    filesystem,
+    // openOnlyFile,
+    editorSaveBaseline,
+    getFilesystemSnapshot,
+    hasDirtyVsBaseline,
+  } = useCodeStore();
+  const { previewUrl, rawPreviewUrl, status, buildPreview } = usePreviewStore();
   const webContainerFallbackEnabled = isWebContainerFallbackEnabled();
   const [userInitials, setUserInitials] = useState<string>("U");
   const isFetchingRef = useRef(false);
+  const [pinnedHeaderTools, setPinnedHeaderTools] = useState<HeaderToolId[]>(
+    DEFAULT_PINNED_HEADER_TOOLS,
+  );
+  const [hasLoadedPinnedTools, setHasLoadedPinnedTools] = useState(false);
+  const [visualEditHistory, setVisualEditHistory] = useState<
+    VisualEditHistoryEntry[]
+  >([]);
+  const [activeHeaderTool, setActiveHeaderTool] =
+    useState<HeaderToolId>("preview");
 
   // Use store state for prompts, subscribe to changes
   const promptHistory = usePlaygroundStore((state) => state.promptHistory);
@@ -310,6 +359,49 @@ export function DesktopPlaygroundHeader({
     };
   }, [userName, userEmail, userInitials]);
 
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(HEADER_TOOL_STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored) as HeaderToolId[];
+        const valid = parsed.filter((id) =>
+          HEADER_TOOLS.some((tool) => tool.id === id),
+        );
+        if (valid.length > 0) {
+          setPinnedHeaderTools(valid);
+        }
+      }
+    } catch {
+      setPinnedHeaderTools(DEFAULT_PINNED_HEADER_TOOLS);
+    } finally {
+      setHasLoadedPinnedTools(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hasLoadedPinnedTools) return;
+    window.localStorage.setItem(
+      HEADER_TOOL_STORAGE_KEY,
+      JSON.stringify(pinnedHeaderTools),
+    );
+  }, [hasLoadedPinnedTools, pinnedHeaderTools]);
+
+  useEffect(() => {
+    setVisualEditHistory(getVisualEditHistory());
+    return onVisualEditHistoryChange(setVisualEditHistory);
+  }, []);
+
+  useEffect(() => {
+    // Visual edit runtime is intentionally disabled for now.
+    if (isVisualEditEnabled) {
+      setVisualEditEnabled(false);
+    }
+  }, [isVisualEditEnabled, setVisualEditEnabled]);
+
+  useEffect(() => {
+    setActiveHeaderTool(desktopContentView);
+  }, [desktopContentView]);
+
   // Workspace + sibling projects (shown in the header's project dropdown)
   const router = useRouter();
   const currentWorkspaceId = useWorkspaceStore(
@@ -319,6 +411,12 @@ export function DesktopPlaygroundHeader({
   const workspaceHasHydrated = useWorkspaceStore((state) => state.hasHydrated);
   const setCurrentProjectId = useProjectStore(
     (state) => state.setCurrentProjectId,
+  );
+  const setCurrentProjectName = useProjectStore(
+    (state) => state.setCurrentProjectName,
+  );
+  const currentProjectName = useProjectStore(
+    (state) => state.currentProjectName,
   );
 
   const currentWorkspace = useMemo(
@@ -341,6 +439,12 @@ export function DesktopPlaygroundHeader({
   >([]);
   const [isLoadingWorkspaceProjects, setIsLoadingWorkspaceProjects] =
     useState(false);
+  const activeProjectId = useMemo(() => {
+    if (generatedProjectId && !isEphemeralSeedProject(generatedProjectId)) {
+      return generatedProjectId;
+    }
+    return project?.id ?? "";
+  }, [generatedProjectId, project?.id]);
 
   useEffect(() => {
     if (!workspaceHasHydrated) return;
@@ -373,21 +477,21 @@ export function DesktopPlaygroundHeader({
     return () => {
       isActive = false;
     };
-  }, [workspaceHasHydrated, currentWorkspaceId]);
+  }, [workspaceHasHydrated, currentWorkspaceId, activeProjectId]);
 
   const handleWorkspaceProjectSelect = (projectId: string) => {
     if (!projectId || projectId === activeProjectId) return;
     setIsProjectNavOpen(false);
+    const selected = displayedWorkspaceProjects.find(
+      (entry) => entry.id === projectId,
+    );
     setCurrentProjectId(projectId);
+    if (selected?.name?.trim()) {
+      setCurrentProjectName(selected.name.trim());
+    }
     router.push(`/project/${projectId}`);
   };
 
-  const activeProjectId = useMemo(() => {
-    if (generatedProjectId && !isEphemeralSeedProject(generatedProjectId)) {
-      return generatedProjectId;
-    }
-    return project?.id ?? "";
-  }, [generatedProjectId, project?.id]);
   useEffect(() => {
     setIsProjectNavOpen(false);
   }, [project?.id]);
@@ -411,12 +515,6 @@ export function DesktopPlaygroundHeader({
     return list;
   }, [workspaceProjects, activeProjectId, project?.name, project?.createdAt]);
 
-  // Resolve the human-readable project name for the header trigger. The
-  // `project` prop is seeded from the URL id (see `createProjectFromId`), so
-  // its `.name` can be a synthetic "Project <id>" string. Prefer the real name
-  // from the workspace list when we have it, and fall back to the raw id so
-  // we never render a fake "Project xyz..." label.
-  const displayedProjectName = activeProjectId;
   const recentWorkspaceProjects = useMemo(() => {
     return [...displayedWorkspaceProjects]
       .sort(
@@ -425,6 +523,20 @@ export function DesktopPlaygroundHeader({
       )
       .slice(0, 6);
   }, [displayedWorkspaceProjects]);
+
+  // Resolve the project title from the same source used in the dropdown list so
+  // the trigger label updates as soon as backend project_name arrives.
+  const displayedProjectName = useMemo(() => {
+    const streamResolvedName = currentProjectName?.trim();
+    if (streamResolvedName && streamResolvedName.length > 0) {
+      return streamResolvedName;
+    }
+    const activeEntry = displayedWorkspaceProjects.find(
+      (entry) => entry.id === activeProjectId,
+    );
+    const resolved = activeEntry?.name?.trim();
+    return resolved && resolved.length > 0 ? resolved : activeProjectId;
+  }, [currentProjectName, displayedWorkspaceProjects, activeProjectId]);
 
   // Fetch user data on mount if store is empty (only once)
   useEffect(() => {
@@ -546,7 +658,46 @@ export function DesktopPlaygroundHeader({
   };
 
   // Device toggle is only active when preview is ready
-  const isPreviewReady = previewUrl && status === "ready";
+  const isPreviewReady = Boolean(previewUrl && status === "ready");
+  const previewOpenUrl = rawPreviewUrl || previewUrl;
+  const previewPathLabel = useMemo(() => {
+    if (!previewOpenUrl) return "/";
+    try {
+      const base =
+        typeof window === "undefined"
+          ? "http://localhost"
+          : window.location.origin;
+      const parsed = new URL(previewOpenUrl, base);
+      return `${parsed.pathname || "/"}${parsed.search || ""}`;
+    } catch {
+      return "/";
+    }
+  }, [previewOpenUrl]);
+  const hasCodeChanges = useMemo(
+    () => hasDirtyVsBaseline(),
+    [filesystem, editorSaveBaseline, hasDirtyVsBaseline],
+  );
+  const latestVisualEditEntry = useMemo(
+    () =>
+      [...visualEditHistory]
+        .reverse()
+        .find((entry) => entry.action === "apply" && !entry.revertedAt) ?? null,
+    [visualEditHistory],
+  );
+  const hasVisualEditChanges = Boolean(latestVisualEditEntry);
+  const showPreviewControls =
+    activeHeaderTool !== "cloud" &&
+    activeHeaderTool !== "security" &&
+    desktopContentView === "preview" &&
+    isPreviewReady;
+  const showCloudLabel = activeHeaderTool === "cloud";
+  const showSecurityLabel = activeHeaderTool === "security";
+  const showRevisionActions =
+    (desktopContentView === "code" && hasCodeChanges) ||
+    (desktopContentView === "preview" && hasVisualEditChanges);
+  const visibleHeaderTools = HEADER_TOOLS.filter((tool) =>
+    pinnedHeaderTools.includes(tool.id),
+  );
 
   // Check if filesystem has at least one file/folder node
   const isFilesystemEmpty =
@@ -567,6 +718,74 @@ export function DesktopPlaygroundHeader({
       timelineBuildSelection.expandedFileIds.includes(file.id),
     );
   }, [timelineBuildSelection]);
+
+  const handleHeaderToolSelect = (toolId: HeaderToolId) => {
+    setActiveHeaderTool(toolId);
+    if (toolId === "preview") {
+      setDesktopContentView("preview");
+      return;
+    }
+    if (toolId === "code") {
+      if (!isFilesystemEmpty) {
+        setDesktopContentView("code");
+      }
+      return;
+    }
+    if (toolId === "visual") {
+      setDesktopContentView("preview");
+      return;
+    }
+    // Cloud and Security are placeholder tabs for now. They should not
+    // switch the underlying content screen yet.
+  };
+
+  const togglePinnedHeaderTool = (toolId: HeaderToolId) => {
+    setPinnedHeaderTools((current) => {
+      if (current.includes(toolId)) {
+        return current.length === 1
+          ? current
+          : current.filter((id) => id !== toolId);
+      }
+      return HEADER_TOOLS.filter(
+        (tool) => current.includes(tool.id) || tool.id === toolId,
+      ).map((tool) => tool.id);
+    });
+  };
+
+  const openPreviewInNewTab = () => {
+    if (!previewOpenUrl) return;
+    window.open(previewOpenUrl, "_blank", "noopener,noreferrer");
+  };
+
+  const dispatchCodeEditorCommand = (command: "undo" | "redo" | "save") => {
+    window.dispatchEvent(
+      new CustomEvent("n0:code-editor-command", {
+        detail: { command },
+      }),
+    );
+  };
+
+  const handleUndo = () => {
+    if (desktopContentView === "code") {
+      dispatchCodeEditorCommand("undo");
+      return;
+    }
+    if (latestVisualEditEntry) {
+      resetVisualEditHistoryEntry(latestVisualEditEntry.id);
+    }
+  };
+
+  const handleRedo = () => {
+    if (desktopContentView === "code") {
+      dispatchCodeEditorCommand("redo");
+    }
+  };
+
+  const handleSaveFromHeader = () => {
+    if (desktopContentView === "code") {
+      dispatchCodeEditorCommand("save");
+    }
+  };
 
   // Keep "code" locked in navbar unless filesystem exists.
   // If persisted state lands on code without files, force preview.
@@ -629,7 +848,7 @@ export function DesktopPlaygroundHeader({
               type="button"
               className="flex min-w-0 max-w-full flex-1 items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-[var(--n0-text-primary)] transition-colors hover:bg-[var(--n0-bg-hover)]"
             >
-              <span className="truncate block">{project.name}</span>
+              <span className="truncate block">{displayedProjectName}</span>
               <ChevronDown className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
             </button>
           </DropdownMenuTrigger>
@@ -685,20 +904,20 @@ export function DesktopPlaygroundHeader({
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-        <ProjectSideNavPanel
+        <MobileProjectDrawer
           open={isProjectNavOpen}
+          mode="desktop"
           workspaceName={currentWorkspace?.name ?? null}
           workspaceInitial={workspaceInitial}
+          workspaceAvatarUrl={currentWorkspace?.avatarUrl ?? null}
+          showWorkspaceSwitcher={false}
           recentProjects={recentWorkspaceProjects}
-          isLoadingProjects={isLoadingWorkspaceProjects}
-          activeProjectId={activeProjectId}
+          isLoadingRecentProjects={isLoadingWorkspaceProjects}
+          currentProjectId={activeProjectId}
+          currentProjectName={project?.name ?? null}
           onOpenChange={setIsProjectNavOpen}
-          onSelectProject={handleWorkspaceProjectSelect}
-          onGoHome={() => {
-            setIsProjectNavOpen(false);
-            router.push("/");
-          }}
-          onOpenProjectKnowledge={() => onSettingsClick?.()}
+          allowHomeNavigation
+          onSettingsClick={onSettingsClick}
         />
         {/* History Dropdown */}
         <DropdownMenu>
@@ -765,266 +984,254 @@ export function DesktopPlaygroundHeader({
         </button>
       </div>
 
-      {/* Center Section - View Toggle + Page Selection */}
-      <div className="flex items-center gap-2 justify-start">
-        {previewMode === "timelineBuild" ? (
-          <div className="flex items-center justify-between w-full">
+      {/* Center Section - View Toggle + context controls */}
+      <div className="relative flex items-center gap-2 justify-start">
+        {visibleHeaderTools.length > 0 ? (
+          <div
+            className="flex items-center h-9 ml-6 rounded-full p-1 gap-0.5 border border-[#D6E1EE] shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
+            style={{
+              background:
+                "var(--button-Glassbg-low-opacity, rgba(255, 255, 255, 0.60))",
+              backdropFilter: "blur(12px)",
+              WebkitBackdropFilter: "blur(12px)",
+            }}
+          >
+            {visibleHeaderTools.map((tool) => {
+              const ToolIcon = tool.icon;
+              const isSelected = activeHeaderTool === tool.id;
+              const isDisabled = tool.id === "code" && isFilesystemEmpty;
+              return (
+                <button
+                  key={tool.id}
+                  type="button"
+                  onClick={() => handleHeaderToolSelect(tool.id)}
+                  disabled={isDisabled}
+                  title={
+                    isDisabled
+                      ? "Restricted: No code files available"
+                      : tool.label
+                  }
+                  aria-label={tool.label}
+                  className={cn(
+                    "flex items-center justify-center w-7 h-7 rounded-full transition-all relative",
+                    isSelected
+                      ? "bg-[#0E1C29] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(16,24,40,0.25)]"
+                      : "text-[var(--n0-text-secondary)] hover:bg-white/60 hover:text-[var(--n0-text-primary)]",
+                    isDisabled &&
+                      "opacity-50 cursor-not-allowed hover:bg-transparent hover:text-[var(--n0-text-secondary)]",
+                  )}
+                >
+                  <ToolIcon className="w-4 h-4" />
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
             <button
               type="button"
-              onClick={closeTimelineBuildPreview}
-              className="h-7 px-3 inline-flex items-center gap-1 rounded-full border border-[var(--n0-border-primary)]  bg-[var(--n0-bg-hover)] text-sm text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+              title="Add sections"
+              aria-label="Add sections"
+              className="flex items-center justify-center w-9 h-9 text-[var(--n0-text-primary)] transition-all"
+              style={{
+                background:
+                  "var(--button-Glassbg-low-opacity, rgba(255, 255, 255, 0.60))",
+                backdropFilter: "blur(12px)",
+                WebkitBackdropFilter: "blur(12px)",
+              }}
             >
-              <ArrowLeft  className="w-4 h-4" />
-              Back to preview
+              <Plus className="w-4 h-4" />
             </button>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!timelineBuildSelection) return;
-                  const expandedFileIds = areAllTimelineFilesExpanded
-                    ? []
-                    : timelineBuildSelection.files.map((file) => file.id);
-                  openTimelineBuildPreview({
-                    ...timelineBuildSelection,
-                    expandedFileIds,
-                    activeFileId:
-                      timelineBuildSelection.activeFileId ||
-                      timelineBuildSelection.files[0]?.id ||
-                      null,
-                  });
-                }}
-                className="h-7 w-9 inline-flex items-center justify-center   rounded-2xl bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
-                title={areAllTimelineFilesExpanded ? "Hide all files" : "Show all files"}
-                aria-label={areAllTimelineFilesExpanded ? "Hide all files" : "Show all files"}
-              >
-                {/* {areAllTimelineFilesExpanded ? (
-                  <ChevronUp className="w-4 h-4" />
-                ) : (
-                  <ChevronsUpDown  className="w-4 h-4" />
-                )} */}
-                <ChevronsUpDown  className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const filePath =
-                    activeTimelineBuildFile?.resolvedPath ||
-                    activeTimelineBuildFile?.path;
-                  if (!filePath) return;
-                  closeTimelineBuildPreview();
-                  openOnlyFile(filePath);
-                  setDesktopContentView("code");
-                  setMobileView("code");
-                }}
-                className="h-7 px-3 inline-flex items-center gap-1 bg-[var(--n0-bg-hover)] text-sm text-[var(--n0-text-primary)] rounded-2xl"
-              >
-                <Code2 className="w-4 h-4" />
-                Code Diff.
-              </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            alignOffset={-8}
+            sideOffset={-28}
+            className="w-[236px] rounded-[12px] border border-[#E8E9EA] bg-white p-1.5 shadow-[0_10px_18px_-2px_rgba(16,25,40,0.07)]"
+          >
+            <div className="space-y-1">
+              {HEADER_TOOLS?.map((tool) => {
+                const ToolIcon = tool.icon;
+                const isPinned = pinnedHeaderTools.includes(tool.id);
+                return (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      togglePinnedHeaderTool(tool.id);
+                    }}
+                    className="flex h-9 w-full items-center justify-between rounded-[8px] px-2.5 text-left text-[#192028] transition-colors hover:bg-[var(--n0-bg-hover)]"
+                  >
+                    <span className="flex items-center gap-2 text-[13px] font-normal leading-5">
+                      <ToolIcon className="h-4 w-4 stroke-[1.9]" />
+                      {tool.label}
+                    </span>
+                    <Pin
+                      className={cn(
+                        "h-4 w-4 stroke-[1.9]",
+                        isPinned
+                          ? "fill-[#192028] text-[#192028]"
+                          : "rotate-45 text-[#192028]",
+                      )}
+                    />
+                  </button>
+                );
+              })}
             </div>
-          </div>
-        ) : (
-        <>
-        {/* Preview/Code/Visual-Edit/DB Glass Pill */}
-        <div
-          className="flex items-center h-9 ml-6 rounded-full p-1 gap-0.5 border border-[#D6E1EE] shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
-          style={{
-            background:
-              "linear-gradient(90deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.65) 100%)",
-            backdropFilter: "blur(12px)",
-            WebkitBackdropFilter: "blur(12px)",
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setDesktopContentView("preview")}
-            title="Preview"
-            aria-label="Preview"
-            className={cn(
-              "flex items-center justify-center w-7 h-7 rounded-full transition-all",
-              desktopContentView === "preview"
-                ? "bg-[#0E1C29] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(16,24,40,0.25)]"
-                : "text-[var(--n0-text-secondary)] hover:bg-white/60 hover:text-[var(--n0-text-primary)]",
-            )}
-          >
-            <Eye className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => !isFilesystemEmpty && setDesktopContentView("code")}
-            disabled={isFilesystemEmpty}
-            title={
-              isFilesystemEmpty ? "Restricted: No code files available" : "Code"
-            }
-            aria-label="Code"
-            className={cn(
-              "flex items-center justify-center w-7 h-7 rounded-full transition-all relative",
-              desktopContentView === "code"
-                ? "bg-[#0E1C29] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(16,24,40,0.25)]"
-                : "text-[var(--n0-text-secondary)] hover:bg-white/60 hover:text-[var(--n0-text-primary)]",
-              isFilesystemEmpty &&
-                "opacity-50 cursor-not-allowed hover:bg-transparent hover:text-[var(--n0-text-secondary)]",
-            )}
-          >
-            <Code2 className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={toggleVisualEditEnabled}
-            title={isVisualEditEnabled ? "Disable visual edit" : "Visual edit"}
-            aria-label="Visual edit"
-            className={cn(
-              "flex items-center justify-center w-7 h-7 rounded-full transition-all",
-              isVisualEditEnabled
-                ? "bg-[#0E1C29] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(16,24,40,0.25)]"
-                : "text-[var(--n0-text-secondary)] hover:bg-white/60 hover:text-[var(--n0-text-primary)]",
-            )}
-          >
-            <Pencil className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            title="Data"
-            aria-label="Data"
-            className="flex items-center justify-center w-7 h-7 rounded-full text-[var(--n0-text-secondary)] hover:bg-white/60 hover:text-[var(--n0-text-primary)] transition-all"
-          >
-            <Database className="w-4 h-4" />
-          </button>
-        </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-        {/* Add Button - separate glass circle next to the pill */}
-        <button
-          type="button"
-          title="Add"
-          aria-label="Add"
-          className="flex items-center justify-center w-9 h-9   text-[var(--n0-text-primary)] transition-all"
-          style={{
-            background:
-              "linear-gradient(90deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.65) 100%)",
-            backdropFilter: "blur(12px)",
-            WebkitBackdropFilter: "blur(12px)",
-          }}
-        >
-          <Plus className="w-4 h-4" />
-        </button>
+        {showPreviewControls ? (
+          <div className="ml-10 flex items-center gap-2">
+            <div
+              className="flex h-9 items-center gap-1 rounded-[28px] border px-2"
+              style={{
+                background:
+                  "linear-gradient(90deg, rgba(240, 240, 255, 0.60) 0%, rgba(242, 242, 250, 0.36) 100%)",
+                boxShadow:
+                  "inset 0 4px 4px 0 #FFF, 0 4.879px 29.276px 0 rgba(255, 255, 255, 0.24)",
+              }}
+            >
+              {/* Page Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="flex items-center gap-1.5 px-2 py-1 rounded-md text-sm font-medium text-[var(--n0-text-primary)] hover:bg-white/50 transition-colors"
+                  >
+                    <span>Home</span>
+                    <ChevronDown className="w-3.5 h-3.5 text-[var(--n0-text-secondary)]" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="start"
+                  sideOffset={6}
+                  className="w-48"
+                >
+                  <DropdownMenuItem>
+                    <span>Home</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem>
+                    <span>Dashboard</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem>
+                    <span>Settings</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
 
-        {/* Page Selection Group */}
-        <div className="flex items-center gap-1 ml-10 bg-[var(--n0-bg-hover)]  rounded-lg px-2 py-1">
-          {/* Page Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+              {/* Vertical Separator */}
+              <div className="h-5 w-px bg-[#E3ECF5]" />
+
+              {/* Refresh Button */}
               <button
                 type="button"
-                className="flex items-center gap-1.5 px-2 py-1 rounded-md text-sm font-medium text-[var(--n0-text-primary)] hover:bg-white/50 transition-colors"
-              >
-                <span>Home</span>
-                <ChevronDown className="w-3.5 h-3.5 text-[var(--n0-text-secondary)]" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" sideOffset={6} className="w-48">
-              <DropdownMenuItem>
-                <span>Home</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <span>Dashboard</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <span>Settings</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                onClick={async () => {
+                  if (!webContainerFallbackEnabled) {
+                    console.info(
+                      "[DesktopPlaygroundHeader] WebContainer fallback disabled; rebuild is unavailable",
+                    );
+                    return;
+                  }
+                  if (!filesystem) {
+                    console.warn(
+                      "[DesktopPlaygroundHeader] No filesystem available for rebuild",
+                    );
+                    return;
+                  }
 
-          {/* Vertical Separator */}
-          <div className="h-5 w-px bg-[#E3ECF5]" />
+                  const snapshot = getFilesystemSnapshot();
+                  if (!snapshot || snapshot.size === 0) {
+                    console.warn(
+                      "[DesktopPlaygroundHeader] No files in filesystem for rebuild",
+                    );
+                    return;
+                  }
 
-          {/* Refresh Button */}
-          <button
-            type="button"
-            onClick={async () => {
-              if (!webContainerFallbackEnabled) {
-                console.info(
-                  "[DesktopPlaygroundHeader] WebContainer fallback disabled; rebuild is unavailable",
-                );
-                return;
-              }
-              if (!filesystem) {
-                console.warn(
-                  "[DesktopPlaygroundHeader] No filesystem available for rebuild",
-                );
-                return;
-              }
-
-              const snapshot = getFilesystemSnapshot();
-              if (!snapshot || snapshot.size === 0) {
-                console.warn(
-                  "[DesktopPlaygroundHeader] No files in filesystem for rebuild",
-                );
-                return;
-              }
-
-              console.log("[DesktopPlaygroundHeader] Rebuilding preview...");
-              // Force rebuild by passing retryCount > 0 to bypass the "already ready" check
-              await buildPreview(snapshot, 1);
-            }}
-            disabled={
-              !webContainerFallbackEnabled ||
-              status === "booting" ||
-              status === "installing" ||
-              status === "starting" ||
-              !filesystem
-            }
-            className={cn(
-              "w-7 h-7 flex items-center justify-center rounded-md transition-colors",
-              status === "booting" ||
-                status === "installing" ||
-                status === "starting" ||
-                !webContainerFallbackEnabled ||
-                !filesystem
-                ? "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50"
-                : "text-[var(--n0-text-secondary)] hover:bg-white/50 hover:text-[var(--n0-text-primary)]",
-            )}
-            title={
-              !webContainerFallbackEnabled
-                ? "WebContainer fallback is disabled"
-                : !filesystem
-                ? "No filesystem available"
-                : status === "booting" ||
-                    status === "installing" ||
-                    status === "starting"
-                  ? "Rebuilding preview..."
-                  : "Rebuild preview (restart webcontainer and regenerate)"
-            }
-          >
-            <RefreshCw
-              className={cn(
-                "w-4 h-4",
-                (status === "booting" ||
+                  console.log(
+                    "[DesktopPlaygroundHeader] Rebuilding preview...",
+                  );
+                  // Force rebuild by passing retryCount > 0 to bypass the "already ready" check
+                  await buildPreview(snapshot, 1);
+                }}
+                disabled={
+                  !webContainerFallbackEnabled ||
+                  status === "booting" ||
                   status === "installing" ||
-                  status === "starting") &&
-                  "animate-spin",
-              )}
-            />
-          </button>
+                  status === "starting" ||
+                  !filesystem
+                }
+                className={cn(
+                  "w-7 h-7 flex items-center justify-center rounded-md transition-colors",
+                  status === "booting" ||
+                    status === "installing" ||
+                    status === "starting" ||
+                    !webContainerFallbackEnabled ||
+                    !filesystem
+                    ? "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50"
+                    : "text-[var(--n0-text-secondary)] hover:bg-white/50 hover:text-[var(--n0-text-primary)]",
+                )}
+                title={
+                  !webContainerFallbackEnabled
+                    ? "WebContainer fallback is disabled"
+                    : !filesystem
+                      ? "No filesystem available"
+                      : status === "booting" ||
+                          status === "installing" ||
+                          status === "starting"
+                        ? "Rebuilding preview..."
+                        : "Rebuild preview (restart webcontainer and regenerate)"
+                }
+              >
+                <RefreshCw
+                  className={cn(
+                    "w-4 h-4",
+                    (status === "booting" ||
+                      status === "installing" ||
+                      status === "starting") &&
+                      "animate-spin",
+                  )}
+                />
+              </button>
 
-          {/* URL Path */}
-          <div className="flex items-center justify-between gap-1.5 text-sm min-w-[80px] w-32 md:w-40 lg:w-48 text-[var(--n0-text-secondary)] px-2">
-            <span className="truncate">/home</span>
-            <ExternalLink className="w-3.5 h-3.5 flex-shrink-0 text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)] transition-colors cursor-pointer" />
-          </div>
+              {/* URL Path */}
+              <div className="flex items-center justify-between gap-1.5 text-sm min-w-[80px] w-32 md:w-40 lg:w-48 text-[var(--n0-text-secondary)] px-2">
+                <span className="truncate">{previewPathLabel}</span>
+                <button
+                  type="button"
+                  onClick={openPreviewInNewTab}
+                  className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-[var(--n0-text-secondary)] transition-colors hover:text-[var(--n0-text-primary)]"
+                  aria-label="Open preview in new tab"
+                  title="Open preview in new tab"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
 
-          {/* Device View Toggle (Desktop/Tablet/Mobile) */}
-          <div className="flex items-center border-l border-[var(--n0-border-primary)] pl-2 ml-1">
+            {/* Device View Toggle (outside pill; visible only with preview controls) */}
             <button
               type="button"
               onClick={toggleDeviceView}
               disabled={!isPreviewReady}
               className={cn(
-                "w-7 h-7 flex items-center justify-center rounded-md transition-colors relative",
+                "relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-[28px] border transition-colors",
                 isPreviewReady
                   ? "text-[var(--n0-text-primary)] hover:bg-white/50 cursor-pointer"
                   : "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50",
               )}
+              style={{
+                background:
+                  "var(--Buttons-lg-button-bgGlass-default, linear-gradient(90deg, rgba(240, 240, 255, 0.60) 0%, rgba(242, 242, 250, 0.36) 100%))",
+                boxShadow:
+                  "inset 0 4px 4px 0 #FFF, 0 4.879px 29.276px 0 rgba(255, 255, 255, 0.24)",
+                backdropFilter: "blur(12px)",
+                WebkitBackdropFilter: "blur(12px)",
+              }}
               title={
                 isPreviewReady
                   ? `Current: ${deviceView}. Click to switch to ${
@@ -1046,43 +1253,98 @@ export function DesktopPlaygroundHeader({
               {deviceView === "mobile" && (
                 <Smartphone className="w-4 h-4 text-[var(--n0-text-strong)]" />
               )}
-              {/* Active indicator */}
-              {isPreviewReady && (
+              {/* {isPreviewReady && (
                 <div className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#435260]" />
-              )}
+              )} */}
             </button>
           </div>
-        </div>
-        </>
-        )}
+        ) : showCloudLabel || showSecurityLabel ? (
+          <div className="absolute left-[56%] -translate-x-1/2 text-sm font-semibold text-[var(--n0-text-primary)]">
+            {showCloudLabel ? "Cloud Management" : "Security"}
+          </div>
+        ) : null}
       </div>
 
       {/* Right Section */}
       <div className="flex items-center gap-2 justify-self-end">
-        <DesktopShareProject />
+        {showRevisionActions ? (
+          <>
+            <button
+              type="button"
+              onClick={handleUndo}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[var(--n0-text-primary)] shadow-[0_1px_2px_rgba(16,24,40,0.08)] transition-colors hover:bg-[var(--n0-bg-hover)]"
+              aria-label="Undo"
+              title="Undo"
+            >
+              <Undo2 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={desktopContentView !== "code"}
+              className={cn(
+                "flex h-8 w-8 items-center justify-center rounded-full bg-white text-[var(--n0-text-primary)] shadow-[0_1px_2px_rgba(16,24,40,0.08)] transition-colors hover:bg-[var(--n0-bg-hover)]",
+                desktopContentView !== "code" &&
+                  "cursor-not-allowed opacity-50 hover:bg-white",
+              )}
+              aria-label="Redo"
+              title={
+                desktopContentView === "code"
+                  ? "Redo"
+                  : "Redo is not available for visual edits yet"
+              }
+            >
+              <Redo2 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveFromHeader}
+              disabled={desktopContentView !== "code"}
+              className={cn(
+                "flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium shadow-[0_1px_2px_rgba(16,24,40,0.08)] transition-colors",
+                desktopContentView === "code"
+                  ? "bg-white text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+                  : "cursor-not-allowed bg-white text-[var(--n0-text-muted)] opacity-50",
+              )}
+              aria-label="Save changes"
+              title={
+                desktopContentView === "code"
+                  ? "Save changes"
+                  : "Save visual edits from the visual editor panel"
+              }
+            >
+              <Save className="h-4 w-4" />
+              Save
+            </button>
+          </>
+        ) : (
+          <>
+            <DesktopShareProject />
 
-        <DesktopGitIntegration onConnect={onConnectGithub} />
+            <DesktopGitIntegration onConnect={onConnectGithub} />
 
-        {/* Publish Button */}
-        <Button
-          variant="primary"
-          size="sm"
-          className="h-8 px-4"
-          onClick={onPublishClick}
-        >
-          Publish
-        </Button>
+            {/* Publish Button */}
+            <Button
+              variant="primary"
+              size="lg"
+              className="h-8 px-4"
+              onClick={onPublishClick}
+            >
+              Publish
+            </Button>
 
-        {/* Static (non-interactive) profile avatar.
-         * Clicking should do nothing while the user is inside the project
-         * route — no ProfileDropdown, no ProfileDrawer. Rendered as a plain
-         * div so there's no button semantics or hover affordance. */}
-        <div
-          aria-label={userProfile?.name ?? "Profile"}
-          className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#435260] text-sm font-medium text-white select-none"
-        >
-          {userProfile?.initials || "U"}
-        </div>
+            {/* Static (non-interactive) profile avatar.
+             * Clicking should do nothing while the user is inside the project
+             * route — no ProfileDropdown, no ProfileDrawer. Rendered as a plain
+             * div so there's no button semantics or hover affordance. */}
+            {/* <div
+              aria-label={userProfile?.name ?? "Profile"}
+              className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#435260] text-sm font-medium text-white select-none"
+            >
+              {userProfile?.initials || "U"}
+            </div> */}
+          </>
+        )}
       </div>
     </header>
   );

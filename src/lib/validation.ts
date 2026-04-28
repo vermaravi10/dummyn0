@@ -38,7 +38,7 @@ export function getPasswordRequirements(pwd: string): PasswordRequirements {
     hasUppercase: /[A-Z]/.test(pwd),
     hasLowercase: /[a-z]/.test(pwd),
     hasNumber: /[0-9]/.test(pwd),
-    hasSpecialChar: /[!@#$%^&*(),.?":{}|<>]/.test(pwd),
+    hasSpecialChar: /[!@#$%^&*]/.test(pwd),
   };
 }
 
@@ -56,32 +56,6 @@ export function validatePassword(pwd: string): boolean {
     requirements.hasNumber &&
     requirements.hasSpecialChar
   );
-}
-
-/**
- * Calculates password strength score based on character class coverage.
- * Score range: 0-4 (uppercase, lowercase, number, special character).
- */
-export function getPasswordStrength(
-  requirements: PasswordRequirements
-): PasswordStrength {
-  const score = [
-    requirements.hasUppercase,
-    requirements.hasLowercase,
-    requirements.hasNumber,
-    requirements.hasSpecialChar,
-  ].filter(Boolean).length;
-
-  if (score <= 1) {
-    return { score, level: "weak" };
-  }
-  if (score === 2) {
-    return { score, level: "fair" };
-  }
-  if (score === 3) {
-    return { score, level: "good" };
-  }
-  return { score, level: "strong" };
 }
 
 /**

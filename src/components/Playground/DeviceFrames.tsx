@@ -773,9 +773,7 @@ export function MobileFrame({
         "flex items-center justify-center   w-full h-full overflow-hidden",
         className
       )}
-      style={{
-        background: "#F8FAFC",
-      }}
+      style={{ background: "transparent" }}
     >
       <div className="relative scale-80 md:scale-75">
         {/* Phone Frame */}
@@ -841,9 +839,7 @@ export function TabletFrame({
         "flex items-center justify-center p-6 md:p-12 w-full h-full overflow-hidden",
         className
       )}
-      style={{
-        background: "#F8FAFC",
-      }}
+      style={{ background: "transparent" }}
     >
       <div className="relative scale-50 md:scale-58 lg:scale-60">
         {/* Tablet Frame */}

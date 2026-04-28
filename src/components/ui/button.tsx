@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
   // Base styles shared by all buttons
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -49,7 +49,8 @@ const buttonVariants = cva(
           "disabled:bg-[#FFEFEF]",
 
         destructive: "bg-[#D32822] text-white hover:bg-[#B71C1A]",
-        ghost: "bg-transparent hover:bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]",
+        ghost:
+          "bg-transparent hover:bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]",
         link: "bg-transparent ",
 
         "icon-primary":
@@ -72,7 +73,7 @@ const buttonVariants = cva(
       size: {
         default: "h-10 px-4 rounded-[12px]", // medium
         md: "h-10 px-4 rounded-[12px]",
-        lg: "h-12 px-4 rounded-[12px]", // 48px
+        lg: "h-12 px-4 rounded-[28px]", // 48px
         sm: "h-9 px-3 rounded-[8px]", // ~36px
 
         // Icon buttons
@@ -149,11 +150,12 @@ const buttonVariants = cva(
       loading: false,
       checked: false,
     },
-  }
+  },
 );
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+  extends
+    React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean;
   loading?: boolean;
@@ -172,7 +174,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       disabled,
       ...props
     },
-    ref
+    ref,
   ) => {
     const Comp = asChild ? Slot : "button";
 
@@ -192,15 +194,14 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             loading: effectiveLoading,
             checked,
             className,
-          })
+          }),
         )}
         {...props}
       />
     );
-  }
+  },
 );
 
 Button.displayName = "Button";
 
 export { Button, buttonVariants };
-

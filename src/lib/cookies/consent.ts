@@ -15,10 +15,10 @@ export type ConsentUpdates = Partial<Omit<CookiePreferences, "essential">>;
 
 export const defaultConsent: ConsentState = {
   essential: true,
-  analytics: false,
-  advertising: false,
-  personalization: false,
-  consentGiven: false,
+  analytics: true,
+  advertising: true,
+  personalization: true,
+  consentGiven: true,
 };
 
 export const buildConsent = (
@@ -27,9 +27,9 @@ export const buildConsent = (
 ): ConsentState => ({
   essential: true,
   consentGiven,
-  analytics: updates.analytics ?? false,
-  advertising: updates.advertising ?? false,
-  personalization: updates.personalization ?? false,
+  analytics: updates.analytics ?? true,
+  advertising: updates.advertising ?? true,
+  personalization: updates.personalization ?? true,
 });
 
 export const consentToUpdates = (consent: ConsentState): ConsentUpdates => ({

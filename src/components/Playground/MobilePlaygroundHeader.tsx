@@ -116,7 +116,10 @@ export function MobilePlaygroundHeader({
   // loaded yet or the backend hasn't persisted it to the workspace listing.
   const displayedWorkspaceProjects = useMemo(() => {
     const list = [...workspaceProjects];
-    if (activeProjectId && !list.some((entry) => entry.id === activeProjectId)) {
+    if (
+      activeProjectId &&
+      !list.some((entry) => entry.id === activeProjectId)
+    ) {
       list.unshift({
         id: activeProjectId,
         name: project.name ?? null,
@@ -198,7 +201,9 @@ export function MobilePlaygroundHeader({
                   >
                     <span className="flex w-full items-center gap-2 min-w-0">
                       <span className="flex min-w-0 flex-col flex-1">
-                        {label ? <span className="truncate">{label}</span> : null}
+                        {label ? (
+                          <span className="truncate">{label}</span>
+                        ) : null}
                         <span className="truncate text-[11px] text-[var(--n0-text-secondary)]">
                           {workspaceProject.id}
                         </span>
@@ -251,7 +256,9 @@ export function MobilePlaygroundHeader({
       <MobileProjectDrawer
         open={isDrawerOpen}
         onOpenChange={setIsDrawerOpen}
-        currentProjectId={project?.id}
+        currentProjectId={activeProjectId}
+        currentProjectName={project?.name ?? null}
+        showWorkspaceSwitcher={false}
         onSettingsClick={onSettingsClick}
       />
     </header>

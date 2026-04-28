@@ -435,7 +435,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
 
               {/* Thinking Indicator - show when thinking or after thinking ends */}
               {isThinking && (
-                <div className="flex items-center gap-2 text-[var(--n0-text-secondary)] text-sm">
+                <div className="my-1 py-2 flex items-center gap-2 text-[var(--n0-text-secondary)] text-sm">
                   {!thinkingDuration && (
                     <div className="w-4 h-4 border-2 border-[#435260] border-t-transparent rounded-full animate-spin" />
                   )}

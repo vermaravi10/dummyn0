@@ -1215,6 +1215,13 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             // Suggestions and errors
             suggestions: state.suggestions,
             errors: state.errors,
+            questions: state.questions,
+            questionAnswers: state.questionAnswers,
+            submittedQuestionIds: state.submittedQuestionIds,
+            streamState: state.streamState,
+            currentQuestionBatchId: state.currentQuestionBatchId,
+            multiselect: state.multiselect,
+            currentPromptValue: state.currentPromptValue,
 
             // Project/chat identifiers
             projectId: state.projectId,

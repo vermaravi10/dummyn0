@@ -237,8 +237,8 @@ export const parseCreateProjectVersionResult = (
 ): CreateProjectVersionResult => {
   const version = requireRecord(input, "Invalid project version response");
   const versionId = requireString(
-    version.versionId,
-    "Missing project version id",
+    version.versionId ?? version.version_id,
+    "Missing project versionId",
     input
   );
   const storagePath = requireString(

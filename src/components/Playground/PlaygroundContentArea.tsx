@@ -433,6 +433,9 @@ function PreviewArea({
     status === "booting" || status === "installing" || status === "starting";
   const showLoadingModal = isLoading;
   const showErrorInModal = status === "error" && error;
+  const showNoUrlBuildingState = !url && !showErrorInModal;
+  const showFrameBackdrop =
+    Boolean(url) && status === "ready" && (isMobile || deviceView !== "desktop");
 
   return (
     <div className={cn("flex flex-col h-full", isMobile ? "" : "")}>
@@ -448,6 +451,8 @@ function PreviewArea({
               // top radius and visible margin on the sides/top. Bottom extends
               // to the viewport edge (no bottom radius).
               "rounded-t-2xl mx-3 mt-3 bg-white border border-[var(--n0-border-primary)] border-b-0",
+          (showNoUrlBuildingState || showFrameBackdrop) &&
+            "preview-building-surface-bg",
         )}
       >
         {previewMode === "timelineBuild" && timelineBuildSelection ? (

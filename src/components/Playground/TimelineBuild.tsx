@@ -4,9 +4,9 @@
 import { cn } from "@/lib/utils";
 import { useCodeStore } from "@/stores/code-store";
 import { TimelineBuildSelection, usePlaygroundStore } from "@/stores/playground-store";
-import { DiffEditor, Editor } from "@monaco-editor/react";
-import { ChevronsUpDown, Copy, Edit, Eye, FileText, MessageSquare, PanelRightClose } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Editor } from "@monaco-editor/react";
+import { ChevronsUpDown, Copy, Eye, FileText, MessageSquare, PanelRightClose } from "lucide-react";
+import { useMemo } from "react";
 
 interface TimelineBuildProps {
   selection: TimelineBuildSelection;

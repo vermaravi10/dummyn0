@@ -19,7 +19,15 @@ import {
   requireNonEmptyString,
   unwrapData,
 } from "@/lib/api/services/nest/common";
+import { createReadDedupe } from "@/lib/api/services/nest/read-dedupe";
 import { useUserStore } from "@/stores/user.store";
+const READ_DEDUPE_WINDOW_MS = 1200;
+const workspaceDetailReadDedupe = createReadDedupe<WorkspaceDetail>(
+  READ_DEDUPE_WINDOW_MS
+);
+const workspaceKnowledgeReadDedupe = createReadDedupe<WorkspaceKnowledge>(
+  READ_DEDUPE_WINDOW_MS
+);
 
 const toSlug = (name: string) =>
   name
@@ -179,11 +187,13 @@ export const createNestWorkspaceService = (http: HttpClient) => ({
       workspaceId,
       NEST_API_ERROR_MESSAGES.workspaceIdRequired
     );
-    const payload = await http.post<WorkspaceDetail | { data?: WorkspaceDetail }>(
-      NEST_ENDPOINTS.workspaces.get,
-      { workspaceId: id }
-    );
-    return normalizeWorkspaceDetail(unwrapWorkspaceEntity(payload));
+    return workspaceDetailReadDedupe.run(id, async () => {
+      const payload = await http.post<WorkspaceDetail | { data?: WorkspaceDetail }>(
+        NEST_ENDPOINTS.workspaces.get,
+        { workspaceId: id }
+      );
+      return normalizeWorkspaceDetail(unwrapWorkspaceEntity(payload));
+    });
   },
 
   async updateWorkspace(input: UpdateWorkspaceInput): Promise<WorkspaceDetail> {
@@ -256,14 +266,16 @@ export const createNestWorkspaceService = (http: HttpClient) => ({
       workspaceId,
       NEST_API_ERROR_MESSAGES.workspaceIdRequired
     );
-    const payload = await http.post<unknown>(NEST_ENDPOINTS.workspaces.knowledgeGet, {
-        workspaceId: id,
-      }, {
-        headers: requireAuthorizationHeaders(),
-      });
-    const record = (payload ?? {}) as Record<string, unknown>;
-    const data = ("data" in record ? record.data : record) as unknown;
-    return normalizeWorkspaceKnowledge(data, id);
+    return workspaceKnowledgeReadDedupe.run(id, async () => {
+      const payload = await http.post<unknown>(NEST_ENDPOINTS.workspaces.knowledgeGet, {
+          workspaceId: id,
+        }, {
+          headers: requireAuthorizationHeaders(),
+        });
+      const record = (payload ?? {}) as Record<string, unknown>;
+      const data = ("data" in record ? record.data : record) as unknown;
+      return normalizeWorkspaceKnowledge(data, id);
+    });
   },
 
   async updateWorkspaceKnowledge(
