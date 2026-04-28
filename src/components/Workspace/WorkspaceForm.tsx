@@ -95,9 +95,9 @@ export function WorkspaceForm({
             onFocus={() => setActiveField("description")}
             onBlur={() => setActiveField(null)}
             maxLength={descriptionMaxLength}
-            rows={4}
+            rows={5}
             className="w-full pr-28 resize-none rounded-lg border-[var(--n0-border-primary)]"
-            placeholder="Description"
+            placeholder="Enter Description"
           />
           <span
             className={`absolute right-3 bottom-3 text-xs ${

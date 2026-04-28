@@ -27,7 +27,7 @@
 *   (runs: node transform-tokens.mjs && node generate-css.mjs)
 */
 
-@import "../../scripts/design-token.css";
+@import "../../tokens/design-token.css";
 
 @tailwind base;
 @tailwind components;
@@ -46,6 +46,39 @@
 
 .animate-shimmer {
   animation: shimmer 2s ease-in-out infinite;
+}
+
+/* Settings scrollbars: hidden by default, visible only during active scroll */
+.settings-scrollbar {
+  scrollbar-width: none;
+}
+
+.settings-scrollbar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.settings-scrollbar.is-scrolling {
+  scrollbar-width: thin;
+  scrollbar-color: var(--n0-border-scroll) transparent;
+}
+
+.settings-scrollbar.is-scrolling::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.settings-scrollbar.is-scrolling::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--n0-border-scroll);
+}
+
+.settings-scrollbar.is-scrolling::-webkit-scrollbar-thumb:hover {
+  background: var(--n0-border-scroll-hover);
+}
+
+.settings-scrollbar.is-scrolling::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 /* ─── Base layer ─────────────────────────────────────────── */
@@ -111,14 +144,20 @@
     --n0-text-primary: hsl(
       var(--color-text-n0-color-text-primary)
     ); /* ✓ #192028 */
-    --n0-text-secondary: #6a6e72; /* ⚠ PENDING — closest: --color-text-n0-color-text-secondary (#656a6f, diff ~3) */
-    --n0-text-muted: #9ca3af; /* ⚠ PENDING — nearest: --color-text-n0-color-text-tertiary (#95989c) */
+    --n0-text-secondary: hsl(
+      var(--color-text-n0-color-text-secondary)
+    ); /* ✓ #656a6f */
+    --n0-text-muted: hsl(
+      var(--color-text-n0-color-text-tertiary)
+    ); /* ✓ #95989c */
     --n0-text-subtle: #48566a; /* ⚠ PENDING — no token in system */
     --n0-text-strong: #435260; /* ⚠ PENDING — no token in system */
     --n0-text-danger: hsl(
       var(--color-semantics-error-n0-color-error)
     ); /* ✓ #d32822 */
-    --n0-text-success: #16a34a; /* ⚠ PENDING — differs from token #33a258; confirm with design */
+    --n0-text-success: hsl(
+      var(--color-semantics-success-n0-color-success)
+    ); /* ✓ #33a258 */
 
     /* Backgrounds — used as: background: var(--n0-bg-*) */
     --n0-bg-hover: #f4f6f9; /* ⚠ PENDING — no token; close to bg-secondary #f7f9ff */
@@ -132,14 +171,77 @@
     --n0-bg-active: #4f6ef7; /* ⚠ PENDING — nearest: --color-states-active-n0-color-active (#5a8de6) */
 
     /* Borders — used as: border-color: var(--n0-border-*) */
-    --n0-border-primary: #e3ecf5; /* ⚠ PENDING — old border token; new token is #e8e9ea (changed in design) */
+    --n0-border-primary: hsl(
+      var(--color-border-n0-color-borderprimary)
+    ); /* ✓ #e8e9ea */
     --n0-border-secondary: #e5e7eb; /* ⚠ PENDING — no token in system */
     --n0-border-tertiary: #e6eef7; /* ⚠ PENDING — no token in system */
     --n0-border-danger: hsl(
       var(--color-semantics-error-n0-color-error)
     ); /* ✓ #d32822 */
     --n0-border-scroll: #d9e2ec; /* ⚠ PENDING — no token in system */
-    --n0-border-scroll-hover: #bcc8d6; /* ⚠ PENDING — no token in system */
+    --n0-border-scroll-hover: #bcc8d6;
+    /* Button token bridge
+     * App aliases stay stable as --n0-btn-* while values come from
+     * generated component tokens --component-buttons-*.
+     */
+    --n0-btn-primary-bg: hsl(var(--component-buttons-primary-md-button-bg, var(--component-buttons-md-button-bg)));
+    --n0-btn-primary-bg-hover: hsl(var(--component-buttons-primary-md-button-bg-hover, var(--component-buttons-md-button-bg-hover)));
+    --n0-btn-primary-bg-active: hsl(var(--component-buttons-primary-md-button-bg-pressed, var(--component-buttons-md-button-bg-pressed)));
+    --n0-btn-primary-bg-disabled: hsl(var(--component-buttons-primary-md-button-bg-disable, var(--component-buttons-md-button-bg-disable)));
+    --n0-btn-primary-bg-loading: hsl(var(--component-buttons-primary-md-button-bg-buffer, var(--component-buttons-md-button-bg-buffer)));
+    --n0-btn-primary-text: hsl(var(--component-buttons-primary-md-button-text, var(--component-buttons-md-button-text)));
+    --n0-btn-primary-text-active: hsl(var(--component-buttons-primary-md-button-text-active, var(--component-buttons-md-button-text-active)));
+    --n0-btn-primary-text-disabled: hsl(var(--component-buttons-primary-md-button-text-disable, var(--component-buttons-md-button-text-disable)));
+    --n0-btn-primary-border: hsl(var(--component-buttons-primary-md-button-border-default, var(--component-buttons-md-button-border-default)));
+    --n0-btn-primary-border-hover: hsl(var(--component-buttons-primary-md-button-border-hover, var(--component-buttons-md-button-border-hover)));
+    --n0-btn-primary-border-disabled: hsl(var(--component-buttons-primary-md-button-border-disable, var(--component-buttons-md-button-border-disable)));
+
+    --n0-btn-secondary-bg: hsl(var(--component-buttons-secondary-md-button-bg));
+    --n0-btn-secondary-bg-hover: hsl(var(--component-buttons-secondary-md-button-bg-hover));
+    --n0-btn-secondary-bg-active: hsl(var(--component-buttons-secondary-md-button-bg-pressed));
+    --n0-btn-secondary-bg-disabled: hsl(var(--component-buttons-secondary-md-button-bg-disable));
+    --n0-btn-secondary-bg-loading: hsl(var(--component-buttons-secondary-md-button-bg-buffer));
+    --n0-btn-secondary-text: hsl(var(--component-buttons-secondary-md-button-text));
+    --n0-btn-secondary-text-active: hsl(var(--component-buttons-secondary-md-button-text-active));
+    --n0-btn-secondary-text-disabled: hsl(var(--component-buttons-secondary-md-button-text-disable));
+    --n0-btn-secondary-border: hsl(var(--component-buttons-secondary-md-button-border-default));
+    --n0-btn-secondary-border-hover: hsl(var(--component-buttons-secondary-md-button-border-hover));
+    --n0-btn-secondary-border-disabled: hsl(var(--component-buttons-secondary-md-button-border-disable));
+
+    --n0-btn-tertiary-bg: hsl(var(--component-buttons-tertiary-md-button-bg));
+    --n0-btn-tertiary-bg-hover: hsl(var(--component-buttons-tertiary-md-button-bg-hover));
+    --n0-btn-tertiary-bg-active: hsl(var(--component-buttons-tertiary-md-button-bg-pressed));
+    --n0-btn-tertiary-bg-disabled: hsl(var(--component-buttons-tertiary-md-button-bg-disable));
+    --n0-btn-tertiary-bg-loading: hsl(var(--component-buttons-tertiary-md-button-bg-buffer));
+    --n0-btn-tertiary-text: hsl(var(--component-buttons-tertiary-md-button-text));
+    --n0-btn-tertiary-text-active: hsl(var(--component-buttons-tertiary-md-button-text-active));
+    --n0-btn-tertiary-text-disabled: hsl(var(--component-buttons-tertiary-md-button-text-disable));
+    --n0-btn-tertiary-border: hsl(var(--component-buttons-tertiary-md-button-border-default));
+    --n0-btn-tertiary-border-hover: hsl(var(--component-buttons-tertiary-md-button-border-hover));
+    --n0-btn-tertiary-border-disabled: hsl(var(--component-buttons-tertiary-md-button-border-disable));
+
+    --n0-btn-danger-bg: hsl(var(--component-buttons-semantic-button-bg));
+    --n0-btn-danger-bg-hover: hsl(var(--component-buttons-semantic-button-bg-hover));
+    --n0-btn-danger-bg-active: hsl(var(--component-buttons-semantic-button-bg-pressed));
+    --n0-btn-danger-bg-disabled: hsl(var(--component-buttons-semantic-button-bg-disable));
+    --n0-btn-danger-bg-loading: hsl(var(--component-buttons-semantic-button-bg-buffer));
+    --n0-btn-danger-text: hsl(var(--component-buttons-semantic-button-text));
+    --n0-btn-danger-text-active: hsl(var(--component-buttons-semantic-button-text-active));
+    --n0-btn-danger-text-disabled: hsl(var(--component-buttons-semantic-button-text-disable));
+    --n0-btn-danger-border: hsl(var(--component-buttons-semantic-button-border-default));
+    --n0-btn-danger-border-hover: hsl(var(--component-buttons-semantic-button-border-hover));
+    --n0-btn-danger-border-disabled: hsl(var(--component-buttons-semantic-button-border-disable));
+
+    --n0-btn-radius-sm: calc(var(--component-buttons-sm-button-radius) * 1px);
+    --n0-btn-radius-md: calc(var(--component-buttons-md-button-radius) * 1px);
+    --n0-btn-radius-lg: calc(var(--component-buttons-lg-button-radius) * 1px);
+    --n0-btn-px-sm: calc(var(--component-buttons-sm-button-padding-x) * 1px);
+    --n0-btn-px-md: calc(var(--component-buttons-md-button-padding-x) * 1px);
+    --n0-btn-px-lg: calc(var(--component-buttons-lg-button-padding-x) * 1px);
+    --n0-btn-py-sm: calc(var(--component-buttons-sm-button-padding-y) * 1px);
+    --n0-btn-py-md: calc(var(--component-buttons-md-button-padding-y) * 1px);
+    --n0-btn-py-lg: calc(var(--component-buttons-lg-button-padding-y) * 1px);
 
     /* ── Semantic toast tokens ─────────────────────────────
      * Used directly in CSS rules below as: background: var(--toast-*)
@@ -250,6 +352,9 @@
      *                    rgba(242,242,250,0.36) 100%)
      *   box-shadow:    0 4px 4px 0 #FFF inset,
      *                  0 4.879px 29.276px 0 rgba(255,255,255,0.24)
+     *
+     * Intentionally separate from --component-buttons-*:
+     * this is a decorative home surface style, not product button token system.
      * ─────────────────────────────────────────────────── */
     --home-pill-radius: 107.344px;
     --home-pill-border: 1px solid var(--Buttons-lg-buttonGlass-border, #c6d0d8);
@@ -868,3 +973,4 @@
     opacity: 0.5;
   }
 }
+

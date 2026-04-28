@@ -78,6 +78,21 @@ function toVar(prefix, key) {
     .replace(/^-|-$/g, '');
 }
 
+function formatTokenValue(value, type) {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value === 'string' && value.startsWith('#')) {
+    return hexToHsl(value);
+  }
+  if (typeof value === 'number') {
+    if (type === 'dimension') return `${value}px`;
+    return String(value);
+  }
+  if (typeof value === 'string') {
+    return value;
+  }
+  return String(value);
+}
+
 // ─── Section header ───────────────────────────────────────────────────────────
 function section(title) {
   const line = '─'.repeat(56);
@@ -89,6 +104,8 @@ function buildCSS(tokens) {
   const lightLines  = [];
   const darkLines   = [];
   const paletteLines = [];
+  const componentLines = [];
+  const componentDarkLines = [];
 
   // ── Semantic color vars (light + dark) ──
   lightLines.push(section('Semantic colors — light'));
@@ -114,6 +131,34 @@ function buildCSS(tokens) {
     if (hslDark && hslDark !== hslLight) {
       const hexDarkComment = `/* ${dark} */`;
       darkLines.push(`  ${varName}: ${hslDark};`.padEnd(62) + hexDarkComment);
+    }
+  }
+
+  // —— Component tokens: buttons ——
+  const buttonTokens = tokens.component?.buttons ?? {};
+  if (Object.keys(buttonTokens).length > 0) {
+    componentLines.push(section('Component tokens — buttons'));
+    for (const [key, token] of Object.entries(buttonTokens)) {
+      const lightValue = formatTokenValue(token.light, token.type);
+      const darkValue = formatTokenValue(token.dark, token.type);
+      if (!lightValue) continue;
+
+      const varName = `--component-${key}`;
+      const lightComment = typeof token.light === 'string' ? `/* ${token.light} */` : '';
+      componentLines.push(
+        lightComment
+          ? `  ${varName}: ${lightValue};`.padEnd(62) + lightComment
+          : `  ${varName}: ${lightValue};`
+      );
+
+      if (darkValue && darkValue !== lightValue) {
+        const darkComment = typeof token.dark === 'string' ? `/* ${token.dark} */` : '';
+        componentDarkLines.push(
+          darkComment
+            ? `  ${varName}: ${darkValue};`.padEnd(62) + darkComment
+            : `  ${varName}: ${darkValue};`
+        );
+      }
     }
   }
 
@@ -201,6 +246,7 @@ function buildCSS(tokens) {
 
   const rootBlock = `:root {\n${[
     ...lightLines,
+    ...componentLines,
     ...paletteLines,
     ...fontLines,
     ...radiusLines,
@@ -208,8 +254,9 @@ function buildCSS(tokens) {
     ...opacityLines,
   ].join('\n')}\n}\n`;
 
-  const darkBlock = darkLines.length > 0
-    ? `\n[data-theme="dark"] {\n${section('Dark mode overrides — only tokens that differ')}${darkLines.join('\n')}\n}\n`
+  const darkOverrideLines = [...darkLines, ...componentDarkLines];
+  const darkBlock = darkOverrideLines.length > 0
+    ? `\n[data-theme="dark"] {\n${section('Dark mode overrides — only tokens that differ')}${darkOverrideLines.join('\n')}\n}\n`
     : '';
 
   const tailwindHint = `

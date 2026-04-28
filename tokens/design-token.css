@@ -1,68 +1,711 @@
+/**
+ * design-token.css
+ *
+ * AUTO-GENERATED — do not edit manually.
+ * Source:    design-tokens-2026-03-23.json
+ * Generated: 2026-04-28T11:14:54.031Z
+ * Version:   2.0.0
+ *
+ * Run:  node transform-tokens.mjs && node generate-css.mjs
+ *
+ * Usage in CSS/Tailwind:
+ *   color: hsl(var(--color-text-n0-color-text-primary));
+ *   background: hsl(var(--color-background-n0-color-bg-primary));
+ */
 :root {
-  --color-background-bg-primary: 210 22% 91%;      /* #E3E8ED */
-  --color-background-bg-secondary: 210 33% 97%;    /* #f5f7fa */
 
-  --color-text-text-primary: 212 24% 13%;          /* #192028 */
-  --color-text-text-secondary: 213 23% 35%;        /* #47586e */
-  --color-text-text-tertiary: 213 20% 60%;         /* #8596ab */
-  --color-text-text-disabled: 211 45% 92%;         /* #e3ecf5 */
+  /* ──────────────────────────────────────────────────────── */
+  /* Semantic colors — light                                */
+  /* ──────────────────────────────────────────────────────── */
 
-  --color-border-borderprimary: 211 45% 92%;       /* #e3ecf5 */
-  --color-border-borderprimary-hover: 213 22% 30%; /* #3c4a5c */
-  --color-border-borderprimary-active: 217 100% 70%; /* #649dff */
 
-  --color-border-bordersecondary: 213 22% 30%;     /* #3c4a5c */
-  --color-border-bordersecondary-hover: 212 24% 13%; /* #192028 */
-  --color-border-bordersecondary-active: 217 100% 70%; /* #649dff */
+  /* background */
+  --color-background-n0-color-bg-primary: 0 0% 100%;          /* #ffffff */
+  --color-background-n0-color-bg-secondary: 225 100% 98%;     /* #f7f9ff */
 
-  --color-semantics-color-success: 143 52% 42%;    /* #33a258 */
-  --color-semantics-color-success-light: 143 48% 94%; /* #ebf7ef */
-  --color-semantics-color-success-text: 143 52% 32%; /* #287e45 */
+  /* text */
+  --color-text-n0-color-text-primary: 212 23% 13%;            /* #192028 */
+  --color-text-n0-color-text-secondary: 210 5% 42%;           /* #656a6f */
+  --color-text-n0-color-text-tertiary: 214 3% 60%;            /* #95989c */
+  --color-text-n0-color-text-disabled: 210 3% 73%;            /* #b8babc */
 
-  --color-semantics-color-warning: 48 95% 47%;     /* #e8bb06 */
-  --color-semantics-color-warning-light: 48 100% 95%; /* #fffae6 */
-  --color-semantics-color-warning-text: 48 92% 36%; /* #b59205 */
+  /* border */
+  --color-border-n0-color-borderprimary: 210 5% 91%;          /* #e8e9ea */
+  --color-border-n0-color-borderprimary-hover: 213 22% 10%;   /* #13181e */
+  --color-border-n0-color-borderprimary-active: 218 100% 70%; /* #649dff */
+  --color-border-n0-color-bordersecondary: 210 5% 42%;        /* #656a6f */
+  --color-border-n0-color-bordersecondary-hover: 212 23% 13%; /* #192028 */
+  --color-border-n0-color-bordersecondary-active: 218 100% 70%;/* #649dff */
+  --color-border-n0-color-bordertertiary: 212 16% 23%;        /* #323b45 */
+  --color-border-n0-color-bordertertiary-hover: 212 23% 13%;  /* #192028 */
+  --color-border-n0-color-bordertertiary-active: 218 100% 70%;/* #649dff */
 
-  --color-semantics-color-error: 2 73% 48%;        /* #d32822 */
-  --color-semantics-color-error-light: 4 78% 95%;  /* #fbeae9 */
-  --color-semantics-color-error-text: 2 73% 44%;   /* #c0241f */
+  /* semantics */
+  --color-semantics-success-n0-color-success: 140 52% 42%;    /* #33a258 */
+  --color-semantics-success-n0-color-success-light: 140 43% 95%;/* #ebf7ef */
+  --color-semantics-success-n0-color-success-text: 140 52% 33%;/* #287e45 */
+  --color-semantics-success-n0-color-success-border: 140 52% 46%;/* #38b261 */
+  --color-semantics-warning-n0-color-warning: 42 100% 38%;    /* #c28800 */
+  --color-semantics-warning-n0-color-warning-light: 42 100% 96%;/* #fff9eb */
+  --color-semantics-warning-n0-color-warning-text: 42 100% 27%;/* #8a6100 */
+  --color-semantics-warning-n0-color-warning-border: 42 100% 84%;/* #ffe7ad */
+  --color-semantics-error-n0-color-error: 2 72% 48%;          /* #d32822 */
+  --color-semantics-error-n0-color-error-light: 3 69% 95%;    /* #fbeae9 */
+  --color-semantics-error-n0-color-error-text: 2 72% 44%;     /* #c0241f */
+  --color-semantics-error-n0-color-error-border: 2 67% 58%;   /* #dc534e */
 
-  --color-icon-icon-default: 213 23% 35%;          /* #47586e */
-  --color-icon-icon-hover: 213 20% 60%;            /* #8596ab */
-  --color-icon-icon-disabled: 211 45% 92%;         /* #e3ecf5 */
+  /* icon */
+  --color-icon-n0-color-icon-primary: 210 23% 10%;            /* #141a20 */
+  --color-icon-n0-color-icon-hover: 214 3% 60%;               /* #95989c */
+  --color-icon-n0-color-icon-disabled: 210 3% 73%;            /* #b8babc */
+  --color-icon-n0-color-icon-secondary: 210 5% 42%;           /* #656a6f */
+
+  /* states */
+  --color-states-active-n0-color-active: 218 74% 63%;         /* #5a8de6 */
+  --color-states-active-n0-color-active-light: 206 100% 97%;  /* #eff8ff */
+  --color-states-active-n0-color-active-text: 218 44% 49%;    /* #476fb5 */
+  --color-states-active-n0-color-active-border: 218 100% 70%; /* #649dff */
+
+  /* ──────────────────────────────────────────────────────── */
+  /* Component tokens — buttons                             */
+  /* ──────────────────────────────────────────────────────── */
+
+  --component-buttons-primary-lg-button-bg: 212 23% 13%;      /* #192028 */
+  --component-buttons-secondary-lg-button-bg: 0 0% 100%;      /* #ffffff */
+  --component-buttons-tertiary-lg-button-bg: 0 0% 100%;       /* #ffffff */
+  --component-buttons-lg-button-bg: 212 23% 13%;              /* #192028 */
+  --component-buttons-primary-lg-button-bg-hover: 212 16% 23%;/* #323b45 */
+  --component-buttons-secondary-lg-button-bg-hover: 225 100% 98%;/* #f7f9ff */
+  --component-buttons-tertiary-lg-button-bg-hover: 225 100% 98%;/* #f7f9ff */
+  --component-buttons-lg-button-bg-hover: 212 16% 23%;        /* #323b45 */
+  --component-buttons-primary-lg-button-bg-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-secondary-lg-button-bg-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-tertiary-lg-button-bg-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-lg-button-bg-disable: 210 5% 91%;       /* #e8e9ea */
+  --component-buttons-primary-lg-button-text: 0 0% 100%;      /* #ffffff */
+  --component-buttons-secondary-lg-button-text: 212 23% 13%;  /* #192028 */
+  --component-buttons-tertiary-lg-button-text: 212 23% 13%;   /* #192028 */
+  --component-buttons-lg-button-text: 0 0% 100%;              /* #ffffff */
+  --component-buttons-primary-lg-button-text-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-secondary-lg-button-text-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-tertiary-lg-button-text-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-lg-button-text-disable: 0 0% 100%;      /* #ffffff */
+  --component-buttons-primary-lg-button-text-active: 0 0% 100%;/* #ffffff */
+  --component-buttons-secondary-lg-button-text-active: 212 23% 13%;/* #192028 */
+  --component-buttons-tertiary-lg-button-text-active: 212 23% 13%;/* #192028 */
+  --component-buttons-lg-button-text-active: 0 0% 100%;       /* #ffffff */
+  --component-buttons-primary-lg-button-radius: 28;
+  --component-buttons-secondary-lg-button-radius: 28;
+  --component-buttons-tertiary-lg-button-radius: 28;
+  --component-buttons-lg-button-radius: 28;
+  --component-buttons-primary-lg-button-padding-x: 16;
+  --component-buttons-secondary-lg-button-padding-x: 16;
+  --component-buttons-tertiary-lg-button-padding-x: 16;
+  --component-buttons-lg-button-padding-x: 16;
+  --component-buttons-primary-lg-button-padding-y: 16;
+  --component-buttons-secondary-lg-button-padding-y: 16;
+  --component-buttons-tertiary-lg-button-padding-y: 16;
+  --component-buttons-lg-button-padding-y: 16;
+  --component-buttons-primary-lg-button-border-default: 214 24% 6%;/* #0b0e12 */
+  --component-buttons-secondary-lg-button-border-default: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-tertiary-lg-button-border-default: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-lg-button-border-default: 214 24% 6%;   /* #0b0e12 */
+  --component-buttons-primary-lg-button-border-hover: 212 23% 13%;/* #192028 */
+  --component-buttons-secondary-lg-button-border-hover: 212 16% 23%;/* #323b45 */
+  --component-buttons-tertiary-lg-button-border-hover: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-lg-button-border-hover: 212 23% 13%;    /* #192028 */
+  --component-buttons-primary-lg-button-border-disable: 210 5% 42%;/* #656a6f */
+  --component-buttons-secondary-lg-button-border-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-tertiary-lg-button-border-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-lg-button-border-disable: 210 5% 42%;   /* #656a6f */
+  --component-buttons-primary-lg-button-bg-pressed: 210 23% 10%;/* #141a20 */
+  --component-buttons-secondary-lg-button-bg-pressed: 218 100% 91%;/* #cfe1ff */
+  --component-buttons-tertiary-lg-button-bg-pressed: 218 100% 91%;/* #cfe1ff */
+  --component-buttons-lg-button-bg-pressed: 210 23% 10%;      /* #141a20 */
+  --component-buttons-primary-lg-button-bg-buffer: 212 16% 23%;/* #323b45 */
+  --component-buttons-secondary-lg-button-bg-buffer: 0 0% 100%;/* #ffffff */
+  --component-buttons-tertiary-lg-button-bg-buffer: 0 0% 100%;/* #ffffff */
+  --component-buttons-lg-button-bg-buffer: 212 16% 23%;       /* #323b45 */
+  --component-buttons-primary-semantic-button-bg: 2 72% 48%;  /* #d32822 */
+  --component-buttons-secondary-semantic-button-bg: 0 0% 100%;/* #ffffff */
+  --component-buttons-tertiary-semantic-button-bg: 0 0% 100%; /* #ffffff */
+  --component-buttons-semantic-button-bg: 2 72% 48%;          /* #d32822 */
+  --component-buttons-primary-semantic-button-bg-hover: 2 67% 65%;/* #e26f6b */
+  --component-buttons-secondary-semantic-button-bg-hover: 2 66% 84%;/* #f1bcba */
+  --component-buttons-tertiary-semantic-button-bg-hover: 2 66% 84%;/* #f1bcba */
+  --component-buttons-semantic-button-bg-hover: 2 67% 65%;    /* #e26f6b */
+  --component-buttons-primary-semantic-button-bg-disable: 2 67% 76%;/* #eb9c99 */
+  --component-buttons-secondary-semantic-button-bg-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-tertiary-semantic-button-bg-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-semantic-button-bg-disable: 2 67% 76%;  /* #eb9c99 */
+  --component-buttons-primary-semantic-button-text: 0 0% 100%;/* #ffffff */
+  --component-buttons-secondary-semantic-button-text: 2 72% 44%;/* #c0241f */
+  --component-buttons-tertiary-semantic-button-text: 2 72% 44%;/* #c0241f */
+  --component-buttons-semantic-button-text: 0 0% 100%;        /* #ffffff */
+  --component-buttons-primary-semantic-button-text-disable: 2 66% 84%;/* #f1bcba */
+  --component-buttons-secondary-semantic-button-text-disable: 2 66% 84%;/* #f1bcba */
+  --component-buttons-tertiary-semantic-button-text-disable: 2 66% 84%;/* #f1bcba */
+  --component-buttons-semantic-button-text-disable: 2 66% 84%;/* #f1bcba */
+  --component-buttons-primary-semantic-button-text-active: 0 0% 100%;/* #ffffff */
+  --component-buttons-secondary-semantic-button-text-active: 2 72% 44%;/* #c0241f */
+  --component-buttons-tertiary-semantic-button-text-active: 2 72% 44%;/* #c0241f */
+  --component-buttons-semantic-button-text-active: 0 0% 100%; /* #ffffff */
+  --component-buttons-primary-semantic-button-border-default: 2 72% 48%;/* #d32822 */
+  --component-buttons-secondary-semantic-button-border-default: 2 72% 48%;/* #d32822 */
+  --component-buttons-tertiary-semantic-button-border-default: 2 72% 48%;/* #d32822 */
+  --component-buttons-semantic-button-border-default: 2 72% 48%;/* #d32822 */
+  --component-buttons-primary-semantic-button-border-hover: 2 72% 34%;/* #961c18 */
+  --component-buttons-secondary-semantic-button-border-hover: 2 72% 34%;/* #961c18 */
+  --component-buttons-tertiary-semantic-button-border-hover: 2 72% 34%;/* #961c18 */
+  --component-buttons-semantic-button-border-hover: 2 72% 34%;/* #961c18 */
+  --component-buttons-primary-semantic-button-border-disable: 2 66% 84%;/* #f1bcba */
+  --component-buttons-secondary-semantic-button-border-disable: 2 66% 84%;/* #f1bcba */
+  --component-buttons-tertiary-semantic-button-border-disable: 2 66% 84%;/* #f1bcba */
+  --component-buttons-semantic-button-border-disable: 2 66% 84%;/* #f1bcba */
+  --component-buttons-primary-semantic-button-radius: 28;
+  --component-buttons-secondary-semantic-button-radius: 28;
+  --component-buttons-tertiary-semantic-button-radius: 28;
+  --component-buttons-semantic-button-radius: 28;
+  --component-buttons-primary-semantic-button-padding-x: 12;
+  --component-buttons-secondary-semantic-button-padding-x: 12;
+  --component-buttons-tertiary-semantic-button-padding-x: 12;
+  --component-buttons-semantic-button-padding-x: 12;
+  --component-buttons-primary-semantic-button-padding-y: 12;
+  --component-buttons-secondary-semantic-button-padding-y: 12;
+  --component-buttons-tertiary-semantic-button-padding-y: 12;
+  --component-buttons-semantic-button-padding-y: 12;
+  --component-buttons-primary-semantic-button-bg-buffer: 2 72% 34%;/* #961c18 */
+  --component-buttons-secondary-semantic-button-bg-buffer: 2 66% 84%;/* #f1bcba */
+  --component-buttons-tertiary-semantic-button-bg-buffer: 2 66% 84%;/* #f1bcba */
+  --component-buttons-semantic-button-bg-buffer: 2 72% 34%;   /* #961c18 */
+  --component-buttons-primary-semantic-button-bg-pressed: 2 67% 65%;/* #e26f6b */
+  --component-buttons-secondary-semantic-button-bg-pressed: 2 67% 76%;/* #eb9c99 */
+  --component-buttons-tertiary-semantic-button-bg-pressed: 2 67% 76%;/* #eb9c99 */
+  --component-buttons-semantic-button-bg-pressed: 2 67% 65%;  /* #e26f6b */
+  --component-buttons-primary-md-button-border-hover: 212 23% 13%;/* #192028 */
+  --component-buttons-secondary-md-button-border-hover: 212 16% 23%;/* #323b45 */
+  --component-buttons-tertiary-md-button-border-hover: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-md-button-border-hover: 212 23% 13%;    /* #192028 */
+  --component-buttons-primary-md-button-text-active: 0 0% 100%;/* #ffffff */
+  --component-buttons-secondary-md-button-text-active: 212 23% 13%;/* #192028 */
+  --component-buttons-tertiary-md-button-text-active: 212 23% 13%;/* #192028 */
+  --component-buttons-md-button-text-active: 0 0% 100%;       /* #ffffff */
+  --component-buttons-primary-md-button-text-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-secondary-md-button-text-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-tertiary-md-button-text-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-md-button-text-disable: 0 0% 100%;      /* #ffffff */
+  --component-buttons-primary-md-button-text: 0 0% 100%;      /* #ffffff */
+  --component-buttons-secondary-md-button-text: 212 23% 13%;  /* #192028 */
+  --component-buttons-tertiary-md-button-text: 212 23% 13%;   /* #192028 */
+  --component-buttons-md-button-text: 0 0% 100%;              /* #ffffff */
+  --component-buttons-primary-md-button-bg-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-secondary-md-button-bg-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-tertiary-md-button-bg-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-md-button-bg-disable: 210 5% 91%;       /* #e8e9ea */
+  --component-buttons-primary-md-button-bg-pressed: 210 23% 10%;/* #141a20 */
+  --component-buttons-secondary-md-button-bg-pressed: 218 100% 91%;/* #cfe1ff */
+  --component-buttons-tertiary-md-button-bg-pressed: 218 100% 91%;/* #cfe1ff */
+  --component-buttons-md-button-bg-pressed: 210 23% 10%;      /* #141a20 */
+  --component-buttons-primary-md-button-border-default: 214 24% 6%;/* #0b0e12 */
+  --component-buttons-secondary-md-button-border-default: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-tertiary-md-button-border-default: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-md-button-border-default: 214 24% 6%;   /* #0b0e12 */
+  --component-buttons-primary-md-button-padding-y: 16;
+  --component-buttons-secondary-md-button-padding-y: 16;
+  --component-buttons-tertiary-md-button-padding-y: 16;
+  --component-buttons-md-button-padding-y: 16;
+  --component-buttons-primary-md-button-bg-hover: 212 16% 23%;/* #323b45 */
+  --component-buttons-secondary-md-button-bg-hover: 225 100% 98%;/* #f7f9ff */
+  --component-buttons-tertiary-md-button-bg-hover: 225 100% 98%;/* #f7f9ff */
+  --component-buttons-md-button-bg-hover: 212 16% 23%;        /* #323b45 */
+  --component-buttons-primary-md-button-padding-x: 16;
+  --component-buttons-secondary-md-button-padding-x: 16;
+  --component-buttons-tertiary-md-button-padding-x: 16;
+  --component-buttons-md-button-padding-x: 16;
+  --component-buttons-primary-md-button-bg-buffer: 212 16% 23%;/* #323b45 */
+  --component-buttons-secondary-md-button-bg-buffer: 0 0% 100%;/* #ffffff */
+  --component-buttons-tertiary-md-button-bg-buffer: 0 0% 100%;/* #ffffff */
+  --component-buttons-md-button-bg-buffer: 212 16% 23%;       /* #323b45 */
+  --component-buttons-primary-md-button-border-disable: 210 5% 42%;/* #656a6f */
+  --component-buttons-secondary-md-button-border-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-tertiary-md-button-border-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-md-button-border-disable: 210 5% 42%;   /* #656a6f */
+  --component-buttons-primary-md-button-radius: 28;
+  --component-buttons-secondary-md-button-radius: 12;
+  --component-buttons-tertiary-md-button-radius: 12;
+  --component-buttons-md-button-radius: 28;
+  --component-buttons-primary-md-button-bg: 212 23% 13%;      /* #192028 */
+  --component-buttons-secondary-md-button-bg: 0 0% 100%;      /* #ffffff */
+  --component-buttons-tertiary-md-button-bg: 0 0% 100%;       /* #ffffff */
+  --component-buttons-md-button-bg: 212 23% 13%;              /* #192028 */
+  --component-buttons-primary-sm-button-border-hover: 212 23% 13%;/* #192028 */
+  --component-buttons-secondary-sm-button-border-hover: 212 16% 23%;/* #323b45 */
+  --component-buttons-tertiary-sm-button-border-hover: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-sm-button-border-hover: 212 23% 13%;    /* #192028 */
+  --component-buttons-primary-sm-button-text-active: 0 0% 100%;/* #ffffff */
+  --component-buttons-secondary-sm-button-text-active: 212 23% 13%;/* #192028 */
+  --component-buttons-tertiary-sm-button-text-active: 212 23% 13%;/* #192028 */
+  --component-buttons-sm-button-text-active: 0 0% 100%;       /* #ffffff */
+  --component-buttons-primary-sm-button-text-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-secondary-sm-button-text-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-tertiary-sm-button-text-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-sm-button-text-disable: 0 0% 100%;      /* #ffffff */
+  --component-buttons-primary-sm-button-text: 0 0% 100%;      /* #ffffff */
+  --component-buttons-secondary-sm-button-text: 212 23% 13%;  /* #192028 */
+  --component-buttons-tertiary-sm-button-text: 212 23% 13%;   /* #192028 */
+  --component-buttons-sm-button-text: 0 0% 100%;              /* #ffffff */
+  --component-buttons-primary-sm-button-bg-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-secondary-sm-button-bg-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-tertiary-sm-button-bg-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-sm-button-bg-disable: 210 5% 91%;       /* #e8e9ea */
+  --component-buttons-primary-sm-button-bg-pressed: 210 23% 10%;/* #141a20 */
+  --component-buttons-secondary-sm-button-bg-pressed: 218 100% 91%;/* #cfe1ff */
+  --component-buttons-tertiary-sm-button-bg-pressed: 218 100% 91%;/* #cfe1ff */
+  --component-buttons-sm-button-bg-pressed: 210 23% 10%;      /* #141a20 */
+  --component-buttons-primary-sm-button-border-default: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-secondary-sm-button-border-default: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-tertiary-sm-button-border-default: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-sm-button-border-default: 210 5% 91%;   /* #e8e9ea */
+  --component-buttons-primary-sm-button-padding-y: 16;
+  --component-buttons-secondary-sm-button-padding-y: 16;
+  --component-buttons-tertiary-sm-button-padding-y: 16;
+  --component-buttons-sm-button-padding-y: 16;
+  --component-buttons-primary-sm-button-bg-hover: 212 16% 23%;/* #323b45 */
+  --component-buttons-secondary-sm-button-bg-hover: 225 100% 98%;/* #f7f9ff */
+  --component-buttons-tertiary-sm-button-bg-hover: 225 100% 98%;/* #f7f9ff */
+  --component-buttons-sm-button-bg-hover: 212 16% 23%;        /* #323b45 */
+  --component-buttons-primary-sm-button-padding-x: 16;
+  --component-buttons-secondary-sm-button-padding-x: 16;
+  --component-buttons-tertiary-sm-button-padding-x: 16;
+  --component-buttons-sm-button-padding-x: 16;
+  --component-buttons-primary-sm-button-bg-buffer: 212 16% 23%;/* #323b45 */
+  --component-buttons-secondary-sm-button-bg-buffer: 0 0% 100%;/* #ffffff */
+  --component-buttons-tertiary-sm-button-bg-buffer: 0 0% 100%;/* #ffffff */
+  --component-buttons-sm-button-bg-buffer: 212 16% 23%;       /* #323b45 */
+  --component-buttons-primary-sm-button-border-disable: 210 5% 42%;/* #656a6f */
+  --component-buttons-secondary-sm-button-border-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-tertiary-sm-button-border-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-sm-button-border-disable: 210 5% 42%;   /* #656a6f */
+  --component-buttons-primary-sm-button-radius: 28;
+  --component-buttons-secondary-sm-button-radius: 28;
+  --component-buttons-tertiary-sm-button-radius: 28;
+  --component-buttons-sm-button-radius: 28;
+  --component-buttons-primary-sm-button-bg: 212 23% 13%;      /* #192028 */
+  --component-buttons-secondary-sm-button-bg: 0 0% 100%;      /* #ffffff */
+  --component-buttons-tertiary-sm-button-bg: 0 0% 100%;       /* #ffffff */
+  --component-buttons-sm-button-bg: 212 23% 13%;              /* #192028 */
+
+  /* ──────────────────────────────────────────────────────── */
+  /* Color palette — primitives                             */
+  /* ──────────────────────────────────────────────────────── */
+
+
+  /* red */
+  --palette-red-red-50: 3 69% 95%;                            /* #fbeae9 */
+  --palette-red-red-100: 2 66% 84%;                           /* #f1bcba */
+  --palette-red-red-200: 2 67% 76%;                           /* #eb9c99 */
+  --palette-red-red-300: 2 67% 65%;                           /* #e26f6b */
+  --palette-red-red-400: 2 67% 58%;                           /* #dc534e */
+  --palette-red-red-500: 2 72% 48%;                           /* #d32822 */
+  --palette-red-red-600: 2 72% 44%;                           /* #c0241f */
+  --palette-red-red-700: 2 72% 34%;                           /* #961c18 */
+  --palette-red-red-800: 2 72% 26%;                           /* #741613 */
+  --palette-red-red-900: 2 73% 20%;                           /* #59110e */
+
+  /* yellow */
+  --palette-yellow-yellow-50: 42 100% 96%;                    /* #fff9eb */
+  --palette-yellow-yellow-100: 42 100% 92%;                   /* #fff3d6 */
+  --palette-yellow-yellow-200: 42 100% 84%;                   /* #ffe7ad */
+  --palette-yellow-yellow-300: 42 100% 76%;                   /* #ffda85 */
+  --palette-yellow-yellow-400: 42 100% 68%;                   /* #ffce5c */
+  --palette-yellow-yellow-500: 42 100% 60%;                   /* #ffc233 */
+  --palette-yellow-yellow-600: 42 100% 49%;                   /* #faaf00 */
+  --palette-yellow-yellow-700: 42 100% 38%;                   /* #c28800 */
+  --palette-yellow-yellow-800: 42 100% 27%;                   /* #8a6100 */
+  --palette-yellow-yellow-900: 42 100% 16%;                   /* #523900 */
+
+  /* green */
+  --palette-green-green-50: 140 43% 95%;                      /* #ebf7ef */
+  --palette-green-green-100: 141 44% 83%;                     /* #c1e7ce */
+  --palette-green-green-200: 140 45% 75%;                     /* #a3dcb6 */
+  --palette-green-green-300: 140 44% 64%;                     /* #7acb95 */
+  --palette-green-green-400: 140 44% 57%;                     /* #60c181 */
+  --palette-green-green-500: 140 52% 46%;                     /* #38b261 */
+  --palette-green-green-600: 140 52% 42%;                     /* #33a258 */
+  --palette-green-green-700: 140 52% 33%;                     /* #287e45 */
+  --palette-green-green-800: 140 52% 25%;                     /* #1f6235 */
+  --palette-green-green-900: 140 52% 19%;                     /* #184b29 */
+
+  /* blue */
+  --palette-blue-blue-50: 206 100% 97%;                       /* #eff8ff */
+  --palette-blue-blue-100: 218 100% 91%;                      /* #cfe1ff */
+  --palette-blue-blue-200: 216 100% 87%;                      /* #bcd7ff */
+  --palette-blue-blue-300: 218 100% 80%;                      /* #97bdff */
+  --palette-blue-blue-400: 218 100% 76%;                      /* #83b1ff */
+  --palette-blue-blue-500: 218 100% 70%;                      /* #649dff */
+  --palette-blue-blue-600: 218 74% 63%;                       /* #5a8de6 */
+  --palette-blue-blue-700: 218 44% 49%;                       /* #476fb5 */
+  --palette-blue-blue-800: 218 44% 38%;                       /* #37568c */
+  --palette-blue-blue-900: 218 44% 29%;                       /* #2a426b */
+  --palette-blue-blue-0: 225 100% 98%;                        /* #f7f9ff */
+
+  /* neutral */
+  --palette-neutral-neutral-200: 214 3% 60%;                  /* #95989c */
+  --palette-neutral-neutral-300: 210 5% 42%;                  /* #656a6f */
+  --palette-neutral-neutral-400: 212 16% 23%;                 /* #323b45 */
+  --palette-neutral-neutral-500: 212 23% 13%;                 /* #192028 */
+  --palette-neutral-neutral-600: 210 23% 10%;                 /* #141a20 */
+  --palette-neutral-neutral-700: 213 22% 10%;                 /* #13181e */
+  --palette-neutral-neutral-800: 213 23% 8%;                  /* #0f1318 */
+  --palette-neutral-neutral-900: 214 24% 6%;                  /* #0b0e12 */
+  --palette-neutral-neutral-0: 0 0% 100%;                     /* #ffffff */
+  --palette-neutral-neutral-100: 210 3% 73%;                  /* #b8babc */
+  --palette-neutral-neutral-50: 210 5% 91%;                   /* #e8e9ea */
+
+  /* purple */
+  --palette-purple-purple-50: 240 33% 99%;                    /* #fbfbfd */
+  --palette-purple-purple-100: 230 33% 96%;                   /* #f3f4f9 */
+  --palette-purple-purple-200: 233 33% 95%;                   /* #edeef6 */
+  --palette-purple-purple-300: 231 35% 92%;                   /* #e4e6f2 */
+  --palette-purple-purple-400: 233 36% 91%;                   /* #dfe1f0 */
+  --palette-purple-purple-500: 231 36% 88%;                   /* #d7daec */
+  --palette-purple-purple-600: 234 19% 81%;                   /* #c4c6d7 */
+  --palette-purple-purple-700: 232 8% 63%;                    /* #999ba8 */
+  --palette-purple-purple-800: 230 5% 49%;                    /* #767882 */
+  --palette-purple-purple-900: 227 5% 37%;                    /* #5a5c63 */
+
+  /* peach */
+  --palette-peach-peach-50: 12 71% 99%;                       /* #fefaf9 */
+  --palette-peach-peach-100: 10 82% 96%;                      /* #fdeeeb */
+  --palette-peach-peach-200: 9 81% 94%;                       /* #fce6e2 */
+  --palette-peach-peach-300: 9 83% 91%;                       /* #fbdad4 */
+  --palette-peach-peach-400: 9 82% 89%;                       /* #fad3cc */
+  --palette-peach-peach-500: 9 83% 86%;                       /* #f9c8bf */
+  --palette-peach-peach-600: 9 49% 79%;                       /* #e3b6ae */
+  --palette-peach-peach-700: 9 21% 61%;                       /* #b18e88 */
+  --palette-peach-peach-800: 9 13% 47%;                       /* #896e69 */
+  --palette-peach-peach-900: 10 14% 36%;                      /* #695450 */
+
+  /* button-glassbg-low-opacity */
+  --palette-button-glassbg-low-opacity-Hover: 0 0% 100% / 40%;/* #ffffff66 */
+
+  /* ──────────────────────────────────────────────────────── */
+  /* Font families                                          */
+  /* ──────────────────────────────────────────────────────── */
+
+  --font-giest: "Geist";
+  --font-stackHeadline: "stack sans notch";
+  --font-IMBmono: "IBM Plex Mono";
+
+  /* Font sizes */
+  --font-size-base: 16px;
+  --font-size-2xs: 10px;
+  --font-size-sm: 14px;
+  --font-size-xs: 12px;
+  --font-size-lg: 18px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 24px;
+  --font-size-3xl: 28px;
+  --font-size-4xl: 32px;
+  --font-size-5xl: 36px;
+  --font-size-6xl: 40px;
+  --font-size-7xl: 64px;
+
+  /* Font weights */
+  --font-weight-xbold: 800;
+  --font-weight-bold: 700;
+  --font-weight-semibold: 600;
+  --font-weight-medium: 500;
+  --font-weight-regular: 400;
+  --font-weight-light: 300;
+
+  /* Line heights */
+  --line-height-105: 1.05;
+  --line-height-115: 1.15;
+  --line-height-125: 1.25;
+  --line-height-135: 1.35;
+  --line-height-140: 1.4;
+  --line-height-145: 1.45;
+  --line-height-150: 1.5;
+
+  /* Letter spacing */
+  --letter-spacing-xl: 2px;
+  --letter-spacing-lg: 1px;
+  --letter-spacing-sm: -1px;
+  --letter-spacing-xs: -2px;
+
+  /* ──────────────────────────────────────────────────────── */
+  /* Border radius                                          */
+  /* ──────────────────────────────────────────────────────── */
+
+  --radius-radius-xs: 4px;
+  --radius-radius-sm: 8px;
+  --radius-radius-md: 12px;
+  --radius-radius-lg: 16px;
+  --radius-radius-xl: 20px;
+  --radius-radius-2xl: 24px;
+  --radius-radius-3xl: 28px;
+
+  /* ──────────────────────────────────────────────────────── */
+  /* Spacing                                                */
+  /* ──────────────────────────────────────────────────────── */
+
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-36: 36px;
+  --space-40: 40px;
+  --space-44: 44px;
+  --space-48: 48px;
+  --space-56: 56px;
+  --space-64: 64px;
+  --space-80: 80px;
+  --space-96: 96px;
+  --space-112: 112px;
+  --space-128: 128px;
+  --space-144: 144px;
+  --space-160: 160px;
+  --space-176: 176px;
+  --space-192: 192px;
+  --space-208: 208px;
+  --space-224: 224px;
+  --space-240: 240px;
+  --space-256: 256px;
+  --space-288: 288px;
+  --space-320: 320px;
+  --space-384: 384px;
+  --space-18: 18px;
+
+  /* ──────────────────────────────────────────────────────── */
+  /* Opacity                                                */
+  /* ──────────────────────────────────────────────────────── */
+
+  --opacity-5: 0.05;
+  --opacity-10: 0.1;
+  --opacity-20: 0.2;
+  --opacity-25: 0.25;
+  --opacity-30: 0.3;
+  --opacity-40: 0.4;
+  --opacity-50: 0.5;
+  --opacity-60: 0.6;
+  --opacity-70: 0.7;
+  --opacity-75: 0.75;
+  --opacity-80: 0.8;
+  --opacity-90: 0.9;
+  --opacity-95: 0.95;
+  --opacity-100: 1;
 }
-
 
 [data-theme="dark"] {
-  --color-background-bg-primary: 0 0% 100%;        /* #ffffff */
-  --color-background-bg-secondary: 210 33% 97%;    /* #f5f7fa */
 
-  --color-text-text-primary: 212 24% 13%;
-  --color-text-text-secondary: 213 23% 35%;
-  --color-text-text-tertiary: 213 20% 60%;
-  --color-text-text-disabled: 211 45% 92%;
-
-  --color-border-borderprimary: 211 45% 92%;
-  --color-border-borderprimary-hover: 213 22% 30%;
-  --color-border-borderprimary-active: 217 100% 70%;
-
-  --color-border-bordersecondary: 213 22% 30%;
-  --color-border-bordersecondary-hover: 212 24% 13%;
-  --color-border-bordersecondary-active: 217 100% 70%;
-
-  --color-semantics-color-success: 143 52% 42%;
-  --color-semantics-color-success-light: 143 48% 94%;
-  --color-semantics-color-success-text: 143 52% 32%;
-
-  --color-semantics-color-warning: 48 95% 47%;
-  --color-semantics-color-warning-light: 48 100% 95%;
-  --color-semantics-color-warning-text: 48 92% 36%;
-
-  --color-semantics-color-error: 2 73% 48%;
-  --color-semantics-color-error-light: 4 78% 95%;
-  --color-semantics-color-error-text: 2 73% 44%;
-
-  --color-icon-icon-default: 213 23% 35%;
-  --color-icon-icon-hover: 213 20% 60%;
-  --color-icon-icon-disabled: 211 45% 92%;
+  /* ──────────────────────────────────────────────────────── */
+  /* Dark mode overrides — only tokens that differ          */
+  /* ──────────────────────────────────────────────────────── */
+  --color-background-n0-color-bg-primary: 214 24% 6%;         /* #0b0e12 */
+  --color-background-n0-color-bg-secondary: 213 23% 8%;       /* #0f1318 */
+  --color-text-n0-color-text-primary: 214 24% 6%;             /* #0b0e12 */
+  --color-text-n0-color-text-secondary: 213 22% 10%;          /* #13181e */
+  --color-text-n0-color-text-tertiary: 212 16% 23%;           /* #323b45 */
+  --color-text-n0-color-text-disabled: 213 22% 10%;           /* #13181e */
+  --color-border-n0-color-borderprimary: 213 22% 10%;         /* #13181e */
+  --color-border-n0-color-borderprimary-hover: 212 16% 23%;   /* #323b45 */
+  --color-semantics-success-n0-color-success-border: 140 52% 33%;/* #287e45 */
+  --color-semantics-warning-n0-color-warning: 42 100% 49%;    /* #faaf00 */
+  --color-semantics-warning-n0-color-warning-text: 42 100% 38%;/* #c28800 */
+  --color-semantics-warning-n0-color-warning-border: 42 100% 38%;/* #c28800 */
+  --color-semantics-error-n0-color-error-border: 2 72% 44%;   /* #c0241f */
+  --color-icon-n0-color-icon-primary: 0 0% 100%;              /* #ffffff */
+  --color-icon-n0-color-icon-hover: 212 16% 23%;              /* #323b45 */
+  --color-icon-n0-color-icon-disabled: 210 23% 10%;           /* #141a20 */
+  --color-icon-n0-color-icon-secondary: 0 0% 100%;            /* #ffffff */
+  --color-states-active-n0-color-active-border: 218 44% 49%;  /* #476fb5 */
+  --component-buttons-primary-lg-button-bg: 213 23% 8%;       /* #0f1318 */
+  --component-buttons-secondary-lg-button-bg: 213 23% 8%;     /* #0f1318 */
+  --component-buttons-tertiary-lg-button-bg: 213 23% 8%;      /* #0f1318 */
+  --component-buttons-lg-button-bg: 213 23% 8%;               /* #0f1318 */
+  --component-buttons-primary-lg-button-bg-hover: 210 23% 10%;/* #141a20 */
+  --component-buttons-secondary-lg-button-bg-hover: 210 23% 10%;/* #141a20 */
+  --component-buttons-tertiary-lg-button-bg-hover: 210 23% 10%;/* #141a20 */
+  --component-buttons-lg-button-bg-hover: 210 23% 10%;        /* #141a20 */
+  --component-buttons-primary-lg-button-bg-disable: 214 3% 60%;/* #95989c */
+  --component-buttons-secondary-lg-button-bg-disable: 214 3% 60%;/* #95989c */
+  --component-buttons-tertiary-lg-button-bg-disable: 214 3% 60%;/* #95989c */
+  --component-buttons-lg-button-bg-disable: 214 3% 60%;       /* #95989c */
+  --component-buttons-primary-lg-button-text: 212 23% 13%;    /* #192028 */
+  --component-buttons-lg-button-text: 212 23% 13%;            /* #192028 */
+  --component-buttons-primary-lg-button-text-disable: 210 5% 42%;/* #656a6f */
+  --component-buttons-secondary-lg-button-text-disable: 210 5% 42%;/* #656a6f */
+  --component-buttons-tertiary-lg-button-text-disable: 210 5% 42%;/* #656a6f */
+  --component-buttons-lg-button-text-disable: 210 5% 42%;     /* #656a6f */
+  --component-buttons-primary-lg-button-text-active: 212 23% 13%;/* #192028 */
+  --component-buttons-lg-button-text-active: 212 23% 13%;     /* #192028 */
+  --component-buttons-secondary-lg-button-border-default: 214 24% 6%;/* #0b0e12 */
+  --component-buttons-tertiary-lg-button-border-default: 214 24% 6%;/* #0b0e12 */
+  --component-buttons-primary-lg-button-border-hover: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-secondary-lg-button-border-hover: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-lg-button-border-hover: 210 5% 91%;     /* #e8e9ea */
+  --component-buttons-primary-lg-button-border-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-lg-button-border-disable: 210 5% 91%;   /* #e8e9ea */
+  --component-buttons-primary-lg-button-bg-pressed: 214 3% 60%;/* #95989c */
+  --component-buttons-secondary-lg-button-bg-pressed: 214 3% 60%;/* #95989c */
+  --component-buttons-tertiary-lg-button-bg-pressed: 214 3% 60%;/* #95989c */
+  --component-buttons-lg-button-bg-pressed: 214 3% 60%;       /* #95989c */
+  --component-buttons-primary-lg-button-bg-buffer: 214 3% 60%;/* #95989c */
+  --component-buttons-secondary-lg-button-bg-buffer: 214 3% 60%;/* #95989c */
+  --component-buttons-tertiary-lg-button-bg-buffer: 214 3% 60%;/* #95989c */
+  --component-buttons-lg-button-bg-buffer: 214 3% 60%;        /* #95989c */
+  --component-buttons-primary-semantic-button-bg: 0 0% 100%;  /* #ffffff */
+  --component-buttons-semantic-button-bg: 0 0% 100%;          /* #ffffff */
+  --component-buttons-primary-semantic-button-bg-hover: 0 0% 100%;/* #ffffff */
+  --component-buttons-secondary-semantic-button-bg-hover: 0 0% 100%;/* #ffffff */
+  --component-buttons-tertiary-semantic-button-bg-hover: 0 0% 100%;/* #ffffff */
+  --component-buttons-semantic-button-bg-hover: 0 0% 100%;    /* #ffffff */
+  --component-buttons-primary-semantic-button-bg-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-semantic-button-bg-disable: 0 0% 100%;  /* #ffffff */
+  --component-buttons-secondary-semantic-button-text: 0 0% 100%;/* #ffffff */
+  --component-buttons-tertiary-semantic-button-text: 0 0% 100%;/* #ffffff */
+  --component-buttons-primary-semantic-button-text-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-secondary-semantic-button-text-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-tertiary-semantic-button-text-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-semantic-button-text-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-secondary-semantic-button-text-active: 0 0% 100%;/* #ffffff */
+  --component-buttons-tertiary-semantic-button-text-active: 0 0% 100%;/* #ffffff */
+  --component-buttons-primary-semantic-button-border-hover: 0 0% 100%;/* #ffffff */
+  --component-buttons-secondary-semantic-button-border-hover: 0 0% 100%;/* #ffffff */
+  --component-buttons-tertiary-semantic-button-border-hover: 0 0% 100%;/* #ffffff */
+  --component-buttons-semantic-button-border-hover: 0 0% 100%;/* #ffffff */
+  --component-buttons-primary-semantic-button-border-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-secondary-semantic-button-border-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-tertiary-semantic-button-border-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-semantic-button-border-disable: 0 0% 100%;/* #ffffff */
+  --component-buttons-primary-semantic-button-bg-buffer: 214 3% 60%;/* #95989c */
+  --component-buttons-secondary-semantic-button-bg-buffer: 214 3% 60%;/* #95989c */
+  --component-buttons-tertiary-semantic-button-bg-buffer: 214 3% 60%;/* #95989c */
+  --component-buttons-semantic-button-bg-buffer: 214 3% 60%;  /* #95989c */
+  --component-buttons-primary-semantic-button-bg-pressed: 214 3% 60%;/* #95989c */
+  --component-buttons-secondary-semantic-button-bg-pressed: 214 3% 60%;/* #95989c */
+  --component-buttons-tertiary-semantic-button-bg-pressed: 214 3% 60%;/* #95989c */
+  --component-buttons-semantic-button-bg-pressed: 214 3% 60%; /* #95989c */
+  --component-buttons-primary-md-button-border-hover: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-secondary-md-button-border-hover: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-md-button-border-hover: 210 5% 91%;     /* #e8e9ea */
+  --component-buttons-primary-md-button-text-active: 212 23% 13%;/* #192028 */
+  --component-buttons-md-button-text-active: 212 23% 13%;     /* #192028 */
+  --component-buttons-primary-md-button-text-disable: 210 5% 42%;/* #656a6f */
+  --component-buttons-secondary-md-button-text-disable: 210 5% 42%;/* #656a6f */
+  --component-buttons-tertiary-md-button-text-disable: 210 5% 42%;/* #656a6f */
+  --component-buttons-md-button-text-disable: 210 5% 42%;     /* #656a6f */
+  --component-buttons-primary-md-button-text: 212 23% 13%;    /* #192028 */
+  --component-buttons-md-button-text: 212 23% 13%;            /* #192028 */
+  --component-buttons-primary-md-button-bg-disable: 214 3% 60%;/* #95989c */
+  --component-buttons-secondary-md-button-bg-disable: 214 3% 60%;/* #95989c */
+  --component-buttons-tertiary-md-button-bg-disable: 214 3% 60%;/* #95989c */
+  --component-buttons-md-button-bg-disable: 214 3% 60%;       /* #95989c */
+  --component-buttons-primary-md-button-bg-pressed: 214 3% 60%;/* #95989c */
+  --component-buttons-secondary-md-button-bg-pressed: 214 3% 60%;/* #95989c */
+  --component-buttons-tertiary-md-button-bg-pressed: 214 3% 60%;/* #95989c */
+  --component-buttons-md-button-bg-pressed: 214 3% 60%;       /* #95989c */
+  --component-buttons-secondary-md-button-border-default: 214 24% 6%;/* #0b0e12 */
+  --component-buttons-tertiary-md-button-border-default: 214 24% 6%;/* #0b0e12 */
+  --component-buttons-primary-md-button-bg-hover: 210 23% 10%;/* #141a20 */
+  --component-buttons-secondary-md-button-bg-hover: 210 23% 10%;/* #141a20 */
+  --component-buttons-tertiary-md-button-bg-hover: 210 23% 10%;/* #141a20 */
+  --component-buttons-md-button-bg-hover: 210 23% 10%;        /* #141a20 */
+  --component-buttons-primary-md-button-bg-buffer: 214 3% 60%;/* #95989c */
+  --component-buttons-secondary-md-button-bg-buffer: 214 3% 60%;/* #95989c */
+  --component-buttons-tertiary-md-button-bg-buffer: 214 3% 60%;/* #95989c */
+  --component-buttons-md-button-bg-buffer: 214 3% 60%;        /* #95989c */
+  --component-buttons-primary-md-button-border-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-md-button-border-disable: 210 5% 91%;   /* #e8e9ea */
+  --component-buttons-secondary-md-button-radius: 28;
+  --component-buttons-tertiary-md-button-radius: 28;
+  --component-buttons-primary-md-button-bg: 213 23% 8%;       /* #0f1318 */
+  --component-buttons-secondary-md-button-bg: 213 23% 8%;     /* #0f1318 */
+  --component-buttons-tertiary-md-button-bg: 213 23% 8%;      /* #0f1318 */
+  --component-buttons-md-button-bg: 213 23% 8%;               /* #0f1318 */
+  --component-buttons-primary-sm-button-border-hover: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-secondary-sm-button-border-hover: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-sm-button-border-hover: 210 5% 91%;     /* #e8e9ea */
+  --component-buttons-primary-sm-button-text-active: 212 23% 13%;/* #192028 */
+  --component-buttons-sm-button-text-active: 212 23% 13%;     /* #192028 */
+  --component-buttons-primary-sm-button-text-disable: 210 5% 42%;/* #656a6f */
+  --component-buttons-secondary-sm-button-text-disable: 210 5% 42%;/* #656a6f */
+  --component-buttons-tertiary-sm-button-text-disable: 210 5% 42%;/* #656a6f */
+  --component-buttons-sm-button-text-disable: 210 5% 42%;     /* #656a6f */
+  --component-buttons-primary-sm-button-text: 212 23% 13%;    /* #192028 */
+  --component-buttons-sm-button-text: 212 23% 13%;            /* #192028 */
+  --component-buttons-primary-sm-button-bg-disable: 214 3% 60%;/* #95989c */
+  --component-buttons-secondary-sm-button-bg-disable: 214 3% 60%;/* #95989c */
+  --component-buttons-tertiary-sm-button-bg-disable: 214 3% 60%;/* #95989c */
+  --component-buttons-sm-button-bg-disable: 214 3% 60%;       /* #95989c */
+  --component-buttons-primary-sm-button-bg-pressed: 214 3% 60%;/* #95989c */
+  --component-buttons-secondary-sm-button-bg-pressed: 214 3% 60%;/* #95989c */
+  --component-buttons-tertiary-sm-button-bg-pressed: 214 3% 60%;/* #95989c */
+  --component-buttons-sm-button-bg-pressed: 214 3% 60%;       /* #95989c */
+  --component-buttons-primary-sm-button-border-default: 214 24% 6%;/* #0b0e12 */
+  --component-buttons-secondary-sm-button-border-default: 214 24% 6%;/* #0b0e12 */
+  --component-buttons-tertiary-sm-button-border-default: 214 24% 6%;/* #0b0e12 */
+  --component-buttons-sm-button-border-default: 214 24% 6%;   /* #0b0e12 */
+  --component-buttons-primary-sm-button-bg-hover: 210 23% 10%;/* #141a20 */
+  --component-buttons-secondary-sm-button-bg-hover: 210 23% 10%;/* #141a20 */
+  --component-buttons-tertiary-sm-button-bg-hover: 210 23% 10%;/* #141a20 */
+  --component-buttons-sm-button-bg-hover: 210 23% 10%;        /* #141a20 */
+  --component-buttons-primary-sm-button-bg-buffer: 214 3% 60%;/* #95989c */
+  --component-buttons-secondary-sm-button-bg-buffer: 214 3% 60%;/* #95989c */
+  --component-buttons-tertiary-sm-button-bg-buffer: 214 3% 60%;/* #95989c */
+  --component-buttons-sm-button-bg-buffer: 214 3% 60%;        /* #95989c */
+  --component-buttons-primary-sm-button-border-disable: 210 5% 91%;/* #e8e9ea */
+  --component-buttons-sm-button-border-disable: 210 5% 91%;   /* #e8e9ea */
+  --component-buttons-primary-sm-button-bg: 213 23% 8%;       /* #0f1318 */
+  --component-buttons-secondary-sm-button-bg: 213 23% 8%;     /* #0f1318 */
+  --component-buttons-tertiary-sm-button-bg: 213 23% 8%;      /* #0f1318 */
+  --component-buttons-sm-button-bg: 213 23% 8%;               /* #0f1318 */
 }
+
+/**
+ * Tailwind v4 — add to your CSS config:
+ *
+ * @theme {
+ *   --color-bg-primary:        hsl(var(--color-background-n0-color-bg-primary));
+ *   --color-bg-secondary:      hsl(var(--color-background-n0-color-bg-secondary));
+ *   --color-text-primary:      hsl(var(--color-text-n0-color-text-primary));
+ *   --color-text-secondary:    hsl(var(--color-text-n0-color-text-secondary));
+ *   --color-text-tertiary:     hsl(var(--color-text-n0-color-text-tertiary));
+ *   --color-text-disabled:     hsl(var(--color-text-n0-color-text-disabled));
+ *   --color-border-primary:    hsl(var(--color-border-n0-color-borderprimary));
+ *   --color-border-active:     hsl(var(--color-border-n0-color-borderprimary-active));
+ *   --color-success:           hsl(var(--color-semantics-success-n0-color-success));
+ *   --color-warning:           hsl(var(--color-semantics-warning-n0-color-warning));
+ *   --color-error:             hsl(var(--color-semantics-error-n0-color-error));
+ *   --color-active:            hsl(var(--color-states-active-n0-color-active));
+ *   --font-sans:               var(--font-giest);
+ *   --font-display:            var(--font-stackheadline);
+ *   --font-mono:               var(--font-imBmono);
+ *   --radius-md:               var(--radius-radius-md);
+ * }
+ *
+ * globals.css shadcn bridge:
+ *
+ * @layer base {
+ *   :root {
+ *     --background:         hsl(var(--color-background-n0-color-bg-primary));
+ *     --foreground:         hsl(var(--color-text-n0-color-text-primary));
+ *     --muted:              hsl(var(--color-background-n0-color-bg-secondary));
+ *     --muted-foreground:   hsl(var(--color-text-n0-color-text-secondary));
+ *     --border:             hsl(var(--color-border-n0-color-borderprimary));
+ *     --ring:               hsl(var(--color-border-n0-color-borderprimary-active));
+ *     --destructive:        hsl(var(--color-semantics-error-n0-color-error));
+ *     --primary:            hsl(var(--color-text-n0-color-text-primary));
+ *     --primary-foreground: hsl(var(--color-background-n0-color-bg-primary));
+ *   }
+ * }
+ */

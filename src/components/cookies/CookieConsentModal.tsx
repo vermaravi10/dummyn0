@@ -73,6 +73,9 @@ export default function CookieConsentModal() {
         showCloseButton={false}
         className={cn(
           COOKIE_MODAL_CLASS_NAMES.contentBase,
+          preferencesOpen
+            ? COOKIE_MODAL_CLASS_NAMES.contentPreferencesSpacing
+            : COOKIE_MODAL_CLASS_NAMES.contentBannerSpacing,
         )}
         overlayClassName={cn(
           COOKIE_MODAL_CLASS_NAMES.overlay,
@@ -86,29 +89,33 @@ export default function CookieConsentModal() {
           )}
         >
           <div className="flex items-start justify-between gap-4">
-            <div className="space-y-4">
+            <div className="flex flex-col gap-0">
               <DialogTitle className={COOKIE_MODAL_CLASS_NAMES.title}>
                 {preferencesOpen
                   ? COOKIE_COPY.storagePreferencesTitle
                   : COOKIE_COPY.bannerTitle}
               </DialogTitle>
-              <DialogDescription className={COOKIE_MODAL_CLASS_NAMES.description}>
-                {COOKIE_COPY.bannerDescription} {" "}
-                <Link href="/" className="text-inherit no-underline">
-                  {preferencesOpen
-                    && COOKIE_COPY.cookiePolicyLabel
-                  }
-                </Link>
+              <DialogDescription
+                className={cn(
+                  COOKIE_MODAL_CLASS_NAMES.description,
+                  preferencesOpen ? "mt-5" : "mt-6"
+                )}
+              >
+                {COOKIE_COPY.bannerDescription}{" "}
+                {preferencesOpen ? (
+                  <Link href="/" className="text-inherit no-underline">
+                    {COOKIE_COPY.cookiePolicyLabel}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className={COOKIE_MODAL_CLASS_NAMES.managePreferencesLink}
+                    onClick={openPreferences}
+                  >
+                    {COOKIE_COPY.managePreferencesLabel}
+                  </button>
+                )}
               </DialogDescription>
-              {!preferencesOpen && (
-                <button
-                  type="button"
-                  className={COOKIE_MODAL_CLASS_NAMES.managePreferencesLink}
-                  onClick={openPreferences}
-                >
-                  {COOKIE_COPY.managePreferencesLabel}
-                </button>
-              )}
             </div>
 
             <button
@@ -117,7 +124,7 @@ export default function CookieConsentModal() {
               onClick={closePreferences}
               className={COOKIE_MODAL_CLASS_NAMES.closeButton}
             >
-              <X className="h-4 w-4 stroke-[2.25]" />
+              <X className="h-5 w-5 stroke-[2.25]" />
             </button>
           </div>
         </DialogHeader>

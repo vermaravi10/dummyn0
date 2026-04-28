@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SettingsMenuItemId, settingsSidebarConfig } from "./menu-config";
 import { Workspace } from "@/components/Workspace/types";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,19 @@ interface SettingsSidebarProps {
   onItemSelect: (itemId: SettingsMenuItemId) => void;
   onWorkspaceSelect: (workspace: Workspace | undefined) => void;
   allowProjectKnowledge?: boolean;
+  hasProjectContext?: boolean;
 }
+
+const formatWorkspaceLabel = (name?: string) => {
+  const raw = (name ?? "").trim();
+  if (!raw) return "";
+  const possessiveWorkspaceMatch = raw.match(/^(.+?)'s Workspace$/i);
+  if (possessiveWorkspaceMatch?.[1]) {
+    const firstName = possessiveWorkspaceMatch[1].trim().split(/\s+/)[0];
+    return firstName ? `${firstName}'s Workspace` : raw;
+  }
+  return raw;
+};
 
 export function SettingsSidebar({
   selectedItemId,
@@ -23,27 +35,55 @@ export function SettingsSidebar({
   onItemSelect,
   onWorkspaceSelect,
   allowProjectKnowledge = false,
+  hasProjectContext = true,
 }: SettingsSidebarProps) {
-  const sidebarIconColorClass = "text-[#656A6F]";
+  const sidebarIconColorClass = "text-[var(--n0-text-secondary)]";
   const { workspaces, setCurrentWorkspaceId } = useWorkspaceStore();
   const userId = useUserStore((state) => state.userId);
   const [failedWorkspaceAvatars, setFailedWorkspaceAvatars] = useState<
     Record<string, string>
   >({});
+  const [isScrolling, setIsScrolling] = useState(false);
+  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const workspaceList: Workspace[] = workspaces.map((workspace, index) =>
     toWorkspaceUiModel(workspace, index, userId)
   );
 
+  useEffect(() => {
+    return () => {
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleScroll = () => {
+    setIsScrolling(true);
+    if (scrollTimeoutRef.current) {
+      clearTimeout(scrollTimeoutRef.current);
+    }
+    scrollTimeoutRef.current = setTimeout(() => {
+      setIsScrolling(false);
+    }, 500);
+  };
+
   return (
-    <div className="relative w-[230px] border-r border-[var(--n0-border-secondary)] bg-white flex-shrink-0 h-full overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
-      <div className="pointer-events-none sticky top-0 z-10 h-4 bg-white" />
-      <div className="py-[20px] px-[14px] space-y-5 min-h-full">
+    <div
+      onScroll={handleScroll}
+      className={cn(
+        "settings-scrollbar relative w-[230px] border-r border-[var(--n0-border-primary)] bg-[var(--n0-white)] flex-shrink-0 h-full overflow-y-auto",
+        isScrolling && "is-scrolling"
+      )}
+    >
+      <div className="pointer-events-none sticky top-0 z-10 h-4 bg-[var(--n0-white)]" />
+      <div className="py-6 px-[18px] space-y-[14px] min-h-full">
         {/* PROJECTS Section */}
-        {settingsSidebarConfig
+        {hasProjectContext &&
+          settingsSidebarConfig
           .filter((section) => section.id === "projects")
           .map((section) => (
             <div key={section.id} className="space-y-2">
-              <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
+              <h3 className="px-2 text-[12px] font-medium leading-[1.25] tracking-[0.0625rem] uppercase text-[hsl(var(--color-icon-n0-color-icon-primary))]">
                 {section.title}
               </h3>
               <div className="space-y-1">
@@ -54,14 +94,14 @@ export function SettingsSidebar({
                       key={item.id}
                       onClick={() => onItemSelect(item.id as SettingsMenuItemId)}
                       className={cn(
-                        "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                        "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                         isSelected
                           ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
-                          : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+                          : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
                       )}
                     >
-                      <item.icon className={cn("w-4 h-4", sidebarIconColorClass)} />
-                      <span className="text-sm font-medium">{item.label}</span>
+                      <item.icon className={cn("w-4 h-4", isSelected ? "text-[var(--n0-text-primary)]" : sidebarIconColorClass)} />
+                      <span className="flex-1 min-w-0 truncate whitespace-nowrap text-sm font-medium">{item.label}</span>
                     </button>
                   );
                 })}
@@ -69,11 +109,11 @@ export function SettingsSidebar({
             </div>
           ))}
 
-        <Separator className="bg-[#E5E7EB]" />
+        {hasProjectContext && <Separator className="bg-[var(--n0-border-primary)]" />}
 
         {/* WORKSPACES Section */}
         <div className="space-y-2">
-          <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
+          <h3 className="px-2 text-[12px] font-medium leading-[1.25] tracking-[0.0625rem] uppercase text-[hsl(var(--color-icon-n0-color-icon-primary))]">
             WORKSPACES
           </h3>
           <div className="space-y-1">
@@ -98,7 +138,7 @@ export function SettingsSidebar({
                     "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                     isSelected
                       ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
-                      : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+                      : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
                   )}
                 >
                   <div
@@ -127,7 +167,7 @@ export function SettingsSidebar({
                     style={{ maxWidth: "25ch" }}
                     title={workspace.name}
                   >
-                    {workspace.name}
+                    {formatWorkspaceLabel(workspace.name)}
                   </span>
                 </button>
               );
@@ -148,28 +188,28 @@ export function SettingsSidebar({
                     key={item.id}
                     onClick={() => onItemSelect(item.id as SettingsMenuItemId)}
                     className={cn(
-                      "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                      "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                       isSelected
                         ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
-                        : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+                        : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
                     )}
                     >
-                    <item.icon className={cn("w-4 h-4", sidebarIconColorClass)} />
-                    <span className="text-sm font-medium">{item.label}</span>
+                    <item.icon className={cn("w-4 h-4", isSelected ? "text-[var(--n0-text-primary)]" : sidebarIconColorClass)} />
+                    <span className="flex-1 min-w-0 truncate whitespace-nowrap text-sm font-medium">{item.label}</span>
                   </button>
                 );
               })}
           </div>
         </div>
 
-        <Separator className="bg-[#E5E7EB]" />
+        <Separator className="bg-[var(--n0-border-primary)]" />
 
         {/* ACCOUNT Section */}
         {settingsSidebarConfig
           .filter((section) => section.id === "account")
           .map((section) => (
             <div key={section.id} className="space-y-2">
-              <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
+              <h3 className="px-2 text-[12px] font-medium leading-[1.25] tracking-[0.0625rem] uppercase text-[hsl(var(--color-icon-n0-color-icon-primary))]">
                 {section.title}
               </h3>
               <div className="space-y-1">
@@ -182,14 +222,14 @@ export function SettingsSidebar({
                         onItemSelect(item.id as SettingsMenuItemId)
                       }
                       className={cn(
-                        "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                        "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                         isSelected
                           ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
-                          : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+                          : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
                       )}
                     >
-                      <item.icon className={cn("w-4 h-4", sidebarIconColorClass)} />
-                      <span className="text-sm font-medium">{item.label}</span>
+                      <item.icon className={cn("w-4 h-4", isSelected ? "text-[var(--n0-text-primary)]" : sidebarIconColorClass)} />
+                      <span className="flex-1 min-w-0 truncate whitespace-nowrap text-sm font-medium">{item.label}</span>
                     </button>
                   );
                 })}
@@ -197,14 +237,14 @@ export function SettingsSidebar({
             </div>
           ))}
 
-        <Separator className="bg-[#E5E7EB]" />
+        <Separator className="bg-[var(--n0-border-primary)]" />
 
         {/* KNOWLEDGE BASE Section */}
         {settingsSidebarConfig
           .filter((section) => section.id === "knowledge-base")
           .map((section) => (
             <div key={section.id} className="space-y-2">
-              <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
+              <h3 className="px-2 text-[12px] font-medium leading-[1.25] tracking-[0.0625rem] uppercase text-[hsl(var(--color-icon-n0-color-icon-primary))]">
                 {section.title}
               </h3>
               <div className="space-y-1">
@@ -219,14 +259,14 @@ export function SettingsSidebar({
                       key={item.id}
                       onClick={() => onItemSelect(item.id as SettingsMenuItemId)}
                       className={cn(
-                        "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                        "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                         isSelected
                           ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
-                          : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+                          : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
                       )}
                     >
-                      <item.icon className={cn("w-4 h-4", sidebarIconColorClass)} />
-                      <span className="text-sm font-medium">{item.label}</span>
+                      <item.icon className={cn("w-4 h-4", isSelected ? "text-[var(--n0-text-primary)]" : sidebarIconColorClass)} />
+                      <span className="flex-1 min-w-0 truncate whitespace-nowrap text-sm font-medium">{item.label}</span>
                     </button>
                   );
                 })}
@@ -234,8 +274,10 @@ export function SettingsSidebar({
             </div>
           ))}
       </div>
-      <div className="pointer-events-none sticky bottom-0 z-10 h-4 bg-white" />
+      <div className="pointer-events-none sticky bottom-0 z-10 h-4 bg-[var(--n0-white)]" />
     </div>
   );
 }
+
+
 

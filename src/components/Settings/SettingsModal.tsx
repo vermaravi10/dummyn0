@@ -20,6 +20,7 @@ interface SettingsModalProps {
   onOpenChange: (open: boolean) => void;
   initialSelectedItemId?: SettingsMenuItemId;
   allowProjectKnowledge?: boolean;
+  hasProjectContext?: boolean;
 }
 
 export function SettingsModal({
@@ -27,6 +28,7 @@ export function SettingsModal({
   onOpenChange,
   initialSelectedItemId,
   allowProjectKnowledge = false,
+  hasProjectContext = true,
 }: SettingsModalProps) {
   const DEFAULT_TAB: SettingsMenuItemId = "workspace-knowledge";
   const [selectedItemId, setSelectedItemId] = useState<
@@ -123,6 +125,7 @@ export function SettingsModal({
             onItemSelect={handleItemSelect}
             onWorkspaceSelect={handleWorkspaceSidebarSelect}
             allowProjectKnowledge={allowProjectKnowledge}
+            hasProjectContext={hasProjectContext}
           />
           <div className="flex-1 min-h-0 overflow-hidden">
             <SettingsContent

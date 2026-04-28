@@ -13,28 +13,28 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "text-white " +
-          "bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] " +
+          "text-[var(--n0-btn-primary-text)] " +
+          "bg-[var(--n0-btn-primary-bg)] " +
           "shadow-[inset_0_4px_4px_rgba(32,46,60,0.70)] " +
-          "hover:bg-[linear-gradient(180deg,#536372_0%,#1F2D3A_100%)] " +
+          "hover:bg-[var(--n0-btn-primary-bg-hover)] " +
           "hover:shadow-[inset_0_4px_4px_rgba(63,79,95,0.70)] " +
-          "active:bg-[linear-gradient(180deg,#2B3947_0%,#010911_100%)] " +
-          "disabled:bg-[#FFFFFF99] disabled:shadow-none disabled:text-white",
+          "active:bg-[var(--n0-btn-primary-bg-active)] " +
+          "disabled:bg-[var(--n0-btn-primary-bg-disabled)] disabled:shadow-none disabled:text-[var(--n0-btn-primary-text-disabled)]",
 
         default:
-          "text-white " +
-          "bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] " +
+          "text-[var(--n0-btn-primary-text)] " +
+          "bg-[var(--n0-btn-primary-bg)] " +
           "shadow-[inset_0_4px_4px_rgba(32,46,60,0.70)] " +
-          "hover:bg-[linear-gradient(180deg,#536372_0%,#1F2D3A_100%)] " +
+          "hover:bg-[var(--n0-btn-primary-bg-hover)] " +
           "hover:shadow-[inset_0_4px_4px_rgba(63,79,95,0.70)] " +
-          "active:bg-[linear-gradient(180deg,#2B3947_0%,#010911_100%)] " +
-          "disabled:bg-[#FFFFFF99] disabled:shadow-none disabled:text-white",
+          "active:bg-[var(--n0-btn-primary-bg-active)] " +
+          "disabled:bg-[var(--n0-btn-primary-bg-disabled)] disabled:shadow-none disabled:text-[var(--n0-btn-primary-text-disabled)]",
 
         secondary:
-          "border border-[var(--n0-border-primary)] bg-[var(--n0-white)] text-[var(--n0-text-primary)] " +
-          "hover:border-[#192028] hover:bg-[var(--n0-bg-hover)] " +
-          "active:border-[var(--n0-border-primary)] active:bg-[#EFF8FF] " +
-          "disabled:border-[var(--n0-border-primary)] disabled:bg-[#EFF8FF] disabled:text-[var(--n0-text-secondary)]",
+          "border border-[var(--n0-btn-secondary-border)] bg-[var(--n0-btn-secondary-bg)] text-[var(--n0-btn-secondary-text)] " +
+          "hover:border-[var(--n0-btn-secondary-border-hover)] hover:bg-[var(--n0-btn-secondary-bg-hover)] " +
+          "active:border-[var(--n0-btn-secondary-border)] active:bg-[var(--n0-btn-secondary-bg-active)] " +
+          "disabled:border-[var(--n0-btn-secondary-border-disabled)] disabled:bg-[var(--n0-btn-secondary-bg-disabled)] disabled:text-[var(--n0-btn-secondary-text-disabled)]",
 
         outline:
           "border border-[#303E4C] bg-transparent text-[var(--n0-text-primary)] " +
@@ -48,7 +48,16 @@ const buttonVariants = cva(
           "active:bg-[#FFEFEF] " +
           "disabled:bg-[#FFEFEF]",
 
-        destructive: "bg-[#D32822] text-white hover:bg-[#B71C1A]",
+        destructive:
+          "bg-[var(--n0-btn-danger-bg)] text-[var(--n0-btn-danger-text)] " +
+          "hover:bg-[var(--n0-btn-danger-bg-hover)] " +
+          "active:bg-[var(--n0-btn-danger-bg-active)] " +
+          "disabled:bg-[var(--n0-btn-danger-bg-disabled)] disabled:text-[var(--n0-btn-danger-text-disabled)]",
+        tertiary:
+          "bg-transparent border-0 text-[var(--n0-btn-tertiary-text)] " +
+          "hover:bg-[var(--n0-btn-tertiary-bg-hover)] " +
+          "active:bg-[var(--n0-btn-tertiary-bg-active)] active:text-[var(--n0-btn-tertiary-text-active)] " +
+          "disabled:bg-[var(--n0-btn-tertiary-bg-disabled)] disabled:text-[var(--n0-btn-tertiary-text-disabled)]",
         ghost:
           "bg-transparent hover:bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]",
         link: "bg-transparent ",
@@ -71,10 +80,11 @@ const buttonVariants = cva(
       },
 
       size: {
-        default: "h-10 px-4 rounded-[12px]", // medium
-        md: "h-10 px-4 rounded-[12px]",
-        lg: "h-12 px-4 rounded-[28px]", // 48px
-        sm: "h-9 px-3 rounded-[8px]", // ~36px
+        default:
+          "h-10 rounded-[var(--n0-btn-radius-md)] px-[var(--n0-btn-px-md)] py-[var(--n0-btn-py-md)]", // medium
+        md: "h-10 rounded-[var(--n0-btn-radius-md)] px-[var(--n0-btn-px-md)] py-[var(--n0-btn-py-md)]",
+        lg: "h-12 rounded-[var(--n0-btn-radius-lg)] px-[var(--n0-btn-px-lg)] py-[var(--n0-btn-py-lg)]", // large
+        sm: "h-9 rounded-[var(--n0-btn-radius-sm)] px-[var(--n0-btn-px-sm)] py-[var(--n0-btn-py-sm)]", // small
 
         // Icon buttons
         "icon-md": "h-8 w-8 rounded-[99px] p-0", // 32x32, radius 99px
@@ -104,14 +114,14 @@ const buttonVariants = cva(
         variant: "primary",
         loading: true,
         className:
-          "bg-[linear-gradient(180deg,#536372_0%,#1F2D3A_100%)] " +
+          "bg-[var(--n0-btn-primary-bg-loading)] " +
           "shadow-[inset_0_4px_4px_rgba(63,79,95,0.70)]",
       },
       {
         variant: "default",
         loading: true,
         className:
-          "bg-[linear-gradient(180deg,#536372_0%,#1F2D3A_100%)] " +
+          "bg-[var(--n0-btn-primary-bg-loading)] " +
           "shadow-[inset_0_4px_4px_rgba(63,79,95,0.70)]",
       },
 

@@ -529,14 +529,16 @@ export function OnBoarding() {
             />
 
             <div className="flex items-center justify-between pt-6">
-              <button
+              <Button
                 type="button"
                 onClick={handleSkip}
-                className="h-8 rounded-[28px] px-2 text-[13px] font-medium leading-[1.25]"
+                variant="tertiary"
+                size="lg"
+                className="h-8 min-w-[62px] rounded-[28px] px-4 text-[13px] font-medium leading-[1.25]"
                 disabled={isSubmitting}
               >
                 Skip
-              </button>
+              </Button>
               <Button
                 onClick={handleContinue}
                 variant="primary"
@@ -577,14 +579,16 @@ export function OnBoarding() {
               </button>
               <NzeroWordmark mobile />
             </div>
-            <button
+            <Button
               type="button"
               onClick={handleSkip}
-              className="h-8 rounded-[28px] px-2 text-[12px] font-medium"
+              variant="tertiary"
+              size="lg"
+              className="h-8 min-w-[62px] rounded-[28px] px-4 text-[12px] font-medium"
               disabled={isSubmitting}
             >
               Skip
-            </button>
+            </Button>
           </div>
 
           <div className="mx-auto mt-8 w-full max-w-[328px]">

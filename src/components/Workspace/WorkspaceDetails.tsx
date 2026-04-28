@@ -327,7 +327,7 @@ export function WorkspaceDetails({
         />
 
         <Separator />
-        <div className="space-y-2 flex gap-4 justify-between">
+        <div className="space-y-2 flex gap-4 justify-between items-start">
           <div className="flex flex-col gap-2 justify-center items-start">
             <h3 className="text-xs font-semibold text-[var(--n0-text-primary)]">
               Leave Workspace
@@ -339,10 +339,9 @@ export function WorkspaceDetails({
           </div>
           <div>
             <Button
-              variant="outline"
+              variant="secondary"
               onClick={handleLeave}
-              size={"sm"}
-              className="border-[var(--n0-border-primary)] bg-white hover:bg-[var(--n0-bg-hover)]"
+              className="h-11 min-w-[186px] rounded-full border-[var(--n0-border-primary)] bg-[var(--n0-white)] text-[var(--n0-text-primary)]"
             >
               Leave Workspace
             </Button>
@@ -350,7 +349,7 @@ export function WorkspaceDetails({
         </div>
 
         {workspace.isOwner && (
-          <div className="space-y-2 gap-4 flex justify-between">
+          <div className="space-y-2 gap-4 flex justify-between items-start">
             <div className="flex flex-col gap-2 justify-center items-start">
               <h3 className="text-xs font-semibold text-[var(--n0-text-primary)]">
                 Delete Workspace
@@ -363,9 +362,8 @@ export function WorkspaceDetails({
             <div>
               <Button
                 variant="delete"
-                size={"sm"}
                 onClick={handleDelete}
-                className="w-[142px] border-[var(--n0-border-danger)] text-[var(--n0-text-danger)] bg-white hover:bg-[var(--n0-bg-hover)]"
+                className="h-11 min-w-[186px] rounded-full border-[var(--n0-border-danger)] text-[var(--n0-text-danger)] bg-[var(--n0-white)] hover:bg-[var(--n0-white)]"
               >
                 Delete Workspace
               </Button>
@@ -390,26 +388,12 @@ export function WorkspaceDetails({
       />
 
       {hasChanges && (
-        <>
-          <div className="flex fixed border rounded-t-lg bottom-0 items-center justify-center left-0 right-0 bg-[white] md:hidden gap-3 p-4">
-            <Button variant="secondary" className="w-full" onClick={handleCancel}>
-              Cancel
-            </Button>
-            <Button
-              variant="default"
-              onClick={handleUpdate}
-              className="w-full"
-              disabled={isSaving}
-            >
-              Update
-            </Button>
-          </div>
-
-          <div className="hidden md:flex gap-3 pt-12 justify-end mb-[20px]">
+        <div className="sticky bottom-0 z-20 mt-6 border-t border-[var(--n0-border-primary)] bg-[var(--n0-white)] px-0 py-4">
+          <div className="flex w-full items-center justify-end gap-3">
             <Button
               variant="secondary"
               onClick={handleCancel}
-              className="border-[var(--n0-border-primary)] bg-white hover:bg-[var(--n0-bg-hover)]"
+              className="h-11 min-w-[96px] rounded-full border-[var(--n0-border-primary)] bg-[var(--n0-white)] text-[var(--n0-text-primary)]"
               disabled={isSaving}
             >
               Cancel
@@ -417,13 +401,13 @@ export function WorkspaceDetails({
             <Button
               variant="default"
               onClick={handleUpdate}
-              className="bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] text-white"
+              className="h-11 min-w-[110px] rounded-full bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] text-white shadow-[inset_0_4px_4px_rgba(32,46,60,0.70)]"
               disabled={isSaving}
             >
               Update
             </Button>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

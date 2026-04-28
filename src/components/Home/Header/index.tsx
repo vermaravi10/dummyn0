@@ -413,7 +413,7 @@ export function Header() {
                 setMode("signup");
                 setauthModalOpen(true);
               }}
-              className="inline-flex items-center justify-center h-10 px-5 rounded-full bg-[#0E1C29] text-white text-sm font-medium whitespace-nowrap transition-colors hover:bg-[#1F2D3A]"
+              className="inline-flex items-center justify-center h-10 gap-2 rounded-[var(--n0-btn-radius-lg)] px-[var(--n0-btn-px-md)] bg-[var(--n0-btn-primary-bg)] text-[var(--n0-btn-primary-text)] text-sm font-medium whitespace-nowrap transition-colors hover:bg-[var(--n0-btn-primary-bg-hover)] active:bg-[var(--n0-btn-primary-bg-active)]"
             >
               Get Started
             </button>
@@ -545,10 +545,12 @@ export function Header() {
       <SettingsModal
         open={settingsModalOpen}
         onOpenChange={setSettingsModalOpen}
+        hasProjectContext={false}
       />
       <SettingsDrawer
         open={settingsDrawerOpen}
         onOpenChange={setSettingsDrawerOpen}
+        hasProjectContext={false}
       />
 
       {/* Create Workspace Modal */}

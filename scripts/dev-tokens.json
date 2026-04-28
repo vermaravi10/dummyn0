@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "generatedAt": "2026-03-24T07:03:45.140Z",
+    "generatedAt": "2026-04-28T11:14:54.031Z",
     "source": "design-tokens-2026-03-23.json",
     "version": "2.0.0"
   },
@@ -236,6 +236,1130 @@
       "states-active-n0-color-active-border": {
         "light": "#649dff",
         "dark": "#476fb5"
+      }
+    }
+  },
+  "component": {
+    "buttons": {
+      "buttons-primary-lg-button-bg": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#0f1318"
+      },
+      "buttons-secondary-lg-button-bg": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#0f1318"
+      },
+      "buttons-tertiary-lg-button-bg": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#0f1318"
+      },
+      "buttons-lg-button-bg": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#0f1318"
+      },
+      "buttons-primary-lg-button-bg-hover": {
+        "type": "color",
+        "light": "#323b45",
+        "dark": "#141a20"
+      },
+      "buttons-secondary-lg-button-bg-hover": {
+        "type": "color",
+        "light": "#f7f9ff",
+        "dark": "#141a20"
+      },
+      "buttons-tertiary-lg-button-bg-hover": {
+        "type": "color",
+        "light": "#f7f9ff",
+        "dark": "#141a20"
+      },
+      "buttons-lg-button-bg-hover": {
+        "type": "color",
+        "light": "#323b45",
+        "dark": "#141a20"
+      },
+      "buttons-primary-lg-button-bg-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#95989c"
+      },
+      "buttons-secondary-lg-button-bg-disable": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#95989c"
+      },
+      "buttons-tertiary-lg-button-bg-disable": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#95989c"
+      },
+      "buttons-lg-button-bg-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#95989c"
+      },
+      "buttons-primary-lg-button-text": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#192028"
+      },
+      "buttons-secondary-lg-button-text": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#192028"
+      },
+      "buttons-tertiary-lg-button-text": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#192028"
+      },
+      "buttons-lg-button-text": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#192028"
+      },
+      "buttons-primary-lg-button-text-disable": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#656a6f"
+      },
+      "buttons-secondary-lg-button-text-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#656a6f"
+      },
+      "buttons-tertiary-lg-button-text-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#656a6f"
+      },
+      "buttons-lg-button-text-disable": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#656a6f"
+      },
+      "buttons-primary-lg-button-text-active": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#192028"
+      },
+      "buttons-secondary-lg-button-text-active": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#192028"
+      },
+      "buttons-tertiary-lg-button-text-active": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#192028"
+      },
+      "buttons-lg-button-text-active": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#192028"
+      },
+      "buttons-primary-lg-button-radius": {
+        "type": "number",
+        "light": 28,
+        "dark": 28
+      },
+      "buttons-secondary-lg-button-radius": {
+        "type": "number",
+        "light": 28,
+        "dark": 28
+      },
+      "buttons-tertiary-lg-button-radius": {
+        "type": "number",
+        "light": 28,
+        "dark": 28
+      },
+      "buttons-lg-button-radius": {
+        "type": "number",
+        "light": 28,
+        "dark": 28
+      },
+      "buttons-primary-lg-button-padding-x": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-secondary-lg-button-padding-x": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-tertiary-lg-button-padding-x": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-lg-button-padding-x": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-primary-lg-button-padding-y": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-secondary-lg-button-padding-y": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-tertiary-lg-button-padding-y": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-lg-button-padding-y": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-primary-lg-button-border-default": {
+        "type": "color",
+        "light": "#0b0e12",
+        "dark": "#0b0e12"
+      },
+      "buttons-secondary-lg-button-border-default": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#0b0e12"
+      },
+      "buttons-tertiary-lg-button-border-default": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#0b0e12"
+      },
+      "buttons-lg-button-border-default": {
+        "type": "color",
+        "light": "#0b0e12",
+        "dark": "#0b0e12"
+      },
+      "buttons-primary-lg-button-border-hover": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#e8e9ea"
+      },
+      "buttons-secondary-lg-button-border-hover": {
+        "type": "color",
+        "light": "#323b45",
+        "dark": "#e8e9ea"
+      },
+      "buttons-tertiary-lg-button-border-hover": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#e8e9ea"
+      },
+      "buttons-lg-button-border-hover": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#e8e9ea"
+      },
+      "buttons-primary-lg-button-border-disable": {
+        "type": "color",
+        "light": "#656a6f",
+        "dark": "#e8e9ea"
+      },
+      "buttons-secondary-lg-button-border-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#e8e9ea"
+      },
+      "buttons-tertiary-lg-button-border-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#e8e9ea"
+      },
+      "buttons-lg-button-border-disable": {
+        "type": "color",
+        "light": "#656a6f",
+        "dark": "#e8e9ea"
+      },
+      "buttons-primary-lg-button-bg-pressed": {
+        "type": "color",
+        "light": "#141a20",
+        "dark": "#95989c"
+      },
+      "buttons-secondary-lg-button-bg-pressed": {
+        "type": "color",
+        "light": "#cfe1ff",
+        "dark": "#95989c"
+      },
+      "buttons-tertiary-lg-button-bg-pressed": {
+        "type": "color",
+        "light": "#cfe1ff",
+        "dark": "#95989c"
+      },
+      "buttons-lg-button-bg-pressed": {
+        "type": "color",
+        "light": "#141a20",
+        "dark": "#95989c"
+      },
+      "buttons-primary-lg-button-bg-buffer": {
+        "type": "color",
+        "light": "#323b45",
+        "dark": "#95989c"
+      },
+      "buttons-secondary-lg-button-bg-buffer": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#95989c"
+      },
+      "buttons-tertiary-lg-button-bg-buffer": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#95989c"
+      },
+      "buttons-lg-button-bg-buffer": {
+        "type": "color",
+        "light": "#323b45",
+        "dark": "#95989c"
+      },
+      "buttons-primary-semantic-button-bg": {
+        "type": "color",
+        "light": "#d32822",
+        "dark": "#ffffff"
+      },
+      "buttons-secondary-semantic-button-bg": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#ffffff"
+      },
+      "buttons-tertiary-semantic-button-bg": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#ffffff"
+      },
+      "buttons-semantic-button-bg": {
+        "type": "color",
+        "light": "#d32822",
+        "dark": "#ffffff"
+      },
+      "buttons-primary-semantic-button-bg-hover": {
+        "type": "color",
+        "light": "#e26f6b",
+        "dark": "#ffffff"
+      },
+      "buttons-secondary-semantic-button-bg-hover": {
+        "type": "color",
+        "light": "#f1bcba",
+        "dark": "#ffffff"
+      },
+      "buttons-tertiary-semantic-button-bg-hover": {
+        "type": "color",
+        "light": "#f1bcba",
+        "dark": "#ffffff"
+      },
+      "buttons-semantic-button-bg-hover": {
+        "type": "color",
+        "light": "#e26f6b",
+        "dark": "#ffffff"
+      },
+      "buttons-primary-semantic-button-bg-disable": {
+        "type": "color",
+        "light": "#eb9c99",
+        "dark": "#ffffff"
+      },
+      "buttons-secondary-semantic-button-bg-disable": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#ffffff"
+      },
+      "buttons-tertiary-semantic-button-bg-disable": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#ffffff"
+      },
+      "buttons-semantic-button-bg-disable": {
+        "type": "color",
+        "light": "#eb9c99",
+        "dark": "#ffffff"
+      },
+      "buttons-primary-semantic-button-text": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#ffffff"
+      },
+      "buttons-secondary-semantic-button-text": {
+        "type": "color",
+        "light": "#c0241f",
+        "dark": "#ffffff"
+      },
+      "buttons-tertiary-semantic-button-text": {
+        "type": "color",
+        "light": "#c0241f",
+        "dark": "#ffffff"
+      },
+      "buttons-semantic-button-text": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#ffffff"
+      },
+      "buttons-primary-semantic-button-text-disable": {
+        "type": "color",
+        "light": "#f1bcba",
+        "dark": "#ffffff"
+      },
+      "buttons-secondary-semantic-button-text-disable": {
+        "type": "color",
+        "light": "#f1bcba",
+        "dark": "#ffffff"
+      },
+      "buttons-tertiary-semantic-button-text-disable": {
+        "type": "color",
+        "light": "#f1bcba",
+        "dark": "#ffffff"
+      },
+      "buttons-semantic-button-text-disable": {
+        "type": "color",
+        "light": "#f1bcba",
+        "dark": "#ffffff"
+      },
+      "buttons-primary-semantic-button-text-active": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#ffffff"
+      },
+      "buttons-secondary-semantic-button-text-active": {
+        "type": "color",
+        "light": "#c0241f",
+        "dark": "#ffffff"
+      },
+      "buttons-tertiary-semantic-button-text-active": {
+        "type": "color",
+        "light": "#c0241f",
+        "dark": "#ffffff"
+      },
+      "buttons-semantic-button-text-active": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#ffffff"
+      },
+      "buttons-primary-semantic-button-border-default": {
+        "type": "color",
+        "light": "#d32822",
+        "dark": "#d32822"
+      },
+      "buttons-secondary-semantic-button-border-default": {
+        "type": "color",
+        "light": "#d32822",
+        "dark": "#d32822"
+      },
+      "buttons-tertiary-semantic-button-border-default": {
+        "type": "color",
+        "light": "#d32822",
+        "dark": "#d32822"
+      },
+      "buttons-semantic-button-border-default": {
+        "type": "color",
+        "light": "#d32822",
+        "dark": "#d32822"
+      },
+      "buttons-primary-semantic-button-border-hover": {
+        "type": "color",
+        "light": "#961c18",
+        "dark": "#ffffff"
+      },
+      "buttons-secondary-semantic-button-border-hover": {
+        "type": "color",
+        "light": "#961c18",
+        "dark": "#ffffff"
+      },
+      "buttons-tertiary-semantic-button-border-hover": {
+        "type": "color",
+        "light": "#961c18",
+        "dark": "#ffffff"
+      },
+      "buttons-semantic-button-border-hover": {
+        "type": "color",
+        "light": "#961c18",
+        "dark": "#ffffff"
+      },
+      "buttons-primary-semantic-button-border-disable": {
+        "type": "color",
+        "light": "#f1bcba",
+        "dark": "#ffffff"
+      },
+      "buttons-secondary-semantic-button-border-disable": {
+        "type": "color",
+        "light": "#f1bcba",
+        "dark": "#ffffff"
+      },
+      "buttons-tertiary-semantic-button-border-disable": {
+        "type": "color",
+        "light": "#f1bcba",
+        "dark": "#ffffff"
+      },
+      "buttons-semantic-button-border-disable": {
+        "type": "color",
+        "light": "#f1bcba",
+        "dark": "#ffffff"
+      },
+      "buttons-primary-semantic-button-radius": {
+        "type": "number",
+        "light": 28,
+        "dark": 28
+      },
+      "buttons-secondary-semantic-button-radius": {
+        "type": "number",
+        "light": 28,
+        "dark": 28
+      },
+      "buttons-tertiary-semantic-button-radius": {
+        "type": "number",
+        "light": 28,
+        "dark": 28
+      },
+      "buttons-semantic-button-radius": {
+        "type": "number",
+        "light": 28,
+        "dark": 28
+      },
+      "buttons-primary-semantic-button-padding-x": {
+        "type": "number",
+        "light": 12,
+        "dark": 12
+      },
+      "buttons-secondary-semantic-button-padding-x": {
+        "type": "number",
+        "light": 12,
+        "dark": 12
+      },
+      "buttons-tertiary-semantic-button-padding-x": {
+        "type": "number",
+        "light": 12,
+        "dark": 12
+      },
+      "buttons-semantic-button-padding-x": {
+        "type": "number",
+        "light": 12,
+        "dark": 12
+      },
+      "buttons-primary-semantic-button-padding-y": {
+        "type": "number",
+        "light": 12,
+        "dark": 12
+      },
+      "buttons-secondary-semantic-button-padding-y": {
+        "type": "number",
+        "light": 12,
+        "dark": 12
+      },
+      "buttons-tertiary-semantic-button-padding-y": {
+        "type": "number",
+        "light": 12,
+        "dark": 12
+      },
+      "buttons-semantic-button-padding-y": {
+        "type": "number",
+        "light": 12,
+        "dark": 12
+      },
+      "buttons-primary-semantic-button-bg-buffer": {
+        "type": "color",
+        "light": "#961c18",
+        "dark": "#95989c"
+      },
+      "buttons-secondary-semantic-button-bg-buffer": {
+        "type": "color",
+        "light": "#f1bcba",
+        "dark": "#95989c"
+      },
+      "buttons-tertiary-semantic-button-bg-buffer": {
+        "type": "color",
+        "light": "#f1bcba",
+        "dark": "#95989c"
+      },
+      "buttons-semantic-button-bg-buffer": {
+        "type": "color",
+        "light": "#961c18",
+        "dark": "#95989c"
+      },
+      "buttons-primary-semantic-button-bg-pressed": {
+        "type": "color",
+        "light": "#e26f6b",
+        "dark": "#95989c"
+      },
+      "buttons-secondary-semantic-button-bg-pressed": {
+        "type": "color",
+        "light": "#eb9c99",
+        "dark": "#95989c"
+      },
+      "buttons-tertiary-semantic-button-bg-pressed": {
+        "type": "color",
+        "light": "#eb9c99",
+        "dark": "#95989c"
+      },
+      "buttons-semantic-button-bg-pressed": {
+        "type": "color",
+        "light": "#e26f6b",
+        "dark": "#95989c"
+      },
+      "buttons-primary-md-button-border-hover": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#e8e9ea"
+      },
+      "buttons-secondary-md-button-border-hover": {
+        "type": "color",
+        "light": "#323b45",
+        "dark": "#e8e9ea"
+      },
+      "buttons-tertiary-md-button-border-hover": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#e8e9ea"
+      },
+      "buttons-md-button-border-hover": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#e8e9ea"
+      },
+      "buttons-primary-md-button-text-active": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#192028"
+      },
+      "buttons-secondary-md-button-text-active": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#192028"
+      },
+      "buttons-tertiary-md-button-text-active": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#192028"
+      },
+      "buttons-md-button-text-active": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#192028"
+      },
+      "buttons-primary-md-button-text-disable": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#656a6f"
+      },
+      "buttons-secondary-md-button-text-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#656a6f"
+      },
+      "buttons-tertiary-md-button-text-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#656a6f"
+      },
+      "buttons-md-button-text-disable": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#656a6f"
+      },
+      "buttons-primary-md-button-text": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#192028"
+      },
+      "buttons-secondary-md-button-text": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#192028"
+      },
+      "buttons-tertiary-md-button-text": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#192028"
+      },
+      "buttons-md-button-text": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#192028"
+      },
+      "buttons-primary-md-button-bg-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#95989c"
+      },
+      "buttons-secondary-md-button-bg-disable": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#95989c"
+      },
+      "buttons-tertiary-md-button-bg-disable": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#95989c"
+      },
+      "buttons-md-button-bg-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#95989c"
+      },
+      "buttons-primary-md-button-bg-pressed": {
+        "type": "color",
+        "light": "#141a20",
+        "dark": "#95989c"
+      },
+      "buttons-secondary-md-button-bg-pressed": {
+        "type": "color",
+        "light": "#cfe1ff",
+        "dark": "#95989c"
+      },
+      "buttons-tertiary-md-button-bg-pressed": {
+        "type": "color",
+        "light": "#cfe1ff",
+        "dark": "#95989c"
+      },
+      "buttons-md-button-bg-pressed": {
+        "type": "color",
+        "light": "#141a20",
+        "dark": "#95989c"
+      },
+      "buttons-primary-md-button-border-default": {
+        "type": "color",
+        "light": "#0b0e12",
+        "dark": "#0b0e12"
+      },
+      "buttons-secondary-md-button-border-default": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#0b0e12"
+      },
+      "buttons-tertiary-md-button-border-default": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#0b0e12"
+      },
+      "buttons-md-button-border-default": {
+        "type": "color",
+        "light": "#0b0e12",
+        "dark": "#0b0e12"
+      },
+      "buttons-primary-md-button-padding-y": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-secondary-md-button-padding-y": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-tertiary-md-button-padding-y": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-md-button-padding-y": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-primary-md-button-bg-hover": {
+        "type": "color",
+        "light": "#323b45",
+        "dark": "#141a20"
+      },
+      "buttons-secondary-md-button-bg-hover": {
+        "type": "color",
+        "light": "#f7f9ff",
+        "dark": "#141a20"
+      },
+      "buttons-tertiary-md-button-bg-hover": {
+        "type": "color",
+        "light": "#f7f9ff",
+        "dark": "#141a20"
+      },
+      "buttons-md-button-bg-hover": {
+        "type": "color",
+        "light": "#323b45",
+        "dark": "#141a20"
+      },
+      "buttons-primary-md-button-padding-x": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-secondary-md-button-padding-x": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-tertiary-md-button-padding-x": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-md-button-padding-x": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-primary-md-button-bg-buffer": {
+        "type": "color",
+        "light": "#323b45",
+        "dark": "#95989c"
+      },
+      "buttons-secondary-md-button-bg-buffer": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#95989c"
+      },
+      "buttons-tertiary-md-button-bg-buffer": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#95989c"
+      },
+      "buttons-md-button-bg-buffer": {
+        "type": "color",
+        "light": "#323b45",
+        "dark": "#95989c"
+      },
+      "buttons-primary-md-button-border-disable": {
+        "type": "color",
+        "light": "#656a6f",
+        "dark": "#e8e9ea"
+      },
+      "buttons-secondary-md-button-border-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#e8e9ea"
+      },
+      "buttons-tertiary-md-button-border-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#e8e9ea"
+      },
+      "buttons-md-button-border-disable": {
+        "type": "color",
+        "light": "#656a6f",
+        "dark": "#e8e9ea"
+      },
+      "buttons-primary-md-button-radius": {
+        "type": "number",
+        "light": 28,
+        "dark": 28
+      },
+      "buttons-secondary-md-button-radius": {
+        "type": "number",
+        "light": 12,
+        "dark": 28
+      },
+      "buttons-tertiary-md-button-radius": {
+        "type": "number",
+        "light": 12,
+        "dark": 28
+      },
+      "buttons-md-button-radius": {
+        "type": "number",
+        "light": 28,
+        "dark": 28
+      },
+      "buttons-primary-md-button-bg": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#0f1318"
+      },
+      "buttons-secondary-md-button-bg": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#0f1318"
+      },
+      "buttons-tertiary-md-button-bg": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#0f1318"
+      },
+      "buttons-md-button-bg": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#0f1318"
+      },
+      "buttons-primary-sm-button-border-hover": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#e8e9ea"
+      },
+      "buttons-secondary-sm-button-border-hover": {
+        "type": "color",
+        "light": "#323b45",
+        "dark": "#e8e9ea"
+      },
+      "buttons-tertiary-sm-button-border-hover": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#e8e9ea"
+      },
+      "buttons-sm-button-border-hover": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#e8e9ea"
+      },
+      "buttons-primary-sm-button-text-active": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#192028"
+      },
+      "buttons-secondary-sm-button-text-active": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#192028"
+      },
+      "buttons-tertiary-sm-button-text-active": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#192028"
+      },
+      "buttons-sm-button-text-active": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#192028"
+      },
+      "buttons-primary-sm-button-text-disable": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#656a6f"
+      },
+      "buttons-secondary-sm-button-text-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#656a6f"
+      },
+      "buttons-tertiary-sm-button-text-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#656a6f"
+      },
+      "buttons-sm-button-text-disable": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#656a6f"
+      },
+      "buttons-primary-sm-button-text": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#192028"
+      },
+      "buttons-secondary-sm-button-text": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#192028"
+      },
+      "buttons-tertiary-sm-button-text": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#192028"
+      },
+      "buttons-sm-button-text": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#192028"
+      },
+      "buttons-primary-sm-button-bg-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#95989c"
+      },
+      "buttons-secondary-sm-button-bg-disable": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#95989c"
+      },
+      "buttons-tertiary-sm-button-bg-disable": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#95989c"
+      },
+      "buttons-sm-button-bg-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#95989c"
+      },
+      "buttons-primary-sm-button-bg-pressed": {
+        "type": "color",
+        "light": "#141a20",
+        "dark": "#95989c"
+      },
+      "buttons-secondary-sm-button-bg-pressed": {
+        "type": "color",
+        "light": "#cfe1ff",
+        "dark": "#95989c"
+      },
+      "buttons-tertiary-sm-button-bg-pressed": {
+        "type": "color",
+        "light": "#cfe1ff",
+        "dark": "#95989c"
+      },
+      "buttons-sm-button-bg-pressed": {
+        "type": "color",
+        "light": "#141a20",
+        "dark": "#95989c"
+      },
+      "buttons-primary-sm-button-border-default": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#0b0e12"
+      },
+      "buttons-secondary-sm-button-border-default": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#0b0e12"
+      },
+      "buttons-tertiary-sm-button-border-default": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#0b0e12"
+      },
+      "buttons-sm-button-border-default": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#0b0e12"
+      },
+      "buttons-primary-sm-button-padding-y": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-secondary-sm-button-padding-y": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-tertiary-sm-button-padding-y": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-sm-button-padding-y": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-primary-sm-button-bg-hover": {
+        "type": "color",
+        "light": "#323b45",
+        "dark": "#141a20"
+      },
+      "buttons-secondary-sm-button-bg-hover": {
+        "type": "color",
+        "light": "#f7f9ff",
+        "dark": "#141a20"
+      },
+      "buttons-tertiary-sm-button-bg-hover": {
+        "type": "color",
+        "light": "#f7f9ff",
+        "dark": "#141a20"
+      },
+      "buttons-sm-button-bg-hover": {
+        "type": "color",
+        "light": "#323b45",
+        "dark": "#141a20"
+      },
+      "buttons-primary-sm-button-padding-x": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-secondary-sm-button-padding-x": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-tertiary-sm-button-padding-x": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-sm-button-padding-x": {
+        "type": "number",
+        "light": 16,
+        "dark": 16
+      },
+      "buttons-primary-sm-button-bg-buffer": {
+        "type": "color",
+        "light": "#323b45",
+        "dark": "#95989c"
+      },
+      "buttons-secondary-sm-button-bg-buffer": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#95989c"
+      },
+      "buttons-tertiary-sm-button-bg-buffer": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#95989c"
+      },
+      "buttons-sm-button-bg-buffer": {
+        "type": "color",
+        "light": "#323b45",
+        "dark": "#95989c"
+      },
+      "buttons-primary-sm-button-border-disable": {
+        "type": "color",
+        "light": "#656a6f",
+        "dark": "#e8e9ea"
+      },
+      "buttons-secondary-sm-button-border-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#e8e9ea"
+      },
+      "buttons-tertiary-sm-button-border-disable": {
+        "type": "color",
+        "light": "#e8e9ea",
+        "dark": "#e8e9ea"
+      },
+      "buttons-sm-button-border-disable": {
+        "type": "color",
+        "light": "#656a6f",
+        "dark": "#e8e9ea"
+      },
+      "buttons-primary-sm-button-radius": {
+        "type": "number",
+        "light": 28,
+        "dark": 28
+      },
+      "buttons-secondary-sm-button-radius": {
+        "type": "number",
+        "light": 28,
+        "dark": 28
+      },
+      "buttons-tertiary-sm-button-radius": {
+        "type": "number",
+        "light": 28,
+        "dark": 28
+      },
+      "buttons-sm-button-radius": {
+        "type": "number",
+        "light": 28,
+        "dark": 28
+      },
+      "buttons-primary-sm-button-bg": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#0f1318"
+      },
+      "buttons-secondary-sm-button-bg": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#0f1318"
+      },
+      "buttons-tertiary-sm-button-bg": {
+        "type": "color",
+        "light": "#ffffff",
+        "dark": "#0f1318"
+      },
+      "buttons-sm-button-bg": {
+        "type": "color",
+        "light": "#192028",
+        "dark": "#0f1318"
       }
     }
   },

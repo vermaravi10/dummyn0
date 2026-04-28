@@ -47,6 +47,19 @@ export function ProfileDropdown({
   onRetryWorkspaces,
   iconOnly = false,
 }: ProfileDropdownProps) {
+  const firstNameOnly = (value?: string | null) => {
+    const raw = (value ?? "").trim();
+    return raw ? raw.split(/\s+/)[0] : "User";
+  };
+  const workspaceLabel = (value?: string | null) => {
+    const raw = (value ?? "").trim();
+    const match = raw.match(/^(.+?)'s Workspace$/i);
+    if (match?.[1]) {
+      const firstName = match[1].trim().split(/\s+/)[0];
+      return firstName ? `${firstName}'s Workspace` : raw;
+    }
+    return raw;
+  };
   const resolveWorkspaceAvatarUrl = (workspace: unknown): string => {
     const record = (workspace ?? {}) as Record<string, unknown>;
     const value =
@@ -102,7 +115,7 @@ export function ProfileDropdown({
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-[var(--n0-text-primary)] truncate">
-                {user?.name}
+                {firstNameOnly(user?.name)}
               </p>
               <p className="text-xs text-[var(--n0-text-secondary)] truncate">{user.email}</p>
             </div>
@@ -173,7 +186,7 @@ export function ProfileDropdown({
                       style={{ maxWidth: "22ch" }}
                       title={workspace.name}
                     >
-                      {workspace.name}
+                      {workspaceLabel(workspace.name)}
                     </span>
                     {workspace.id === currentWorkspaceId && (
                       <Check className="w-4 h-4 text-[blue] ml-auto" />
