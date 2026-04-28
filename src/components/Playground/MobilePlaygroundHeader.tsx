@@ -55,6 +55,10 @@ export function MobilePlaygroundHeader({
   const setCurrentProjectId = useProjectStore(
     (state) => state.setCurrentProjectId,
   );
+  const setCurrentProjectName = useProjectStore(
+    (state) => state.setCurrentProjectName,
+  );
+  const currentProjectName = useProjectStore((state) => state.currentProjectName);
 
   const currentWorkspace = useMemo(
     () =>
@@ -101,7 +105,13 @@ export function MobilePlaygroundHeader({
 
   const handleWorkspaceProjectSelect = (projectId: string) => {
     if (!projectId || projectId === activeProjectId) return;
+    const selected = displayedWorkspaceProjects.find(
+      (entry) => entry.id === projectId,
+    );
     setCurrentProjectId(projectId);
+    if (selected?.name?.trim()) {
+      setCurrentProjectName(selected.name.trim());
+    }
     router.push(`/project/${projectId}`);
   };
 
@@ -126,14 +136,36 @@ export function MobilePlaygroundHeader({
         created_at: new Date(project.createdAt || Date.now()).toISOString(),
       });
     }
-    return list;
-  }, [workspaceProjects, activeProjectId, project?.name, project?.createdAt]);
+    const streamResolvedName = currentProjectName?.trim();
+    if (!streamResolvedName || !activeProjectId) {
+      return list;
+    }
+    return list.map((entry) =>
+      entry.id === activeProjectId ? { ...entry, name: streamResolvedName } : entry,
+    );
+  }, [
+    workspaceProjects,
+    activeProjectId,
+    project?.name,
+    project?.createdAt,
+    currentProjectName,
+  ]);
 
   // Resolve the human-readable project name. `project.name` may be a synthetic
   // "Project <id>" string from the URL-only fallback, so prefer the real name
   // from the workspace list, then fall back to the raw id — never an id-shaped
   // placeholder.
-  const displayedProjectName = activeProjectId;
+  const displayedProjectName = useMemo(() => {
+    const streamResolvedName = currentProjectName?.trim();
+    if (streamResolvedName && streamResolvedName.length > 0) {
+      return streamResolvedName;
+    }
+    const activeEntry = displayedWorkspaceProjects.find(
+      (entry) => entry.id === activeProjectId,
+    );
+    const resolved = activeEntry?.name?.trim();
+    return resolved && resolved.length > 0 ? resolved : activeProjectId;
+  }, [currentProjectName, displayedWorkspaceProjects, activeProjectId]);
 
   return (
     <header

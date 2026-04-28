@@ -1029,6 +1029,7 @@ const HeroSection = () => {
                         flexDirection: "column",
                         gap: "12px",
                       }}
+                      className="group"
                     >
                       <div
                         style={{
@@ -1046,8 +1047,19 @@ const HeroSection = () => {
                           alt={project.name || "Project preview"}
                           fill
                           sizes="(max-width: 600px) 100vw, 340px"
-                          className="object-cover"
+                          className="object-cover transition-all duration-300 ease-out group-hover:blur-[3px] group-hover:scale-[1.02]"
                         />
+                        <div
+                          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[rgba(15,23,42,0.35)] opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100"
+                          aria-hidden="true"
+                        >
+                          <button
+                            type="button"
+                            className="inline-flex h-12 min-w-[230px] items-center justify-center rounded-[16px] border border-[rgba(255,255,255,0.82)] bg-white px-6 text-[15px] font-semibold text-[#192028] shadow-[0_10px_24px_rgba(0,0,0,0.2)]"
+                          >
+                            View Website Template
+                          </button>
+                        </div>
                       </div>
 
                       <div
