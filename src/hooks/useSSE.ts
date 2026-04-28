@@ -300,12 +300,8 @@ export function useSSE(projectId: string): {
           break;
 
         case "thinking.end":
-          // Keep isThinking true to show "Thought for Xs", then hide after delay
+          // Close the latest thinking block and preserve it in timeline.
           setThinking(false, event.payload.duration_ms as number);
-          // Hide thinking indicator after 3 seconds
-          setTimeout(() => {
-            setThinking(false);
-          }, 3000);
           break;
 
         case "progress.init":

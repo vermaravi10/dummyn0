@@ -10,6 +10,7 @@ import StyledComponentsRegistry from "@/lib/registry";
 import { NotificationProvider } from "@/components/Notification/NotificationProvider";
 import { ConsoleConfig } from "@/components/common/ConsoleConfig";
 import { PreviewFlagBootstrap } from "@/components/common/PreviewFlagBootstrap";
+import { ProjectHistoryGuard } from "@/components/common/ProjectHistoryGuard";
 import CookieProvider from "@/components/cookies/CookieProvider";
 import {
   CONSENT_COOKIE_NAME,
@@ -171,6 +172,7 @@ export default async function RootLayout({
       >
         <ConsoleConfig />
         <PreviewFlagBootstrap />
+        <ProjectHistoryGuard />
         <StyledComponentsRegistry>
           <NotificationProvider />
           <CookieProvider initialConsent={initialConsent}>

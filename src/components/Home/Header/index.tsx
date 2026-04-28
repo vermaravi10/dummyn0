@@ -32,6 +32,7 @@ import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 export function Header() {
   const router = useRouter();
+  const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setauthModalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -127,6 +128,15 @@ export function Header() {
     window.addEventListener("resize", checkMobile);
 
     return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsHeaderScrolled(window.scrollY > 8);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   const openSettingsSurface = () => {
@@ -319,7 +329,7 @@ export function Header() {
   }, [loadWorkspaces, userLoggedIn, workspaceHasHydrated]);
 
   return (
-    <CustomHeader>
+    <CustomHeader className={isHeaderScrolled ? "is-scrolled" : ""}>
       {/* Mobile Menu Button — glass pill (circular) to match design */}
       <button
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -335,7 +345,7 @@ export function Header() {
         width={53.619}
         height={34.869}
         alt="Yotta logo"
-        className="hidden md:block md:justify-self-start"
+        className="hidden h-auto w-auto md:block md:justify-self-start"
         loading="eager"
       />
 
@@ -422,6 +432,7 @@ export function Header() {
                 width={53.619}
                 height={34.869}
                 alt="Yotta logo"
+                className="h-auto w-auto"
                 loading="eager"
               />
               <button

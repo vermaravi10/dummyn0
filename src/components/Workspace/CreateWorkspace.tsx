@@ -29,7 +29,7 @@ export function CreateWorkspace({
   const [error, setError] = useState<ValidationError>(null);
   const [touched, setTouched] = useState(false);
 
-  const MAX_LENGTH = 100;
+  const MAX_LENGTH = 50;
   const currentLength = workspaceName?.length ?? 0;
   const exceedsLimit = currentLength > MAX_LENGTH;
   const isEmpty = !workspaceName?.trim();
@@ -177,7 +177,7 @@ export function CreateWorkspace({
                   {error === "empty"
                     ? "You must have to give your workspace a name."
                     : error === "exceeds"
-                    ? "Your workspace name is exceeding 100 characters."
+                    ? "Your workspace name is exceeding 50 characters."
                     : ""}
                 </span>
               </div>

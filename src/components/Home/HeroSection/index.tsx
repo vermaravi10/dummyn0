@@ -116,30 +116,52 @@ const quickPrompts: Array<{
   {
     label: "Fitness Track Application",
     icon: DumbbellSolidIcon,
-    content: `Generate a multi-page fitness tracking web application.
-Include a navbar that allows navigation between pages like Dashboard, Workouts, Progress, and Profile, with real page routing.
-Add features such as workout logging, daily activity stats, calorie tracking, and progress charts, using a clean and energetic UI.`,
+    content: `Generate a multi-page SPA (Single Page Application) fitness tracking web application with real client-side routing.
+  Include a persistent navbar for navigation between Dashboard, Workouts, Progress, and Profile.
+   
+  Design the UI with a modern, vibrant, and energetic visual style, using a responsive layout that works seamlessly across devices.
+  Incorporate smooth animations and transitions for navigation and data updates to enhance user experience.
+   
+  Add features such as workout logging, daily activity tracking, calorie monitoring, and interactive progress charts.
+  Ensure the interface is visually appealing, intuitive, and optimized for engagement.`,
   },
+
   {
     label: "Grocery Delivery Application",
     icon: CartSolidIcon,
-    content: `Build a multi-page grocery delivery web application.
-Include a navbar that navigates between pages like Home, Categories, Cart, and Orders, with real page routing.
-Add product listings, category filters, cart management, and an order tracking flow using a clean, modern UI.`,
+    content: `Build a multi-page SPA (Single Page Application) grocery delivery web application with proper client-side routing.
+  Include a persistent navbar for navigation between Home, Categories, Cart, and Orders.
+   
+  Use a modern, vibrant, and clean UI design with a fully responsive layout across mobile, tablet, and desktop.
+  Incorporate smooth animations for page transitions, cart updates, and user interactions to create a fluid experience.
+   
+  Implement product listings, category-based filtering, cart management, and an order tracking flow.
+  Ensure the application is visually appealing, fast, and user-friendly with strong UX patterns.`,
   },
+
   {
     label: "Report Dashboard",
     icon: BarChartSolidIcon,
-    content: `Create a multi-page analytics report dashboard.
-Implement a persistent navbar with navigation between pages such as Overview, Reports, Metrics, and Insights, using proper client-side routing.
-Display KPI cards, performance charts, and data tables with a professional, data-focused design.`,
+    content: `Create a multi-page SPA (Single Page Application) analytics dashboard with structured client-side routing.
+  Include a persistent navbar with navigation between Overview, Reports, Metrics, and Insights.
+   
+  Design a modern, vibrant yet professional UI with a responsive layout optimized for large datasets.
+  Incorporate smooth animations for chart rendering, data updates, and page transitions.
+   
+  Display KPI cards, interactive performance charts, and structured data tables.
+  Ensure the dashboard is visually appealing, data-focused, and provides a seamless analytical experience.`,
   },
+
   {
     label: "Portfolio Website",
     icon: PortfolioSolidIcon,
-    content: `Build a multi-page personal portfolio website for a software developer.
-Include a navbar that navigates between pages like Home, About, Projects, Experience, and Contact, with functional page transitions.
-Use a modern, minimal design with responsive layout, smooth animations, and well-structured content.`,
+    content: `Build a multi-page SPA (Single Page Application) personal portfolio website for a photographer using client-side routing.
+  Include a persistent navbar for navigation between Home, About, Projects, Experience, and Contact.
+   
+  Use a modern, vibrant, and minimal design with a fully responsive layout across all devices.
+  Add smooth animations, subtle transitions, and interactive elements to enhance visual storytelling.
+   
+  Ensure the website is highly visually appealing, well-structured, and optimized for showcasing projects and experience effectively.`,
   },
 ];
 
@@ -1029,6 +1051,7 @@ const HeroSection = () => {
                         flexDirection: "column",
                         gap: "12px",
                       }}
+                      className="group"
                     >
                       <div
                         style={{
@@ -1046,8 +1069,19 @@ const HeroSection = () => {
                           alt={project.name || "Project preview"}
                           fill
                           sizes="(max-width: 600px) 100vw, 340px"
-                          className="object-cover"
+                          className="object-cover transition-all duration-300 ease-out group-hover:blur-[3px] group-hover:scale-[1.02]"
                         />
+                        <div
+                          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[rgba(15,23,42,0.35)] opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100"
+                          aria-hidden="true"
+                        >
+                          <button
+                            type="button"
+                            className="inline-flex h-12 min-w-[230px] items-center justify-center rounded-[16px] border border-[rgba(255,255,255,0.82)] bg-white px-6 text-[15px] font-semibold text-[#192028] shadow-[0_10px_24px_rgba(0,0,0,0.2)]"
+                          >
+                            View Website Template
+                          </button>
+                        </div>
                       </div>
 
                       <div
