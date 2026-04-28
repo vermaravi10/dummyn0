@@ -4,7 +4,7 @@
 import { cn } from "@/lib/utils";
 import { useCodeStore } from "@/stores/code-store";
 import { TimelineBuildSelection, usePlaygroundStore } from "@/stores/playground-store";
-import { Editor } from "@monaco-editor/react";
+import { DiffEditor, Editor } from "@monaco-editor/react";
 import { ChevronsUpDown, Copy, Eye, FileText, MessageSquare, PanelRightClose } from "lucide-react";
 import { useMemo } from "react";
 
@@ -93,7 +93,7 @@ export function TimelineBuild({ selection, showHeader = false }: TimelineBuildPr
     inherit: true,
     rules: [],
     colors: {
-      "editor.background": "#f8fffb",
+      "editor.background": "#D0F0DA",
       "editor.foreground": "#1B2A1E",
       "editorLineNumber.foreground": "#9CA3AF",
       "diffEditor.insertedTextBackground": "#d1fae5",
@@ -151,7 +151,7 @@ export function TimelineBuild({ selection, showHeader = false }: TimelineBuildPr
                   }
                   setTimelineBuildActiveFile(file.id);
                 }}
-                className="w-full flex items-center gap-2 px-3 py-2 text-left bg-[#FAFCFF] hover:bg-[#F3F8FD]"
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-left bg-[#FAFCFF] hover:bg-[#F3F8FD]"
               >
                 <FileText className="h-4 w-4 text-[#6A6E72] flex-shrink-0" />
                 <span className="text-sm text-[#2A3643] truncate flex-1">
@@ -196,11 +196,10 @@ export function TimelineBuild({ selection, showHeader = false }: TimelineBuildPr
                     </button>
                   </div>
               <div className="border-t border-[var(--n0-border-primary)]">
-               {/* <DiffEditor
+               <DiffEditor
                   height="300px"
                   theme="fileGreenTheme"
-                  original={oldCode}
-                  modified={newCode}
+                  modified={file.content}
                   language="typescript"
                   onMount={handleTheme}
                   options={{
@@ -215,8 +214,8 @@ export function TimelineBuild({ selection, showHeader = false }: TimelineBuildPr
                     scrollBeyondLastLine: false,
                     automaticLayout: true,
                   }}
-                /> */}
-                <Editor
+                />
+                {/* <Editor
                   height="300px"
                   theme="fileGreenTheme"
                   defaultLanguage="typescript"
@@ -227,7 +226,7 @@ export function TimelineBuild({ selection, showHeader = false }: TimelineBuildPr
                     fontSize: 13,
                   }}
                   onMount={handleTheme}
-                />
+                /> */}
               </div>
                 </div>
               ) : null}
