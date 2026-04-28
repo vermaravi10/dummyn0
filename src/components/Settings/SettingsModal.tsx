@@ -106,7 +106,7 @@ export function SettingsModal({
           Settings
         </DialogTitle>
         {/* Close button only, no title */}
-        <div className="absolute top-4 right-4 z-30">
+        <div className="absolute top-4 right-7 z-30">
           <button
             onClick={() => onOpenChange(false)}
             className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#192028] transition-colors hover:bg-[var(--n0-bg-hover)]"
