@@ -14,6 +14,7 @@ import { MobileShareProject } from "./ShareProjectUI";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useProjectStore } from "@/stores/project.store";
 import { usePlaygroundStore } from "@/stores/playground-store";
+import { usePreviewStore } from "@/stores/preview-store";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
@@ -41,6 +42,10 @@ export function MobilePlaygroundHeader({
   // within the drawer (see MobileProjectDrawer).
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const generatedProjectId = usePlaygroundStore((state) => state.projectId);
+  const previewOpenUrl = usePreviewStore(
+    (state) => state.rawPreviewUrl || state.previewUrl,
+  );
+  const hasDeployedUrl = Boolean(previewOpenUrl);
   const isEphemeralSeedProject = (id?: string | null) =>
     typeof id === "string" && id.startsWith("prj_");
 
@@ -274,7 +279,16 @@ export function MobilePlaygroundHeader({
         <button
           type="button"
           onClick={onPublishClick}
-          className="w-8 h-8 rounded-full flex items-center justify-center text-white bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] shadow-[inset_0_4px_4px_rgba(32,46,60,0.70)]"
+          disabled={!hasDeployedUrl}
+          title={
+            hasDeployedUrl
+              ? "Open publish flow"
+              : "Publish is enabled once a deployed URL is available"
+          }
+          className={cn(
+            "w-8 h-8 rounded-full flex items-center justify-center text-white bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] shadow-[inset_0_4px_4px_rgba(32,46,60,0.70)]",
+            !hasDeployedUrl && "opacity-50 cursor-not-allowed",
+          )}
           aria-label="Open publish flow"
         >
           <Rocket className="w-4 h-4" />

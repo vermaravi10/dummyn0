@@ -189,9 +189,14 @@ export function MobileProjectDrawer({
   const handleNavigate = useCallback(
     (href: string) => {
       close();
+      if (href === "/") {
+        onGoHome?.();
+        router.replace(href);
+        return;
+      }
       router.push(href);
     },
-    [close, router],
+    [close, onGoHome, router],
   );
 
   const handleWorkspaceSelect = useCallback(
@@ -200,7 +205,7 @@ export function MobileProjectDrawer({
       if (!workspaceId || workspaceId === currentWorkspaceId) return;
       setCurrentWorkspaceId(workspaceId);
       close();
-      router.push("/");
+      router.replace("/");
     },
     [close, currentWorkspaceId, router, setCurrentWorkspaceId],
   );
@@ -290,6 +295,7 @@ export function MobileProjectDrawer({
           <Link
             href="/"
             onClick={close}
+            replace
             className="flex items-center"
             aria-label="Go to home"
           >
