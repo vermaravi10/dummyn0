@@ -9,11 +9,13 @@ import { useRef, useState } from "react";
 import { useEffect } from "react";
 import { X } from "lucide-react";
 import { DialogTitle } from "@radix-ui/react-dialog";
+import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { appErrorMessage } from "@/lib/errors/app-error";
+import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useUserStore } from "@/stores/user.store";
-import { mergeWorkspaceDetails } from "@/components/Workspace/workspace-utils";
+import { mergeWorkspaceDetails, toWorkspaceUiModel } from "@/components/Workspace/workspace-utils";
 
 interface SettingsModalProps {
   open: boolean;
@@ -30,30 +32,49 @@ export function SettingsModal({
   allowProjectKnowledge = false,
   hasProjectContext = true,
 }: SettingsModalProps) {
-  const DEFAULT_TAB: SettingsMenuItemId = "workspace-knowledge";
   const [selectedItemId, setSelectedItemId] = useState<
     SettingsMenuItemId | "workspace" | undefined
-  >(DEFAULT_TAB);
+  >();
   const [selectedWorkspace, setSelectedWorkspace] = useState<
     Workspace | undefined
   >();
+  const { workspaces, currentWorkspaceId } = useWorkspaceStore();
   const userId = useUserStore((state) => state.userId);
   const latestWorkspaceRequestIdRef = useRef(0);
 
   useEffect(() => {
     if (!open) return;
 
-    let nextSelection: SettingsMenuItemId | "workspace" = DEFAULT_TAB;
     if (initialSelectedItemId) {
-      nextSelection =
+      const nextSelection =
         !allowProjectKnowledge && initialSelectedItemId === "project-knowledge"
           ? "workspace-knowledge"
           : initialSelectedItemId;
+      setSelectedItemId(nextSelection);
+      setSelectedWorkspace(undefined);
+      return;
     }
 
-    setSelectedItemId(nextSelection);
+    const defaultWorkspace =
+      workspaces.find((entry) => entry.id === currentWorkspaceId) ?? workspaces[0];
+
+    if (defaultWorkspace) {
+      const workspaceUi = toWorkspaceUiModel(defaultWorkspace, 0, userId);
+      setSelectedWorkspace(workspaceUi);
+      setSelectedItemId("workspace");
+      return;
+    }
+
     setSelectedWorkspace(undefined);
-  }, [allowProjectKnowledge, initialSelectedItemId, open]);
+    setSelectedItemId(undefined);
+  }, [
+    allowProjectKnowledge,
+    currentWorkspaceId,
+    initialSelectedItemId,
+    open,
+    userId,
+    workspaces,
+  ]);
 
   const handleItemSelect = (itemId: SettingsMenuItemId) => {
     setSelectedItemId(itemId);
@@ -109,13 +130,16 @@ export function SettingsModal({
         </DialogTitle>
         {/* Close button only, no title */}
         <div className="absolute top-4 right-7 z-30">
-          <button
+          <Button
+            type="button"
+            variant="tertiary"
+            size="icon-md"
             onClick={() => onOpenChange(false)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#192028] transition-colors hover:bg-[var(--n0-bg-hover)]"
+            className="text-[var(--n0-text-primary)]"
             aria-label="Close settings"
           >
             <X className="w-5 h-5 text-[var(--n0-text-primary)]" />
-          </button>
+          </Button>
         </div>
 
         <div className="flex flex-1 min-h-0 overflow-hidden">

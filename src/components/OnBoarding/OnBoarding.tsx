@@ -103,8 +103,8 @@ function OnboardingFormSection({
   onToggleProjectType,
 }: OnboardingFormSectionProps) {
   return (
-    <div className="mt-7 space-y-6 md:mt-8 md:space-y-5">
-      <div className="space-y-2">
+    <div className="mt-6 space-y-6 md:mt-6 md:space-y-6">
+      <div className="space-y-2.5">
         <label htmlFor={nameId} className="block text-[16px] leading-[1.25] font-medium md:text-[15px]">
           What is your name?
         </label>
@@ -114,16 +114,16 @@ function OnboardingFormSection({
           value={formData.name}
           onChange={onNameChange}
           placeholder="Enter Name"
-          className={`h-10 rounded-[12px] border bg-white px-[14px] py-[10px] text-[16px] leading-[1.45] shadow-none md:h-[36px] md:text-[15px] ${
+          className={`h-10 rounded-[12px] border bg-white px-[14px] py-[10px] text-[16px] leading-[1.45] shadow-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 md:h-[36px] md:text-[15px] ${
             nameError
-              ? "border-[var(--n0-text-danger)] focus-visible:ring-[var(--n0-text-danger)]"
-              : "border-[#E8E9EA] focus-visible:ring-[#C6D0D8]"
+              ? "border-[var(--n0-text-danger)] focus:border-[var(--n0-text-danger)] focus-visible:border-[var(--n0-text-danger)]"
+              : "border-[var(--n0-border-primary)] focus:border-[var(--n0-input-border-active)] focus-visible:border-[var(--n0-input-border-active)]"
           }`}
         />
         {nameError && nameErrorMessage && <ErrorText message={nameErrorMessage} />}
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <label className="block text-[16px] leading-[1.25] font-medium md:text-[15px]">
           What type of platform do you want to create?
         </label>
@@ -144,7 +144,7 @@ function OnboardingFormSection({
         {platformError && <ErrorText message={platformError} />}
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <label className="block text-[16px] leading-[1.25] font-medium md:text-[15px]">
           What type of project your are building?
         </label>
@@ -510,9 +510,9 @@ export function OnBoarding() {
   return (
     <div className="n0-auth-shell h-[100dvh] overflow-hidden text-[#192028] font-[var(--font-family-base)]">
       <div className="hidden h-full p-4 md:block">
-        <AppBackground className="overflow-y-auto">
+        <AppBackground className="onboarding-scrollbar overflow-y-auto">
           <div className="mx-auto mt-[52px] w-full max-w-[411px] px-4">
-            <h1 className="text-center text-[31px] font-semibold leading-[1.25] tracking-[-0.01em]">
+            <h1 className="text-center text-2xl font-semibold leading-[1.25] tracking-normal text-[var(--n0-text-primary)]">
               Personalize your Nzero
             </h1>
 
@@ -542,8 +542,8 @@ export function OnBoarding() {
               <Button
                 onClick={handleContinue}
                 variant="primary"
-                size="default"
-                className="h-8 min-w-[95px] rounded-[28px] px-4 text-[13px] font-medium leading-[1.25]"
+                size="lg"
+                className="h-10 w-[120px] rounded-[var(--n0-btn-radius-lg)] px-[var(--n0-btn-px-lg)] py-[var(--n0-btn-py-lg)] text-sm font-medium leading-[1.25]"
                 disabled={isSubmitting}
               >
                 {isSubmitting ? (
@@ -562,7 +562,7 @@ export function OnBoarding() {
         </AppBackground>
       </div>
 
-      <div className="n0-auth-mobile-surface h-full overflow-y-auto md:hidden">
+      <div className="n0-auth-mobile-surface onboarding-scrollbar h-full overflow-y-auto md:hidden">
         <div className="mx-auto w-full max-w-[375px] px-4 pb-28 pt-3">
           <div className="mt-6 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -592,7 +592,7 @@ export function OnBoarding() {
           </div>
 
           <div className="mx-auto mt-8 w-full max-w-[328px]">
-            <h1 className="whitespace-nowrap text-center text-[31px] font-semibold leading-[1.25] tracking-[-0.01em]">
+            <h1 className="whitespace-nowrap text-center text-2xl font-semibold leading-[1.25] tracking-normal text-[var(--n0-text-primary)]">
               Personalize your Nzero
             </h1>
 

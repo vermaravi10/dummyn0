@@ -55,6 +55,7 @@ export function SettingsDrawer({
   allowProjectKnowledge = false,
   hasProjectContext = true,
 }: SettingsDrawerProps) {
+  type NavDirection = "forward" | "back";
   const [currentView, setCurrentView] = useState<DrawerView>(
     initialSelectedItemId ? "people" : "menu"
   );
@@ -69,6 +70,7 @@ export function SettingsDrawer({
     Record<string, string>
   >({});
   const [isScrollActive, setIsScrollActive] = useState(false);
+  const [navDirection, setNavDirection] = useState<NavDirection>("forward");
   const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const {
     workspaces,
@@ -107,21 +109,46 @@ export function SettingsDrawer({
 
   useEffect(() => {
     if (!open) return;
-    const nextSelection =
-      !allowProjectKnowledge && initialSelectedItemId === "project-knowledge"
-        ? "workspace-knowledge"
-        : initialSelectedItemId;
-    setSelectedItemId(nextSelection);
+    if (initialSelectedItemId) {
+      const nextSelection =
+        !allowProjectKnowledge && initialSelectedItemId === "project-knowledge"
+          ? "workspace-knowledge"
+          : initialSelectedItemId;
+      setSelectedItemId(nextSelection);
+      setSelectedWorkspace(undefined);
+      setCurrentView("people");
+      return;
+    }
+
+    const defaultWorkspace =
+      workspaceList.find((entry) => entry.id === currentWorkspaceId) ?? workspaceList[0];
+
+    if (defaultWorkspace) {
+      setSelectedWorkspace(defaultWorkspace);
+      setSelectedItemId(undefined);
+      setCurrentView("workspace-details");
+      return;
+    }
+
+    setSelectedItemId(undefined);
     setSelectedWorkspace(undefined);
-    setCurrentView(nextSelection ? "people" : "menu");
-  }, [allowProjectKnowledge, initialSelectedItemId, open]);
+    setCurrentView("menu");
+  }, [
+    allowProjectKnowledge,
+    currentWorkspaceId,
+    initialSelectedItemId,
+    open,
+    workspaceList,
+  ]);
 
   const handleItemClick = (itemId: SettingsMenuItemId) => {
+    setNavDirection("forward");
     setSelectedItemId(itemId);
     setCurrentView("people");
   };
 
   const handleWorkspaceClick = async (workspace: Workspace) => {
+    setNavDirection("forward");
     setSelectedWorkspace(workspace);
     clearCurrentProjectId();
     setCurrentWorkspaceId(workspace.id);
@@ -140,6 +167,7 @@ export function SettingsDrawer({
   };
 
   const handleBack = () => {
+    setNavDirection("back");
     if (currentView === "workspace-details") {
       setCurrentView("menu");
       setSelectedWorkspace(undefined);
@@ -189,7 +217,15 @@ export function SettingsDrawer({
   const renderContent = () => {
     if (currentView === "people" && selectedItemId) {
       return (
-        <div className="h-full pb-2">
+        <div
+          key={`people:${selectedItemId}`}
+          className={cn(
+            "h-full pb-2 animate-in duration-200",
+            navDirection === "forward"
+              ? "slide-in-from-right-8"
+              : "slide-in-from-left-8"
+          )}
+        >
           <SettingsContent
             selectedItemId={selectedItemId}
             selectedWorkspace={selectedWorkspace}
@@ -213,7 +249,15 @@ export function SettingsDrawer({
 
     if (currentView === "workspace-details" && selectedWorkspace) {
       return (
-        <div className="h-full overflow-y-auto px-4 pb-4">
+        <div
+          key={`workspace-details:${selectedWorkspace.id}`}
+          className={cn(
+            "h-full overflow-y-auto px-4 pb-4 animate-in duration-200",
+            navDirection === "forward"
+              ? "slide-in-from-right-8"
+              : "slide-in-from-left-8"
+          )}
+        >
           <WorkspaceDetails
             workspace={selectedWorkspace}
             onSave={async (data) => {
@@ -302,7 +346,15 @@ export function SettingsDrawer({
 
     // Menu view
     return (
-      <div className="px-[18px] pb-6 space-y-[14px] min-h-[70vh]">
+      <div
+        key="menu"
+        className={cn(
+          "px-[18px] pt-2 pb-6 space-y-[14px] min-h-[70vh] animate-in duration-200",
+          navDirection === "forward"
+            ? "slide-in-from-right-8"
+            : "slide-in-from-left-8"
+        )}
+      >
         {/* PROJECTS Section */}
         {hasProjectContext &&
           settingsSidebarConfig
@@ -364,7 +416,7 @@ export function SettingsDrawer({
                   )}
                 >
                   <div
-                    className="relative h-6 w-6 rounded-md flex items-center justify-center text-white text-xs font-medium flex-shrink-0 overflow-hidden"
+                    className="relative h-6 w-6 rounded-full flex items-center justify-center text-white text-xs font-medium flex-shrink-0 overflow-hidden"
                     style={{ backgroundColor: workspace?.iconColor }}
                   >
                     {workspace?.icon}
@@ -499,41 +551,32 @@ export function SettingsDrawer({
 
   return (
     <Drawer open={open} onOpenChange={handleDrawerOpenChange}>
-      <DrawerContent className="h-[88vh] max-h-[88vh] bg-[var(--n0-white)] rounded-t-[24px] [&_.fixed.bottom-0]:border-0 [&_.fixed.bottom-0_button]:rounded-full">
+      <DrawerContent className="h-[80vh] max-h-[80vh] bg-[var(--n0-white)] rounded-t-[24px] [&_.fixed.bottom-0]:border-0 [&_.fixed.bottom-0_button]:rounded-full">
         <DrawerHeader className="border-b border-[var(--n0-border-primary)] pb-3">
-          <div className="flex items-center gap-1.5 min-w-0">
-            {(currentView !== "menu" || (isMobile && onBackToProfile)) && (
+          <div className="relative flex min-h-8 items-center">
+            {(currentView !== "menu" || (isMobile && onBackToProfile)) ? (
               <button
                 onClick={handleBack}
-                className="p-2 hover:bg-[var(--n0-bg-hover)] rounded-lg transition-colors -ml-2 flex-shrink-0"
+                className="inline-flex items-center gap-1 rounded-lg px-1 py-1 text-sm text-[var(--n0-text-primary)]"
                 aria-label="Go back"
               >
-                <ArrowLeft className="w-5 h-5 text-[var(--n0-text-primary)]" />
+                <ArrowLeft className="h-4 w-4 text-[var(--n0-text-primary)]" />
+                {getTitle() !== "Settings" && <span>Settings</span>}
               </button>
+            ) : (
+              <div className="w-[72px]" />
             )}
-            <div className="flex min-w-0 items-center gap-2">
-              {isSubPage ? (
-                <>
-                  <span className="shrink-0 text-sm text-[var(--n0-text-secondary)]">
-                    Settings
-                  </span>
-                  <DrawerTitle className="truncate text-lg font-semibold text-[var(--n0-text-primary)]">
-                    {subPageTitle}
-                  </DrawerTitle>
-                </>
-              ) : (
-                <DrawerTitle className="text-lg font-semibold text-[var(--n0-text-primary)]">
-                  {getTitle()}
-                </DrawerTitle>
-              )}
-            </div>
+
+            <DrawerTitle className="absolute left-1/2 -translate-x-1/2 truncate text-lg font-semibold text-[var(--n0-text-primary)]">
+              {getTitle()}
+            </DrawerTitle>
           </div>
         </DrawerHeader>
 
         <div
           onScroll={handleScroll}
           className={cn(
-            "settings-scrollbar overflow-y-auto flex-1",
+            "settings-scrollbar overflow-y-auto flex-1 pt-2",
             isScrollActive && "is-scrolling"
           )}
         >

@@ -81,6 +81,55 @@
   background: transparent;
 }
 
+/* Settings content scrollbar (always visible, styled like side panel) */
+.settings-content-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--n0-border-scroll) transparent;
+}
+
+.settings-content-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.settings-content-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--n0-border-scroll);
+}
+
+.settings-content-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--n0-border-scroll-hover);
+}
+
+.settings-content-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Onboarding scrollbar: thin and visible only when content overflows */
+.onboarding-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--n0-border-scroll) transparent;
+}
+
+.onboarding-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.onboarding-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--n0-border-scroll) 82%, transparent);
+}
+
+.onboarding-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--n0-border-scroll-hover);
+}
+
+.onboarding-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+
 /* ─── Base layer ─────────────────────────────────────────── */
 
 @layer base {
@@ -179,6 +228,12 @@
     --n0-border-danger: hsl(
       var(--color-semantics-error-n0-color-error)
     ); /* ✓ #d32822 */
+    --n0-input-border-active: hsl(
+      var(
+        --component-input-md-input-border-active,
+        var(--palette-neutral-neutral-400, var(--color-border-n0-color-borderprimary-active))
+      )
+    ); /* ✓ input/md/input-border-active (fallback aligned to design token: neutral-400) */
     --n0-border-scroll: #d9e2ec; /* ⚠ PENDING — no token in system */
     --n0-border-scroll-hover: #bcc8d6;
     /* Button token bridge

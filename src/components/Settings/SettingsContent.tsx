@@ -71,7 +71,7 @@ export function SettingsContent({
   // Show workspace details when a workspace is selected
   if (selectedItemId === "workspace" && selectedWorkspace) {
     return (
-      <div onScroll={handleScroll} className={cn(scrollClass, "h-full overflow-y-auto p-5")}>
+      <div className="settings-content-scrollbar h-full overflow-y-auto px-5 pt-5 pb-0">
         <WorkspaceDetails
           workspace={selectedWorkspace}
           onSave={async (data) => {
