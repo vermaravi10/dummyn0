@@ -15,7 +15,7 @@ interface WorkspaceFormProps {
 export function WorkspaceForm({
   initialData,
   onDataChange,
-  nameMaxLength = 100,
+  nameMaxLength = 50,
   descriptionMaxLength = 300,
 }: WorkspaceFormProps) {
   const [formData, setFormData] = useState<WorkspaceFormData>({
