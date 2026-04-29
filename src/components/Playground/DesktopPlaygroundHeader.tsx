@@ -504,8 +504,20 @@ export function DesktopPlaygroundHeader({
         created_at: new Date(project.createdAt || Date.now()).toISOString(),
       });
     }
-    return list;
-  }, [workspaceProjects, activeProjectId, project?.name, project?.createdAt]);
+    const streamResolvedName = currentProjectName?.trim();
+    if (!streamResolvedName || !activeProjectId) {
+      return list;
+    }
+    return list.map((entry) =>
+      entry.id === activeProjectId ? { ...entry, name: streamResolvedName } : entry,
+    );
+  }, [
+    workspaceProjects,
+    activeProjectId,
+    project?.name,
+    project?.createdAt,
+    currentProjectName,
+  ]);
 
   const recentWorkspaceProjects = useMemo(() => {
     return [...displayedWorkspaceProjects]
@@ -652,6 +664,7 @@ export function DesktopPlaygroundHeader({
   // Device toggle is only active when preview is ready
   const isPreviewReady = Boolean(previewUrl && status === "ready");
   const previewOpenUrl = rawPreviewUrl || previewUrl;
+  const hasDeployedUrl = Boolean(previewOpenUrl);
   const previewPathLabel = useMemo(() => {
     if (!previewOpenUrl) return "/";
     try {
@@ -1384,15 +1397,21 @@ export function DesktopPlaygroundHeader({
 
               <DesktopGitIntegration onConnect={onConnectGithub} />
 
-              {/* Publish Button */}
-              <Button
-                variant="primary"
-                size="lg"
-                className="h-8 px-4"
-                onClick={onPublishClick}
-              >
-                Publish
-              </Button>
+            {/* Publish Button */}
+            <Button
+              variant="primary"
+              size="lg"
+              className="h-8 px-4"
+              onClick={onPublishClick}
+              disabled={!hasDeployedUrl}
+              title={
+                hasDeployedUrl
+                  ? "Publish"
+                  : "Publish is enabled once a deployed URL is available"
+              }
+            >
+              Publish
+            </Button>
 
               {/* Static (non-interactive) profile avatar.
                * Clicking should do nothing while the user is inside the project

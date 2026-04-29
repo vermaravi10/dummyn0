@@ -19,7 +19,7 @@ const buttonVariants = cva(
           "hover:bg-[linear-gradient(180deg,#536372_0%,#1F2D3A_100%)] " +
           "hover:shadow-[inset_0_4px_4px_rgba(63,79,95,0.70)] " +
           "active:bg-[linear-gradient(180deg,#2B3947_0%,#010911_100%)] " +
-          "disabled:bg-[#EFF8FF] disabled:shadow-none disabled:text-[var(--n0-text-strong)]",
+          "disabled:bg-[#FFFFFF99] disabled:shadow-none disabled:text-white",
 
         default:
           "text-white " +
@@ -28,7 +28,7 @@ const buttonVariants = cva(
           "hover:bg-[linear-gradient(180deg,#536372_0%,#1F2D3A_100%)] " +
           "hover:shadow-[inset_0_4px_4px_rgba(63,79,95,0.70)] " +
           "active:bg-[linear-gradient(180deg,#2B3947_0%,#010911_100%)] " +
-          "disabled:bg-[#EFF8FF] disabled:shadow-none disabled:text-[var(--n0-text-strong)]",
+          "disabled:bg-[#FFFFFF99] disabled:shadow-none disabled:text-white",
 
         secondary:
           "border border-[var(--n0-border-primary)] bg-[var(--n0-white)] text-[var(--n0-text-primary)] " +

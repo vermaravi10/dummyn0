@@ -322,7 +322,7 @@ export function WorkspaceDetails({
         <WorkspaceForm
           initialData={formData}
           onDataChange={setFormData}
-          nameMaxLength={100}
+          nameMaxLength={50}
           descriptionMaxLength={300}
         />
 

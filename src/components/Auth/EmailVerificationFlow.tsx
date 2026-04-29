@@ -179,6 +179,10 @@ export function EmailVerificationFlow() {
   const [statusMessage, setStatusMessage] = useState("");
   const [linkStatus, setLinkStatus] = useState<AuthLinkStatus | null>(null);
   const [usedLinkMessage, setUsedLinkMessage] = useState<string | null>(null);
+  const handleLogoClick = () => {
+    sessionBoundary.auth.logout();
+    router.push("/");
+  };
   const handleAuthExpiry = (error: unknown) => {
     const normalized = toAppError(error, { scope: "auth" });
     const isExpiredSession =
@@ -415,7 +419,12 @@ export function EmailVerificationFlow() {
     <div className="n0-auth-shell h-dvh overflow-hidden md:p-4 lg:p-4">
       <div className="n0-auth-surface relative isolate h-full overflow-hidden md:rounded-[24px]">
         <header className="absolute left-0 top-0 z-20 flex items-center px-6 pt-12 sm:px-8 md:px-10 [@media(max-height:820px)]:pt-8">
-          <div aria-hidden="true">
+          <button
+            type="button"
+            onClick={handleLogoClick}
+            className="inline-flex"
+            aria-label="Go to landing page"
+          >
             <Image
               src={assetPath("/assets/YottaLogo.svg")}
               alt="N-zero logo"
@@ -424,7 +433,7 @@ export function EmailVerificationFlow() {
               className="h-auto w-[72px]"
               loading="eager"
             />
-          </div>
+          </button>
         </header>
 
         <main className="flex h-full w-full flex-col items-center px-6 pb-10 pt-24 sm:px-8 md:px-10 md:py-20 [@media(max-height:820px)]:pb-4 [@media(max-height:820px)]:pt-16 [@media(max-height:820px)]:md:py-10">

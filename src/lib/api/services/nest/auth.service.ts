@@ -12,7 +12,11 @@ import { createReadDedupe } from "@/lib/api/services/nest/read-dedupe";
 import { useUserStore } from "@/stores/user.store";
 
 type SessionEnvelope = { session: Session };
-type OnboardingSessionStatus = "not_started" | "in_progress" | "completed" | "skipped";
+type OnboardingSessionStatus =
+  | "not_started"
+  | "in_progress"
+  | "completed"
+  | "skipped";
 type OnboardingSession = {
   status: OnboardingSessionStatus;
   answers: Record<string, unknown>;
@@ -52,7 +56,7 @@ const emitLogoutRevokeFailure = (error: unknown) => {
             ? { name: error.name, message: error.message }
             : { message: String(error) },
       },
-    })
+    }),
   );
 };
 
@@ -61,11 +65,23 @@ const clearAuthReadCache = () => {
   onboardingReadDedupe.clear();
 };
 
+const encodeBase64 = (value: string): string => {
+  if (typeof globalThis.btoa === "function") {
+    const bytes = new TextEncoder().encode(value);
+    let binary = "";
+    for (const byte of bytes) {
+      binary += String.fromCharCode(byte);
+    }
+    return globalThis.btoa(binary);
+  }
+  return Buffer.from(value, "utf-8").toString("base64");
+};
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
 const extractTokens = (
-  payload: unknown
+  payload: unknown,
 ): { accessToken: string | null; refreshToken: string | null } => {
   if (!isRecord(payload)) {
     return { accessToken: null, refreshToken: null };
@@ -76,11 +92,14 @@ const extractTokens = (
 
   const accessToken =
     (typeof tokenBucket.accessToken === "string" && tokenBucket.accessToken) ||
-    (typeof tokenBucket.access_token === "string" && tokenBucket.access_token) ||
+    (typeof tokenBucket.access_token === "string" &&
+      tokenBucket.access_token) ||
     null;
   const refreshToken =
-    (typeof tokenBucket.refreshToken === "string" && tokenBucket.refreshToken) ||
-    (typeof tokenBucket.refresh_token === "string" && tokenBucket.refresh_token) ||
+    (typeof tokenBucket.refreshToken === "string" &&
+      tokenBucket.refreshToken) ||
+    (typeof tokenBucket.refresh_token === "string" &&
+      tokenBucket.refresh_token) ||
     null;
 
   return { accessToken, refreshToken };
@@ -94,7 +113,8 @@ const normalizeSession = (input: unknown): Session => {
     (value.account as Record<string, unknown> | undefined) ??
     null;
   const profileRaw =
-    (value.profile as Record<string, unknown> | undefined) ?? userContainer ??
+    (value.profile as Record<string, unknown> | undefined) ??
+    userContainer ??
     null;
   const userMetadata = isRecord(userContainer?.user_metadata)
     ? userContainer.user_metadata
@@ -106,52 +126,54 @@ const normalizeSession = (input: unknown): Session => {
     typeof profileRaw?.is_email_verified === "boolean"
       ? (profileRaw.is_email_verified as boolean)
       : typeof profileRaw?.isEmailVerified === "boolean"
-      ? (profileRaw.isEmailVerified as boolean)
-      : typeof profileRaw?.email_verified === "boolean"
-      ? (profileRaw.email_verified as boolean)
-      : typeof profileRaw?.emailVerified === "boolean"
-      ? (profileRaw.emailVerified as boolean)
-      : typeof value.is_email_verified === "boolean"
-      ? (value.is_email_verified as boolean)
-      : typeof value.isEmailVerified === "boolean"
-      ? (value.isEmailVerified as boolean)
-      : typeof value.email_verified === "boolean"
-      ? (value.email_verified as boolean)
-      : typeof value.emailVerified === "boolean"
-      ? (value.emailVerified as boolean)
-      : typeof profileMetadata?.email_verified === "boolean"
-      ? (profileMetadata.email_verified as boolean)
-      : typeof profileMetadata?.emailVerified === "boolean"
-      ? (profileMetadata.emailVerified as boolean)
-      : typeof userMetadata?.email_verified === "boolean"
-      ? (userMetadata.email_verified as boolean)
-      : typeof userMetadata?.emailVerified === "boolean"
-      ? (userMetadata.emailVerified as boolean)
-      : null;
+        ? (profileRaw.isEmailVerified as boolean)
+        : typeof profileRaw?.email_verified === "boolean"
+          ? (profileRaw.email_verified as boolean)
+          : typeof profileRaw?.emailVerified === "boolean"
+            ? (profileRaw.emailVerified as boolean)
+            : typeof value.is_email_verified === "boolean"
+              ? (value.is_email_verified as boolean)
+              : typeof value.isEmailVerified === "boolean"
+                ? (value.isEmailVerified as boolean)
+                : typeof value.email_verified === "boolean"
+                  ? (value.email_verified as boolean)
+                  : typeof value.emailVerified === "boolean"
+                    ? (value.emailVerified as boolean)
+                    : typeof profileMetadata?.email_verified === "boolean"
+                      ? (profileMetadata.email_verified as boolean)
+                      : typeof profileMetadata?.emailVerified === "boolean"
+                        ? (profileMetadata.emailVerified as boolean)
+                        : typeof userMetadata?.email_verified === "boolean"
+                          ? (userMetadata.email_verified as boolean)
+                          : typeof userMetadata?.emailVerified === "boolean"
+                            ? (userMetadata.emailVerified as boolean)
+                            : null;
   const profile =
     profileRaw && typeof profileRaw === "object"
       ? {
-        id: String(profileRaw.id ?? value.userId ?? value.user_id ?? value.id ?? ""),
-        full_name:
-          (profileRaw.full_name as string | undefined | null) ??
-          (profileRaw.fullName as string | undefined | null) ??
-          (profileRaw.displayName as string | undefined | null) ??
-          (profileRaw.name as string | undefined | null) ??
-          null,
-        email:
-          (profileRaw.email as string | undefined | null) ??
-          (value.email as string | undefined | null) ??
-          null,
-        platform_preferences:
-          (profileRaw.platform_preferences as string[] | undefined | null) ??
-          (profileRaw.platformPreferences as string[] | undefined | null) ??
-          null,
-        project_type:
-          (profileRaw.project_type as string | undefined | null) ??
-          (profileRaw.projectType as string | undefined | null) ??
-          null,
-        is_email_verified: resolvedEmailVerified,
-      }
+          id: String(
+            profileRaw.id ?? value.userId ?? value.user_id ?? value.id ?? "",
+          ),
+          full_name:
+            (profileRaw.full_name as string | undefined | null) ??
+            (profileRaw.fullName as string | undefined | null) ??
+            (profileRaw.displayName as string | undefined | null) ??
+            (profileRaw.name as string | undefined | null) ??
+            null,
+          email:
+            (profileRaw.email as string | undefined | null) ??
+            (value.email as string | undefined | null) ??
+            null,
+          platform_preferences:
+            (profileRaw.platform_preferences as string[] | undefined | null) ??
+            (profileRaw.platformPreferences as string[] | undefined | null) ??
+            null,
+          project_type:
+            (profileRaw.project_type as string | undefined | null) ??
+            (profileRaw.projectType as string | undefined | null) ??
+            null,
+          is_email_verified: resolvedEmailVerified,
+        }
       : null;
 
   const userId =
@@ -159,7 +181,8 @@ const normalizeSession = (input: unknown): Session => {
     (value.user_id as string | undefined) ??
     (value.id as string | undefined) ??
     (userContainer?.id as string | undefined) ??
-    (profile?.id ?? undefined);
+    profile?.id ??
+    undefined;
 
   if (!userId) {
     throw new ApiError(400, NEST_API_ERROR_MESSAGES.missingUserIdentifier, {
@@ -168,7 +191,8 @@ const normalizeSession = (input: unknown): Session => {
     });
   }
 
-  const tokens = (value.tokens as Record<string, unknown> | undefined) ?? undefined;
+  const tokens =
+    (value.tokens as Record<string, unknown> | undefined) ?? undefined;
 
   return {
     userId,
@@ -197,7 +221,10 @@ const normalizeSession = (input: unknown): Session => {
   };
 };
 
-const persistSession = (session: Session | null, tokenType: "email" | "oauth" = "email") => {
+const persistSession = (
+  session: Session | null,
+  tokenType: "email" | "oauth" = "email",
+) => {
   const { setUser } = useUserStore.getState();
   if (!session?.userId) {
     clearStoredSession();
@@ -216,7 +243,7 @@ const persistSession = (session: Session | null, tokenType: "email" | "oauth" = 
     const existingAccessToken = sessionBoundary.auth.getAccessToken();
     if (existingAccessToken) {
       const existingRefreshToken = sessionBoundary.storage.getItem(
-        sessionBoundary.storage.keys.refreshToken
+        sessionBoundary.storage.keys.refreshToken,
       );
       sessionBoundary.auth.login({
         accessToken: existingAccessToken,
@@ -266,7 +293,9 @@ const parseOnboardingSession = (value: unknown): OnboardingSession => {
 
   return {
     status,
-    answers: isRecord(raw.answers) ? (raw.answers as Record<string, unknown>) : {},
+    answers: isRecord(raw.answers)
+      ? (raw.answers as Record<string, unknown>)
+      : {},
     currentQuestionKey:
       typeof raw.currentQuestionKey === "string"
         ? raw.currentQuestionKey
@@ -278,7 +307,7 @@ const parseOnboardingSession = (value: unknown): OnboardingSession => {
 
 const parseOnboardingFlow = (
   value: unknown,
-  questionsInput?: unknown
+  questionsInput?: unknown,
 ): OnboardingFlow => {
   const raw = isRecord(value) ? value : {};
   const rawQuestions = Array.isArray(questionsInput)
@@ -286,17 +315,15 @@ const parseOnboardingFlow = (
     : Array.isArray(raw.questions)
       ? raw.questions
       : [];
-  const questions = rawQuestions
-    .filter(isRecord)
-    .map((question) => {
-      const key =
-        typeof question.key === "string"
-          ? question.key
-          : typeof question.questionKey === "string"
-            ? question.questionKey
-            : "";
-      return { ...question, key };
-    });
+  const questions = rawQuestions.filter(isRecord).map((question) => {
+    const key =
+      typeof question.key === "string"
+        ? question.key
+        : typeof question.questionKey === "string"
+          ? question.questionKey
+          : "";
+    return { ...question, key };
+  });
 
   return {
     key:
@@ -304,9 +331,9 @@ const parseOnboardingFlow = (
         ? raw.key
         : typeof raw.code === "string"
           ? raw.code
-        : typeof raw.flowKey === "string"
-          ? raw.flowKey
-          : "default",
+          : typeof raw.flowKey === "string"
+            ? raw.flowKey
+            : "default",
     questions,
   };
 };
@@ -318,7 +345,7 @@ export const createNestAuthService = (http: HttpClient) => ({
         NEST_ENDPOINTS.auth.onboardingCurrent,
         {
           headers: getAuthHeader(),
-        }
+        },
       );
       const data = unwrapData(payload) as Record<string, unknown>;
       return {
@@ -342,7 +369,7 @@ export const createNestAuthService = (http: HttpClient) => ({
       },
       {
         headers: getAuthHeader(),
-      }
+      },
     );
     const data = unwrapData(payload) as Record<string, unknown>;
     return {
@@ -353,9 +380,7 @@ export const createNestAuthService = (http: HttpClient) => ({
     };
   },
 
-  async completeOnboardingCurrent(input: {
-    answers: Record<string, unknown>;
-  }) {
+  async completeOnboardingCurrent(input: { answers: Record<string, unknown> }) {
     const payload = await http.post<{ data?: Record<string, unknown> }>(
       NEST_ENDPOINTS.auth.onboardingComplete,
       {
@@ -363,21 +388,21 @@ export const createNestAuthService = (http: HttpClient) => ({
       },
       {
         headers: getAuthHeader(),
-      }
+      },
     );
     const data = unwrapData(payload) as Record<string, unknown>;
     const userRaw = (data.user as Record<string, unknown> | undefined) ?? {};
     const user = isRecord(userRaw)
       ? {
-        id: typeof userRaw.id === "string" ? userRaw.id : "",
-        email: typeof userRaw.email === "string" ? userRaw.email : null,
-        displayName:
-          typeof userRaw.displayName === "string"
-            ? userRaw.displayName
-            : typeof userRaw.name === "string"
-              ? userRaw.name
-              : null,
-      }
+          id: typeof userRaw.id === "string" ? userRaw.id : "",
+          email: typeof userRaw.email === "string" ? userRaw.email : null,
+          displayName:
+            typeof userRaw.displayName === "string"
+              ? userRaw.displayName
+              : typeof userRaw.name === "string"
+                ? userRaw.name
+                : null,
+        }
       : undefined;
 
     return {
@@ -398,7 +423,7 @@ export const createNestAuthService = (http: HttpClient) => ({
       {},
       {
         headers: getAuthHeader(),
-      }
+      },
     );
     const data = unwrapData(payload) as Record<string, unknown>;
     return {
@@ -415,10 +440,10 @@ export const createNestAuthService = (http: HttpClient) => ({
   async login(email: string, password: string): Promise<AuthResponse> {
     initAuthListener();
     clearAuthReadCache();
-    const payload = await http.post<AuthResponse | { data: SessionEnvelope } | Record<string, unknown>>(
-      NEST_ENDPOINTS.auth.login,
-      { email, password }
-    );
+    const encodedPassword = encodeBase64(password);
+    const payload = await http.post<
+      AuthResponse | { data: SessionEnvelope } | Record<string, unknown>
+    >(NEST_ENDPOINTS.auth.login, { email, password: encodedPassword });
     const data = unwrapData(payload);
     const sessionCandidate =
       data && typeof data === "object" && "session" in data
@@ -435,19 +460,23 @@ export const createNestAuthService = (http: HttpClient) => ({
     return { data: { session } } satisfies AuthResponse;
   },
 
-  async signup(email: string, password: string, name?: string): Promise<AuthResponse> {
+  async signup(
+    email: string,
+    password: string,
+    name?: string,
+  ): Promise<AuthResponse> {
     initAuthListener();
     clearAuthReadCache();
-    const payload = await http.post<AuthResponse | { data: SessionEnvelope } | Record<string, unknown>>(
-      NEST_ENDPOINTS.auth.signup,
-      {
-        email,
-        password,
-        displayName: name,
-        timezone: "Asia/Kolkata",
-        locale: "en-IN"
-      }
-    );
+    const encodedPassword = encodeBase64(password);
+    const payload = await http.post<
+      AuthResponse | { data: SessionEnvelope } | Record<string, unknown>
+    >(NEST_ENDPOINTS.auth.signup, {
+      email,
+      password: encodedPassword,
+      displayName: name,
+      timezone: "Asia/Kolkata",
+      locale: "en-IN",
+    });
     const data = unwrapData(payload);
     const sessionCandidate =
       data && typeof data === "object" && "session" in data
@@ -466,14 +495,16 @@ export const createNestAuthService = (http: HttpClient) => ({
   async oauthLogin(provider: "google" | "github", redirectTo?: string) {
     initAuthListener();
     const endpoint =
-      provider === "google" ? NEST_ENDPOINTS.auth.oauthGoogle : NEST_ENDPOINTS.auth.oauthGithub;
+      provider === "google"
+        ? NEST_ENDPOINTS.auth.oauthGoogle
+        : NEST_ENDPOINTS.auth.oauthGithub;
     const payload = await http.get<{ data?: { url: string }; url?: string }>(
       endpoint,
       {
         query: {
           redirectTo,
         },
-      }
+      },
     );
     const data = unwrapData(payload);
     const url = (data as { url?: string }).url;
@@ -500,11 +531,7 @@ export const createNestAuthService = (http: HttpClient) => ({
 
     const session: Session = normalizeSession({
       userId:
-        user.id ??
-        user.userId ??
-        user.user_id ??
-        data.userId ??
-        data.user_id,
+        user.id ?? user.userId ?? user.user_id ?? data.userId ?? data.user_id,
       email: user.email ?? data.email ?? null,
       profile: {
         id:
@@ -526,7 +553,10 @@ export const createNestAuthService = (http: HttpClient) => ({
         accessToken:
           tokens.accessToken ?? tokens.access_token ?? data.accessToken ?? null,
         refreshToken:
-          tokens.refreshToken ?? tokens.refresh_token ?? data.refreshToken ?? null,
+          tokens.refreshToken ??
+          tokens.refresh_token ??
+          data.refreshToken ??
+          null,
       },
       workspaceName: data.workspaceName ?? data.workspace_name ?? null,
     });
@@ -544,16 +574,17 @@ export const createNestAuthService = (http: HttpClient) => ({
   async checkResetPasswordLink(token: string) {
     initAuthListener();
     await http.get(
-      `${NEST_ENDPOINTS.auth.resetPassword}/confirm?token=${encodeURIComponent(token)}`
+      `${NEST_ENDPOINTS.auth.resetPassword}/confirm?token=${encodeURIComponent(token)}`,
     );
     return { data: null as null };
   },
 
   async resetPassword(token: string, newPassword: string) {
     initAuthListener();
+    const encodedNewPassword = encodeBase64(newPassword);
     await http.post(NEST_ENDPOINTS.auth.resetPassword, {
       token,
-      newPassword,
+      newPassword: encodedNewPassword,
     });
     return { data: null as null };
   },
@@ -563,14 +594,17 @@ export const createNestAuthService = (http: HttpClient) => ({
     clearAuthReadCache();
     const accessToken = sessionBoundary.auth.getAccessToken();
     const refreshToken = sessionBoundary.storage.getItem(
-      sessionBoundary.storage.keys.refreshToken
+      sessionBoundary.storage.keys.refreshToken,
     );
 
     if (accessToken && refreshToken) {
       try {
         await http.post(NEST_ENDPOINTS.auth.logout, { refreshToken });
       } catch (error) {
-        console.error("[Auth] logout revoke failed, clearing local session", error);
+        console.error(
+          "[Auth] logout revoke failed, clearing local session",
+          error,
+        );
         emitLogoutRevokeFailure(error);
       }
     }
@@ -584,16 +618,18 @@ export const createNestAuthService = (http: HttpClient) => ({
   async getSession(): Promise<AuthResponse> {
     initAuthListener();
     return sessionReadDedupe.run("auth:session", async () => {
-      const payload = await http.get<AuthResponse | { data: SessionEnvelope } | Record<string, unknown>>(
-        NEST_ENDPOINTS.auth.session
-      );
+      const payload = await http.get<
+        AuthResponse | { data: SessionEnvelope } | Record<string, unknown>
+      >(NEST_ENDPOINTS.auth.session);
       const data = unwrapData(payload);
       const session =
         data && typeof data === "object" && "session" in data
           ? normalizeSession((data as SessionEnvelope).session)
           : normalizeSession(data);
       const tokenType =
-        sessionBoundary.auth.getTokenType()?.toLowerCase() === "oauth" ? "oauth" : "email";
+        sessionBoundary.auth.getTokenType()?.toLowerCase() === "oauth"
+          ? "oauth"
+          : "email";
       persistSession(session, tokenType);
       return { data: { session } } satisfies AuthResponse;
     });
@@ -601,9 +637,9 @@ export const createNestAuthService = (http: HttpClient) => ({
 
   async checkProfileGate(userId?: string) {
     initAuthListener();
-    const payload = await http.get<AuthResponse | { data: SessionEnvelope } | Record<string, unknown>>(
-      NEST_ENDPOINTS.auth.session
-    );
+    const payload = await http.get<
+      AuthResponse | { data: SessionEnvelope } | Record<string, unknown>
+    >(NEST_ENDPOINTS.auth.session);
     const data = unwrapData(payload);
     const session =
       data && typeof data === "object" && "session" in data
@@ -614,11 +650,12 @@ export const createNestAuthService = (http: HttpClient) => ({
     if (!resolvedUserId || !profile) {
       return { status: "missing" as const, profile: null };
     }
-    const hasDisplayName = Boolean(profile.full_name && profile.full_name.trim().length > 0);
+    const hasDisplayName = Boolean(
+      profile.full_name && profile.full_name.trim().length > 0,
+    );
     return {
       status: hasDisplayName ? ("complete" as const) : ("incomplete" as const),
       profile,
     };
   },
-
 });

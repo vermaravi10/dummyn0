@@ -12,6 +12,35 @@ export const CustomHeader = styled.header`
   left: 0;
   z-index: 1000;
   background: transparent;
+  overflow: visible;
+  transition:
+    backdrop-filter 180ms ease,
+    -webkit-backdrop-filter 180ms ease;
+
+  &.is-scrolled {
+    background: rgba(255, 255, 255, 0.01);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  &.is-scrolled::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% - 1px);
+    height: 36px;
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(255, 255, 255, 0.1) 28%,
+      rgba(255, 255, 255, 0.05) 58%,
+      rgba(255, 255, 255, 0) 100%
+    );
+  }
 
   /* Logo on the left */
   > img {
@@ -33,8 +62,6 @@ export const CustomHeader = styled.header`
     grid-template-columns: auto 1fr auto;
     padding: 16px 20px;
     background: transparent;
-    // backdrop-filter: blur(10px);
-    // box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 
     /* Menu button on left */
     > button:first-child {

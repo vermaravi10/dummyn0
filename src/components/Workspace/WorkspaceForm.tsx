@@ -15,9 +15,12 @@ interface WorkspaceFormProps {
 export function WorkspaceForm({
   initialData,
   onDataChange,
-  nameMaxLength = 100,
+  nameMaxLength = 50,
   descriptionMaxLength = 300,
 }: WorkspaceFormProps) {
+  const [activeField, setActiveField] = useState<"name" | "description" | null>(
+    null
+  );
   const [formData, setFormData] = useState<WorkspaceFormData>({
     name: initialData?.name || "",
     description: initialData?.description || "",
@@ -54,14 +57,27 @@ export function WorkspaceForm({
         >
           Workspace Name
         </label>
-        <Input
-          id="workspace-name"
-          value={formData?.name}
-          onChange={handleNameChange}
-          maxLength={nameMaxLength}
-          className="w-full rounded-lg border-[var(--n0-border-primary)]"
-          placeholder="Enter workspace name"
-        />
+        <div className="relative">
+          <Input
+            id="workspace-name"
+            value={formData?.name}
+            onChange={handleNameChange}
+            onFocus={() => setActiveField("name")}
+            onBlur={() => setActiveField(null)}
+            maxLength={nameMaxLength}
+            className="w-full rounded-lg border-[var(--n0-border-primary)] pr-16"
+            placeholder="Enter workspace name"
+          />
+          <span
+            className={`absolute right-3 top-1/2 -translate-y-1/2 text-xs ${
+              activeField === "name"
+                ? "text-[var(--n0-text-primary)]"
+                : "text-[var(--n0-text-secondary)]"
+            }`}
+          >
+            {formData.name.length}/{nameMaxLength}
+          </span>
+        </div>
       </div>
 
       <div className="space-y-2">
@@ -76,13 +92,21 @@ export function WorkspaceForm({
             id="workspace-description"
             value={formData?.description}
             onChange={handleDescriptionChange}
+            onFocus={() => setActiveField("description")}
+            onBlur={() => setActiveField(null)}
             maxLength={descriptionMaxLength}
             rows={4}
             className="w-full pr-28 resize-none rounded-lg border-[var(--n0-border-primary)]"
             placeholder="Description"
           />
-          <span className="absolute right-3 bottom-3 text-xs text-[var(--n0-text-secondary)]">
-            {descriptionMaxLength} Character
+          <span
+            className={`absolute right-3 bottom-3 text-xs ${
+              activeField === "description"
+                ? "text-[var(--n0-text-primary)]"
+                : "text-[var(--n0-text-secondary)]"
+            }`}
+          >
+            {formData.description.length}/{descriptionMaxLength}
           </span>
         </div>
       </div>
