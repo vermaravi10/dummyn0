@@ -1,9 +1,7 @@
 // SSE Service for handling Server-Sent Events
 import { SSEEvent, SSEEventEnvelope } from "@/components/Playground/sse-types";
 import { DEFAULT_MODEL_FAMILY } from "@/lib/model-family";
-import { NEST_ENDPOINTS } from "@/lib/api/endpoints/endpoints";
-import { resolveAuthApiBaseUrl } from "@/lib/api/base-url";
-import { sessionBoundary } from "@/lib/auth/session-boundary";
+import { playgroundHttp } from "@/lib/api/playground-http-client";
 
 export interface SSECallbacks {
   onEvent?: (event: SSEEvent) => void;
@@ -18,132 +16,6 @@ export class SSEService {
   private abortController: AbortController | null = null;
   private callbacks: SSECallbacks = {};
   private isConnected = false;
-  private refreshPromise: Promise<string | null> | null = null;
-
-  private asStringOrNull(value: unknown): string | null {
-    return typeof value === "string" && value.trim().length > 0 ? value : null;
-  }
-
-  private unwrapPayload(payload: unknown): Record<string, unknown> {
-    if (!payload || typeof payload !== "object") return {};
-    const direct = payload as Record<string, unknown>;
-    const data = direct.data;
-    if (data && typeof data === "object") return data as Record<string, unknown>;
-    return direct;
-  }
-
-  private extractRefreshedTokens(rawPayload: unknown): {
-    accessToken: string;
-    refreshToken?: string | null;
-    expiresIn?: number | null;
-    expiresAt?: number | null;
-  } | null {
-    const payload = this.unwrapPayload(rawPayload);
-    const tokenBucket =
-      (payload.tokens as Record<string, unknown> | undefined) ?? payload;
-
-    const accessToken =
-      this.asStringOrNull(tokenBucket.accessToken) ??
-      this.asStringOrNull(tokenBucket.access_token);
-    if (!accessToken) return null;
-
-    const refreshToken =
-      this.asStringOrNull(tokenBucket.refreshToken) ??
-      this.asStringOrNull(tokenBucket.refresh_token);
-
-    const expiresInRaw = tokenBucket.expiresIn ?? tokenBucket.expires_in;
-    const expiresAtRaw = tokenBucket.expiresAt ?? tokenBucket.expires_at;
-
-    return {
-      accessToken,
-      refreshToken,
-      expiresIn: typeof expiresInRaw === "number" ? expiresInRaw : null,
-      expiresAt: typeof expiresAtRaw === "number" ? expiresAtRaw : null,
-    };
-  }
-
-  private async refreshAccessToken(): Promise<string | null> {
-    const refreshToken = sessionBoundary.storage.getItem(
-      sessionBoundary.storage.keys.refreshToken,
-    );
-    if (!refreshToken) return null;
-
-    const accessToken = sessionBoundary.auth.getAccessToken();
-    const authBaseUrl = resolveAuthApiBaseUrl();
-    if (!authBaseUrl) return null;
-
-    const response = await fetch(`${authBaseUrl}${NEST_ENDPOINTS.auth.refresh}`, {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-      },
-      body: JSON.stringify({ refreshToken }),
-    });
-
-    const payload = await response.json().catch(() => null);
-    if (!response.ok) return null;
-
-    const nextTokens = this.extractRefreshedTokens(payload);
-    if (!nextTokens) return null;
-
-    sessionBoundary.auth.login({
-      accessToken: nextTokens.accessToken,
-      refreshToken: nextTokens.refreshToken ?? refreshToken,
-      tokenType:
-        sessionBoundary.auth.getTokenType()?.toLowerCase() === "oauth"
-          ? "oauth"
-          : "email",
-      expiresIn: nextTokens.expiresIn ?? undefined,
-      expiresAt: nextTokens.expiresAt ?? undefined,
-    });
-
-    return nextTokens.accessToken;
-  }
-
-  private async fetchWithAuthRefresh(
-    url: string,
-    init: RequestInit,
-  ): Promise<Response> {
-    const makeRequest = async (tokenOverride?: string | null) => {
-      const token = tokenOverride ?? sessionBoundary.auth.getAccessToken();
-      const headers = new Headers(init.headers ?? {});
-      if (token) {
-        headers.set("Authorization", `Bearer ${token}`);
-      }
-      return fetch(url, { ...init, headers });
-    };
-
-    let response = await makeRequest();
-    const payload = await response.clone().json().catch(() => null);
-    const message =
-      payload && typeof payload === "object" && "message" in payload
-        ? String((payload as { message?: unknown }).message ?? "")
-        : "";
-    const shouldRefresh =
-      response.status === 401 ||
-      (response.status === 400 && message === "Invalid or expired access token");
-
-    if (!shouldRefresh) return response;
-
-    const hasRefreshToken = Boolean(
-      sessionBoundary.storage.getItem(sessionBoundary.storage.keys.refreshToken),
-    );
-    if (!hasRefreshToken) return response;
-
-    if (!this.refreshPromise) {
-      this.refreshPromise = this.refreshAccessToken().finally(() => {
-        this.refreshPromise = null;
-      });
-    }
-
-    const nextAccessToken = await this.refreshPromise;
-    if (!nextAccessToken) return response;
-
-    response = await makeRequest(nextAccessToken);
-    return response;
-  }
 
   connect(
     url: string,
@@ -328,7 +200,8 @@ export class SSEService {
         });
       }
       // Call API with POST request containing prompt, model info, and project_id
-      const response = await this.fetchWithAuthRefresh(url, {
+      const response = await playgroundHttp.requestRaw({
+        path: url,
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -336,7 +209,7 @@ export class SSEService {
           ...(isSeedFlowProject ? { "X-N0-Seed-Flow": "1" } : {}),
           ...(requestHeaders ?? {}),
         },
-        body: JSON.stringify(requestBody),
+        body: requestBody,
         signal: this.abortController.signal,
       });
       if (isSeedFlowProject) {
