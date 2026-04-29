@@ -17,6 +17,7 @@ import {
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { useCodeStore } from "@/stores/code-store";
+import { cn } from "@/lib/utils";
 
 // Dynamic import Monaco to avoid SSR issues
 const Editor = dynamic(
@@ -292,23 +293,26 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
     <div className="mb-2 bg-white rounded-lg border border-[var(--n0-border-primary)]">
       <button
         onClick={toggleEditTimeline}
-        className="w-full flex items-center justify-between p-3 border-b border-[var(--n0-border-primary)] hover:bg-[var(--n0-bg-hover)]"
+        className={cn(
+          "w-full flex items-center justify-between p-2  border-[var(--n0-border-primary)]",
+          isEditTimelineOpen && "border-b border-[var(--n0-border-primary)]"
+        )}
       >
         <div className="flex items-center gap-2">
           <SquareDashedBottomCode className="w-4 h-4 text-[var(--n0-text-secondary)]" />
           <span className="text-sm font-bold text-[var(--n0-text-primary)]">
-            {entries.length} Edit Made
+            {entries.length} Edits Made
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-[var(--n0-text-secondary)]">
-            {isEditTimelineOpen ? "Hide" : "Show all"}
+          <span className="text-xs font-bold !text-[#476FB5]">
+            {isEditTimelineOpen ? "Hide" : "Show"}
           </span>
-          {isEditTimelineOpen ? (
+          {/* {isEditTimelineOpen ? (
             <ChevronUp className="w-4 h-4 text-[var(--n0-text-secondary)]" />
           ) : (
             <ChevronDown className="w-4 h-4 text-[var(--n0-text-secondary)]" />
-          )}
+          )} */}
         </div>
       </button>
 
@@ -393,7 +397,7 @@ function EditTimelineContent({
             <button
               type="button"
               onClick={() => openBuildPreview(entry)}
-              className="w-full flex items-center gap-3 text-sm text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] rounded-md px-1 py-1"
+              className="w-full flex items-center gap-3 text-sm text-[var(--n0-text-secondary)] rounded-md px-1 py-1"
             >
               {getIcon(entry.type)}
               <span className="text-[var(--n0-text-primary)]">{getLabel(entry)}</span>

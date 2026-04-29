@@ -3,9 +3,20 @@
 
 import { cn } from "@/lib/utils";
 import { useCodeStore } from "@/stores/code-store";
-import { TimelineBuildSelection, usePlaygroundStore } from "@/stores/playground-store";
+import {
+  TimelineBuildSelection,
+  usePlaygroundStore,
+} from "@/stores/playground-store";
 import { DiffEditor, Editor } from "@monaco-editor/react";
-import { ChevronsUpDown, Copy, Eye, FileText, MessageSquare, PanelRightClose } from "lucide-react";
+import {
+  ChevronsUpDown,
+  Copy,
+  Eye,
+  FileText,
+  MessageCircleCode,
+  MessageSquare,
+  PanelRightClose,
+} from "lucide-react";
 import { useMemo } from "react";
 
 interface TimelineBuildProps {
@@ -30,7 +41,10 @@ function getFileName(path: string) {
   return normalized.split("/").pop() || path;
 }
 
-export function TimelineBuild({ selection, showHeader = false }: TimelineBuildProps) {
+export function TimelineBuild({
+  selection,
+  showHeader = false,
+}: TimelineBuildProps) {
   const {
     setTimelineBuildActiveFile,
     toggleTimelineBuildFile,
@@ -50,6 +64,8 @@ export function TimelineBuild({ selection, showHeader = false }: TimelineBuildPr
       null
     );
   }, [selection.activeFileId, selection.files]);
+
+  console.log("TimelineBuild render", { selection, activeFile });
 
   const onOpenInEditor = (file: (typeof selection.files)[number]) => {
     const filePath = file.resolvedPath || file.path;
@@ -87,36 +103,38 @@ export function TimelineBuild({ selection, showHeader = false }: TimelineBuildPr
     }
   };
 
- const handleTheme = (editor: any, monaco: any) => {
-  monaco.editor.defineTheme("fileGreenTheme", {
-    base: "vs",
-    inherit: true,
-    rules: [],
-    colors: {
-      "editor.background": "#D0F0DA",
-      "editor.foreground": "#1B2A1E",
-      "editorLineNumber.foreground": "#9CA3AF",
-      "diffEditor.insertedTextBackground": "#d1fae5",
-      "diffEditor.insertedLineBackground": "#ecfdf5",
-      "diffEditor.removedTextBackground": "#fee2e2",
-      "diffEditor.removedLineBackground": "#fef2f2",
-      "editorGutter.addedBackground": "#22c55e",
-      "editorGutter.deletedBackground": "#ef4444",
-      "editor.selectionBackground": "#c7f9e9",
-    },
-  });
+  const handleTheme = (editor: any, monaco: any) => {
+    monaco.editor.defineTheme("fileGreenTheme", {
+      base: "vs",
+      inherit: true,
+      rules: [],
+      colors: {
+        "editor.background": "#D0F0DA",
+        "editor.foreground": "#1B2A1E",
+        "editorLineNumber.foreground": "#9CA3AF",
+        "diffEditor.insertedTextBackground": "#d1fae5",
+        "diffEditor.insertedLineBackground": "#ecfdf5",
+        "diffEditor.removedTextBackground": "#fee2e2",
+        "diffEditor.removedLineBackground": "#fef2f2",
+        "editorGutter.addedBackground": "#22c55e",
+        "editorGutter.deletedBackground": "#ef4444",
+        "editor.selectionBackground": "#c7f9e9",
+      },
+    });
 
-  monaco.editor.setTheme("fileGreenTheme");
-};
+    monaco.editor.setTheme("fileGreenTheme");
+  };
 
-// const [oldCode, setOldCode] = useState(originalCode);
-// const [newCode, setNewCode] = useState(modifiedCode);
+  // const [oldCode, setOldCode] = useState(originalCode);
+  // const [newCode, setNewCode] = useState(modifiedCode);
 
   return (
     <div className="p-3 md:p-4 space-y-3 sticky top-0">
       {showHeader ? (
         <div className="flex items-center justify-between rounded-xl border border-[var(--n0-border-primary)] bg-white px-3 py-2">
-          <div className="text-sm font-semibold text-[var(--n0-text-primary)]">Timeline Build Preview</div>
+          <div className="text-sm font-semibold text-[var(--n0-text-primary)]">
+            Timeline Build Preview
+          </div>
           <button
             type="button"
             onClick={closeTimelineBuildPreview}
@@ -151,10 +169,14 @@ export function TimelineBuild({ selection, showHeader = false }: TimelineBuildPr
                   }
                   setTimelineBuildActiveFile(file.id);
                 }}
-                className="w-full flex items-center gap-2 px-3 py-1.5 text-left bg-[#FAFCFF] hover:bg-[#F3F8FD]"
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-left"
               >
                 <FileText className="h-4 w-4 text-[#6A6E72] flex-shrink-0" />
-                <span className="text-sm text-[#2A3643] truncate flex-1">
+                <span
+                  className={`text-sm text-[#192028] truncate flex-1 font-normal transition-all font-monoCustom duration-200 ${
+                    isActive ? "text-[#1C1C1C] font-semibold" : ""
+                  }`}
+                >
                   {displayPath}
                 </span>
                 <ChevronsUpDown className="h-4 w-4 text-[#6A6E72] flex-shrink-0" />
@@ -172,17 +194,17 @@ export function TimelineBuild({ selection, showHeader = false }: TimelineBuildPr
                       <button
                         type="button"
                         onClick={() => onOpenInEditor(file)}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#D5DDE6] bg-[#F8FAFC] px-2.5 py-1 text-xs text-[#435260] hover:bg-[#EEF3F8]"
+                        className="inline-flex items-center gap-1 font-medium rounded-full border border-[#D5DDE6] px-2.5 py-1 text-xs text-[#192028]"
                       >
-                        <Eye className="h-3.5 w-3.5" />
+                        <FileText className="h-3.5 w-3.5" />
                         View File
                       </button>
                       <button
                         type="button"
                         onClick={() => onMentionInChat(file)}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#D5DDE6] bg-[#F8FAFC] px-2.5 py-1 text-xs text-[#435260] hover:bg-[#EEF3F8]"
+                        className="inline-flex items-center gap-1 font-medium rounded-full border border-[#D5DDE6] px-2.5 py-1 text-xs text-[#192028]"
                       >
-                        <MessageSquare className="h-3.5 w-3.5" />
+                        <MessageCircleCode className="h-3.5 w-3.5" />
                         Mention In Chat
                       </button>
                     </div>
@@ -195,27 +217,31 @@ export function TimelineBuild({ selection, showHeader = false }: TimelineBuildPr
                       <Copy className="h-3.5 w-3.5" />
                     </button>
                   </div>
-              <div className="border-t border-[var(--n0-border-primary)]">
-               <DiffEditor
-                  height="300px"
-                  theme="fileGreenTheme"
-                  modified={file.content}
-                  language="typescript"
-                  onMount={handleTheme}
-                  options={{
-                    readOnly: true,
-                    minimap: { enabled: false },
-                    renderSideBySide: false,
-                    renderIndicators: true,
-                    ignoreTrimWhitespace: false,
-                    fontSize: 13,
-                    lineNumbers: "on",
-                    wordWrap: "on",
-                    scrollBeyondLastLine: false,
-                    automaticLayout: true,
-                  }}
-                />
-                {/* <Editor
+                  <div className="border-t border-[var(--n0-border-primary)]">
+                    <DiffEditor
+                      height="300px"
+                      theme="fileGreenTheme"
+                      modified={file.content}
+                      original=""
+                      language="typescript"
+                      onMount={handleTheme}
+                      options={{
+                        readOnly: true,
+                        minimap: { enabled: false },
+                        renderSideBySide: false,
+                        renderIndicators: true,
+                        ignoreTrimWhitespace: false,
+                        fontSize: 13,
+                        lineNumbers: "on",
+                        wordWrap: "on",
+                        scrollBeyondLastLine: false,
+                        automaticLayout: true,
+                        scrollbar: {
+                          alwaysConsumeMouseWheel: false,
+                        },
+                      }}
+                    />
+                    {/* <Editor
                   height="300px"
                   theme="fileGreenTheme"
                   defaultLanguage="typescript"
@@ -227,7 +253,7 @@ export function TimelineBuild({ selection, showHeader = false }: TimelineBuildPr
                   }}
                   onMount={handleTheme}
                 /> */}
-              </div>
+                  </div>
                 </div>
               ) : null}
             </article>

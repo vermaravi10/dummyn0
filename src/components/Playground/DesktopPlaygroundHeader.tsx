@@ -998,7 +998,7 @@ export function DesktopPlaygroundHeader({
             <button
               type="button"
               onClick={closeTimelineBuildPreview}
-              className="h-7 px-3 inline-flex items-center gap-1 rounded-full border border-[var(--n0-border-primary)]  bg-[var(--n0-bg-hover)] text-sm text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+              className="h-7 px-3 inline-flex items-center gap-1 rounded-full border border-[var(--n0-border-primary)]  text-sm font-medium text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to preview
