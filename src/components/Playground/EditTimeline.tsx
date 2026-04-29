@@ -300,12 +300,12 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
       >
         <div className="flex items-center gap-2">
           <SquareDashedBottomCode className="w-4 h-4 text-[var(--n0-text-secondary)]" />
-          <span className="text-sm font-bold text-[var(--n0-text-primary)]">
+          <span className="text-sm font-medium text-[var(--n0-text-primary)]">
             {entries.length} Edits Made
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold !text-[#476FB5]">
+          <span className="text-xs font-medium !text-[#476FB5]">
             {isEditTimelineOpen ? "Hide" : "Show"}
           </span>
           {/* {isEditTimelineOpen ? (

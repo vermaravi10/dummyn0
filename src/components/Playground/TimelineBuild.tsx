@@ -174,7 +174,7 @@ export function TimelineBuild({
                 <FileText className="h-4 w-4 text-[#6A6E72] flex-shrink-0" />
                 <span
                   className={`text-sm text-[#192028] truncate flex-1 font-normal transition-all font-monoCustom duration-200 ${
-                    isExpanded ? "text-[#1C1C1C] font-semibold" : ""
+                    isExpanded ? "text-[#1C1C1C] font-medium" : ""
                   }`}
                 >
                   {displayPath}
