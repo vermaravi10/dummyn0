@@ -48,6 +48,12 @@ const forceLogout = () => {
   sessionBoundary.auth.logout({ emit: false });
   useUserStore.getState().clearUser();
   sessionBoundary.events.emitAuthChanged();
+  if (typeof window !== "undefined") {
+    const { pathname } = window.location;
+    if (pathname.startsWith("/project")) {
+      window.location.replace("/");
+    }
+  }
 };
 
 const unwrapPayload = (payload: unknown): Record<string, unknown> => {
@@ -179,7 +185,32 @@ export const createInterceptedHttpClient = (
     }
   };
 
+  const requestRaw = async (config: HttpRequestConfig): Promise<Response> => {
+    let resolvedConfig = config;
+    for (const interceptor of requestInterceptors) {
+      resolvedConfig = await interceptor(resolvedConfig);
+    }
+
+    try {
+      return await baseClient.requestRaw(resolvedConfig);
+    } catch (error) {
+      let resolvedError: unknown = error;
+      for (const interceptor of errorInterceptors) {
+        const output = await interceptor<Response>(resolvedError, resolvedConfig, {
+          retryRequest: (nextConfig?: HttpRequestConfig) =>
+            baseClient.requestRaw(nextConfig ?? resolvedConfig),
+        });
+        if (isInterceptorRecovery<Response>(output)) {
+          return output.payload;
+        }
+        resolvedError = output;
+      }
+      throw resolvedError;
+    }
+  };
+
   return {
+    requestRaw,
     request,
     get: <T>(
       path: string,

@@ -1,6 +1,8 @@
 // SSE Service for handling Server-Sent Events
 import { SSEEvent, SSEEventEnvelope } from "@/components/Playground/sse-types";
 import { DEFAULT_MODEL_FAMILY } from "@/lib/model-family";
+import { ApiError } from "@/lib/api/client";
+import { playgroundHttp } from "@/lib/api/playground-http-client";
 
 export interface SSECallbacks {
   onEvent?: (event: SSEEvent) => void;
@@ -199,17 +201,37 @@ export class SSEService {
         });
       }
       // Call API with POST request containing prompt, model info, and project_id
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "text/event-stream",
-          ...(isSeedFlowProject ? { "X-N0-Seed-Flow": "1" } : {}),
-          ...(requestHeaders ?? {}),
-        },
-        body: JSON.stringify(requestBody),
-        signal: this.abortController.signal,
-      });
+      const response = await playgroundHttp
+        .requestRaw({
+          path: url,
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "text/event-stream",
+            ...(isSeedFlowProject ? { "X-N0-Seed-Flow": "1" } : {}),
+            ...(requestHeaders ?? {}),
+          },
+          body: requestBody,
+          signal: this.abortController.signal,
+        })
+        .catch((error) => {
+          if (!(error instanceof ApiError)) throw error;
+
+          const errorDetails =
+            typeof error.payload === "string"
+              ? error.payload
+              : JSON.stringify(error.payload ?? {});
+          const errorMessage = `HTTP error! status: ${error.status} - ${errorDetails}`;
+          console.error("API Error:", errorMessage);
+
+          if (error.status === 0 || error.status === 503) {
+            throw new Error(
+              `Service unavailable (${error.status}). Check if backend is running and CORS is configured.`,
+            );
+          }
+
+          throw new Error(errorMessage);
+        });
       if (isSeedFlowProject) {
         console.info("[N0 Seed Debug] /generate response", {
           status: response.status,
@@ -217,29 +239,7 @@ export class SSEService {
         });
       }
       if (!response.ok) {
-        // Get error details if available
-        let errorDetails = "";
-        try {
-          errorDetails = await response.text();
-        } catch {
-          errorDetails = response.statusText;
-        }
-
-        const errorMessage = `HTTP error! status: ${response.status} - ${errorDetails}`;
-        console.error("API Error:", errorMessage);
-        console.error(
-          "Response headers:",
-          Object.fromEntries(response.headers.entries()),
-        );
-
-        // Check for CORS issues
-        if (response.status === 0 || response.status === 503) {
-          throw new Error(
-            `Service unavailable (${response.status}). Check if backend is running and CORS is configured.`,
-          );
-        }
-
-        throw new Error(errorMessage);
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
 
       if (!response.body) {
