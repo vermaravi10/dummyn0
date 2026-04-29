@@ -157,7 +157,7 @@ export function TimelineBuild({
               key={file.id}
               className={cn(
                 "rounded-lg border border-[var(--n0-border-primary)] overflow-hidden bg-white",
-                isActive && "ring-1 ring-[#B6CBDD]",
+                isExpanded && "ring-1 ring-[#B6CBDD]",
               )}
             >
               <button
@@ -174,7 +174,7 @@ export function TimelineBuild({
                 <FileText className="h-4 w-4 text-[#6A6E72] flex-shrink-0" />
                 <span
                   className={`text-sm text-[#192028] truncate flex-1 font-normal transition-all font-monoCustom duration-200 ${
-                    isActive ? "text-[#1C1C1C] font-semibold" : ""
+                    isExpanded ? "text-[#1C1C1C] font-semibold" : ""
                   }`}
                 >
                   {displayPath}
@@ -229,13 +229,14 @@ export function TimelineBuild({
                         readOnly: true,
                         minimap: { enabled: false },
                         renderSideBySide: false,
-                        renderIndicators: true,
+                        renderIndicators: false,
                         ignoreTrimWhitespace: false,
                         fontSize: 13,
                         lineNumbers: "on",
                         wordWrap: "on",
                         scrollBeyondLastLine: false,
                         automaticLayout: true,
+                        lineNumbersMinChars:0,
                         scrollbar: {
                           alwaysConsumeMouseWheel: false,
                         },
