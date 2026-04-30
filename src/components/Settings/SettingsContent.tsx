@@ -74,12 +74,39 @@ export function SettingsContent({
       <div className="settings-content-scrollbar h-full overflow-y-auto px-5 pt-5 pb-0">
         <WorkspaceDetails
           workspace={selectedWorkspace}
+          onAvatarUpload={async (file) => {
+            const updateResult = await api.workspaces.updateWorkspace({
+              id: selectedWorkspace.id,
+              avatar: file,
+            });
+            if (!updateResult.ok) {
+              notify.error(appErrorMessage(updateResult.error, { scope: "workspace" }));
+              return false;
+            }
+            const merged = mergeWorkspaceDetails(
+              selectedWorkspace,
+              updateResult.data,
+              userId
+            );
+            setWorkspaces(
+              workspaces.map((entry) =>
+                entry.id === merged.id
+                  ? {
+                      ...entry,
+                      avatarUrl: merged.iconUrl ?? entry.avatarUrl,
+                    }
+                  : entry
+              )
+            );
+            onWorkspaceSelect?.(merged);
+            notify.success("Workspace thumbnail updated successfully");
+            return true;
+          }}
           onSave={async (data) => {
             const updateResult = await api.workspaces.updateWorkspace({
               id: selectedWorkspace.id,
               name: data.name,
               description: data.description,
-              avatar: data.avatarFile,
             });
             if (!updateResult.ok) {
               notify.error(appErrorMessage(updateResult.error, { scope: "workspace" }));

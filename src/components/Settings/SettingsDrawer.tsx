@@ -114,9 +114,9 @@ export function SettingsDrawer({
         !allowProjectKnowledge && initialSelectedItemId === "project-knowledge"
           ? "workspace-knowledge"
           : initialSelectedItemId;
-      setSelectedItemId(nextSelection);
-      setSelectedWorkspace(undefined);
-      setCurrentView("people");
+      setSelectedItemId((prev) => (prev === nextSelection ? prev : nextSelection));
+      setSelectedWorkspace((prev) => (prev === undefined ? prev : undefined));
+      setCurrentView((prev) => (prev === "people" ? prev : "people"));
       return;
     }
 
@@ -124,15 +124,19 @@ export function SettingsDrawer({
       workspaceList.find((entry) => entry.id === currentWorkspaceId) ?? workspaceList[0];
 
     if (defaultWorkspace) {
-      setSelectedWorkspace(defaultWorkspace);
-      setSelectedItemId(undefined);
-      setCurrentView("workspace-details");
+      setSelectedWorkspace((prev) =>
+        prev?.id === defaultWorkspace.id ? prev : defaultWorkspace
+      );
+      setSelectedItemId((prev) => (prev === undefined ? prev : undefined));
+      setCurrentView((prev) =>
+        prev === "workspace-details" ? prev : "workspace-details"
+      );
       return;
     }
 
-    setSelectedItemId(undefined);
-    setSelectedWorkspace(undefined);
-    setCurrentView("menu");
+    setSelectedItemId((prev) => (prev === undefined ? prev : undefined));
+    setSelectedWorkspace((prev) => (prev === undefined ? prev : undefined));
+    setCurrentView((prev) => (prev === "menu" ? prev : "menu"));
   }, [
     allowProjectKnowledge,
     currentWorkspaceId,
@@ -260,13 +264,43 @@ export function SettingsDrawer({
         >
           <WorkspaceDetails
             workspace={selectedWorkspace}
+            onAvatarUpload={async (file) => {
+              const savingWorkspaceId = selectedWorkspace.id;
+              const updateResult = await api.workspaces.updateWorkspace({
+                id: savingWorkspaceId,
+                avatar: file,
+              });
+              if (!updateResult.ok) {
+                notify.error(appErrorMessage(updateResult.error, { scope: "workspace" }));
+                return false;
+              }
+              const merged = mergeWorkspaceDetails(
+                selectedWorkspace,
+                updateResult.data,
+                userId
+              );
+              setSelectedWorkspace((previous) =>
+                previous?.id === savingWorkspaceId ? merged : previous
+              );
+              setWorkspaces(
+                workspaces.map((entry) =>
+                  entry.id === merged.id
+                    ? {
+                        ...entry,
+                        avatarUrl: merged.iconUrl ?? entry.avatarUrl,
+                      }
+                    : entry
+                )
+              );
+              notify.success("Workspace thumbnail updated successfully");
+              return true;
+            }}
             onSave={async (data) => {
               const savingWorkspaceId = selectedWorkspace.id;
               const updateResult = await api.workspaces.updateWorkspace({
                 id: savingWorkspaceId,
                 name: data.name,
                 description: data.description,
-                avatar: data.avatarFile,
               });
               if (!updateResult.ok) {
                 notify.error(appErrorMessage(updateResult.error, { scope: "workspace" }));

@@ -18,6 +18,7 @@ export type WorkspaceDetailsSaveData = WorkspaceFormData & {
 interface WorkspaceDetailsProps {
   workspace: Workspace;
   onSave?: (data: WorkspaceDetailsSaveData) => Promise<boolean> | boolean;
+  onAvatarUpload?: (file: File) => Promise<boolean> | boolean;
   onLeave?: () => void;
   onDelete?: () => void;
 }
@@ -25,6 +26,7 @@ interface WorkspaceDetailsProps {
 export function WorkspaceDetails({
   workspace,
   onSave,
+  onAvatarUpload,
   onLeave,
   onDelete,
 }: WorkspaceDetailsProps) {
@@ -84,10 +86,9 @@ export function WorkspaceDetails({
   const hasChanges = useMemo(() => {
     return (
       formData.name !== originalData.name ||
-      formData.description !== originalData.description ||
-      Boolean(selectedAvatarFile)
+      formData.description !== originalData.description
     );
-  }, [formData, originalData, selectedAvatarFile]);
+  }, [formData, originalData]);
 
   const handleCancel = () => {
     setFormData(originalData);
@@ -104,7 +105,7 @@ export function WorkspaceDetails({
     try {
       const didSave = await onSave({
         ...formData,
-        avatarFile: selectedAvatarFile,
+        avatarFile: null,
       });
       if (didSave === false) return;
       setSelectedAvatarFile(null);
@@ -168,13 +169,35 @@ export function WorkspaceDetails({
 
   const setAvatarFile = (file: File) => {
     if (!validateFile(file)) return;
+    const nextPreview = URL.createObjectURL(file);
     setSelectedAvatarFile(file);
     setAvatarPreviewUrl((previous) => {
-      if (previous) {
-        URL.revokeObjectURL(previous);
-      }
-      return URL.createObjectURL(file);
+      if (previous) URL.revokeObjectURL(previous);
+      return nextPreview;
     });
+
+    if (!onAvatarUpload || isSaving) return;
+
+    setIsSaving(true);
+    void Promise.resolve(onAvatarUpload(file))
+      .then((didUpload) => {
+        if (didUpload === false) {
+          setSelectedAvatarFile(null);
+          setAvatarPreviewUrl((previous) => {
+            if (previous) URL.revokeObjectURL(previous);
+            return null;
+          });
+          return;
+        }
+        setSelectedAvatarFile(null);
+        setAvatarPreviewUrl((previous) => {
+          if (previous) URL.revokeObjectURL(previous);
+          return null;
+        });
+      })
+      .finally(() => {
+        setIsSaving(false);
+      });
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
