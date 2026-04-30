@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, useRef, KeyboardEvent, useMemo } from "react";
+import {
+  useState,
+  useRef,
+  KeyboardEvent,
+  useMemo,
+  useLayoutEffect,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { useSSE } from "@/hooks/useSSE";
@@ -18,6 +24,8 @@ interface ChatInputProps {
 
 export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const previousHeightRef = useRef<number>(72);
+  const measureRef = useRef<HTMLTextAreaElement | null>(null);
   const lastSubmittedPromptRef = useRef<{ text: string; at: number } | null>(
     null,
   );
@@ -187,14 +195,88 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     }
   };
 
-  // Auto-resize textarea
-  const handleInput = () => {
+  // Resize using a hidden mirror textarea to avoid touching the live element
+  // with `height: auto` during typing, which can cause paint jitter.
+  const resizeTextarea = (animate: boolean) => {
     const textarea = textareaRef.current;
-    if (textarea) {
-      textarea.style.height = "auto";
-      textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
+    const measureEl = measureRef.current;
+    if (!textarea || !measureEl) return;
+
+    const minHeight = 72;
+    const maxHeight = 160;
+    const styles = window.getComputedStyle(textarea);
+
+    measureEl.style.width = `${textarea.clientWidth}px`;
+    measureEl.style.font = styles.font;
+    measureEl.style.fontFamily = styles.fontFamily;
+    measureEl.style.fontSize = styles.fontSize;
+    measureEl.style.fontWeight = styles.fontWeight;
+    measureEl.style.fontStyle = styles.fontStyle;
+    measureEl.style.lineHeight = styles.lineHeight;
+    measureEl.style.letterSpacing = styles.letterSpacing;
+    measureEl.style.padding = styles.padding;
+    measureEl.style.border = styles.border;
+    measureEl.style.boxSizing = styles.boxSizing;
+    measureEl.value = textarea.value || "";
+
+    const nextHeight = Math.min(
+      Math.max(measureEl.scrollHeight, minHeight),
+      maxHeight,
+    );
+
+    textarea.style.overflowY = nextHeight >= maxHeight ? "auto" : "hidden";
+
+    if (!animate) {
+      const previousTransition = textarea.style.transition;
+      textarea.style.transition = "none";
+      textarea.style.height = `${nextHeight}px`;
+      void textarea.offsetHeight;
+      textarea.style.transition = previousTransition;
+    } else {
+      textarea.style.height = `${nextHeight}px`;
     }
+
+    previousHeightRef.current = nextHeight;
   };
+
+  useLayoutEffect(() => {
+    const measureEl = document.createElement("textarea");
+    measureEl.setAttribute("aria-hidden", "true");
+    measureEl.tabIndex = -1;
+    measureEl.style.position = "absolute";
+    measureEl.style.visibility = "hidden";
+    measureEl.style.pointerEvents = "none";
+    measureEl.style.left = "-9999px";
+    measureEl.style.top = "0";
+    measureEl.style.height = "0";
+    measureEl.style.overflow = "hidden";
+    measureEl.style.whiteSpace = "pre-wrap";
+    measureEl.style.wordWrap = "break-word";
+    document.body.appendChild(measureEl);
+    measureRef.current = measureEl;
+
+    return () => {
+      if (measureRef.current?.parentNode) {
+        measureRef.current.parentNode.removeChild(measureRef.current);
+      }
+      measureRef.current = null;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.style.height = "72px";
+    textarea.style.overflowY = "hidden";
+    previousHeightRef.current = 72;
+    resizeTextarea(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useLayoutEffect(() => {
+    resizeTextarea(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inputValue]);
 
   const actionPillBase =
     "h-8 inline-flex items-center rounded-full border border-[#E3ECF5] bg-white text-[#6A6E72] hover:bg-[#F4F6F9] hover:text-[#192028] transition-colors";
@@ -221,7 +303,6 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
             aria-invalid={isPromptTooLong || undefined}
             onChange={(e) => {
               setInputValue(e.target.value);
-              handleInput();
             }}
             onKeyDown={handleKeyDown}
             onFocus={() => setIsFocused(true)}
@@ -231,8 +312,8 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
                 ? "Ask N0, What changes you need ?"
                 : "What do you want me to build ?"
             }
-            className="w-full resize-none outline-none text-sm text-[var(--n0-text-primary)] placeholder:text-[var(--n0-text-muted)] min-h-[44px] max-h-[160px]"
-            rows={2}
+            className="block w-full resize-none outline-none text-sm leading-6 text-[var(--n0-text-primary)] placeholder:text-[var(--n0-text-muted)] min-h-[72px] max-h-[160px] transition-[height] duration-260 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            rows={3}
           />
         </div>
 

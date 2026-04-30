@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Tag } from "@/components/ui/tag";
 import { Textarea } from "@/components/ui/textarea";
 import {
   ArrowRight,
@@ -15,7 +16,7 @@ import {
   Shuffle,
   User as UserIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CustomHeroSection } from "./style";
 import { api } from "@/lib/api";
 import { notify, notifyKey } from "@/lib/notify";
@@ -625,18 +626,94 @@ const HeroSection = () => {
   const isSubmittingRef = useRef(false);
 
   const promptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const previousPromptHeightRef = useRef<number>(72);
+  const promptMeasureRef = useRef<HTMLTextAreaElement | null>(null);
 
   const MAX_PROMPT_LENGTH = 10000;
   const isPromptTooLong = prompt.length > MAX_PROMPT_LENGTH;
 
-  // Grow the prompt textarea with content up to 5 lines (line-height 24px = 120px),
-  // then lock the height and let it scroll internally.
-  useEffect(() => {
+  const resizePromptTextarea = (animate: boolean) => {
+    const el = promptTextareaRef.current;
+    const measureEl = promptMeasureRef.current;
+    if (!el || !measureEl) return;
+
+    const MIN_HEIGHT = 72;
+    const MAX_HEIGHT = 120;
+    const styles = window.getComputedStyle(el);
+
+    measureEl.style.width = `${el.clientWidth}px`;
+    measureEl.style.font = styles.font;
+    measureEl.style.fontFamily = styles.fontFamily;
+    measureEl.style.fontSize = styles.fontSize;
+    measureEl.style.fontWeight = styles.fontWeight;
+    measureEl.style.fontStyle = styles.fontStyle;
+    measureEl.style.lineHeight = styles.lineHeight;
+    measureEl.style.letterSpacing = styles.letterSpacing;
+    measureEl.style.padding = styles.padding;
+    measureEl.style.border = styles.border;
+    measureEl.style.boxSizing = styles.boxSizing;
+    measureEl.value = el.value || "";
+
+    const nextHeight = Math.min(
+      Math.max(measureEl.scrollHeight, MIN_HEIGHT),
+      MAX_HEIGHT,
+    );
+
+    el.style.overflowY = nextHeight >= MAX_HEIGHT ? "auto" : "hidden";
+
+    if (!animate) {
+      const previousTransition = el.style.transition;
+      el.style.transition = "none";
+      el.style.height = `${nextHeight}px`;
+      void el.offsetHeight;
+      el.style.transition = previousTransition;
+    } else {
+      el.style.height = `${nextHeight}px`;
+    }
+
+    previousPromptHeightRef.current = nextHeight;
+  };
+
+  // Grow the prompt textarea with content up to 5 lines and animate the height
+  // transition so panel expansion feels smooth instead of jumpy.
+  useLayoutEffect(() => {
+    const measureEl = document.createElement("textarea");
+    measureEl.setAttribute("aria-hidden", "true");
+    measureEl.tabIndex = -1;
+    measureEl.style.position = "absolute";
+    measureEl.style.visibility = "hidden";
+    measureEl.style.pointerEvents = "none";
+    measureEl.style.left = "-9999px";
+    measureEl.style.top = "0";
+    measureEl.style.height = "0";
+    measureEl.style.overflow = "hidden";
+    measureEl.style.whiteSpace = "pre-wrap";
+    measureEl.style.wordWrap = "break-word";
+    document.body.appendChild(measureEl);
+    promptMeasureRef.current = measureEl;
+
+    return () => {
+      if (promptMeasureRef.current?.parentNode) {
+        promptMeasureRef.current.parentNode.removeChild(
+          promptMeasureRef.current,
+        );
+      }
+      promptMeasureRef.current = null;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
     const el = promptTextareaRef.current;
     if (!el) return;
-    const MAX_HEIGHT = 120;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, MAX_HEIGHT)}px`;
+    el.style.height = "72px";
+    el.style.overflowY = "hidden";
+    previousPromptHeightRef.current = 72;
+    resizePromptTextarea(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useLayoutEffect(() => {
+    resizePromptTextarea(true);
   }, [prompt]);
 
   if (isCheckingOnboarding) {
@@ -763,11 +840,13 @@ const HeroSection = () => {
       )}
       <div className="flex flex-col items-center gap-7 md:gap-8 w-full min-h-[calc(100dvh-180px)] md:min-h-0">
         {/* Explore Templates pill — mt-auto centers the top group on mobile */}
-        <button type="button" className="home-pill group gap-2 mt-auto md:mt-0">
-          <LayoutTemplate className="h-4 w-4" />
-          <span>Explore Templates</span>
-          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-        </button>
+        <Tag asChild size="medium" className="!flex-row mt-auto md:mt-0">
+          <button type="button" className="group">
+            <LayoutTemplate className="h-4 w-4" />
+            <span>Explore Templates</span>
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </button>
+        </Tag>
 
         {/* Headline */}
         <div className="flex flex-col items-center gap-3 md:gap-4">
@@ -785,10 +864,8 @@ const HeroSection = () => {
         {/* Prompt card — appears after chips on mobile, before chips on desktop */}
         <div className="order-2 md:order-none flex w-full max-w-[780px] flex-col mx-auto px-4 md:px-0">
           <div
-            className={`rounded-[20px] bg-white border p-4 md:p-5 transition-colors ${
-              isPromptTooLong
-                ? "border-[var(--n0-text-danger,#E5484D)]"
-                : "border-[var(--n0-border-primary)]"
+            className={`rounded-[20px] bg-white   p-4 md:p-5 transition-colors ${
+              isPromptTooLong && "border border-[var(--n0-text-danger,#E5484D)]"
             }`}
             style={{
               boxShadow:
@@ -797,7 +874,7 @@ const HeroSection = () => {
           >
             <Textarea
               ref={promptTextareaRef}
-              rows={1}
+              rows={3}
               placeholder={placeholder}
               value={prompt}
               aria-invalid={isPromptTooLong || undefined}
@@ -809,7 +886,7 @@ const HeroSection = () => {
                 }
               }}
               onChange={(event) => setPrompt(event.target.value)}
-              className="min-h-[56px] md:min-h-[64px] max-h-[120px] overflow-y-auto border-none resize-none text-[15px] md:text-base leading-6 placeholder:text-[var(--n0-text-secondary)] focus-visible:ring-0 shadow-none p-0 mb-3"
+              className="block min-h-[72px] md:min-h-[72px] max-h-[120px] overflow-y-auto border-none resize-none text-[15px] md:text-base leading-6 placeholder:text-[var(--n0-text-secondary)] focus-visible:ring-0 shadow-none p-0 mb-3 transition-[height] duration-260 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
             />
 
             {/* Bottom Actions */}
@@ -873,23 +950,55 @@ const HeroSection = () => {
           ) : null}
         </div>
 
-        {/* Suggestion Chips — single scrollable row on mobile, wrap/center on desktop.
-         * mt-auto pushes chips + card to the bottom on mobile. */}
-        <div className="order-1 md:order-none mt-auto md:mt-0 w-full flex h-auto items-center gap-2 md:gap-3 flex-nowrap overflow-x-auto justify-start px-4 md:flex-wrap md:overflow-visible md:justify-center md:px-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-          {quickPrompts.map((quickPrompt) => {
-            const Icon = quickPrompt.icon;
-            return (
-              <button
-                key={quickPrompt.label}
-                type="button"
-                onClick={() => setPrompt(quickPrompt.content)}
-                className="home-pill shrink-0 text-xs md:text-sm"
-              >
-                <Icon className="h-4 w-4 text-[#0E1C29]" />
-                <span>{quickPrompt.label}</span>
-              </button>
-            );
-          })}
+        {/* Suggestion Chips.
+         * Mobile: seamless marquee loop (edge-to-edge, no side padding gap).
+         * Desktop: wrapped, centered chip row. */}
+        <div className="order-1 md:order-none mt-auto md:mt-0 w-full">
+          <div className="md:hidden w-[calc(100%+2rem)] -ml-4 overflow-hidden">
+            <div className="home-quick-prompts-marquee">
+              {[...quickPrompts, ...quickPrompts].map((quickPrompt, index) => {
+                const Icon = quickPrompt.icon;
+                return (
+                  <Tag
+                    size="medium"
+                    key={`${quickPrompt.label}-${index}`}
+                    asChild
+                    className="!flex-row shrink-0 text-xs"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setPrompt(quickPrompt.content)}
+                    >
+                      <Icon className="h-4 w-4 text-[#0E1C29]" />
+                      <span>{quickPrompt.label}</span>
+                    </button>
+                  </Tag>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="hidden md:flex h-auto items-center gap-3 flex-wrap justify-center">
+            {quickPrompts.map((quickPrompt) => {
+              const Icon = quickPrompt.icon;
+              return (
+                <Tag
+                  size="medium"
+                  key={quickPrompt?.label}
+                  asChild
+                  className="!flex-row shrink-0 text-sm"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setPrompt(quickPrompt.content)}
+                  >
+                    <Icon className="h-4 w-4 text-[#0E1C29]" />
+                    <span>{quickPrompt.label}</span>
+                  </button>
+                </Tag>
+              );
+            })}
+          </div>
         </div>
       </div>
       {isLoggedIn && userProjects.length > 0 && (
@@ -897,8 +1006,8 @@ const HeroSection = () => {
           className="my-projects"
           style={{
             width: "min(1084px, 100%)",
-            margin: "72px auto 24px",
-            padding: "0 16px",
+            margin: "72px auto 72px",
+            padding: "0 4px",
           }}
         >
           <h2
@@ -925,8 +1034,8 @@ const HeroSection = () => {
             <div
               style={{
                 position: "relative",
-                flex: "1 1 280px",
-                maxWidth: "360px",
+                flex: "1 1 380px",
+                maxWidth: "480px",
                 minWidth: "220px",
               }}
             >
@@ -985,7 +1094,7 @@ const HeroSection = () => {
           </div>
 
           <div className="projects-category-chips">
-            {projectCategories.map((category) => {
+            {projectCategories?.map((category) => {
               const active = category === activeCategory;
               return (
                 <button
@@ -1027,7 +1136,7 @@ const HeroSection = () => {
                 className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-10"
                 style={{ justifyContent: "start" }}
               >
-                {visibleProjects.map((project) => {
+                {visibleProjects?.map((project) => {
                   const remixCount = pickRemixCount(project.id);
                   const ownerInitial = (userName || project.name || "U")
                     .trim()
@@ -1054,14 +1163,16 @@ const HeroSection = () => {
                       className="group"
                     >
                       <div
+                        className="mx-auto sm:mx-0"
                         style={{
-                          borderRadius: "12px",
+                          borderRadius: "16px",
                           overflow: "hidden",
                           backgroundColor: "#f1f3f5",
                           aspectRatio: "340 / 202",
                           width: "100%",
                           maxWidth: "340px",
                           position: "relative",
+                          border: " 1px solid #E8E8E8",
                         }}
                       >
                         <Image

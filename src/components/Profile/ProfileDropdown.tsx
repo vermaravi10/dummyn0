@@ -17,6 +17,7 @@ import { Check, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { UserProfile } from "./types";
 import { useWorkspaceStore } from "@/stores/workspace.store";
+import { Button } from "../ui/button";
 
 interface ProfileDropdownProps {
   user?: UserProfile;
@@ -133,7 +134,9 @@ export function ProfileDropdown({
               <p className="text-sm font-semibold text-[var(--n0-text-primary)] truncate">
                 {firstNameOnly(user?.name)}
               </p>
-              <p className="text-xs text-[var(--n0-text-secondary)] truncate">{user.email}</p>
+              <p className="text-xs text-[var(--n0-text-secondary)] truncate">
+                {user.email}
+              </p>
             </div>
           </div>
         </div>
@@ -215,14 +218,15 @@ export function ProfileDropdown({
                 No workspaces yet.
               </div>
             )}
-            <button
+            <Button
+              variant="tertiary"
               onClick={handleCreateWorkspace}
               disabled={workspaceLoading || !workspaceReady}
               className="w-full h-[34px] flex justify-center items-center gap-2 px-3 rounded-[999px] bg-[var(--n0-bg-hover)] transition-colors text-sm font-medium leading-[1.25] text-[var(--n0-text-primary)] hover:bg-[#E8F0FF]"
             >
               <Plus className="w-[18px] h-[18px]" />
               <span>Create New</span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -239,7 +243,7 @@ export function ProfileDropdown({
             </button>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-[hsl(var(--palette-blue-blue-0))]">
-            <div className="flex h-full w-[77.2%] overflow-hidden rounded-full">
+            <div className="flex h-full w-[77.2%] overflow-hidden rounded-full gap-0.5">
               <div className="h-full w-[88%] bg-[hsl(var(--palette-blue-blue-600))]" />
               <div className="h-full w-[12%] bg-[hsl(var(--palette-blue-blue-400))]" />
             </div>
@@ -268,7 +272,9 @@ export function ProfileDropdown({
                 className="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer focus:bg-[#F2F7FF]"
               >
                 <item.icon className="w-4 h-4 text-[var(--n0-text-primary)]" />
-                <span className="text-sm text-[var(--n0-text-subtle)]">{item?.label}</span>
+                <span className="text-sm text-[var(--n0-text-subtle)]">
+                  {item?.label}
+                </span>
               </DropdownMenuItem>
             ))}
           </div>
@@ -289,13 +295,17 @@ export function ProfileDropdown({
                   className="flex items-center gap-2 px-2 py-1.5 rounded-lg"
                 >
                   <item.icon className="w-4 h-4 text-[var(--n0-text-primary)]" />
-                  <span className="text-sm text-[var(--n0-text-subtle)]">{item?.label}</span>
+                  <span className="text-sm text-[var(--n0-text-subtle)]">
+                    {item?.label}
+                  </span>
                   <div className="relative ml-auto">
                     <select
                       aria-label="Appearance"
                       value={appearance}
                       onChange={(e) =>
-                        handleAppearanceChange(e.target.value as "light" | "dark")
+                        handleAppearanceChange(
+                          e.target.value as "light" | "dark",
+                        )
                       }
                       className="h-[34px] min-w-[106px] appearance-none rounded-xl border border-[var(--n0-border-primary)] bg-[var(--n0-white)] px-3 pr-9 text-sm font-medium text-[var(--n0-text-primary)] outline-none focus:border-[var(--n0-input-border-active)]"
                     >
@@ -311,9 +321,11 @@ export function ProfileDropdown({
                   className="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer focus:bg-[#F2F7FF]"
                 >
                   <item.icon className="w-4 h-4 text-[var(--n0-text-primary)]" />
-                  <span className="text-sm text-[var(--n0-text-subtle)]">{item?.label}</span>
+                  <span className="text-sm text-[var(--n0-text-subtle)]">
+                    {item?.label}
+                  </span>
                 </DropdownMenuItem>
-              )
+              ),
             )}
           </div>
         </div>
@@ -334,4 +346,3 @@ export function ProfileDropdown({
     </DropdownMenu>
   );
 }
-

@@ -15,9 +15,9 @@ const buttonVariants = cva(
         primary:
           "text-[var(--n0-btn-primary-text)] " +
           "bg-[var(--n0-btn-primary-bg)] " +
-          "shadow-[inset_0_4px_4px_rgba(32,46,60,0.70)] " +
+          "shadow-[inset_0_4px_4px_rgba(72,86,100,0.70)] " +
           "hover:bg-[var(--n0-btn-primary-bg-hover)] " +
-          "hover:shadow-[inset_0_4px_4px_rgba(63,79,95,0.70)] " +
+          "hover:shadow-[inset_0_4px_4px_rgba(72,86,100,0.70)] " +
           "active:bg-[var(--n0-btn-primary-bg-active)] " +
           "disabled:bg-[var(--n0-btn-primary-bg-disabled)] disabled:shadow-none disabled:text-[var(--n0-btn-primary-text-disabled)]",
 
@@ -63,9 +63,13 @@ const buttonVariants = cva(
         link: "bg-transparent ",
 
         "icon-primary":
-          "text-white " +
-          "bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] " +
-          "hover:bg-[linear-gradient(180deg,#2B3947_0%,#010911_100%)] " +
+          "text-[var(--n0-btn-primary-text)] " +
+          "bg-[var(--n0-btn-primary-bg)] " +
+          "shadow-[inset_0_4px_4px_rgba(72,86,100,0.70)] " +
+          "hover:bg-[var(--n0-btn-primary-bg-hover)] " +
+          "hover:shadow-[inset_0_4px_4px_rgba(72,86,100,0.70)] " +
+          "active:bg-[var(--n0-btn-primary-bg-active)] " +
+          "disabled:bg-[var(--n0-btn-primary-bg-disabled)] disabled:shadow-none disabled:text-[var(--n0-btn-primary-text-disabled)]" +
           "data-[state=stop]:bg-[linear-gradient(180deg,#2B3947_0%,#010911_100%)]",
 
         "icon-secondary":
@@ -130,19 +134,19 @@ const buttonVariants = cva(
         variant: "icon-primary",
         size: "icon-md",
         className:
-          "shadow-[inset_0_4px_4px_rgba(0,0,0,0.25)] hover:shadow-[inset_0_4px_4px_rgba(0,0,0,0.25)] data-[state=stop]:shadow-[inset_0_4px_4px_rgba(0,0,0,0.25)]",
+          "shadow-[inset_0_4px_4px_rgba(72,86,100,0.70)] hover:shadow-[inset_0_4px_4px_rgba(72,86,100,0.70)] data-[state=stop]:shadow-[inset_0_4px_4px_rgba(0,0,0,0.25)]",
       },
       {
         variant: "icon-primary",
         size: "icon",
         className:
-          "shadow-[inset_0_4px_4px_rgba(0,0,0,0.25)] hover:shadow-[inset_0_4px_4px_rgba(0,0,0,0.25)] data-[state=stop]:shadow-[inset_0_4px_4px_rgba(0,0,0,0.25)]",
+          " shadow-[inset_0_4px_4px_rgba(72,86,100,0.70)]  hover:shadow-[inset_0_4px_4px_rgba(72,86,100,0.70)] data-[state=stop]:shadow-[inset_0_4px_4px_rgba(0,0,0,0.25)]",
       },
       {
         variant: "icon-primary",
         size: "icon-sm",
         className:
-          "shadow-[inset_0_3px_3px_rgba(0,0,0,0.25)] hover:shadow-[inset_0_3px_3px_rgba(0,0,0,0.25)] data-[state=stop]:shadow-[inset_0_3px_3px_rgba(0,0,0,0.25)]",
+          "shadow-[inset_0_4px_4px_rgba(72,86,100,0.70)]  hover:shadow-[inset_0_4px_4px_rgba(72,86,100,0.70)]  data-[state=stop]:shadow-[inset_0_3px_3px_rgba(0,0,0,0.25)]",
       },
 
       // CLICK-CHIP checked -> apply primary gradient + white text (selected)
