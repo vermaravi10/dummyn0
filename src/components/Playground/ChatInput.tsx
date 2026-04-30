@@ -284,7 +284,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
         <button
           type="button"
           onClick={handleCodeFromMention}
-          className="inline-flex items-center gap-1 px-3 py-1 text-xs text-[var(--Text-n0-color-text-primary, #192028)] border rounded-full border-[var(--n0-border-primary)] bg-[var(--n0-bg-hover)] font-semibold"
+          className="inline-flex items-center gap-1 px-3 py-1 text-xs text-[var(--Text-n0-color-text-primary, #192028)] rounded-full border-[var(--n0-border-primary)] bg-[var(--n0-bg-hover)] font-semibold"
         >
           <CodeXml className="w-3.5 h-3.5 text-[#2A3643]" />
           Code
