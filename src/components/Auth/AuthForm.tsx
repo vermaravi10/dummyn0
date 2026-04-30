@@ -4,10 +4,7 @@ import { PasswordRequirementsMessage } from "@/components/Auth/PasswordRequireme
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import {
-  getPasswordRequirements,
-  validateEmail,
-} from "@/lib/validation";
+import { getPasswordRequirements, validateEmail } from "@/lib/validation";
 import { passesPasswordExitGate } from "@/lib/password-strength";
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
@@ -157,7 +154,8 @@ export function AuthForm({
         const onboarding = await auth.getOnboardingCurrent();
         const onboardingStatus = onboarding?.data?.session?.status;
         const needsOnboarding =
-          onboardingStatus === "not_started" || onboardingStatus === "in_progress";
+          onboardingStatus === "not_started" ||
+          onboardingStatus === "in_progress";
         router.replace(needsOnboarding ? "/on-boarding" : "/");
       } catch (err: unknown) {
         setSubmitError(appErrorMessage(err, { scope: "auth" }));
@@ -246,16 +244,22 @@ export function AuthForm({
       ? "Sign Up with Apple"
       : "Log In with Apple";
   const githubLabel = isSignup ? "Sign Up with Github" : "Log In with Github";
-  const isSignupExitGateValid = isSignup ? passesPasswordExitGate(password) : true;
+  const isSignupExitGateValid = isSignup
+    ? passesPasswordExitGate(password)
+    : true;
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[420px] px-0">
       {/* Title */}
-      <h1 className="mb-6 text-center font-[var(--font-family-base)] text-[var(--n0-text-primary)] text-[clamp(30px,6vw,42px)] leading-[1.08] tracking-[-0.8px] [@media(max-height:820px)]:mb-4 [@media(max-height:820px)]:text-[clamp(24px,4.8vw,34px)] [@media(max-height:700px)]:mb-3">
+      <h1 className="mb-8 text-center font-[var(--font-family-display)] text-[var(--n0-text-primary)] text-[clamp(30px,6vw,42px)] leading-[1.08] tracking-[-0.8px] [@media(max-height:820px)]:mb-4 [@media(max-height:820px)]:text-[clamp(24px,4.8vw,34px)] [@media(max-height:700px)]:mb-3">
         {isSignup ? (
-          <span className="font-medium">Create your account</span>
+          <span className="font-medium [font-family:var(--font-family-display)]">
+            Create your account
+          </span>
         ) : (
-          <span className="font-medium">Log in to your account</span>
+          <span className="font-medium [font-family:var(--font-family-display)]">
+            Log in to Nzero
+          </span>
         )}
       </h1>
 
@@ -350,25 +354,39 @@ export function AuthForm({
                   value={email}
                   onChange={handleEmailChange}
                   placeholder="johndave@email.com"
-                  className={`h-11 rounded-[12px] border bg-white px-3.5 text-[15px] sm:h-[50px] sm:rounded-[16px] sm:px-4 sm:text-[16px] [@media(max-height:820px)]:h-10 ${
+                  className={`h-11 rounded-[12px] border bg-white px-3.5 text-[15px] shadow-none sm:h-[50px] sm:rounded-[16px] sm:px-4 sm:text-[16px] [@media(max-height:820px)]:h-10 ${
                     emailError
                       ? "border-[var(--n0-text-danger)] focus-visible:ring-[var(--n0-text-danger)]"
                       : "border-[var(--n0-border-primary)]"
                   }`}
                 />
-                {emailError && emailErrorMessage && (
-                  <div
-                    role="alert"
-                    className="mt-1 flex items-center gap-1 text-[11px] leading-snug text-[var(--n0-text-danger)] sm:text-[12px]"
-                  >
-                    <OctagonAlert
-                      className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
-                      strokeWidth={2}
-                      aria-hidden
-                    />
-                    <span>{emailErrorMessage}</span>
+                <div
+                  className={`grid overflow-hidden transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    emailError && emailErrorMessage
+                      ? "mt-1 grid-rows-[1fr] opacity-100 translate-y-0"
+                      : "mt-0 grid-rows-[0fr] opacity-0 -translate-y-1 pointer-events-none"
+                  }`}
+                  aria-hidden={!(emailError && emailErrorMessage)}
+                >
+                  <div className="overflow-hidden">
+                    <div
+                      role="alert"
+                      className="flex items-center gap-1 text-[11px] leading-snug text-[var(--n0-text-danger)] sm:text-[12px]"
+                    >
+                      <OctagonAlert
+                        className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
+                        strokeWidth={2}
+                        aria-hidden
+                      />
+                      <span
+                        key={emailErrorMessage}
+                        className="auth-feedback-text-fade"
+                      >
+                        {emailErrorMessage}
+                      </span>
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -384,21 +402,35 @@ export function AuthForm({
                   onChange={handlePasswordChange}
                   placeholder="Enter Password"
                   error={passwordError}
-                  className="h-11 rounded-[12px] border border-[var(--n0-border-primary)] bg-white px-3.5 text-[15px] sm:h-[50px] sm:rounded-[16px] sm:px-4 sm:text-[16px] [@media(max-height:820px)]:h-10"
+                  className="h-11 rounded-[12px] border border-[var(--n0-border-primary)] bg-white px-3.5 text-[15px] shadow-none sm:h-[50px] sm:rounded-[16px] sm:px-4 sm:text-[16px] [@media(max-height:820px)]:h-10"
                 />
-                {passwordError && passwordErrorMessage && (
-                  <div
-                    role="alert"
-                    className="mt-1 flex items-center gap-1 text-[11px] leading-snug text-[var(--n0-text-danger)] sm:text-[12px]"
-                  >
-                    <OctagonAlert
-                      className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
-                      strokeWidth={2}
-                      aria-hidden
-                    />
-                    <span>{passwordErrorMessage}</span>
+                <div
+                  className={`grid overflow-hidden transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    passwordError && passwordErrorMessage
+                      ? "mt-1 grid-rows-[1fr] opacity-100 translate-y-0"
+                      : "mt-0 grid-rows-[0fr] opacity-0 -translate-y-1 pointer-events-none"
+                  }`}
+                  aria-hidden={!(passwordError && passwordErrorMessage)}
+                >
+                  <div className="overflow-hidden">
+                    <div
+                      role="alert"
+                      className="flex items-center gap-1 text-[11px] leading-snug text-[var(--n0-text-danger)] sm:text-[12px]"
+                    >
+                      <OctagonAlert
+                        className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
+                        strokeWidth={2}
+                        aria-hidden
+                      />
+                      <span
+                        key={passwordErrorMessage}
+                        className="auth-feedback-text-fade"
+                      >
+                        {passwordErrorMessage}
+                      </span>
+                    </div>
                   </div>
-                )}
+                </div>
                 <PasswordRequirementsMessage
                   requirements={passwordRequirements}
                   showRequirements={
@@ -429,7 +461,8 @@ export function AuthForm({
                 size="default"
                 className="mt-1 h-11 w-full rounded-[999px] text-[14px] font-medium sm:h-12 sm:text-[16px] [@media(max-height:820px)]:h-10"
                 disabled={
-                  isSubmitting || (isSignup && (!email.trim() || !isSignupExitGateValid))
+                  isSubmitting ||
+                  (isSignup && (!email.trim() || !isSignupExitGateValid))
                 }
               >
                 {isSubmitting ? (
@@ -443,21 +476,33 @@ export function AuthForm({
                   "Create Account"
                 )}
               </Button>
-              {submitError && (
-                <div
-                  role="alert"
-                  className="mt-2 flex items-start gap-2 text-left text-sm leading-5 text-[var(--n0-text-danger)]"
-                >
-                  <OctagonAlert
-                    className="mt-0.5 h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
-                    strokeWidth={2}
-                    aria-hidden
-                  />
-                  <span className="min-w-0 flex-1 break-words whitespace-normal">
-                    {submitError}
-                  </span>
+              <div
+                className={`grid overflow-hidden transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  submitError
+                    ? "mt-2 grid-rows-[1fr] opacity-100 translate-y-0"
+                    : "mt-0 grid-rows-[0fr] opacity-0 -translate-y-1 pointer-events-none"
+                }`}
+                aria-hidden={!submitError}
+              >
+                <div className="overflow-hidden">
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 text-left text-sm leading-5 text-[var(--n0-text-danger)]"
+                  >
+                    <OctagonAlert
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
+                      strokeWidth={2}
+                      aria-hidden
+                    />
+                    <span
+                      key={submitError}
+                      className="auth-feedback-text-fade min-w-0 flex-1 break-words whitespace-normal"
+                    >
+                      {submitError}
+                    </span>
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
           </>
         )}
@@ -509,10 +554,7 @@ export function AuthForm({
             Terms of Service
           </Link>{" "}
           and{" "}
-          <Link
-            href="/"
-            className="text-[var(--n0-text-secondary)]"
-          >
+          <Link href="/" className="text-[var(--n0-text-secondary)]">
             Privacy Policy
           </Link>
           .

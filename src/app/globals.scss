@@ -1171,6 +1171,21 @@
   animation: model-family-dropdown-exit 200ms cubic-bezier(0.4, 0, 1, 1);
 }
 
+@keyframes auth-feedback-text-fade {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-feedback-text-fade {
+  animation: auth-feedback-text-fade 300ms ease-out both;
+}
+
 @keyframes home-quick-prompts-marquee {
   from {
     transform: translateX(0);
