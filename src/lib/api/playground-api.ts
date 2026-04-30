@@ -1,5 +1,8 @@
 // API functions for Playground LLM interactions
 // Single backend endpoint for both /stream (prompt) and /message (follow-up answers)
+import { ApiError } from "@/lib/api/client";
+import { playgroundHttp } from "@/lib/api/playground-http-client";
+
 const DEFAULT_SSE_GENERATE_URL = "https://uiapi-alpha.n0.dev/generate";
 const SSE_GENERATE_URL =
   process.env.NEXT_PUBLIC_SSE_ENDPOINT || DEFAULT_SSE_GENERATE_URL;
@@ -52,18 +55,12 @@ export async function submitSuggestion(
   option: string
 ): Promise<void> {
   try {
-    await fetch(`${SSE_BASE_URL}/playground/suggestion`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+    await playgroundHttp.post<unknown>(`${SSE_BASE_URL}/playground/suggestion`, {
         project_id: projectId,
         conversation_id: conversationId,
         suggestion_id: suggestionId,
         option,
-      }),
-    });
+      });
   } catch (error) {
     console.error("Failed to submit suggestion:", error);
     throw error;
@@ -80,18 +77,12 @@ export async function submitMultiselect(
   selectedIds: string[]
 ): Promise<void> {
   try {
-    await fetch(`${SSE_BASE_URL}/playground/multiselect`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+    await playgroundHttp.post<unknown>(`${SSE_BASE_URL}/playground/multiselect`, {
         project_id: projectId,
         conversation_id: conversationId,
         multiselect_id: multiselectId,
         selected_ids: selectedIds,
-      }),
-    });
+      });
   } catch (error) {
     console.error("Failed to submit multiselect:", error);
     throw error;
@@ -106,16 +97,10 @@ export async function stopStream(
   conversationId: string
 ): Promise<void> {
   try {
-    await fetch(`${SSE_BASE_URL}/playground/stream/stop`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+    await playgroundHttp.post<unknown>(`${SSE_BASE_URL}/playground/stream/stop`, {
         project_id: projectId,
         conversation_id: conversationId,
-      }),
-    });
+      });
   } catch (error) {
     console.error("Failed to stop stream:", error);
     throw error;
@@ -147,21 +132,17 @@ export async function submitQuestionAnswers(
   request: SubmitQuestionAnswersRequest
 ): Promise<void> {
   try {
-    const response = await fetch(SSE_GENERATE_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(request),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
+    await playgroundHttp.post<unknown>(SSE_GENERATE_URL, request);
+  } catch (error) {
+    if (error instanceof ApiError) {
+      const payloadText =
+        typeof error.payload === "string"
+          ? error.payload
+          : JSON.stringify(error.payload);
       throw new Error(
-        `Failed to submit question answers: ${response.status} - ${errorText}`
+        `Failed to submit question answers: ${error.status} - ${payloadText}`,
       );
     }
-  } catch (error) {
     console.error("Failed to submit question answers:", error);
     throw error;
   }

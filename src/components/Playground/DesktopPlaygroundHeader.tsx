@@ -1306,7 +1306,7 @@ export function DesktopPlaygroundHeader({
                   null,
               });
             }}
-            className="h-7 w-9 inline-flex items-center justify-center   rounded-2xl border border-[var(--n0-border-primary)] text-[var(--n0-text-primary)]"
+            className="h-7 w-9 inline-flex items-center justify-center    rounded-2xl border border-[var(--n0-border-primary)] text-[var(--n0-text-primary)]"
             title={
               areAllTimelineFilesExpanded ? "Hide all files" : "Show all files"
             }
@@ -1328,12 +1328,12 @@ export function DesktopPlaygroundHeader({
                 activeTimelineBuildFile?.resolvedPath ||
                 activeTimelineBuildFile?.path;
               if (!filePath) return;
-              closeTimelineBuildPreview();
-              openOnlyFile(filePath);
-              setDesktopContentView("code");
-              setMobileView("code");
+              // closeTimelineBuildPreview();
+              // openOnlyFile(filePath);
+              // setDesktopContentView("code");
+              // setMobileView("code");
             }}
-            className="h-7 px-3 inline-flex items-center gap-1  text-sm rounded-2xl border border-[var(--n0-border-primary)] transition-colors"
+            className="h-7 px-3 inline-flex items-center gap-1 text-sm rounded-2xl border border-[var(--n0-border-primary)] transition-colors"
           >
             <Code2 className="w-4 h-4" />
             Code Diff.

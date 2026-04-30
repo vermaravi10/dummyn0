@@ -16,6 +16,7 @@ export type HttpRequestConfig = {
 };
 
 export type HttpClient = {
+  requestRaw: (config: HttpRequestConfig) => Promise<Response>;
   request: <T>(config: HttpRequestConfig) => Promise<T>;
   get: <T>(
     path: string,
@@ -41,6 +42,8 @@ export type HttpClient = {
     options?: Omit<HttpRequestConfig, "path" | "method">
   ) => Promise<T>;
 };
+
+const isAbsoluteUrl = (value: string) => /^https?:\/\//i.test(value);
 
 const withQuery = (
   path: string,
@@ -86,7 +89,7 @@ const toApiError = (status: number, payload: unknown) => {
 };
 
 export const createNestHttpClient = (): HttpClient => {
-  const request = async <T>(rawConfig: HttpRequestConfig): Promise<T> => {
+  const requestRaw = async (rawConfig: HttpRequestConfig): Promise<Response> => {
     const config: HttpRequestConfig = {
       method: rawConfig.method ?? "GET",
       credentials: rawConfig.credentials ?? "omit",
@@ -122,7 +125,8 @@ export const createNestHttpClient = (): HttpClient => {
         ? (config.body as FormData)
         : JSON.stringify(config.body);
 
-    const res = await fetch(buildApiUrl(requestPath), {
+    const requestUrl = isAbsoluteUrl(requestPath) ? requestPath : buildApiUrl(requestPath);
+    const res = await fetch(requestUrl, {
       method: config.method,
       headers,
       body: requestBody,
@@ -130,14 +134,21 @@ export const createNestHttpClient = (): HttpClient => {
       credentials: config.credentials,
     });
 
-    const payload = await parseResponse(res);
     if (!res.ok) {
+      const payload = await parseResponse(res);
       throw toApiError(res.status, payload);
     }
+    return res;
+  };
+
+  const request = async <T>(rawConfig: HttpRequestConfig): Promise<T> => {
+    const res = await requestRaw(rawConfig);
+    const payload = await parseResponse(res);
     return payload as T;
   };
 
   return {
+    requestRaw,
     request,
     get: <T>(path: string, options?: Omit<HttpRequestConfig, "path" | "method">) =>
       request<T>({ ...(options ?? {}), path, method: "GET" }),
