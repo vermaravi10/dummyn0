@@ -166,6 +166,35 @@ const quickPrompts: Array<{
   },
 ];
 
+const normalizeQuickPromptContent = (content: string) => {
+  const lines = content.replace(/\r\n/g, "\n").split("\n");
+  const nonEmptyLines = lines.filter((line) => line.trim().length > 0);
+
+  if (nonEmptyLines.length === 0) return "";
+
+  // Template literals often keep the first line unindented while
+  // subsequent lines share a visual indent. Ignore the first non-empty line
+  // when deriving common indent so inserted quick prompts remain aligned.
+  const linesForIndent =
+    nonEmptyLines.length > 1 ? nonEmptyLines.slice(1) : nonEmptyLines;
+
+  const leadingIndent = linesForIndent.reduce<number>((min, line) => {
+    const match = line.match(/^\s*/);
+    const indent = match ? match[0].length : 0;
+    return Math.min(min, indent);
+  }, Number.POSITIVE_INFINITY);
+
+  return lines
+    .map((line, index) => {
+      if (!Number.isFinite(leadingIndent)) return line;
+      if (index === 0) return line.trimStart();
+      return line.trim().length > 0 ? line.slice(leadingIndent) : line;
+    })
+    .filter((line) => line.trim().length > 0)
+    .join("\n")
+    .trim();
+};
+
 const cardPreviewImages = [
   assetPath("/assets/card1.png"),
   assetPath("/assets/card2.png"),
@@ -967,7 +996,9 @@ const HeroSection = () => {
                   >
                     <button
                       type="button"
-                      onClick={() => setPrompt(quickPrompt.content)}
+                      onClick={() =>
+                        setPrompt(normalizeQuickPromptContent(quickPrompt.content))
+                      }
                     >
                       <Icon className="h-4 w-4 text-[#0E1C29]" />
                       <span>{quickPrompt.label}</span>
@@ -990,7 +1021,9 @@ const HeroSection = () => {
                 >
                   <button
                     type="button"
-                    onClick={() => setPrompt(quickPrompt.content)}
+                    onClick={() =>
+                      setPrompt(normalizeQuickPromptContent(quickPrompt.content))
+                    }
                   >
                     <Icon className="h-4 w-4 text-[#0E1C29]" />
                     <span>{quickPrompt.label}</span>

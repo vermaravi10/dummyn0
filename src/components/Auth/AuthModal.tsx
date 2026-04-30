@@ -107,11 +107,11 @@ export function AuthModal({
   const authContent = (
     <div className="flex min-h-0 w-full flex-1 flex-col">
       <DialogHeader className="shrink-0 space-y-0">
-        <DialogTitle className="text-center text-[22px] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--n0-text-primary)] [font-family:var(--font-family-base)] sm:text-[24px] md:text-[26px]">
+        <DialogTitle className="text-center text-[22px] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--n0-text-primary)] [font-family:var(--font-family-display)] sm:text-[24px] md:text-[26px]">
           {isSignup ? (
             <span>Create your account</span>
           ) : (
-            <span>Log in to your account</span>
+            <span>Log in to Nzero</span>
           )}
         </DialogTitle>
       </DialogHeader>
