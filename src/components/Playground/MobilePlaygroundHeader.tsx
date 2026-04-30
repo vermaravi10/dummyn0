@@ -63,7 +63,9 @@ export function MobilePlaygroundHeader({
   const setCurrentProjectName = useProjectStore(
     (state) => state.setCurrentProjectName,
   );
-  const currentProjectName = useProjectStore((state) => state.currentProjectName);
+  const currentProjectName = useProjectStore(
+    (state) => state.currentProjectName,
+  );
 
   const currentWorkspace = useMemo(
     () =>
@@ -146,7 +148,9 @@ export function MobilePlaygroundHeader({
       return list;
     }
     return list.map((entry) =>
-      entry.id === activeProjectId ? { ...entry, name: streamResolvedName } : entry,
+      entry.id === activeProjectId
+        ? { ...entry, name: streamResolvedName }
+        : entry,
     );
   }, [
     workspaceProjects,
@@ -173,17 +177,27 @@ export function MobilePlaygroundHeader({
   }, [currentProjectName, displayedWorkspaceProjects, activeProjectId]);
 
   return (
-    <header
-      className="h-14 flex-shrink-0 border-b border-[var(--n0-border-primary)] px-4 flex items-center justify-between"
-      style={{ backgroundColor: "#F7F9FF" }}
-    >
+    <header className="playground-mobile-header h-14 flex-shrink-0 border-b border-[var(--n0-border-primary)] px-4 flex items-center justify-between">
+      <div
+        className="playground-mobile-header__progressive-blur"
+        aria-hidden="true"
+      >
+        <div className="blur-layer" />
+        <div className="blur-layer" />
+        <div className="blur-layer" />
+        <div className="blur-layer" />
+        <div className="blur-layer" />
+        <div className="blur-layer" />
+        <div className="gradient-overlay" />
+      </div>
+
       {/* Left - Burger icon opens the mobile project drawer. */}
       <button
         type="button"
         onClick={() => setIsDrawerOpen(true)}
         aria-label="Open menu"
         aria-expanded={isDrawerOpen}
-        className="flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--n0-text-primary)] transition-colors hover:bg-[var(--n0-bg-hover)]"
+        className="relative z-[1] flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--n0-text-primary)] transition-colors hover:bg-[var(--n0-bg-hover)]"
       >
         <Menu className="h-5 w-5" />
       </button>
@@ -193,7 +207,7 @@ export function MobilePlaygroundHeader({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-sm font-medium text-[var(--n0-text-primary)] max-w-[240px]"
+            className="relative z-[1] flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-sm font-medium text-[var(--n0-text-primary)] max-w-[240px]"
           >
             <span className="truncate" title={displayedProjectName}>
               {displayedProjectName}
@@ -268,7 +282,7 @@ export function MobilePlaygroundHeader({
       </DropdownMenu>
 
       {/* Right - Actions */}
-      <div className="flex items-center gap-2">
+      <div className="relative z-[1] flex items-center gap-2">
         <MobileShareProject />
         {/* <button
           type="button"
