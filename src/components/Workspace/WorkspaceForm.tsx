@@ -65,7 +65,7 @@ export function WorkspaceForm({
             onFocus={() => setActiveField("name")}
             onBlur={() => setActiveField(null)}
             maxLength={nameMaxLength}
-            className="w-full rounded-lg border-[var(--n0-border-primary)] pr-16"
+            className="w-full rounded-lg border-[var(--n0-border-primary)] pr-16 focus:outline-none focus:ring-0 focus:border-[var(--n0-input-border-active)] focus-visible:outline-none focus-visible:ring-0 focus-visible:border-[var(--n0-input-border-active)]"
             placeholder="Enter workspace name"
           />
           <span
@@ -95,9 +95,9 @@ export function WorkspaceForm({
             onFocus={() => setActiveField("description")}
             onBlur={() => setActiveField(null)}
             maxLength={descriptionMaxLength}
-            rows={4}
-            className="w-full pr-28 resize-none rounded-lg border-[var(--n0-border-primary)]"
-            placeholder="Description"
+            rows={5}
+            className="w-full pr-28 resize-none rounded-lg border-[var(--n0-border-primary)] focus:outline-none focus:ring-0 focus:border-[var(--n0-input-border-active)] focus-visible:outline-none focus-visible:ring-0 focus-visible:border-[var(--n0-input-border-active)]"
+            placeholder="Enter Description"
           />
           <span
             className={`absolute right-3 bottom-3 text-xs ${

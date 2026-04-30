@@ -168,7 +168,7 @@ export function KnowledgeContent({
               onChange={(event) => setContent(event.target.value)}
               placeholder="Set coding style, conventions, and preferences for AI generated work..."
               className={cn(
-                "rounded-xl border p-3 pb-3 text-sm leading-7 text-[#192028] placeholder:text-[#ABB4BC] resize-none",
+                "rounded-xl border p-3 pr-20 pb-10 text-sm leading-7 text-[#192028] placeholder:text-[#ABB4BC] resize-none",
                 "h-[180px] min-h-[180px] max-h-[180px] lg:h-[220px] lg:min-h-[220px] lg:max-h-[220px] flex-none",
                 "overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
                 "border-[#E8E9EA] outline-none focus:outline-none focus:ring-0 focus:ring-offset-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0",

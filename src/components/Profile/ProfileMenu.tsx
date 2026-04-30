@@ -59,7 +59,7 @@ export function ProfileMenu({
           className="flex items-center gap-2 px-2 py-1.5 rounded-lg transition-colors"
           aria-label="Open profile menu"
         >
-          <div className="w-8 h-8 rounded-[8px] bg-[#435260] flex items-center justify-center text-white text-sm font-medium">
+          <div className="w-8 h-8 rounded-[32px] bg-[#435260] flex items-center justify-center text-white text-sm font-medium">
             {user?.initials || "U"}
           </div>
         </button>

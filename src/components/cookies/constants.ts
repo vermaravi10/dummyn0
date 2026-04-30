@@ -61,47 +61,50 @@ contentBase: `
   max-h-[min(100dvh-40px,760px)]
 
   flex-col items-stretch justify-start
-  gap-6 overflow-hidden
+  overflow-hidden
 
   !rounded-[24px]
-  border-none
-  bg-[#FDFDFE] p-6
-  shadow-[0_32px_54px_-12px_rgba(16,25,40,0.18)]
+  border border-[var(--n0-border-primary)]
+  bg-[var(--n0-white)] p-6
+  shadow-[0_10px_18px_-2px_rgba(16,25,40,0.18)]
   left-1/2 !top-auto bottom-[calc(env(safe-area-inset-bottom)+16px)] -translate-x-1/2 !translate-y-0
   sm:left-auto sm:right-6 sm:bottom-6
   sm:translate-x-0
   !outline-none !ring-0 focus:!outline-none focus:!ring-0 focus-visible:!outline-none focus-visible:!ring-0
 `,
+  contentBannerSpacing: "gap-6",
+  contentPreferencesSpacing: "gap-5",
   overlay: "z-[10000] bg-[#8E9299]/68",
-  header: "w-full shrink-0 pb-0 text-left",
+  header: "w-full shrink-0 pb-0 text-left !space-y-0",
   headerWithBorder: "",
   title:
-    "text-[16px] font-semibold tracking-[-0.02em] text-[#1C2430] leading-[1.25]",
-  description: "text-[13px] leading-[1.8] text-[#646D7B]",
+    "text-[var(--font-size-xl)] font-semibold tracking-[-0.01em] leading-[1.25] text-[var(--n0-text-primary)]",
+  description:
+    "text-[var(--font-size-sm)] font-normal leading-[1.45] text-[var(--n0-text-secondary)]",
   managePreferencesLink:
-  "text-left text-[13px] font-medium text-[#3F69C8] underline underline-offset-2 transition-colors hover:text-[#2F56B2] outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none",
+  "m-0 p-0 border-0 bg-transparent appearance-none text-left text-[var(--font-size-sm)] font-normal leading-[1.45] !text-[hsl(var(--color-states-active-n0-color-active-text))] underline underline-offset-2 transition-colors hover:!text-[hsl(var(--color-states-active-n0-color-active-text))] active:!text-[hsl(var(--color-states-active-n0-color-active-text))] outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none",
   closeButton:
-    "mt-0 inline-flex h-8 w-8 items-center justify-center rounded-full text-[#1E2530] transition-colors hover:bg-[#EEF2F8] hover:text-[#1E2530] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8C3D6]/70",
+    "mt-0 inline-flex h-8 w-8 items-center justify-center rounded-full text-[hsl(var(--color-icon-n0-color-icon-primary))] transition-colors hover:bg-[#EEF2F8] active:bg-[#EEF2F8] hover:text-[hsl(var(--color-icon-n0-color-icon-primary))] active:text-[hsl(var(--color-icon-n0-color-icon-primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8C3D6]/70",
   body: "w-full min-h-0 flex-1 overflow-y-auto",
   preferenceSurface:
-    "max-h-[280px] overflow-y-auto rounded-[16px] bg-[#F7F9FF] px-4 py-4 sm:px-5 sm:py-5 dark:bg-[#202734] [scrollbar-width:thin] [scrollbar-color:#D5DCE7_transparent] dark:[scrollbar-color:#4A5360_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D5DCE7] [&::-webkit-scrollbar-thumb]:hover:bg-[#C5CEDC] dark:[&::-webkit-scrollbar-thumb]:bg-[#4A5360] dark:[&::-webkit-scrollbar-thumb]:hover:bg-[#5A6472]",
+    "max-h-[280px] overflow-y-auto rounded-[24px] bg-[#F7F9FF] px-4 py-4 sm:px-5 sm:py-5 dark:bg-[#202734] [scrollbar-width:thin] [scrollbar-color:#D5DCE7_transparent] dark:[scrollbar-color:#4A5360_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D5DCE7] [&::-webkit-scrollbar-thumb]:hover:bg-[#C5CEDC] dark:[&::-webkit-scrollbar-thumb]:bg-[#4A5360] dark:[&::-webkit-scrollbar-thumb]:hover:bg-[#5A6472]",
   preferenceIntro:
-    "text-[14px] leading-[1.7] text-[#5B6574] dark:text-[#BFC7D4]",
+    "text-[14px] font-medium leading-[1.25] text-[hsl(var(--color-text-n0-color-text-secondary))]",
   preferenceList: "mt-4 space-y-4 sm:mt-5 sm:space-y-5",
   section:
     "space-y-3 pb-4",
   sectionContent: "space-y-2 pr-2",
   sectionTitle:
-    "text-[12px] font-medium leading-4 text-[#192028]",
+    "text-[14px] font-medium leading-[1.25] text-[hsl(var(--color-text-n0-color-text-primary))]",
   sectionDescription:
-    "max-w-[286px] text-[12px] leading-[1.8] text-[#687283] dark:text-[#C0C5CE]",
+    "max-w-[286px] text-[12px] font-medium leading-[1.25] text-[hsl(var(--color-text-n0-color-text-secondary))]",
   footer: "w-full shrink-0 pt-0",
   footerWithBorder: "",
   footerActions: "grid w-full grid-cols-1 gap-3 sm:grid-cols-2",
   footerDeclineButton:
-    "h-8 w-full rounded-full border border-[#D5DAE2] bg-[#FBFBFC] text-[13px] font-medium text-[#1C2430] transition-colors hover:bg-[#F2F5F9]",
+    "h-8 w-full rounded-full border border-[var(--n0-border-primary)] bg-[var(--n0-white)] text-[var(--font-size-sm)] font-medium text-[var(--n0-text-primary)] transition-colors duration-150 hover:bg-[var(--n0-bg-hover)] active:bg-[var(--n0-bg-hover)] hover:scale-100 active:scale-100",
   footerAcceptButton:
-  "h-8 w-full rounded-full bg-[linear-gradient(180deg,#2A384A_0%,#101E2E_100%)] text-[13px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_9px_20px_rgba(15,29,44,0.34)]"
+  "h-8 w-full rounded-full bg-[hsl(var(--component-buttons-sm-button-bg))] text-[var(--font-size-sm)] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_9px_20px_rgba(15,29,44,0.34)] transition-colors duration-150 hover:bg-[hsl(var(--component-buttons-sm-button-bg-hover))] active:bg-[hsl(var(--component-buttons-sm-button-bg-hover))] hover:scale-100 active:scale-100"
 } as const;
 
 export const COOKIE_TOGGLE_CLASS_NAMES = {

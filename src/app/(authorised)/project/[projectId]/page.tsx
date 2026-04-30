@@ -451,6 +451,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
         onOpenChange={setSettingsModalOpen}
         initialSelectedItemId={settingsTargetItem}
         allowProjectKnowledge
+        workspaceListMode="selected-only"
       />
       <SettingsDrawer
         key={`settings-drawer-${settingsDrawerInstanceKey}`}
@@ -458,6 +459,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
         onOpenChange={setSettingsDrawerOpen}
         initialSelectedItemId={settingsTargetItem}
         allowProjectKnowledge
+        workspaceListMode="selected-only"
       />
       <PublishFlow
         open={publishFlowOpen}

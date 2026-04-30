@@ -18,6 +18,8 @@ import { appErrorMessage } from "@/lib/errors/app-error";
 import { useCookieStore } from "@/stores/useCookieStore";
 import { useUserStore } from "@/stores/user.store";
 import { mergeWorkspaceDetails } from "@/components/Workspace/workspace-utils";
+import { cn } from "@/lib/utils";
+import { useEffect, useRef, useState } from "react";
 
 interface SettingsContentProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
@@ -34,6 +36,27 @@ export function SettingsContent({
   onLeave,
   allowProjectKnowledge = false,
 }: SettingsContentProps) {
+  const [isScrolling, setIsScrolling] = useState(false);
+  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleScroll = () => {
+    setIsScrolling(true);
+    if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+    scrollTimeoutRef.current = setTimeout(() => {
+      setIsScrolling(false);
+    }, 500);
+  };
+
+  const scrollClass = cn("settings-scrollbar", isScrolling && "is-scrolling");
+
   const router = useRouter();
   const { setWorkspaces, workspaces } = useWorkspaceStore();
   const userId = useUserStore((state) => state.userId);
@@ -48,15 +71,42 @@ export function SettingsContent({
   // Show workspace details when a workspace is selected
   if (selectedItemId === "workspace" && selectedWorkspace) {
     return (
-      <div className="h-full overflow-y-auto p-5 scrollbar-hide">
+      <div className="settings-content-scrollbar h-full overflow-y-auto px-5 pt-5 pb-0">
         <WorkspaceDetails
           workspace={selectedWorkspace}
+          onAvatarUpload={async (file) => {
+            const updateResult = await api.workspaces.updateWorkspace({
+              id: selectedWorkspace.id,
+              avatar: file,
+            });
+            if (!updateResult.ok) {
+              notify.error(appErrorMessage(updateResult.error, { scope: "workspace" }));
+              return false;
+            }
+            const merged = mergeWorkspaceDetails(
+              selectedWorkspace,
+              updateResult.data,
+              userId
+            );
+            setWorkspaces(
+              workspaces.map((entry) =>
+                entry.id === merged.id
+                  ? {
+                      ...entry,
+                      avatarUrl: merged.iconUrl ?? entry.avatarUrl,
+                    }
+                  : entry
+              )
+            );
+            onWorkspaceSelect?.(merged);
+            notify.success("Workspace thumbnail updated successfully");
+            return true;
+          }}
           onSave={async (data) => {
             const updateResult = await api.workspaces.updateWorkspace({
               id: selectedWorkspace.id,
               name: data.name,
               description: data.description,
-              avatar: data.avatarFile,
             });
             if (!updateResult.ok) {
               notify.error(appErrorMessage(updateResult.error, { scope: "workspace" }));
@@ -123,7 +173,7 @@ export function SettingsContent({
     //   </div>
     // );
     return (
-      <div className="h-full overflow-y-auto p-5">
+      <div onScroll={handleScroll} className={cn(scrollClass, "h-full overflow-y-auto p-5")}>
         <PeopleDetails />
       </div>
     );
@@ -131,7 +181,7 @@ export function SettingsContent({
 
   if (selectedItemId === "account") {
     return (
-      <div className="h-full overflow-y-auto p-5">
+      <div onScroll={handleScroll} className={cn(scrollClass, "h-full overflow-y-auto p-5")}>
         <AccountDetails />
       </div>
     );
@@ -139,7 +189,7 @@ export function SettingsContent({
 
   if (selectedItemId === "integrations") {
     return (
-      <div className="h-full overflow-y-auto p-5">
+      <div onScroll={handleScroll} className={cn(scrollClass, "h-full overflow-y-auto p-5")}>
         <IntegrationsDetails />
       </div>
     );
@@ -147,7 +197,7 @@ export function SettingsContent({
 
   if (selectedItemId === "privacy-security") {
     return (
-      <div className="h-full overflow-y-auto p-5">
+      <div onScroll={handleScroll} className={cn(scrollClass, "h-full overflow-y-auto p-5")}>
         <PrivacySecurityDetails />
       </div>
     );
@@ -156,13 +206,13 @@ export function SettingsContent({
   if (selectedItemId === "project-knowledge") {
     if (!allowProjectKnowledge) {
       return (
-        <div className="h-full overflow-y-auto p-5">
+        <div className="settings-scrollbar h-full overflow-y-auto p-5">
           <KnowledgeBaseDetails mode="workspace" />
         </div>
       );
     }
     return (
-      <div className="h-full overflow-y-auto p-5">
+      <div onScroll={handleScroll} className={cn(scrollClass, "h-full overflow-y-auto p-5")}>
         <KnowledgeBaseDetails mode="project" />
       </div>
     );
@@ -170,7 +220,7 @@ export function SettingsContent({
 
   if (selectedItemId === "workspace-knowledge") {
     return (
-      <div className="h-full overflow-y-auto p-5">
+      <div onScroll={handleScroll} className={cn(scrollClass, "h-full overflow-y-auto p-5")}>
         <KnowledgeBaseDetails mode="workspace" />
       </div>
     );
@@ -178,7 +228,7 @@ export function SettingsContent({
 
   if (selectedItemId === "knowledge-base") {
     return (
-      <div className="h-full overflow-y-auto p-5">
+      <div onScroll={handleScroll} className={cn(scrollClass, "h-full overflow-y-auto p-5")}>
         <KnowledgeBaseDetails mode={allowProjectKnowledge ? "project" : "workspace"} />
       </div>
     );
@@ -186,7 +236,7 @@ export function SettingsContent({
 
   if (selectedItemId === "domains") {
     return (
-      <div className="h-full overflow-y-auto p-5">
+      <div className="settings-scrollbar h-full overflow-y-auto p-5">
         <DomainsDetails />
       </div>
     );
@@ -198,7 +248,7 @@ export function SettingsContent({
     selectedItemId === "website-info"
   ) {
     return (
-      <div className="flex h-full flex-col items-center justify-center overflow-y-auto p-5">
+      <div onScroll={handleScroll} className={cn(scrollClass, "flex h-full flex-col items-center justify-center overflow-y-auto p-5")}>
         <h2 className="text-lg font-semibold text-[var(--n0-text-primary)] mb-4">
           {selectedItemId
             .split("-")
@@ -212,7 +262,7 @@ export function SettingsContent({
 
   if (selectedItemId === "labs") {
     return (
-      <div className="flex h-full flex-col items-center justify-center overflow-y-auto p-5">
+      <div onScroll={handleScroll} className={cn(scrollClass, "flex h-full flex-col items-center justify-center overflow-y-auto p-5")}>
         <h2 className="text-lg font-semibold text-[var(--n0-text-primary)] mb-4">Labs</h2>
         <p className="text-sm text-[var(--n0-text-secondary)]">Labs coming soon...</p>
       </div>
@@ -221,7 +271,7 @@ export function SettingsContent({
 
   if (selectedItemId === "cookies") {
     return (
-      <div className="flex h-full flex-col overflow-y-auto bg-[#FBFCFE] p-6">
+      <div onScroll={handleScroll} className={cn(scrollClass, "flex h-full flex-col overflow-y-auto bg-[#FBFCFE] p-6")}>
         <div className="max-w-[560px] space-y-5">
           <div className="space-y-2">
             <h2 className="text-xl font-semibold text-[#192028]">
@@ -265,11 +315,12 @@ export function SettingsContent({
   }
 
   return (
-    <div className="flex h-full items-center justify-center overflow-y-auto p-5">
+    <div onScroll={handleScroll} className={cn(scrollClass, "flex h-full items-center justify-center overflow-y-auto p-5")}>
       <p className=" text-sm text-[var(--n0-text-secondary)]">
         Select a menu item to get started
       </p>
     </div>
   );
 }
+
 

@@ -11,10 +11,11 @@ import { WorkspaceDetails } from "@/components/Workspace/WorkspaceDetails";
 import { Workspace } from "@/components/Workspace/types";
 import { mergeWorkspaceDetails, toWorkspaceUiModel } from "@/components/Workspace/workspace-utils";
 import { Separator } from "@/components/ui/separator";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { SettingsContent } from "./SettingsContent";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useUserStore } from "@/stores/user.store";
@@ -32,7 +33,20 @@ interface SettingsDrawerProps {
   closeProfileDrawer?: () => void;
   initialSelectedItemId?: SettingsMenuItemId;
   allowProjectKnowledge?: boolean;
+  hasProjectContext?: boolean;
+  workspaceListMode?: "all" | "selected-only";
 }
+
+const formatWorkspaceLabel = (name?: string) => {
+  const raw = (name ?? "").trim();
+  if (!raw) return "";
+  const possessiveWorkspaceMatch = raw.match(/^(.+?)'s Workspace$/i);
+  if (possessiveWorkspaceMatch?.[1]) {
+    const firstName = possessiveWorkspaceMatch[1].trim().split(/\s+/)[0];
+    return firstName ? `${firstName}'s Workspace` : raw;
+  }
+  return raw;
+};
 
 export function SettingsDrawer({
   open,
@@ -41,7 +55,12 @@ export function SettingsDrawer({
   closeProfileDrawer,
   initialSelectedItemId,
   allowProjectKnowledge = false,
+  hasProjectContext = true,
+   workspaceListMode = "all",
+
 }: SettingsDrawerProps) {
+  const pathname = usePathname();
+  type NavDirection = "forward" | "back";
   const [currentView, setCurrentView] = useState<DrawerView>(
     initialSelectedItemId ? "people" : "menu"
   );
@@ -55,6 +74,10 @@ export function SettingsDrawer({
   const [failedWorkspaceAvatars, setFailedWorkspaceAvatars] = useState<
     Record<string, string>
   >({});
+  const [isScrollActive, setIsScrollActive] = useState(false);
+  const [navDirection, setNavDirection] = useState<NavDirection>("forward");
+  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasInitializedOpenRef = useRef(false);
   const {
     workspaces,
     currentWorkspaceId,
@@ -65,9 +88,18 @@ export function SettingsDrawer({
     (state) => state.clearCurrentProjectId,
   );
   const userId = useUserStore((state) => state.userId);
-  const workspaceList = workspaces?.map((workspace, index) =>
-    toWorkspaceUiModel(workspace, index, userId)
+  const workspaceList = useMemo(
+    () => workspaces.map((workspace, index) => toWorkspaceUiModel(workspace, index, userId)),
+    [workspaces, userId]
   );
+  const isProjectRoute = pathname?.startsWith("/project/");
+  const effectiveWorkspaceListMode =
+    isProjectRoute ? "selected-only" : workspaceListMode;
+  const selectedWorkspaceId = selectedWorkspace?.id ?? currentWorkspaceId ?? null;
+  const visibleWorkspaceList =
+    effectiveWorkspaceListMode === "selected-only"
+      ? workspaceList?.filter((workspace) => workspace.id === selectedWorkspaceId) ?? []
+      : workspaceList ?? [];
   const latestWorkspaceRequestIdRef = useRef(0);
   const router = useRouter();
 
@@ -83,22 +115,51 @@ export function SettingsDrawer({
   }, []);
 
   useEffect(() => {
-    if (!open) return;
-    const nextSelection =
-      !allowProjectKnowledge && initialSelectedItemId === "project-knowledge"
-        ? "workspace-knowledge"
-        : initialSelectedItemId;
-    setSelectedItemId(nextSelection);
-    setSelectedWorkspace(undefined);
-    setCurrentView(nextSelection ? "people" : "menu");
-  }, [allowProjectKnowledge, initialSelectedItemId, open]);
+    return () => {
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      hasInitializedOpenRef.current = false;
+      return;
+    }
+    if (hasInitializedOpenRef.current) return;
+    hasInitializedOpenRef.current = true;
+
+    if (initialSelectedItemId) {
+      const nextSelection =
+        !allowProjectKnowledge && initialSelectedItemId === "project-knowledge"
+          ? "workspace-knowledge"
+          : initialSelectedItemId;
+      setSelectedItemId((prev) => (prev === nextSelection ? prev : nextSelection));
+      setSelectedWorkspace((prev) => (prev === undefined ? prev : undefined));
+      setCurrentView((prev) => (prev === "people" ? prev : "people"));
+      return;
+    }
+
+    setSelectedItemId((prev) => (prev === undefined ? prev : undefined));
+    setSelectedWorkspace((prev) => (prev === undefined ? prev : undefined));
+    setCurrentView((prev) => (prev === "menu" ? prev : "menu"));
+  }, [
+    allowProjectKnowledge,
+    currentWorkspaceId,
+    initialSelectedItemId,
+    open,
+    workspaceList,
+  ]);
 
   const handleItemClick = (itemId: SettingsMenuItemId) => {
+    setNavDirection("forward");
     setSelectedItemId(itemId);
     setCurrentView("people");
   };
 
   const handleWorkspaceClick = async (workspace: Workspace) => {
+    setNavDirection("forward");
     setSelectedWorkspace(workspace);
     clearCurrentProjectId();
     setCurrentWorkspaceId(workspace.id);
@@ -117,13 +178,14 @@ export function SettingsDrawer({
   };
 
   const handleBack = () => {
+    setNavDirection("back");
     if (currentView === "workspace-details") {
       setCurrentView("menu");
       setSelectedWorkspace(undefined);
     } else if (currentView === "people") {
       setCurrentView("menu");
       setSelectedItemId(undefined);
-    } else if (currentView === "menu" && isMobile && onBackToProfile) {
+    } else if (currentView === "menu" && isMobile && !hasProjectContext && onBackToProfile) {
       // In mobile view, when on menu, go back to ProfileDrawer
       onBackToProfile();
     }
@@ -155,10 +217,26 @@ export function SettingsDrawer({
     onOpenChange(nextOpen);
   };
 
+  const handleScroll = () => {
+    setIsScrollActive(true);
+    if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+    scrollTimeoutRef.current = setTimeout(() => {
+      setIsScrollActive(false);
+    }, 500);
+  };
+
   const renderContent = () => {
     if (currentView === "people" && selectedItemId) {
       return (
-        <div className="h-full pb-2">
+        <div
+          key={`people:${selectedItemId}`}
+          className={cn(
+            "h-full pb-2 animate-in duration-200",
+            navDirection === "forward"
+              ? "slide-in-from-right-8"
+              : "slide-in-from-left-8"
+          )}
+        >
           <SettingsContent
             selectedItemId={selectedItemId}
             selectedWorkspace={selectedWorkspace}
@@ -182,16 +260,54 @@ export function SettingsDrawer({
 
     if (currentView === "workspace-details" && selectedWorkspace) {
       return (
-        <div className="h-full overflow-y-auto px-4 pb-4">
+        <div
+          key={`workspace-details:${selectedWorkspace.id}`}
+          className={cn(
+            "h-full overflow-y-auto px-4 pb-4 animate-in duration-200",
+            navDirection === "forward"
+              ? "slide-in-from-right-8"
+              : "slide-in-from-left-8"
+          )}
+        >
           <WorkspaceDetails
             workspace={selectedWorkspace}
+            onAvatarUpload={async (file) => {
+              const savingWorkspaceId = selectedWorkspace.id;
+              const updateResult = await api.workspaces.updateWorkspace({
+                id: savingWorkspaceId,
+                avatar: file,
+              });
+              if (!updateResult.ok) {
+                notify.error(appErrorMessage(updateResult.error, { scope: "workspace" }));
+                return false;
+              }
+              const merged = mergeWorkspaceDetails(
+                selectedWorkspace,
+                updateResult.data,
+                userId
+              );
+              setSelectedWorkspace((previous) =>
+                previous?.id === savingWorkspaceId ? merged : previous
+              );
+              setWorkspaces(
+                workspaces.map((entry) =>
+                  entry.id === merged.id
+                    ? {
+                        ...entry,
+                        avatarUrl: merged.iconUrl ?? entry.avatarUrl,
+                      }
+                    : entry
+                )
+              );
+              notify.success("Workspace thumbnail updated successfully");
+              return true;
+            }}
             onSave={async (data) => {
               const savingWorkspaceId = selectedWorkspace.id;
               const updateResult = await api.workspaces.updateWorkspace({
                 id: savingWorkspaceId,
                 name: data.name,
                 description: data.description,
-                avatar: data.avatarFile,
               });
               if (!updateResult.ok) {
                 notify.error(appErrorMessage(updateResult.error, { scope: "workspace" }));
@@ -271,13 +387,22 @@ export function SettingsDrawer({
 
     // Menu view
     return (
-      <div className="px-4 pb-4 space-y-6 min-h-[70vh]">
+      <div
+        key="menu"
+        className={cn(
+          "px-[18px] pt-2 pb-6 space-y-[14px] min-h-[70vh] animate-in duration-200",
+          navDirection === "forward"
+            ? "slide-in-from-right-8"
+            : "slide-in-from-left-8"
+        )}
+      >
         {/* PROJECTS Section */}
-        {settingsSidebarConfig
+        {hasProjectContext &&
+          settingsSidebarConfig
           ?.filter((section) => section.id === "projects")
           ?.map((section) => (
             <div key={section.id} className="space-y-2">
-              <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
+              <h3 className="px-2 text-[12px] font-medium leading-[1.25] tracking-[0.0625rem] uppercase text-[hsl(var(--color-icon-n0-color-icon-primary))]">
                 {section.title}
               </h3>
               <div className="space-y-1">
@@ -290,14 +415,14 @@ export function SettingsDrawer({
                         handleItemClick(item.id as SettingsMenuItemId)
                       }
                       className={cn(
-                        "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                        "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                         isSelected
                           ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
-                          : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]",
+                          : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]",
                       )}
                     >
-                      <item.icon className="w-4 h-4" />
-                      <span className="text-sm font-medium">{item.label}</span>
+                      <item.icon className={cn("w-4 h-4", isSelected ? "text-[var(--n0-text-primary)]" : "text-[var(--n0-text-secondary)]")} />
+                      <span className="flex-1 min-w-0 truncate whitespace-nowrap text-sm font-medium">{item.label}</span>
                     </button>
                   );
                 })}
@@ -305,16 +430,16 @@ export function SettingsDrawer({
             </div>
           ))}
 
-        <Separator className="bg-[#E5E7EB]" />
+        {hasProjectContext && <Separator className="bg-[var(--n0-border-primary)]" />}
 
         {/* WORKSPACES Section */}
         <div className="space-y-2">
-          <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
+          <h3 className="px-2 text-[12px] font-medium leading-[1.25] tracking-[0.0625rem] uppercase text-[hsl(var(--color-icon-n0-color-icon-primary))]">
             WORKSPACES
           </h3>
           <div className="space-y-1">
             {/* Dynamic Workspace Items */}
-            {workspaceList?.map((workspace: any) => {
+            {visibleWorkspaceList.map((workspace: any) => {
               const isSelected = currentWorkspaceId === workspace.id;
               const avatarUrl = workspace.iconUrl ?? "";
               const isAvatarFailed =
@@ -328,11 +453,11 @@ export function SettingsDrawer({
                     "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                     isSelected
                       ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
-                      : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]",
+                      : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]",
                   )}
                 >
                   <div
-                    className="relative h-6 w-6 rounded-md flex items-center justify-center text-white text-xs font-medium flex-shrink-0 overflow-hidden"
+                    className="relative h-6 w-6 rounded-full flex items-center justify-center text-white text-xs font-medium flex-shrink-0 overflow-hidden"
                     style={{ backgroundColor: workspace?.iconColor }}
                   >
                     {workspace?.icon}
@@ -357,7 +482,7 @@ export function SettingsDrawer({
                     style={{ maxWidth: "25ch" }}
                     title={workspace.name}
                   >
-                    {workspace.name}
+                    {formatWorkspaceLabel(workspace.name)}
                   </span>
                 </button>
               );
@@ -375,28 +500,28 @@ export function SettingsDrawer({
                       handleItemClick(item?.id as SettingsMenuItemId)
                     }
                     className={cn(
-                      "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                      "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                       isSelected
                         ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
-                        : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]",
+                        : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]",
                     )}
                   >
-                    <item.icon className="w-4 h-4" />
-                    <span className="text-sm font-medium">{item?.label}</span>
+                    <item.icon className={cn("w-4 h-4", isSelected ? "text-[var(--n0-text-primary)]" : "text-[var(--n0-text-secondary)]")} />
+                    <span className="flex-1 min-w-0 truncate whitespace-nowrap text-sm font-medium">{item?.label}</span>
                   </button>
                 );
               })}
           </div>
         </div>
 
-        <Separator className="bg-[#E5E7EB]" />
+        <Separator className="bg-[var(--n0-border-primary)]" />
 
         {/* ACCOUNT Section */}
         {settingsSidebarConfig
           ?.filter((section) => section?.id === "account")
           ?.map((section) => (
             <div key={section?.id} className="space-y-2">
-              <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
+              <h3 className="px-2 text-[12px] font-medium leading-[1.25] tracking-[0.0625rem] uppercase text-[hsl(var(--color-icon-n0-color-icon-primary))]">
                 {section?.title}
               </h3>
               <div className="space-y-1">
@@ -409,14 +534,14 @@ export function SettingsDrawer({
                         handleItemClick(item?.id as SettingsMenuItemId)
                       }
                       className={cn(
-                        "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                        "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                         isSelected
                           ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
-                          : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]",
+                          : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]",
                       )}
                     >
-                      <item.icon className="w-4 h-4" />
-                      <span className="text-sm font-medium">{item?.label}</span>
+                      <item.icon className={cn("w-4 h-4", isSelected ? "text-[var(--n0-text-primary)]" : "text-[var(--n0-text-secondary)]")} />
+                      <span className="flex-1 min-w-0 truncate whitespace-nowrap text-sm font-medium">{item?.label}</span>
                     </button>
                   );
                 })}
@@ -424,14 +549,14 @@ export function SettingsDrawer({
             </div>
           ))}
 
-        <Separator className="bg-[#E5E7EB]" />
+        <Separator className="bg-[var(--n0-border-primary)]" />
 
         {/* KNOWLEDGE BASE Section */}
         {settingsSidebarConfig
           ?.filter((section) => section?.id === "knowledge-base")
           ?.map((section) => (
             <div key={section?.id} className="space-y-2">
-              <h3 className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-2">
+              <h3 className="px-2 text-[12px] font-medium leading-[1.25] tracking-[0.0625rem] uppercase text-[hsl(var(--color-icon-n0-color-icon-primary))]">
                 {section?.title}
               </h3>
               <div className="space-y-1">
@@ -447,14 +572,14 @@ export function SettingsDrawer({
                         handleItemClick(item?.id as SettingsMenuItemId)
                       }
                       className={cn(
-                        "w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                        "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
                         isSelected
                           ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
-                          : "text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]",
+                          : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]",
                       )}
                     >
-                      <item.icon className="w-4 h-4" />
-                      <span className="text-sm font-medium">{item?.label}</span>
+                      <item.icon className={cn("w-4 h-4", isSelected ? "text-[var(--n0-text-primary)]" : "text-[var(--n0-text-secondary)]")} />
+                      <span className="flex-1 min-w-0 truncate whitespace-nowrap text-sm font-medium">{item?.label}</span>
                     </button>
                   );
                 })}
@@ -467,42 +592,41 @@ export function SettingsDrawer({
 
   return (
     <Drawer open={open} onOpenChange={handleDrawerOpenChange}>
-      <DrawerContent className="h-[88vh] max-h-[88vh] bg-white rounded-t-[24px] [&_.fixed.bottom-0]:border-0 [&_.fixed.bottom-0_button]:rounded-full">
-        <DrawerHeader className="border-b border-[#E7EDF5] pb-3">
-          <div className="flex items-center gap-1.5 min-w-0">
-            {(currentView !== "menu" || (isMobile && onBackToProfile)) && (
+      <DrawerContent className="h-[80vh] max-h-[80vh] bg-[var(--n0-white)] rounded-t-[24px] [&_.fixed.bottom-0]:border-0 [&_.fixed.bottom-0_button]:rounded-full">
+        <DrawerHeader className="border-b border-[var(--n0-border-primary)] pb-3">
+          <div className="relative flex min-h-8 items-center">
+            {(currentView !== "menu" || (isMobile && onBackToProfile)) ? (
               <button
                 onClick={handleBack}
-                className="p-2 hover:bg-[var(--n0-bg-hover)] rounded-lg transition-colors -ml-2 flex-shrink-0"
+                className="inline-flex items-center gap-1 rounded-lg px-1 py-1 text-sm text-[var(--n0-text-primary)]"
                 aria-label="Go back"
               >
-                <ArrowLeft className="w-5 h-5 text-[var(--n0-text-primary)]" />
+                <ArrowLeft className="h-4 w-4 text-[var(--n0-text-primary)]" />
+                {getTitle() !== "Settings" && <span>Settings</span>}
               </button>
+            ) : (
+              <div className="w-[72px]" />
             )}
-            <div className="flex min-w-0 items-center gap-2">
-              {isSubPage ? (
-                <>
-                  <span className="shrink-0 text-sm text-[var(--n0-text-secondary)]">
-                    Settings
-                  </span>
-                  <DrawerTitle className="truncate text-lg font-semibold text-[var(--n0-text-primary)]">
-                    {subPageTitle}
-                  </DrawerTitle>
-                </>
-              ) : (
-                <DrawerTitle className="text-lg font-semibold text-[var(--n0-text-primary)]">
-                  {getTitle()}
-                </DrawerTitle>
-              )}
-            </div>
+
+            <DrawerTitle className="absolute left-1/2 -translate-x-1/2 truncate text-lg font-semibold text-[var(--n0-text-primary)]">
+              {getTitle()}
+            </DrawerTitle>
           </div>
         </DrawerHeader>
 
-        <div className="overflow-y-auto flex-1 pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
+        <div
+          onScroll={handleScroll}
+          className={cn(
+            "settings-scrollbar overflow-y-auto flex-1 pt-2",
+            isScrollActive && "is-scrolling"
+          )}
+        >
           {renderContent()}
         </div>
       </DrawerContent>
     </Drawer>
   );
 }
+
+
 
