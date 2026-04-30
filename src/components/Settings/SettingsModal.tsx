@@ -9,17 +9,24 @@ import { useRef, useState } from "react";
 import { useEffect } from "react";
 import { X } from "lucide-react";
 import { DialogTitle } from "@radix-ui/react-dialog";
+import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { appErrorMessage } from "@/lib/errors/app-error";
 import { useUserStore } from "@/stores/user.store";
-import { mergeWorkspaceDetails } from "@/components/Workspace/workspace-utils";
+import {
+  mergeWorkspaceDetails,
+  toWorkspaceUiModel,
+} from "@/components/Workspace/workspace-utils";
+import { useWorkspaceStore } from "@/stores/workspace.store";
 
 interface SettingsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialSelectedItemId?: SettingsMenuItemId;
   allowProjectKnowledge?: boolean;
+  hasProjectContext?: boolean;
+  workspaceListMode?: "all" | "selected-only";
 }
 
 export function SettingsModal({
@@ -27,31 +34,61 @@ export function SettingsModal({
   onOpenChange,
   initialSelectedItemId,
   allowProjectKnowledge = false,
+  hasProjectContext = true,
+  workspaceListMode = "all"
 }: SettingsModalProps) {
-  const DEFAULT_TAB: SettingsMenuItemId = "workspace-knowledge";
+ 
   const [selectedItemId, setSelectedItemId] = useState<
     SettingsMenuItemId | "workspace" | undefined
-  >(DEFAULT_TAB);
+  >();
   const [selectedWorkspace, setSelectedWorkspace] = useState<
     Workspace | undefined
   >();
   const userId = useUserStore((state) => state.userId);
+  const { workspaces, currentWorkspaceId } = useWorkspaceStore();
   const latestWorkspaceRequestIdRef = useRef(0);
+  const workspaceList: Workspace[] = workspaces.map((workspace, index) =>
+    toWorkspaceUiModel(workspace, index, userId)
+  );
 
   useEffect(() => {
     if (!open) return;
 
-    let nextSelection: SettingsMenuItemId | "workspace" = DEFAULT_TAB;
+    const defaultWorkspace =
+      workspaceList.find((workspace) => workspace.id === currentWorkspaceId) ??
+      workspaceList[0];
+
+    let nextSelection: SettingsMenuItemId | "workspace" = defaultWorkspace
+      ? "workspace"
+      : "workspace-knowledge";
     if (initialSelectedItemId) {
-      nextSelection =
+      const nextSelection =
         !allowProjectKnowledge && initialSelectedItemId === "project-knowledge"
           ? "workspace-knowledge"
           : initialSelectedItemId;
+      setSelectedItemId(nextSelection);
+      setSelectedWorkspace(undefined);
+      return;
     }
 
+    // if (defaultWorkspace) {
+    //   const workspaceUi = toWorkspaceUiModel(defaultWorkspace, 0, userId);
+    //   setSelectedWorkspace(workspaceUi);
+    //   setSelectedItemId("workspace");
+    //   return;
+    // }
+
     setSelectedItemId(nextSelection);
-    setSelectedWorkspace(undefined);
-  }, [allowProjectKnowledge, initialSelectedItemId, open]);
+    setSelectedWorkspace(nextSelection === "workspace" ? defaultWorkspace : undefined);
+  }, [
+    allowProjectKnowledge,
+    currentWorkspaceId,
+    initialSelectedItemId,
+    open,
+    userId,
+    workspaces,
+    workspaceList,
+  ]);
 
   const handleItemSelect = (itemId: SettingsMenuItemId) => {
     setSelectedItemId(itemId);
@@ -107,13 +144,16 @@ export function SettingsModal({
         </DialogTitle>
         {/* Close button only, no title */}
         <div className="absolute top-4 right-7 z-30">
-          <button
+          <Button
+            type="button"
+            variant="tertiary"
+            size="icon-md"
             onClick={() => onOpenChange(false)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#192028] transition-colors hover:bg-[var(--n0-bg-hover)]"
+            className="text-[var(--n0-text-primary)]"
             aria-label="Close settings"
           >
             <X className="w-5 h-5 text-[var(--n0-text-primary)]" />
-          </button>
+          </Button>
         </div>
 
         <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -123,6 +163,8 @@ export function SettingsModal({
             onItemSelect={handleItemSelect}
             onWorkspaceSelect={handleWorkspaceSidebarSelect}
             allowProjectKnowledge={allowProjectKnowledge}
+            hasProjectContext={hasProjectContext}
+            workspaceListMode={workspaceListMode}
           />
           <div className="flex-1 min-h-0 overflow-hidden">
             <SettingsContent

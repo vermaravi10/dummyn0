@@ -509,7 +509,9 @@ export function DesktopPlaygroundHeader({
       return list;
     }
     return list.map((entry) =>
-      entry.id === activeProjectId ? { ...entry, name: streamResolvedName } : entry,
+      entry.id === activeProjectId
+        ? { ...entry, name: streamResolvedName }
+        : entry,
     );
   }, [
     workspaceProjects,
@@ -804,7 +806,7 @@ export function DesktopPlaygroundHeader({
 
   return (
     <header
-      className="h-14 flex-shrink-0 px-4 grid grid-cols-[380px_1fr_auto] items-center gap-4 border border-[var(--Buttons-lg-buttonGlass-border,#c6d0d8)]"
+      className="h-14 flex-shrink-0 px-4 grid grid-cols-[380px_1fr_auto] items-center gap-4 border]"
       style={{
         background:
           "var(--button-Glassbg-low-opacity, rgba(255, 255, 255, 0.60))",

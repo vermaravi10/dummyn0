@@ -100,6 +100,20 @@ function resolveAlias(value, swatchMap, tokenData, depth = 0) {
     }
   }
 
+  // Component Theme Engine  e.g. {Component Theme Engine .Semantics.text.text-default}
+  if (key.startsWith('Component Theme Engine .')) {
+    const parts = key.replace('Component Theme Engine .', '').split('.');
+    let node = tokenData['Component Theme Engine '];
+    for (const p of parts) node = node?.[p];
+    if (node?.['$value']) {
+      const v = node['$value'];
+      if (typeof v === 'object' && v['Light']) {
+        return resolveAlias(v['Light'], swatchMap, tokenData, depth + 1);
+      }
+      return resolveAlias(v, swatchMap, tokenData, depth + 1);
+    }
+  }
+
   return value; // unresolvable — return as-is
 }
 
@@ -138,6 +152,75 @@ function extractTokens(obj, swatchMap, tokenData, path = []) {
   for (const [key, val] of Object.entries(obj)) {
     if (key.startsWith('$')) continue;
     results.push(...extractTokens(val, swatchMap, tokenData, [...path, key]));
+  }
+  return results;
+}
+
+function hasButtonModes(value) {
+  if (!value || typeof value !== 'object') return false;
+  const keys = Object.keys(value);
+  return (
+    keys.includes('Primary') ||
+    keys.includes('Secondary') ||
+    keys.includes('Tertiary')
+  );
+}
+
+function extractButtonTokensWithVariants(obj, swatchMap, tokenData, path = []) {
+  const results = [];
+  if (typeof obj !== 'object' || obj === null) return results;
+
+  if ('$value' in obj) {
+    const value = obj['$value'];
+    const type = obj['$type'] ?? 'unknown';
+
+    // Component button tokens are mode-split (Primary/Secondary/Tertiary).
+    // Emit explicit variant-prefixed tokens to avoid key collisions.
+    if (hasButtonModes(value)) {
+      const darkResolved = value.Dark
+        ? resolveAlias(value.Dark, swatchMap, tokenData)
+        : null;
+
+      for (const variant of ['Primary', 'Secondary', 'Tertiary']) {
+        if (!value[variant]) continue;
+        const lightResolved = resolveAlias(value[variant], swatchMap, tokenData);
+        results.push({
+          path: [variant.toLowerCase(), ...path],
+          type,
+          light: lightResolved,
+          dark: darkResolved ?? lightResolved,
+          description: obj['$description'] ?? null,
+        });
+      }
+
+      // Backward compatibility: preserve unprefixed token as Primary mode.
+      if (value.Primary) {
+        const primaryResolved = resolveAlias(value.Primary, swatchMap, tokenData);
+        results.push({
+          path,
+          type,
+          light: primaryResolved,
+          dark: darkResolved ?? primaryResolved,
+          description: obj['$description'] ?? null,
+        });
+      }
+      return results;
+    }
+
+    const { light, dark } = resolveModes(value, swatchMap, tokenData);
+    results.push({
+      path,
+      type,
+      light,
+      dark,
+      description: obj['$description'] ?? null,
+    });
+    return results;
+  }
+
+  for (const [key, val] of Object.entries(obj)) {
+    if (key.startsWith('$')) continue;
+    results.push(...extractButtonTokensWithVariants(val, swatchMap, tokenData, [...path, key]));
   }
   return results;
 }
@@ -181,6 +264,19 @@ function buildDevTokens(data, swatchMap) {
     if (t.type !== 'color') continue;
     const cssVar = pathToCssVar(t.path);
     semantics[cssVar] = { light: t.light, dark: t.dark };
+  }
+
+  // Component tokens: buttons (color + sizing/state values)
+  const buttonTokens = {};
+  const componentButtons = data['Component Tokens ']?.['buttons'] ?? {};
+  const extractedButtonTokens = extractButtonTokensWithVariants(componentButtons, swatchMap, data);
+  for (const t of extractedButtonTokens) {
+    const cssVar = pathToCssVar(['buttons', ...t.path]);
+    buttonTokens[cssVar] = {
+      type: t.type ?? 'unknown',
+      light: t.light,
+      dark: t.dark,
+    };
   }
 
   // ── Font families ──
@@ -234,6 +330,9 @@ function buildDevTokens(data, swatchMap) {
     color: {
       palette,
       semantic: semantics,
+    },
+    component: {
+      buttons: buttonTokens,
     },
     font: {
       family: fonts,

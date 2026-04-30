@@ -18,6 +18,7 @@ export type WorkspaceDetailsSaveData = WorkspaceFormData & {
 interface WorkspaceDetailsProps {
   workspace: Workspace;
   onSave?: (data: WorkspaceDetailsSaveData) => Promise<boolean> | boolean;
+  onAvatarUpload?: (file: File) => Promise<boolean> | boolean;
   onLeave?: () => void;
   onDelete?: () => void;
 }
@@ -25,6 +26,7 @@ interface WorkspaceDetailsProps {
 export function WorkspaceDetails({
   workspace,
   onSave,
+  onAvatarUpload,
   onLeave,
   onDelete,
 }: WorkspaceDetailsProps) {
@@ -84,10 +86,9 @@ export function WorkspaceDetails({
   const hasChanges = useMemo(() => {
     return (
       formData.name !== originalData.name ||
-      formData.description !== originalData.description ||
-      Boolean(selectedAvatarFile)
+      formData.description !== originalData.description
     );
-  }, [formData, originalData, selectedAvatarFile]);
+  }, [formData, originalData]);
 
   const handleCancel = () => {
     setFormData(originalData);
@@ -104,7 +105,7 @@ export function WorkspaceDetails({
     try {
       const didSave = await onSave({
         ...formData,
-        avatarFile: selectedAvatarFile,
+        avatarFile: null,
       });
       if (didSave === false) return;
       setSelectedAvatarFile(null);
@@ -168,13 +169,35 @@ export function WorkspaceDetails({
 
   const setAvatarFile = (file: File) => {
     if (!validateFile(file)) return;
+    const nextPreview = URL.createObjectURL(file);
     setSelectedAvatarFile(file);
     setAvatarPreviewUrl((previous) => {
-      if (previous) {
-        URL.revokeObjectURL(previous);
-      }
-      return URL.createObjectURL(file);
+      if (previous) URL.revokeObjectURL(previous);
+      return nextPreview;
     });
+
+    if (!onAvatarUpload || isSaving) return;
+
+    setIsSaving(true);
+    void Promise.resolve(onAvatarUpload(file))
+      .then((didUpload) => {
+        if (didUpload === false) {
+          setSelectedAvatarFile(null);
+          setAvatarPreviewUrl((previous) => {
+            if (previous) URL.revokeObjectURL(previous);
+            return null;
+          });
+          return;
+        }
+        setSelectedAvatarFile(null);
+        setAvatarPreviewUrl((previous) => {
+          if (previous) URL.revokeObjectURL(previous);
+          return null;
+        });
+      })
+      .finally(() => {
+        setIsSaving(false);
+      });
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -230,92 +253,102 @@ export function WorkspaceDetails({
 
   return (
     <div className="flex min-h-full flex-col">
-      <div className="space-y-4 flex-1">
+      <div className={cn("space-y-4 flex-1", hasChanges && "pb-24")}>
         <h1 className="text-lg font-semibold text-[var(--n0-text-primary)]">Workspace</h1>
 
         <div className="flex justify-start">
-          <div
-            className={cn(
-              "relative w-12 h-12 rounded-lg cursor-pointer",
-              isDraggingOver &&
-                "ring-2 ring-[#722F37] ring-offset-2 scale-105 transition-all duration-150"
-            )}
-            onMouseEnter={() => setIsHoveringIcon(true)}
-            onMouseLeave={() => {
-              setIsHoveringIcon(false);
-              setIsDraggingOver(false);
-            }}
-            onClick={handleIconClick}
-            onDragEnter={handleDragEnter}
-            onDragLeave={handleDragLeave}
-            onDragOver={handleDragOver}
-            onDrop={handleDrop}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if ((e.key === "Enter" || e.key === " ") && !isSaving) {
-                e.preventDefault();
-                handleIconClick();
-              }
-            }}
-            aria-label="Upload workspace icon"
-          >
+          <div className="inline-flex flex-col items-start gap-2">
             <div
               className={cn(
-                "w-full h-full rounded-lg flex items-center justify-center text-white font-medium text-xl overflow-hidden",
-                isHoveringIcon && "blur-sm opacity-60 transition-all duration-150",
-                !isHoveringIcon && "transition-none"
+                "relative w-12 h-12 rounded-lg cursor-pointer",
+                isDraggingOver &&
+                  "ring-2 ring-[#722F37] ring-offset-2 scale-105 transition-all duration-150"
               )}
-              style={{
-                backgroundColor: shouldShowImage ? "transparent" : workspace.iconColor,
+              onMouseEnter={() => setIsHoveringIcon(true)}
+              onMouseLeave={() => {
+                setIsHoveringIcon(false);
+                setIsDraggingOver(false);
               }}
+              onClick={handleIconClick}
+              onDragEnter={handleDragEnter}
+              onDragLeave={handleDragLeave}
+              onDragOver={handleDragOver}
+              onDrop={handleDrop}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if ((e.key === "Enter" || e.key === " ") && !isSaving) {
+                  e.preventDefault();
+                  handleIconClick();
+                }
+              }}
+              aria-label="Upload workspace icon"
             >
-              {shouldShowImage ? (
-                <img
-                  key={`${workspace.id}:${avatarRenderNonce}`}
-                  src={displayedIconUrl ?? undefined}
-                  alt={`${workspace.name} icon`}
-                  className="w-full h-full object-cover"
-                  onLoad={() => setHasAvatarLoadError(false)}
-                  onError={() => {
-                    if (avatarPreviewUrl) {
+              <div
+                className={cn(
+                  "w-full h-full rounded-lg flex items-center justify-center text-white font-medium text-xl overflow-hidden",
+                  isHoveringIcon && "blur-sm opacity-60 transition-all duration-150",
+                  !isHoveringIcon && "transition-none"
+                )}
+                style={{
+                  backgroundColor: shouldShowImage ? "transparent" : workspace.iconColor,
+                }}
+              >
+                {shouldShowImage ? (
+                  <img
+                    key={`${workspace.id}:${avatarRenderNonce}`}
+                    src={displayedIconUrl ?? undefined}
+                    alt={`${workspace.name} icon`}
+                    className="w-full h-full object-cover"
+                    onLoad={() => setHasAvatarLoadError(false)}
+                    onError={() => {
+                      if (avatarPreviewUrl) {
+                        setHasAvatarLoadError(true);
+                        return;
+                      }
+
+                      if (retryTimerRef.current) {
+                        clearTimeout(retryTimerRef.current);
+                        retryTimerRef.current = null;
+                      }
+
                       setHasAvatarLoadError(true);
-                      return;
-                    }
+                    }}
+                  />
+                ) : (
+                  workspace.icon
+                )}
+              </div>
 
-                    if (retryTimerRef.current) {
-                      clearTimeout(retryTimerRef.current);
-                      retryTimerRef.current = null;
-                    }
-
-                    setHasAvatarLoadError(true);
-                  }}
-                />
-              ) : (
-                workspace.icon
+              {(isHoveringIcon || isDraggingOver) && !isSaving && (
+                <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-[#722F37] z-10 transition-opacity duration-100">
+                  <Upload className="w-5 h-5 text-white stroke-[2.5]" />
+                </div>
               )}
+
+              {isSaving && (
+                <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-[#722F37] z-10">
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                </div>
+              )}
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+                disabled={isSaving}
+              />
             </div>
-
-            {(isHoveringIcon || isDraggingOver) && !isSaving && (
-              <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-[#722F37] z-10 transition-opacity duration-100">
-                <Upload className="w-5 h-5 text-white stroke-[2.5]" />
-              </div>
-            )}
-
-            {isSaving && (
-              <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-[#722F37] z-10">
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              </div>
-            )}
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileChange}
-              className="hidden"
+            <button
+              type="button"
+              onClick={handleIconClick}
+              className="md:hidden text-sm font-medium leading-[1.25] text-[hsl(var(--color-states-active-n0-color-active))]"
               disabled={isSaving}
-            />
+            >
+              Upload
+            </button>
           </div>
         </div>
 
@@ -327,11 +360,11 @@ export function WorkspaceDetails({
         />
 
         <Separator />
-        <div className="space-y-2 flex gap-4 justify-between">
+        <div className="space-y-2 flex gap-4 justify-between items-start">
           <div className="flex flex-col gap-2 justify-center items-start">
-            <h3 className="text-xs font-semibold text-[var(--n0-text-primary)]">
-              Leave Workspace
-            </h3>
+              <h3 className="text-base font-medium text-[var(--n0-text-primary)]">
+                Leave Workspace
+              </h3>
             <p className="text-xs text-[var(--n0-text-secondary)]">
               Transfer ownership to leave the workspace, as you are the sole
               owner.
@@ -339,10 +372,9 @@ export function WorkspaceDetails({
           </div>
           <div>
             <Button
-              variant="outline"
+              variant="secondary"
               onClick={handleLeave}
-              size={"sm"}
-              className="border-[var(--n0-border-primary)] bg-white hover:bg-[var(--n0-bg-hover)]"
+              className="h-11 min-w-[186px] rounded-full border-[var(--n0-border-primary)] bg-[var(--n0-white)] text-[var(--n0-text-primary)]"
             >
               Leave Workspace
             </Button>
@@ -350,9 +382,9 @@ export function WorkspaceDetails({
         </div>
 
         {workspace.isOwner && (
-          <div className="space-y-2 gap-4 flex justify-between">
+          <div className="space-y-2 gap-4 flex justify-between items-start">
             <div className="flex flex-col gap-2 justify-center items-start">
-              <h3 className="text-xs font-semibold text-[var(--n0-text-primary)]">
+              <h3 className="text-base font-medium text-[var(--n0-text-primary)]">
                 Delete Workspace
               </h3>
               <p className="text-xs text-[var(--n0-text-secondary)]">
@@ -363,9 +395,8 @@ export function WorkspaceDetails({
             <div>
               <Button
                 variant="delete"
-                size={"sm"}
                 onClick={handleDelete}
-                className="w-[142px] border-[var(--n0-border-danger)] text-[var(--n0-text-danger)] bg-white hover:bg-[var(--n0-bg-hover)]"
+                className="h-11 min-w-[186px] rounded-full border-[var(--n0-border-danger)] text-[var(--n0-text-danger)] bg-[var(--n0-white)] hover:bg-[var(--n0-white)]"
               >
                 Delete Workspace
               </Button>
@@ -390,26 +421,12 @@ export function WorkspaceDetails({
       />
 
       {hasChanges && (
-        <>
-          <div className="flex fixed border rounded-t-lg bottom-0 items-center justify-center left-0 right-0 bg-[white] md:hidden gap-3 p-4">
-            <Button variant="secondary" className="w-full" onClick={handleCancel}>
-              Cancel
-            </Button>
-            <Button
-              variant="default"
-              onClick={handleUpdate}
-              className="w-full"
-              disabled={isSaving}
-            >
-              Update
-            </Button>
-          </div>
-
-          <div className="hidden md:flex gap-3 pt-12 justify-end mb-[20px]">
+        <div className="sticky bottom-0 z-20 mt-6 border-t border-[var(--n0-border-primary)] bg-[var(--n0-white)] px-0 py-4 relative after:content-[''] after:absolute after:left-0 after:right-0 after:-bottom-6 after:h-6 after:bg-[var(--n0-white)]">
+          <div className="flex w-full items-center justify-end gap-3">
             <Button
               variant="secondary"
               onClick={handleCancel}
-              className="border-[var(--n0-border-primary)] bg-white hover:bg-[var(--n0-bg-hover)]"
+              className="h-11 min-w-[96px] rounded-full border-[var(--n0-border-primary)] bg-[var(--n0-white)] text-[var(--n0-text-primary)]"
               disabled={isSaving}
             >
               Cancel
@@ -417,13 +434,13 @@ export function WorkspaceDetails({
             <Button
               variant="default"
               onClick={handleUpdate}
-              className="bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] text-white"
+              className="h-11 min-w-[110px] rounded-full bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] text-white shadow-[inset_0_4px_4px_rgba(32,46,60,0.70)]"
               disabled={isSaving}
             >
               Update
             </Button>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

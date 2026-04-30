@@ -13,6 +13,7 @@ import {
   NavigationItemContainer,
   MobileMenuOverlay,
   MobileMenuContainer,
+  ProgressiveBlurContainer,
 } from "./style";
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
@@ -164,12 +165,12 @@ export function Header() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const handleAuthOpen = (event: Event) => {
-      const {detail} = (event as CustomEvent<{ mode?: "login" | "signup" }>);
+      const { detail } = event as CustomEvent<{ mode?: "login" | "signup" }>;
       setMode(detail?.mode ?? "login");
       setauthModalOpen(true);
     };
     return sessionBoundary.events.addAuthOpenListener(
-      handleAuthOpen as EventListener
+      handleAuthOpen as EventListener,
     );
   }, []);
 
@@ -185,7 +186,10 @@ export function Header() {
         const onboarding = await auth.getOnboardingCurrent();
         const onboardingStatus = onboarding?.data?.session?.status;
         const path = window.location.pathname;
-        if (onboardingStatus === "completed" || onboardingStatus === "skipped") {
+        if (
+          onboardingStatus === "completed" ||
+          onboardingStatus === "skipped"
+        ) {
           if (path === "/on-boarding") {
             router.replace("/");
           }
@@ -207,8 +211,11 @@ export function Header() {
         try {
           const payload = JSON.parse(
             atob(
-              synced.accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")
-            )
+              synced.accessToken
+                .split(".")[1]
+                .replace(/-/g, "+")
+                .replace(/_/g, "/"),
+            ),
           );
           const fullName =
             payload?.user_metadata?.full_name ||
@@ -233,7 +240,7 @@ export function Header() {
         window.history.replaceState(
           null,
           "",
-          window.location.pathname + window.location.search
+          window.location.pathname + window.location.search,
         );
         oauthGateRan.current = false;
         void runProfileGate(true);
@@ -261,10 +268,16 @@ export function Header() {
             (payload.user_metadata as { email?: string } | undefined)?.email ??
             email;
           name =
-            (payload.user_metadata as { full_name?: string; name?: string } | undefined)
-              ?.full_name ??
-            (payload.user_metadata as { full_name?: string; name?: string } | undefined)
-              ?.name ??
+            (
+              payload.user_metadata as
+                | { full_name?: string; name?: string }
+                | undefined
+            )?.full_name ??
+            (
+              payload.user_metadata as
+                | { full_name?: string; name?: string }
+                | undefined
+            )?.name ??
             (payload.full_name as string | undefined) ??
             (payload.name as string | undefined) ??
             name;
@@ -311,7 +324,7 @@ export function Header() {
       void runProfileGate();
     };
     return sessionBoundary.events.addAuthChangedListener(
-      handleAuthChanged as EventListener
+      handleAuthChanged as EventListener,
     );
   }, []);
 
@@ -330,10 +343,23 @@ export function Header() {
 
   return (
     <CustomHeader className={isHeaderScrolled ? "is-scrolled" : ""}>
+      {/* Progressive blur backdrop — stacked layers with increasing blur
+          strength and gradient masks. Sits behind the header content and
+          fades in once the page has scrolled. */}
+      <ProgressiveBlurContainer aria-hidden="true">
+        <div className="blur-layer" />
+        <div className="blur-layer" />
+        <div className="blur-layer" />
+        <div className="blur-layer" />
+        <div className="blur-layer" />
+        <div className="blur-layer" />
+        <div className="gradient-overlay" />
+      </ProgressiveBlurContainer>
+
       {/* Mobile Menu Button — glass pill (circular) to match design */}
       <button
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        className="home-pill md:hidden !p-0 h-10 w-10 shrink-0"
+        className=" md:hidden !p-0 h-10 w-10 shrink-0"
         aria-label="Menu"
       >
         <Menu className="h-5 w-5 text-[var(--n0-text-primary)]" />
@@ -345,7 +371,7 @@ export function Header() {
         width={53.619}
         height={34.869}
         alt="Yotta logo"
-        className="hidden h-auto w-auto md:block md:justify-self-start"
+        className=" h-auto w-auto md:block md:justify-self-start"
         loading="eager"
       />
 
@@ -372,9 +398,21 @@ export function Header() {
       <NavigationButton>
         {userLoggedIn ? (
           <>
-            <div className="flex items-center gap-2 justify-center">
-              <Gift />
-              <Bell />
+            <div className="flex items-center gap-6 justify-center">
+              <button
+                type="button"
+                aria-label="Gifts"
+                className="flex items-center justify-center px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors"
+              >
+                <Gift />
+              </button>
+              <button
+                type="button"
+                aria-label="Notifications"
+                className="flex items-center justify-center px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors"
+              >
+                <Bell />
+              </button>
               <ProfileMenu
                 user={profile ?? fallbackProfile}
                 workspaceReady={workspaceHasHydrated}
@@ -407,16 +445,17 @@ export function Header() {
             >
               Log In
             </button>
-            <button
-              type="button"
+            <Button
+              size="default"
+              variant="primary"
               onClick={() => {
                 setMode("signup");
                 setauthModalOpen(true);
               }}
-              className="inline-flex items-center justify-center h-10 px-5 rounded-full bg-[#0E1C29] text-white text-sm font-medium whitespace-nowrap transition-colors hover:bg-[#1F2D3A]"
+              // className="inline-flex items-center justify-center h-10 gap-2 rounded-[var(--n0-btn-radius-lg)] px-[var(--n0-btn-px-md)] bg-[var(--n0-btn-primary-bg)] text-[var(--n0-btn-primary-text)] text-sm font-medium whitespace-nowrap transition-colors hover:bg-[var(--n0-btn-primary-bg-hover)] active:bg-[var(--n0-btn-primary-bg-active)]"
             >
               Get Started
-            </button>
+            </Button>
           </>
         )}
       </NavigationButton>
@@ -424,8 +463,11 @@ export function Header() {
       {/* Mobile Menu Overlay */}
       {mobileMenuOpen && (
         <>
-          <MobileMenuOverlay onClick={() => setMobileMenuOpen(false)} />
-          <MobileMenuContainer>
+          <MobileMenuOverlay
+            data-menu-layer="true"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <MobileMenuContainer data-menu-layer="true">
             <div className="flex justify-between items-center pb-4 border-b border-[var(--n0-border-secondary)]">
               <Image
                 src={assetPath("/assets/YottaLogo.svg")}
@@ -498,9 +540,21 @@ export function Header() {
                   </Button>
                 </>
               ) : (
-                <div className="flex items-center gap-2 justify-center">
-                  <Gift />
-                  <Bell />
+                <div className="flex items-center gap-6 justify-center">
+                  <button
+                    type="button"
+                    aria-label="Gifts"
+                    className="flex items-center justify-center px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors"
+                  >
+                    <Gift />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Notifications"
+                    className="flex items-center justify-center px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors"
+                  >
+                    <Bell />
+                  </button>
                   <ProfileMenu
                     user={profile ?? fallbackProfile}
                     workspaceReady={workspaceHasHydrated}
@@ -545,10 +599,14 @@ export function Header() {
       <SettingsModal
         open={settingsModalOpen}
         onOpenChange={setSettingsModalOpen}
+        hasProjectContext={false}
+        workspaceListMode="all"
       />
       <SettingsDrawer
         open={settingsDrawerOpen}
         onOpenChange={setSettingsDrawerOpen}
+        hasProjectContext={false}
+        workspaceListMode="all"
       />
 
       {/* Create Workspace Modal */}
@@ -560,12 +618,16 @@ export function Header() {
             name: workspaceName,
           });
           if (!createResult.ok) {
-            notify.error(appErrorMessage(createResult.error, { scope: "workspace" }));
+            notify.error(
+              appErrorMessage(createResult.error, { scope: "workspace" }),
+            );
             return;
           }
           const refreshed = await loadWorkspaces();
           if (!refreshed) {
-            notify.error("Workspace created, but failed to refresh workspace list.");
+            notify.error(
+              "Workspace created, but failed to refresh workspace list.",
+            );
             return;
           }
           notifyKey("workspace.create.success");
@@ -575,4 +637,3 @@ export function Header() {
     </CustomHeader>
   );
 }
-

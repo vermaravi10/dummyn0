@@ -67,6 +67,8 @@ const PLATFORM_VALUE_TO_LABEL: Record<string, string> = {
 const PROJECT_TYPE_OPTIONS = ["Personal", "Work", "Just Exploring"];
 const NAME_ALLOWED_PATTERN = /^[A-Za-z\s]+$/;
 const MAX_NAME_LENGTH = 100;
+const MIN_NAME_LENGTH = 5;
+const MAX_PLATFORM_SELECTIONS = 5;
 const PROJECT_INTENT_TO_LABEL: Record<string, string> = {
   personal: "Personal",
   work: "Work",
@@ -81,6 +83,28 @@ const PROJECT_LABEL_TO_INTENT: Record<string, string> = {
 
 const toStringArray = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+
+const getNameValidationMessage = (rawName: string): string => {
+  const normalizedName = rawName.trim();
+
+  if (!normalizedName) {
+    return "This field cannot be empty. Please enter your name.";
+  }
+  if (!NAME_ALLOWED_PATTERN.test(normalizedName)) {
+    return "Name can only include letters and spaces.";
+  }
+  if (normalizedName.length < MIN_NAME_LENGTH) {
+    return `Name must be at least ${MIN_NAME_LENGTH} characters.`;
+  }
+  if (normalizedName.length > MAX_NAME_LENGTH) {
+    return `Name cannot exceed ${MAX_NAME_LENGTH} characters.`;
+  }
+  if (normalizedName.split(/\s+/).length < 2) {
+    return "Please enter your full name.";
+  }
+
+  return "";
+};
 
 function ErrorText({ message }: { message: string }) {
   return (
@@ -103,8 +127,8 @@ function OnboardingFormSection({
   onToggleProjectType,
 }: OnboardingFormSectionProps) {
   return (
-    <div className="mt-7 space-y-6 md:mt-8 md:space-y-5">
-      <div className="space-y-2">
+    <div className="mt-6 space-y-6 md:mt-6 md:space-y-6">
+      <div className="space-y-2.5">
         <label htmlFor={nameId} className="block text-[16px] leading-[1.25] font-medium md:text-[15px]">
           What is your name?
         </label>
@@ -114,16 +138,16 @@ function OnboardingFormSection({
           value={formData.name}
           onChange={onNameChange}
           placeholder="Enter Name"
-          className={`h-10 rounded-[12px] border bg-white px-[14px] py-[10px] text-[16px] leading-[1.45] shadow-none md:h-[36px] md:text-[15px] ${
+          className={`h-10 rounded-[12px] border bg-white px-[14px] py-[10px] text-[16px] leading-[1.45] shadow-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 md:h-[36px] md:text-[15px] ${
             nameError
-              ? "border-[var(--n0-text-danger)] focus-visible:ring-[var(--n0-text-danger)]"
-              : "border-[#E8E9EA] focus-visible:ring-[#C6D0D8]"
+              ? "border-[var(--n0-text-danger)] focus:border-[var(--n0-text-danger)] focus-visible:border-[var(--n0-text-danger)]"
+              : "border-[var(--n0-border-primary)] focus:border-[var(--n0-input-border-active)] focus-visible:border-[var(--n0-input-border-active)]"
           }`}
         />
         {nameError && nameErrorMessage && <ErrorText message={nameErrorMessage} />}
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <label className="block text-[16px] leading-[1.25] font-medium md:text-[15px]">
           What type of platform do you want to create?
         </label>
@@ -144,7 +168,7 @@ function OnboardingFormSection({
         {platformError && <ErrorText message={platformError} />}
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <label className="block text-[16px] leading-[1.25] font-medium md:text-[15px]">
           What type of project your are building?
         </label>
@@ -344,21 +368,21 @@ export function OnBoarding() {
       : sanitizedValue;
 
     setFormData((prev) => ({ ...prev, name: nextValue }));
-
-    if (exceedsMaxLength) {
-      setNameError(true);
-      setNameErrorMessage(`Name cannot exceed ${MAX_NAME_LENGTH} characters.`);
-      return;
-    }
-
-    setNameError(false);
-    setNameErrorMessage("");
+    const validationMessage = exceedsMaxLength
+      ? `Name cannot exceed ${MAX_NAME_LENGTH} characters.`
+      : getNameValidationMessage(nextValue);
+    setNameError(Boolean(validationMessage));
+    setNameErrorMessage(validationMessage);
   };
 
   const handlePlatformTypeToggle = (platform: string) => {
     setPlatformError("");
     setFormData((prev) => {
       const isSelected = prev.platformTypes.includes(platform);
+      if (!isSelected && prev.platformTypes.length >= MAX_PLATFORM_SELECTIONS) {
+        setPlatformError(`You can select up to ${MAX_PLATFORM_SELECTIONS} platform types.`);
+        return prev;
+      }
       return {
         ...prev,
         platformTypes: isSelected
@@ -391,36 +415,13 @@ export function OnBoarding() {
     setProjectTypeError("");
 
     const normalizedName = formData.name.trim();
-
-    if (!normalizedName) {
-      console.warn("[onboarding] validation failed: name is empty");
-      setNameError(true);
-      setNameErrorMessage("This field cannot be empty. Please enter your name.");
-      return;
-    }
-
-    if (!NAME_ALLOWED_PATTERN.test(normalizedName)) {
-      console.warn("[onboarding] validation failed: invalid characters in name", {
+    const nameValidationMessage = getNameValidationMessage(formData.name);
+    if (nameValidationMessage) {
+      console.warn("[onboarding] validation failed: invalid name", {
         name: formData.name,
       });
       setNameError(true);
-      setNameErrorMessage("Name can only include letters and spaces.");
-      return;
-    }
-
-    if (normalizedName.length > MAX_NAME_LENGTH) {
-      setNameError(true);
-      setNameErrorMessage(`Name cannot exceed ${MAX_NAME_LENGTH} characters.`);
-      return;
-    }
-
-    const nameParts = normalizedName.split(/\s+/);
-    if (nameParts.length < 2) {
-      console.warn("[onboarding] validation failed: full name required", {
-        name: formData.name,
-      });
-      setNameError(true);
-      setNameErrorMessage("Please enter your full name.");
+      setNameErrorMessage(nameValidationMessage);
       return;
     }
 
@@ -510,9 +511,9 @@ export function OnBoarding() {
   return (
     <div className="n0-auth-shell h-[100dvh] overflow-hidden text-[#192028] font-[var(--font-family-base)]">
       <div className="hidden h-full p-4 md:block">
-        <AppBackground className="overflow-y-auto">
+        <AppBackground className="onboarding-scrollbar overflow-y-auto">
           <div className="mx-auto mt-[52px] w-full max-w-[411px] px-4">
-            <h1 className="text-center text-[31px] font-semibold leading-[1.25] tracking-[-0.01em]">
+            <h1 className="text-center text-2xl font-semibold leading-[1.25] tracking-normal text-[var(--n0-text-primary)]">
               Personalize your Nzero
             </h1>
 
@@ -529,19 +530,21 @@ export function OnBoarding() {
             />
 
             <div className="flex items-center justify-between pt-6">
-              <button
+              <Button
                 type="button"
                 onClick={handleSkip}
-                className="h-8 rounded-[28px] px-2 text-[13px] font-medium leading-[1.25]"
+                variant="tertiary"
+                size="lg"
+                className="h-8 min-w-[62px] rounded-[28px] px-4 text-[13px] font-medium leading-[1.25]"
                 disabled={isSubmitting}
               >
                 Skip
-              </button>
+              </Button>
               <Button
                 onClick={handleContinue}
                 variant="primary"
-                size="default"
-                className="h-8 min-w-[95px] rounded-[28px] px-4 text-[13px] font-medium leading-[1.25]"
+                size="lg"
+                className="h-10 w-[120px] rounded-[var(--n0-btn-radius-lg)] px-[var(--n0-btn-px-lg)] py-[var(--n0-btn-py-lg)] text-sm font-medium leading-[1.25]"
                 disabled={isSubmitting}
               >
                 {isSubmitting ? (
@@ -560,7 +563,7 @@ export function OnBoarding() {
         </AppBackground>
       </div>
 
-      <div className="n0-auth-mobile-surface h-full overflow-y-auto md:hidden">
+      <div className="n0-auth-mobile-surface onboarding-scrollbar h-full overflow-y-auto md:hidden">
         <div className="mx-auto w-full max-w-[375px] px-4 pb-28 pt-3">
           <div className="mt-6 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -577,18 +580,20 @@ export function OnBoarding() {
               </button>
               <NzeroWordmark mobile />
             </div>
-            <button
+            <Button
               type="button"
               onClick={handleSkip}
-              className="h-8 rounded-[28px] px-2 text-[12px] font-medium"
+              variant="tertiary"
+              size="lg"
+              className="h-8 min-w-[62px] rounded-[28px] px-4 text-[12px] font-medium"
               disabled={isSubmitting}
             >
               Skip
-            </button>
+            </Button>
           </div>
 
           <div className="mx-auto mt-8 w-full max-w-[328px]">
-            <h1 className="whitespace-nowrap text-center text-[31px] font-semibold leading-[1.25] tracking-[-0.01em]">
+            <h1 className="whitespace-nowrap text-center text-2xl font-semibold leading-[1.25] tracking-normal text-[var(--n0-text-primary)]">
               Personalize your Nzero
             </h1>
 

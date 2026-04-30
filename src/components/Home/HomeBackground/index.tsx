@@ -110,11 +110,8 @@ const BackgroundRoot = styled.div`
 const GridLayer = styled.div`
   position: absolute;
   inset: 0;
-  background-image: linear-gradient(
-      to right,
-      var(--home-grid-line) 1px,
-      transparent 1px
-    ),
+  background-image:
+    linear-gradient(to right, var(--home-grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--home-grid-line) 1px, transparent 1px);
   background-size: 220px 220px;
   background-position: center center;

@@ -13,10 +13,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
-import { Check, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { Check, ChevronDown, ChevronRight, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
 import { UserProfile } from "./types";
 import { useWorkspaceStore } from "@/stores/workspace.store";
+import { Button } from "../ui/button";
 
 interface ProfileDropdownProps {
   user?: UserProfile;
@@ -47,6 +48,19 @@ export function ProfileDropdown({
   onRetryWorkspaces,
   iconOnly = false,
 }: ProfileDropdownProps) {
+  const firstNameOnly = (value?: string | null) => {
+    const raw = (value ?? "").trim();
+    return raw ? raw.split(/\s+/)[0] : "User";
+  };
+  const workspaceLabel = (value?: string | null) => {
+    const raw = (value ?? "").trim();
+    const match = raw.match(/^(.+?)'s Workspace$/i);
+    if (match?.[1]) {
+      const firstName = match[1].trim().split(/\s+/)[0];
+      return firstName ? `${firstName}'s Workspace` : raw;
+    }
+    return raw;
+  };
   const resolveWorkspaceAvatarUrl = (workspace: unknown): string => {
     const record = (workspace ?? {}) as Record<string, unknown>;
     const value =
@@ -57,6 +71,7 @@ export function ProfileDropdown({
     return typeof value === "string" ? value.trim() : "";
   };
   const [open, setOpen] = useState(false);
+  const [appearance, setAppearance] = useState<"light" | "dark">("light");
   const [failedWorkspaceAvatars, setFailedWorkspaceAvatars] = useState<
     Record<string, string>
   >({});
@@ -71,6 +86,21 @@ export function ProfileDropdown({
   const handleCreateWorkspace = () => {
     setOpen(false);
     onCreateWorkspace?.();
+  };
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const current = document.documentElement.getAttribute("data-theme");
+    if (current === "dark" || current === "light") {
+      setAppearance(current);
+    }
+  }, []);
+
+  const handleAppearanceChange = (value: "light" | "dark") => {
+    setAppearance(value);
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-theme", value);
+    }
   };
 
   return (
@@ -92,7 +122,7 @@ export function ProfileDropdown({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="flex flex-col py-[12px] gap-3 w-[320px] max-w-[320px] bg-white border border-[var(--n0-border-primary)] rounded-lg shadow-lg"
+        className="!z-[2000] flex w-[320px] max-w-[320px] max-h-[calc(100vh-100px)] flex-col gap-3 rounded-[8px] bg-white py-3 !border-0 !shadow-[0_4px_40px_rgba(51,51,51,0.15)]"
       >
         {/* User Profile */}
         <div className="px-4 ">
@@ -102,9 +132,11 @@ export function ProfileDropdown({
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-[var(--n0-text-primary)] truncate">
-                {user?.name}
+                {firstNameOnly(user?.name)}
               </p>
-              <p className="text-xs text-[var(--n0-text-secondary)] truncate">{user.email}</p>
+              <p className="text-xs text-[var(--n0-text-secondary)] truncate">
+                {user.email}
+              </p>
             </div>
           </div>
         </div>
@@ -113,7 +145,7 @@ export function ProfileDropdown({
 
         {/* Workspaces Section */}
         <div className="px-4 ">
-          <DropdownMenuLabel className="text-xs font-semibold text-[var(--n0-text-secondary)] uppercase px-0 py-1">
+          <DropdownMenuLabel className="px-0 py-1 text-xs font-medium leading-[1.25] tracking-[0.0625rem] uppercase text-[var(--n0-text-secondary)]">
             Workspaces
           </DropdownMenuLabel>
           <div className="space-y-1 gap-2 mt-2">
@@ -148,9 +180,9 @@ export function ProfileDropdown({
                   <button
                     key={workspace.id}
                     onClick={() => setCurrentWorkspaceId(workspace.id)}
-                    className="w-full min-w-0 flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors text-left"
+                    className="w-full min-w-0 h-[34px] flex items-center gap-2 px-2 rounded-[8px] hover:bg-[var(--n0-bg-hover)] transition-colors text-left"
                   >
-                    <div className="relative w-6 h-6 rounded bg-[#F2F7FF] flex items-center justify-center text-[var(--n0-text-subtle)] text-xs font-medium overflow-hidden">
+                    <div className="relative w-6 h-6 rounded-full bg-[#F2F7FF] flex items-center justify-center text-[var(--n0-text-subtle)] text-xs font-medium overflow-hidden">
                       {workspace.name?.charAt(0).toUpperCase()}
                       {avatarUrl && !isAvatarFailed ? (
                         <img
@@ -169,14 +201,14 @@ export function ProfileDropdown({
                       ) : null}
                     </div>
                     <span
-                      className="flex-1 min-w-0 whitespace-normal break-words text-sm text-[var(--n0-text-subtle)]"
+                      className="flex-1 min-w-0 whitespace-normal break-words text-sm font-medium text-[var(--n0-text-primary)] leading-[1.25]"
                       style={{ maxWidth: "22ch" }}
                       title={workspace.name}
                     >
-                      {workspace.name}
+                      {workspaceLabel(workspace.name)}
                     </span>
                     {workspace.id === currentWorkspaceId && (
-                      <Check className="w-4 h-4 text-[blue] ml-auto" />
+                      <Check className="w-4 h-4 text-[hsl(var(--color-states-active-n0-color-active))] ml-auto" />
                     )}
                   </button>
                 );
@@ -186,14 +218,15 @@ export function ProfileDropdown({
                 No workspaces yet.
               </div>
             )}
-            <button
+            <Button
+              variant="tertiary"
               onClick={handleCreateWorkspace}
               disabled={workspaceLoading || !workspaceReady}
-              className="w-full flex justify-center items-center gap-3 p-2 rounded-[8px] bg-[#F2F7FF] transition-colors text-sm text-[var(--n0-text-subtle)] hover:bg-[#E8F0FF]"
+              className="w-full h-[34px] flex justify-center items-center gap-2 px-3 rounded-[999px] bg-[var(--n0-bg-hover)] transition-colors text-sm font-medium leading-[1.25] text-[var(--n0-text-primary)] hover:bg-[#E8F0FF]"
             >
-              <span className="text-base">+</span>
+              <Plus className="w-[18px] h-[18px]" />
               <span>Create New</span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -201,21 +234,21 @@ export function ProfileDropdown({
 
         {/* Credits Section */}
         <div className="px-4 py-1">
-          <div className="flex items-center justify-between mb-2">
-            <DropdownMenuLabel className="text-xs font-bold text-[var(--n0-text-subtle)]  px-0 py-0">
+          <div className="mb-3 flex items-center justify-between">
+            <DropdownMenuLabel className="px-0 py-0 text-sm font-semibold text-[hsl(var(--color-text-n0-color-text-primary))]">
               Credits
             </DropdownMenuLabel>
-            <button className="text-xs text-[var(--n0-text-strong)] flex font-semibold items-center gap-1">
-              77.2 Left <ChevronRight className="w-3 h-3 " />
+            <button className="flex items-center gap-1 text-sm font-semibold text-[hsl(var(--color-text-n0-color-text-primary))]">
+              77.2 Left <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
-          <div className="w-full h-2 bg-[#EFF8FF] rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[#3549de] rounded-full"
-              style={{ width: "77.2%" }}
-            />
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[hsl(var(--palette-blue-blue-0))]">
+            <div className="flex h-full w-[77.2%] overflow-hidden rounded-full gap-0.5">
+              <div className="h-full w-[88%] bg-[hsl(var(--palette-blue-blue-600))]" />
+              <div className="h-full w-[12%] bg-[hsl(var(--palette-blue-blue-400))]" />
+            </div>
           </div>
-          <p className="text-[10px] text-[var(--n0-text-secondary)] mt-2 text- font-semibold">
+          <p className="mt-3 text-sm text-[hsl(var(--color-text-n0-color-text-secondary))]">
             Credit Renews on : 29th Sep 2025
           </p>
         </div>
@@ -239,7 +272,9 @@ export function ProfileDropdown({
                 className="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer focus:bg-[#F2F7FF]"
               >
                 <item.icon className="w-4 h-4 text-[var(--n0-text-primary)]" />
-                <span className="text-sm text-[var(--n0-text-subtle)]">{item?.label}</span>
+                <span className="text-sm text-[var(--n0-text-subtle)]">
+                  {item?.label}
+                </span>
               </DropdownMenuItem>
             ))}
           </div>
@@ -253,21 +288,45 @@ export function ProfileDropdown({
             Additionals
           </DropdownMenuLabel>
           <div className="space-y-1 mt-2">
-            {additionalMenuItems?.map((item: any) => (
-              <DropdownMenuItem
-                key={item?.id}
-                className="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer focus:bg-[#F2F7FF]"
-              >
-                <item.icon className="w-4 h-4 text-[var(--n0-text-primary)]" />
-                <span className="text-sm text-[var(--n0-text-subtle)]">{item?.label}</span>
-                {item?.id === "appearance" && (
-                  <div className="ml-auto flex items-center gap-1">
-                    <span className="text-xs text-[var(--n0-text-secondary)]">Light</span>
-                    <ChevronRight className="w-3 h-3 text-[var(--n0-text-secondary)]" />
+            {additionalMenuItems?.map((item: any) =>
+              item?.id === "appearance" ? (
+                <div
+                  key={item?.id}
+                  className="flex items-center gap-2 px-2 py-1.5 rounded-lg"
+                >
+                  <item.icon className="w-4 h-4 text-[var(--n0-text-primary)]" />
+                  <span className="text-sm text-[var(--n0-text-subtle)]">
+                    {item?.label}
+                  </span>
+                  <div className="relative ml-auto">
+                    <select
+                      aria-label="Appearance"
+                      value={appearance}
+                      onChange={(e) =>
+                        handleAppearanceChange(
+                          e.target.value as "light" | "dark",
+                        )
+                      }
+                      className="h-[34px] min-w-[106px] appearance-none rounded-xl border border-[var(--n0-border-primary)] bg-[var(--n0-white)] px-3 pr-9 text-sm font-medium text-[var(--n0-text-primary)] outline-none focus:border-[var(--n0-input-border-active)]"
+                    >
+                      <option value="light">Light</option>
+                      <option value="dark">Dark</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--n0-text-primary)]" />
                   </div>
-                )}
-              </DropdownMenuItem>
-            ))}
+                </div>
+              ) : (
+                <DropdownMenuItem
+                  key={item?.id}
+                  className="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer focus:bg-[#F2F7FF]"
+                >
+                  <item.icon className="w-4 h-4 text-[var(--n0-text-primary)]" />
+                  <span className="text-sm text-[var(--n0-text-subtle)]">
+                    {item?.label}
+                  </span>
+                </DropdownMenuItem>
+              ),
+            )}
           </div>
         </div>
 
@@ -287,4 +346,3 @@ export function ProfileDropdown({
     </DropdownMenu>
   );
 }
-

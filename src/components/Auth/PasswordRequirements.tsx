@@ -19,8 +19,6 @@ export function PasswordRequirementsMessage({
   isEmpty = false,
   passwordValue = "",
 }: PasswordRequirementsProps) {
-  if (!showRequirements) return null;
-
   const strength = getPasswordStrength(passwordValue);
   const requirements = _requirements;
   const hasAllCompositionRules =
@@ -97,35 +95,53 @@ export function PasswordRequirementsMessage({
       : "text-[#5F7D71]";
 
   return (
-    <div className="mt-2 space-y-2">
-      <div className="flex items-center gap-1.5">
-        {[0, 1, 2, 3].map((segment) => (
-          <span
-            key={segment}
-            className={`h-1.5 w-full rounded-full ${
-              segment < filledSegments ? strengthColor : "bg-[var(--n0-border-primary)]"
-            }`}
-          />
-        ))}
-        <span className="ml-2 min-w-[36px] text-[14px] font-medium text-[var(--n0-text-primary)]">
-          {normalizedStrengthLabel}
-        </span>
-      </div>
-      {helperText ? (
-        <div
-          className={`flex items-start gap-1 ${helperTextClass}`}
-          role={strengthLevel === "weak" ? "alert" : undefined}
-        >
-          {strengthLevel === "weak" ? (
-            <OctagonAlert
-              className="mt-0.5 h-3.5 w-3.5 shrink-0"
-              strokeWidth={2}
-              aria-hidden
-            />
+    <div
+      className={`grid overflow-hidden transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        showRequirements
+          ? "mt-2 grid-rows-[1fr] opacity-100 translate-y-0"
+          : "mt-0 grid-rows-[0fr] opacity-0 -translate-y-1 pointer-events-none"
+      }`}
+      aria-hidden={!showRequirements}
+    >
+      <div className="overflow-hidden">
+        <div className="space-y-2">
+          <div className="flex items-center gap-1.5">
+            {[0, 1, 2, 3].map((segment) => (
+              <span
+                key={segment}
+                className={`h-1.5 w-full rounded-full ${
+                  segment < filledSegments
+                    ? strengthColor
+                    : "bg-[var(--n0-border-primary)]"
+                }`}
+              />
+            ))}
+            <span
+              key={normalizedStrengthLabel}
+              className="auth-feedback-text-fade ml-2 min-w-[36px] text-[14px] font-medium text-[var(--n0-text-primary)]"
+            >
+              {normalizedStrengthLabel}
+            </span>
+          </div>
+          {helperText ? (
+            <div
+              className={`flex items-start gap-1 ${helperTextClass}`}
+              role={strengthLevel === "weak" ? "alert" : undefined}
+            >
+              {strengthLevel === "weak" ? (
+                <OctagonAlert
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                  strokeWidth={2}
+                  aria-hidden
+                />
+              ) : null}
+              <p key={helperText} className="auth-feedback-text-fade text-[12px] leading-relaxed">
+                {helperText}
+              </p>
+            </div>
           ) : null}
-          <p className="text-[12px] leading-relaxed">{helperText}</p>
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }
