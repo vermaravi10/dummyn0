@@ -11,10 +11,11 @@ import { WorkspaceDetails } from "@/components/Workspace/WorkspaceDetails";
 import { Workspace } from "@/components/Workspace/types";
 import { mergeWorkspaceDetails, toWorkspaceUiModel } from "@/components/Workspace/workspace-utils";
 import { Separator } from "@/components/ui/separator";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { SettingsContent } from "./SettingsContent";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useUserStore } from "@/stores/user.store";
@@ -33,6 +34,7 @@ interface SettingsDrawerProps {
   initialSelectedItemId?: SettingsMenuItemId;
   allowProjectKnowledge?: boolean;
   hasProjectContext?: boolean;
+  workspaceListMode?: "all" | "selected-only";
 }
 
 const formatWorkspaceLabel = (name?: string) => {
@@ -54,7 +56,10 @@ export function SettingsDrawer({
   initialSelectedItemId,
   allowProjectKnowledge = false,
   hasProjectContext = true,
+   workspaceListMode = "all",
+
 }: SettingsDrawerProps) {
+  const pathname = usePathname();
   type NavDirection = "forward" | "back";
   const [currentView, setCurrentView] = useState<DrawerView>(
     initialSelectedItemId ? "people" : "menu"
@@ -72,6 +77,7 @@ export function SettingsDrawer({
   const [isScrollActive, setIsScrollActive] = useState(false);
   const [navDirection, setNavDirection] = useState<NavDirection>("forward");
   const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasInitializedOpenRef = useRef(false);
   const {
     workspaces,
     currentWorkspaceId,
@@ -82,9 +88,18 @@ export function SettingsDrawer({
     (state) => state.clearCurrentProjectId,
   );
   const userId = useUserStore((state) => state.userId);
-  const workspaceList = workspaces?.map((workspace, index) =>
-    toWorkspaceUiModel(workspace, index, userId)
+  const workspaceList = useMemo(
+    () => workspaces.map((workspace, index) => toWorkspaceUiModel(workspace, index, userId)),
+    [workspaces, userId]
   );
+  const isProjectRoute = pathname?.startsWith("/project/");
+  const effectiveWorkspaceListMode =
+    isProjectRoute ? "selected-only" : workspaceListMode;
+  const selectedWorkspaceId = selectedWorkspace?.id ?? currentWorkspaceId ?? null;
+  const visibleWorkspaceList =
+    effectiveWorkspaceListMode === "selected-only"
+      ? workspaceList?.filter((workspace) => workspace.id === selectedWorkspaceId) ?? []
+      : workspaceList ?? [];
   const latestWorkspaceRequestIdRef = useRef(0);
   const router = useRouter();
 
@@ -108,7 +123,13 @@ export function SettingsDrawer({
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      hasInitializedOpenRef.current = false;
+      return;
+    }
+    if (hasInitializedOpenRef.current) return;
+    hasInitializedOpenRef.current = true;
+
     if (initialSelectedItemId) {
       const nextSelection =
         !allowProjectKnowledge && initialSelectedItemId === "project-knowledge"
@@ -117,20 +138,6 @@ export function SettingsDrawer({
       setSelectedItemId((prev) => (prev === nextSelection ? prev : nextSelection));
       setSelectedWorkspace((prev) => (prev === undefined ? prev : undefined));
       setCurrentView((prev) => (prev === "people" ? prev : "people"));
-      return;
-    }
-
-    const defaultWorkspace =
-      workspaceList.find((entry) => entry.id === currentWorkspaceId) ?? workspaceList[0];
-
-    if (defaultWorkspace) {
-      setSelectedWorkspace((prev) =>
-        prev?.id === defaultWorkspace.id ? prev : defaultWorkspace
-      );
-      setSelectedItemId((prev) => (prev === undefined ? prev : undefined));
-      setCurrentView((prev) =>
-        prev === "workspace-details" ? prev : "workspace-details"
-      );
       return;
     }
 
@@ -178,7 +185,7 @@ export function SettingsDrawer({
     } else if (currentView === "people") {
       setCurrentView("menu");
       setSelectedItemId(undefined);
-    } else if (currentView === "menu" && isMobile && onBackToProfile) {
+    } else if (currentView === "menu" && isMobile && !hasProjectContext && onBackToProfile) {
       // In mobile view, when on menu, go back to ProfileDrawer
       onBackToProfile();
     }
@@ -432,7 +439,7 @@ export function SettingsDrawer({
           </h3>
           <div className="space-y-1">
             {/* Dynamic Workspace Items */}
-            {workspaceList?.map((workspace: any) => {
+            {visibleWorkspaceList.map((workspace: any) => {
               const isSelected = currentWorkspaceId === workspace.id;
               const avatarUrl = workspace.iconUrl ?? "";
               const isAvatarFailed =

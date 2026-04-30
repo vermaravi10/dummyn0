@@ -546,11 +546,13 @@ export function Header() {
         open={settingsModalOpen}
         onOpenChange={setSettingsModalOpen}
         hasProjectContext={false}
+        workspaceListMode="all"
       />
       <SettingsDrawer
         open={settingsDrawerOpen}
         onOpenChange={setSettingsDrawerOpen}
         hasProjectContext={false}
+        workspaceListMode="all"
       />
 
       {/* Create Workspace Modal */}

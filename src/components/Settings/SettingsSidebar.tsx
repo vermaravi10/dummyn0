@@ -8,6 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useUserStore } from "@/stores/user.store";
 import { toWorkspaceUiModel } from "@/components/Workspace/workspace-utils";
+import { usePathname } from "next/navigation";
 
 interface SettingsSidebarProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
@@ -16,6 +17,7 @@ interface SettingsSidebarProps {
   onWorkspaceSelect: (workspace: Workspace | undefined) => void;
   allowProjectKnowledge?: boolean;
   hasProjectContext?: boolean;
+  workspaceListMode?: "all" | "selected-only";
 }
 
 const formatWorkspaceLabel = (name?: string) => {
@@ -36,9 +38,12 @@ export function SettingsSidebar({
   onWorkspaceSelect,
   allowProjectKnowledge = false,
   hasProjectContext = true,
+  workspaceListMode = "all",
+
 }: SettingsSidebarProps) {
   const sidebarIconColorClass = "text-[var(--n0-text-secondary)]";
-  const { workspaces, setCurrentWorkspaceId } = useWorkspaceStore();
+  const pathname = usePathname();
+  const { workspaces, currentWorkspaceId, setCurrentWorkspaceId } = useWorkspaceStore();
   const userId = useUserStore((state) => state.userId);
   const [failedWorkspaceAvatars, setFailedWorkspaceAvatars] = useState<
     Record<string, string>
@@ -48,6 +53,14 @@ export function SettingsSidebar({
   const workspaceList: Workspace[] = workspaces.map((workspace, index) =>
     toWorkspaceUiModel(workspace, index, userId)
   );
+  const isProjectRoute = pathname?.startsWith("/project/");
+  const effectiveWorkspaceListMode =
+    isProjectRoute ? "selected-only" : workspaceListMode;
+  const selectedWorkspaceId = selectedWorkspace?.id ?? currentWorkspaceId ?? null;
+  const visibleWorkspaceList =
+    effectiveWorkspaceListMode === "selected-only"
+      ? workspaceList.filter((workspace) => workspace.id === selectedWorkspaceId)
+      : workspaceList;
 
   useEffect(() => {
     return () => {
@@ -80,34 +93,34 @@ export function SettingsSidebar({
         {/* PROJECTS Section */}
         {hasProjectContext &&
           settingsSidebarConfig
-          .filter((section) => section.id === "projects")
-          .map((section) => (
-            <div key={section.id} className="space-y-2">
-              <h3 className="px-2 text-[12px] font-medium leading-[1.25] tracking-[0.0625rem] uppercase text-[hsl(var(--color-icon-n0-color-icon-primary))]">
-                {section.title}
-              </h3>
-              <div className="space-y-1">
-                {section.items.map((item) => {
-                  const isSelected = selectedItemId === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => onItemSelect(item.id as SettingsMenuItemId)}
-                      className={cn(
-                        "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
-                        isSelected
-                          ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
-                          : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
-                      )}
-                    >
-                      <item.icon className={cn("w-4 h-4", isSelected ? "text-[var(--n0-text-primary)]" : sidebarIconColorClass)} />
-                      <span className="flex-1 min-w-0 truncate whitespace-nowrap text-sm font-medium">{item.label}</span>
-                    </button>
-                  );
-                })}
+            .filter((section) => section.id === "projects")
+            .map((section) => (
+              <div key={section.id} className="space-y-2">
+                <h3 className="px-2 text-[12px] font-medium leading-[1.25] tracking-[0.0625rem] uppercase text-[hsl(var(--color-icon-n0-color-icon-primary))]">
+                  {section.title}
+                </h3>
+                <div className="space-y-1">
+                  {section.items.map((item) => {
+                    const isSelected = selectedItemId === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => onItemSelect(item.id as SettingsMenuItemId)}
+                        className={cn(
+                          "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                          isSelected
+                            ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
+                            : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
+                        )}
+                      >
+                        <item.icon className={cn("w-4 h-4", isSelected ? "text-[var(--n0-text-primary)]" : sidebarIconColorClass)} />
+                        <span className="flex-1 min-w-0 truncate whitespace-nowrap text-sm font-medium">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
 
         {hasProjectContext && <Separator className="bg-[var(--n0-border-primary)]" />}
 
@@ -118,59 +131,59 @@ export function SettingsSidebar({
           </h3>
           <div className="space-y-1">
             {/* Dynamic Workspace Items */}
-            {workspaceList.length > 0 ? (
-              workspaceList.map((workspace) => {
-              const isSelected =
-                selectedItemId === "workspace" &&
-                selectedWorkspace?.id === workspace.id;
-              const avatarUrl = workspace.iconUrl ?? "";
-              const isAvatarFailed =
-                Boolean(avatarUrl) &&
-                failedWorkspaceAvatars[workspace.id] === avatarUrl;
-              return (
-                <button
-                  key={workspace.id}
-                  onClick={() => {
-                    setCurrentWorkspaceId(workspace.id);
-                    onWorkspaceSelect(workspace);
-                  }}
-                  className={cn(
-                    "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
-                    isSelected
-                      ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
-                      : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
-                  )}
-                >
-                  <div
-                    className="relative h-6 w-6 rounded-full flex items-center justify-center text-white text-xs font-medium flex-shrink-0 overflow-hidden"
-                    style={{ backgroundColor: workspace.iconColor }}
+            {visibleWorkspaceList.length > 0 ? (
+              visibleWorkspaceList.map((workspace) => {
+                const isSelected =
+                  selectedItemId === "workspace" &&
+                  selectedWorkspace?.id === workspace.id;
+                const avatarUrl = workspace.iconUrl ?? "";
+                const isAvatarFailed =
+                  Boolean(avatarUrl) &&
+                  failedWorkspaceAvatars[workspace.id] === avatarUrl;
+                return (
+                  <button
+                    key={workspace.id}
+                    onClick={() => {
+                      setCurrentWorkspaceId(workspace.id);
+                      onWorkspaceSelect(workspace);
+                    }}
+                    className={cn(
+                      "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                      isSelected
+                        ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
+                        : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
+                    )}
                   >
-                    {workspace.icon}
-                    {avatarUrl && !isAvatarFailed ? (
-                      <img
-                        key={`${workspace.id}:${avatarUrl}`}
-                        src={avatarUrl}
-                        alt={`${workspace.name} avatar`}
-                        className="absolute inset-0 h-full w-full object-cover"
-                        loading="lazy"
-                        onError={() => {
-                          setFailedWorkspaceAvatars((prev) => ({
-                            ...prev,
-                            [workspace.id]: avatarUrl,
-                          }));
-                        }}
-                      />
-                    ) : null}
-                  </div>
-                  <span
-                    className="flex-1 min-w-0 whitespace-normal break-words text-sm font-medium"
-                    style={{ maxWidth: "25ch" }}
-                    title={workspace.name}
-                  >
-                    {formatWorkspaceLabel(workspace.name)}
-                  </span>
-                </button>
-              );
+                    <div
+                      className="relative h-6 w-6 rounded-full flex items-center justify-center text-white text-xs font-medium flex-shrink-0 overflow-hidden"
+                      style={{ backgroundColor: workspace.iconColor }}
+                    >
+                      {workspace.icon}
+                      {avatarUrl && !isAvatarFailed ? (
+                        <img
+                          key={`${workspace.id}:${avatarUrl}`}
+                          src={avatarUrl}
+                          alt={`${workspace.name} avatar`}
+                          className="absolute inset-0 h-full w-full object-cover"
+                          loading="lazy"
+                          onError={() => {
+                            setFailedWorkspaceAvatars((prev) => ({
+                              ...prev,
+                              [workspace.id]: avatarUrl,
+                            }));
+                          }}
+                        />
+                      ) : null}
+                    </div>
+                    <span
+                      className="flex-1 min-w-0 whitespace-normal break-words text-sm font-medium"
+                      style={{ maxWidth: "25ch" }}
+                      title={workspace.name}
+                    >
+                      {formatWorkspaceLabel(workspace.name)}
+                    </span>
+                  </button>
+                );
               })
             ) : (
               <div className="px-2 py-1.5 text-sm text-[var(--n0-text-secondary)]">
@@ -193,7 +206,7 @@ export function SettingsSidebar({
                         ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
                         : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
                     )}
-                    >
+                  >
                     <item.icon className={cn("w-4 h-4", isSelected ? "text-[var(--n0-text-primary)]" : sidebarIconColorClass)} />
                     <span className="flex-1 min-w-0 truncate whitespace-nowrap text-sm font-medium">{item.label}</span>
                   </button>
@@ -253,23 +266,23 @@ export function SettingsSidebar({
                     item.id === "project-knowledge" ? allowProjectKnowledge : true
                   )
                   .map((item) => {
-                  const isSelected = selectedItemId === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => onItemSelect(item.id as SettingsMenuItemId)}
-                      className={cn(
-                        "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
-                        isSelected
-                          ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
-                          : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
-                      )}
-                    >
-                      <item.icon className={cn("w-4 h-4", isSelected ? "text-[var(--n0-text-primary)]" : sidebarIconColorClass)} />
-                      <span className="flex-1 min-w-0 truncate whitespace-nowrap text-sm font-medium">{item.label}</span>
-                    </button>
-                  );
-                })}
+                    const isSelected = selectedItemId === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => onItemSelect(item.id as SettingsMenuItemId)}
+                        className={cn(
+                          "w-full min-w-0 flex items-center gap-2 px-2 py-2 rounded-lg transition-colors text-left",
+                          isSelected
+                            ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-primary)]"
+                            : "text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
+                        )}
+                      >
+                        <item.icon className={cn("w-4 h-4", isSelected ? "text-[var(--n0-text-primary)]" : sidebarIconColorClass)} />
+                        <span className="flex-1 min-w-0 truncate whitespace-nowrap text-sm font-medium">{item.label}</span>
+                      </button>
+                    );
+                  })}
               </div>
             </div>
           ))}

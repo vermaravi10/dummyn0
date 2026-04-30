@@ -13,9 +13,12 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { appErrorMessage } from "@/lib/errors/app-error";
-import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useUserStore } from "@/stores/user.store";
-import { mergeWorkspaceDetails, toWorkspaceUiModel } from "@/components/Workspace/workspace-utils";
+import {
+  mergeWorkspaceDetails,
+  toWorkspaceUiModel,
+} from "@/components/Workspace/workspace-utils";
+import { useWorkspaceStore } from "@/stores/workspace.store";
 
 interface SettingsModalProps {
   open: boolean;
@@ -23,6 +26,7 @@ interface SettingsModalProps {
   initialSelectedItemId?: SettingsMenuItemId;
   allowProjectKnowledge?: boolean;
   hasProjectContext?: boolean;
+  workspaceListMode?: "all" | "selected-only";
 }
 
 export function SettingsModal({
@@ -31,20 +35,32 @@ export function SettingsModal({
   initialSelectedItemId,
   allowProjectKnowledge = false,
   hasProjectContext = true,
+  workspaceListMode = "all"
 }: SettingsModalProps) {
+ 
   const [selectedItemId, setSelectedItemId] = useState<
     SettingsMenuItemId | "workspace" | undefined
   >();
   const [selectedWorkspace, setSelectedWorkspace] = useState<
     Workspace | undefined
   >();
-  const { workspaces, currentWorkspaceId } = useWorkspaceStore();
   const userId = useUserStore((state) => state.userId);
+  const { workspaces, currentWorkspaceId } = useWorkspaceStore();
   const latestWorkspaceRequestIdRef = useRef(0);
+  const workspaceList: Workspace[] = workspaces.map((workspace, index) =>
+    toWorkspaceUiModel(workspace, index, userId)
+  );
 
   useEffect(() => {
     if (!open) return;
 
+    const defaultWorkspace =
+      workspaceList.find((workspace) => workspace.id === currentWorkspaceId) ??
+      workspaceList[0];
+
+    let nextSelection: SettingsMenuItemId | "workspace" = defaultWorkspace
+      ? "workspace"
+      : "workspace-knowledge";
     if (initialSelectedItemId) {
       const nextSelection =
         !allowProjectKnowledge && initialSelectedItemId === "project-knowledge"
@@ -55,18 +71,15 @@ export function SettingsModal({
       return;
     }
 
-    const defaultWorkspace =
-      workspaces.find((entry) => entry.id === currentWorkspaceId) ?? workspaces[0];
+    // if (defaultWorkspace) {
+    //   const workspaceUi = toWorkspaceUiModel(defaultWorkspace, 0, userId);
+    //   setSelectedWorkspace(workspaceUi);
+    //   setSelectedItemId("workspace");
+    //   return;
+    // }
 
-    if (defaultWorkspace) {
-      const workspaceUi = toWorkspaceUiModel(defaultWorkspace, 0, userId);
-      setSelectedWorkspace(workspaceUi);
-      setSelectedItemId("workspace");
-      return;
-    }
-
-    setSelectedWorkspace(undefined);
-    setSelectedItemId(undefined);
+    setSelectedItemId(nextSelection);
+    setSelectedWorkspace(nextSelection === "workspace" ? defaultWorkspace : undefined);
   }, [
     allowProjectKnowledge,
     currentWorkspaceId,
@@ -74,6 +87,7 @@ export function SettingsModal({
     open,
     userId,
     workspaces,
+    workspaceList,
   ]);
 
   const handleItemSelect = (itemId: SettingsMenuItemId) => {
@@ -150,6 +164,7 @@ export function SettingsModal({
             onWorkspaceSelect={handleWorkspaceSidebarSelect}
             allowProjectKnowledge={allowProjectKnowledge}
             hasProjectContext={hasProjectContext}
+            workspaceListMode={workspaceListMode}
           />
           <div className="flex-1 min-h-0 overflow-hidden">
             <SettingsContent
