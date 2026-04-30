@@ -15,6 +15,7 @@ import { useState, useEffect, useRef } from "react";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { SettingsContent } from "./SettingsContent";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useUserStore } from "@/stores/user.store";
@@ -32,6 +33,7 @@ interface SettingsDrawerProps {
   closeProfileDrawer?: () => void;
   initialSelectedItemId?: SettingsMenuItemId;
   allowProjectKnowledge?: boolean;
+  workspaceListMode?: "all" | "selected-only";
 }
 
 export function SettingsDrawer({
@@ -41,7 +43,9 @@ export function SettingsDrawer({
   closeProfileDrawer,
   initialSelectedItemId,
   allowProjectKnowledge = false,
+  workspaceListMode = "all",
 }: SettingsDrawerProps) {
+  const pathname = usePathname();
   const [currentView, setCurrentView] = useState<DrawerView>(
     initialSelectedItemId ? "people" : "menu"
   );
@@ -68,6 +72,14 @@ export function SettingsDrawer({
   const workspaceList = workspaces?.map((workspace, index) =>
     toWorkspaceUiModel(workspace, index, userId)
   );
+  const isProjectRoute = pathname?.startsWith("/project/");
+  const effectiveWorkspaceListMode =
+    isProjectRoute ? "selected-only" : workspaceListMode;
+  const selectedWorkspaceId = selectedWorkspace?.id ?? currentWorkspaceId ?? null;
+  const visibleWorkspaceList =
+    effectiveWorkspaceListMode === "selected-only"
+      ? workspaceList?.filter((workspace) => workspace.id === selectedWorkspaceId) ?? []
+      : workspaceList ?? [];
   const latestWorkspaceRequestIdRef = useRef(0);
   const router = useRouter();
 
@@ -84,6 +96,17 @@ export function SettingsDrawer({
 
   useEffect(() => {
     if (!open) return;
+    const defaultWorkspace =
+      workspaceList?.find((workspace) => workspace.id === currentWorkspaceId) ??
+      workspaceList?.[0];
+
+    if (!initialSelectedItemId && defaultWorkspace) {
+      setSelectedWorkspace(defaultWorkspace);
+      setSelectedItemId(undefined);
+      setCurrentView("workspace-details");
+      return;
+    }
+
     const nextSelection =
       !allowProjectKnowledge && initialSelectedItemId === "project-knowledge"
         ? "workspace-knowledge"
@@ -91,7 +114,13 @@ export function SettingsDrawer({
     setSelectedItemId(nextSelection);
     setSelectedWorkspace(undefined);
     setCurrentView(nextSelection ? "people" : "menu");
-  }, [allowProjectKnowledge, initialSelectedItemId, open]);
+  }, [
+    allowProjectKnowledge,
+    currentWorkspaceId,
+    initialSelectedItemId,
+    open,
+    workspaceList,
+  ]);
 
   const handleItemClick = (itemId: SettingsMenuItemId) => {
     setSelectedItemId(itemId);
@@ -314,7 +343,7 @@ export function SettingsDrawer({
           </h3>
           <div className="space-y-1">
             {/* Dynamic Workspace Items */}
-            {workspaceList?.map((workspace: any) => {
+            {visibleWorkspaceList.map((workspace: any) => {
               const isSelected = currentWorkspaceId === workspace.id;
               const avatarUrl = workspace.iconUrl ?? "";
               const isAvatarFailed =

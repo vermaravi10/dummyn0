@@ -13,13 +13,18 @@ import { api } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { appErrorMessage } from "@/lib/errors/app-error";
 import { useUserStore } from "@/stores/user.store";
-import { mergeWorkspaceDetails } from "@/components/Workspace/workspace-utils";
+import {
+  mergeWorkspaceDetails,
+  toWorkspaceUiModel,
+} from "@/components/Workspace/workspace-utils";
+import { useWorkspaceStore } from "@/stores/workspace.store";
 
 interface SettingsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialSelectedItemId?: SettingsMenuItemId;
   allowProjectKnowledge?: boolean;
+  workspaceListMode?: "all" | "selected-only";
 }
 
 export function SettingsModal({
@@ -27,21 +32,31 @@ export function SettingsModal({
   onOpenChange,
   initialSelectedItemId,
   allowProjectKnowledge = false,
+  workspaceListMode = "all",
 }: SettingsModalProps) {
-  const DEFAULT_TAB: SettingsMenuItemId = "workspace-knowledge";
   const [selectedItemId, setSelectedItemId] = useState<
     SettingsMenuItemId | "workspace" | undefined
-  >(DEFAULT_TAB);
+  >("workspace");
   const [selectedWorkspace, setSelectedWorkspace] = useState<
     Workspace | undefined
   >();
   const userId = useUserStore((state) => state.userId);
+  const { workspaces, currentWorkspaceId } = useWorkspaceStore();
   const latestWorkspaceRequestIdRef = useRef(0);
+  const workspaceList: Workspace[] = workspaces.map((workspace, index) =>
+    toWorkspaceUiModel(workspace, index, userId)
+  );
 
   useEffect(() => {
     if (!open) return;
 
-    let nextSelection: SettingsMenuItemId | "workspace" = DEFAULT_TAB;
+    const defaultWorkspace =
+      workspaceList.find((workspace) => workspace.id === currentWorkspaceId) ??
+      workspaceList[0];
+
+    let nextSelection: SettingsMenuItemId | "workspace" = defaultWorkspace
+      ? "workspace"
+      : "workspace-knowledge";
     if (initialSelectedItemId) {
       nextSelection =
         !allowProjectKnowledge && initialSelectedItemId === "project-knowledge"
@@ -50,8 +65,14 @@ export function SettingsModal({
     }
 
     setSelectedItemId(nextSelection);
-    setSelectedWorkspace(undefined);
-  }, [allowProjectKnowledge, initialSelectedItemId, open]);
+    setSelectedWorkspace(nextSelection === "workspace" ? defaultWorkspace : undefined);
+  }, [
+    allowProjectKnowledge,
+    currentWorkspaceId,
+    initialSelectedItemId,
+    open,
+    workspaceList,
+  ]);
 
   const handleItemSelect = (itemId: SettingsMenuItemId) => {
     setSelectedItemId(itemId);
@@ -123,6 +144,7 @@ export function SettingsModal({
             onItemSelect={handleItemSelect}
             onWorkspaceSelect={handleWorkspaceSidebarSelect}
             allowProjectKnowledge={allowProjectKnowledge}
+            workspaceListMode={workspaceListMode}
           />
           <div className="flex-1 min-h-0 overflow-hidden">
             <SettingsContent

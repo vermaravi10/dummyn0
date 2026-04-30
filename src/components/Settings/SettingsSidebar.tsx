@@ -8,6 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useUserStore } from "@/stores/user.store";
 import { toWorkspaceUiModel } from "@/components/Workspace/workspace-utils";
+import { usePathname } from "next/navigation";
 
 interface SettingsSidebarProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
@@ -15,6 +16,7 @@ interface SettingsSidebarProps {
   onItemSelect: (itemId: SettingsMenuItemId) => void;
   onWorkspaceSelect: (workspace: Workspace | undefined) => void;
   allowProjectKnowledge?: boolean;
+  workspaceListMode?: "all" | "selected-only";
 }
 
 export function SettingsSidebar({
@@ -23,9 +25,11 @@ export function SettingsSidebar({
   onItemSelect,
   onWorkspaceSelect,
   allowProjectKnowledge = false,
+  workspaceListMode = "all",
 }: SettingsSidebarProps) {
   const sidebarIconColorClass = "text-[#656A6F]";
-  const { workspaces, setCurrentWorkspaceId } = useWorkspaceStore();
+  const pathname = usePathname();
+  const { workspaces, currentWorkspaceId, setCurrentWorkspaceId } = useWorkspaceStore();
   const userId = useUserStore((state) => state.userId);
   const [failedWorkspaceAvatars, setFailedWorkspaceAvatars] = useState<
     Record<string, string>
@@ -33,6 +37,14 @@ export function SettingsSidebar({
   const workspaceList: Workspace[] = workspaces.map((workspace, index) =>
     toWorkspaceUiModel(workspace, index, userId)
   );
+  const isProjectRoute = pathname?.startsWith("/project/");
+  const effectiveWorkspaceListMode =
+    isProjectRoute ? "selected-only" : workspaceListMode;
+  const selectedWorkspaceId = selectedWorkspace?.id ?? currentWorkspaceId ?? null;
+  const visibleWorkspaceList =
+    effectiveWorkspaceListMode === "selected-only"
+      ? workspaceList.filter((workspace) => workspace.id === selectedWorkspaceId)
+      : workspaceList;
 
   return (
     <div className="relative w-[230px] border-r border-[var(--n0-border-secondary)] bg-white flex-shrink-0 h-full overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
@@ -78,8 +90,8 @@ export function SettingsSidebar({
           </h3>
           <div className="space-y-1">
             {/* Dynamic Workspace Items */}
-            {workspaceList.length > 0 ? (
-              workspaceList.map((workspace) => {
+            {visibleWorkspaceList.length > 0 ? (
+              visibleWorkspaceList.map((workspace) => {
               const isSelected =
                 selectedItemId === "workspace" &&
                 selectedWorkspace?.id === workspace.id;

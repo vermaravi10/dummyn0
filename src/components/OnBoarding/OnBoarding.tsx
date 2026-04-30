@@ -67,6 +67,8 @@ const PLATFORM_VALUE_TO_LABEL: Record<string, string> = {
 const PROJECT_TYPE_OPTIONS = ["Personal", "Work", "Just Exploring"];
 const NAME_ALLOWED_PATTERN = /^[A-Za-z\s]+$/;
 const MAX_NAME_LENGTH = 100;
+const MIN_NAME_LENGTH = 5;
+const MAX_PLATFORM_SELECTIONS = 5;
 const PROJECT_INTENT_TO_LABEL: Record<string, string> = {
   personal: "Personal",
   work: "Work",
@@ -81,6 +83,28 @@ const PROJECT_LABEL_TO_INTENT: Record<string, string> = {
 
 const toStringArray = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+
+const getNameValidationMessage = (rawName: string): string => {
+  const normalizedName = rawName.trim();
+
+  if (!normalizedName) {
+    return "This field cannot be empty. Please enter your name.";
+  }
+  if (!NAME_ALLOWED_PATTERN.test(normalizedName)) {
+    return "Name can only include letters and spaces.";
+  }
+  if (normalizedName.length < MIN_NAME_LENGTH) {
+    return `Name must be at least ${MIN_NAME_LENGTH} characters.`;
+  }
+  if (normalizedName.length > MAX_NAME_LENGTH) {
+    return `Name cannot exceed ${MAX_NAME_LENGTH} characters.`;
+  }
+  if (normalizedName.split(/\s+/).length < 2) {
+    return "Please enter your full name.";
+  }
+
+  return "";
+};
 
 function ErrorText({ message }: { message: string }) {
   return (
@@ -344,21 +368,21 @@ export function OnBoarding() {
       : sanitizedValue;
 
     setFormData((prev) => ({ ...prev, name: nextValue }));
-
-    if (exceedsMaxLength) {
-      setNameError(true);
-      setNameErrorMessage(`Name cannot exceed ${MAX_NAME_LENGTH} characters.`);
-      return;
-    }
-
-    setNameError(false);
-    setNameErrorMessage("");
+    const validationMessage = exceedsMaxLength
+      ? `Name cannot exceed ${MAX_NAME_LENGTH} characters.`
+      : getNameValidationMessage(nextValue);
+    setNameError(Boolean(validationMessage));
+    setNameErrorMessage(validationMessage);
   };
 
   const handlePlatformTypeToggle = (platform: string) => {
     setPlatformError("");
     setFormData((prev) => {
       const isSelected = prev.platformTypes.includes(platform);
+      if (!isSelected && prev.platformTypes.length >= MAX_PLATFORM_SELECTIONS) {
+        setPlatformError(`You can select up to ${MAX_PLATFORM_SELECTIONS} platform types.`);
+        return prev;
+      }
       return {
         ...prev,
         platformTypes: isSelected
@@ -391,36 +415,13 @@ export function OnBoarding() {
     setProjectTypeError("");
 
     const normalizedName = formData.name.trim();
-
-    if (!normalizedName) {
-      console.warn("[onboarding] validation failed: name is empty");
-      setNameError(true);
-      setNameErrorMessage("This field cannot be empty. Please enter your name.");
-      return;
-    }
-
-    if (!NAME_ALLOWED_PATTERN.test(normalizedName)) {
-      console.warn("[onboarding] validation failed: invalid characters in name", {
+    const nameValidationMessage = getNameValidationMessage(formData.name);
+    if (nameValidationMessage) {
+      console.warn("[onboarding] validation failed: invalid name", {
         name: formData.name,
       });
       setNameError(true);
-      setNameErrorMessage("Name can only include letters and spaces.");
-      return;
-    }
-
-    if (normalizedName.length > MAX_NAME_LENGTH) {
-      setNameError(true);
-      setNameErrorMessage(`Name cannot exceed ${MAX_NAME_LENGTH} characters.`);
-      return;
-    }
-
-    const nameParts = normalizedName.split(/\s+/);
-    if (nameParts.length < 2) {
-      console.warn("[onboarding] validation failed: full name required", {
-        name: formData.name,
-      });
-      setNameError(true);
-      setNameErrorMessage("Please enter your full name.");
+      setNameErrorMessage(nameValidationMessage);
       return;
     }
 
