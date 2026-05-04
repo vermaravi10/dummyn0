@@ -7,12 +7,9 @@ import {
 } from "@/stores/playground-store";
 import {
   CheckCircle,
-  ChevronDown,
-  ChevronUp,
   Edit,
   FileText,
   Shield,
-  SquareDashedBottomCode,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
@@ -40,6 +37,15 @@ const formatTimeAgo = (timestamp: number): string => {
   if (minutes < 60) return `${minutes}m ${seconds % 60}s ago`;
   const hours = Math.floor(minutes / 60);
   return `${hours}h ${minutes % 60}m ago`;
+};
+
+const formatDuration = (durationMs: number): string => {
+  const seconds = Math.max(0, Math.floor(durationMs / 1000));
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ${seconds % 60}s`;
+  const hours = Math.floor(minutes / 60);
+  return `${hours}h ${minutes % 60}m`;
 };
 
 // Get Monaco language from file extension
@@ -299,7 +305,6 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
         )}
       >
         <div className="flex items-center gap-2">
-          <SquareDashedBottomCode className="w-4 h-4 text-[var(--n0-text-secondary)]" />
           <span className="text-sm font-medium text-[var(--n0-text-primary)]">
             {entries.length} Edits Made
           </span>
@@ -384,37 +389,68 @@ function EditTimelineContent({
   return (
     <div
       ref={scrollContainerRef}
-      className="p-2 space-y-3 max-h-[300px] overflow-y-auto"
+      className="p-2 max-h-[300px] overflow-y-auto"
     >
-      {editTimeline.map((entry) => {
+      {editTimeline.map((entry, index) => {
         const isEditing = entry.type === "start";
         const renderContent =
           typeof entry.content === "string" ? entry.content : "";
         const hasRenderableContent = renderContent.trim().length > 0;
+        const isFirstEntry = index === 0;
+        const isLastEntry = index === editTimeline.length - 1;
+        const timelineDotClassName = cn(
+          "relative z-10 block h-3 w-3 rounded-full border",
+          isLastEntry
+            ? "border-[#6F9BEF] bg-[#6F9BEF]"
+            : isFirstEntry
+              ? "border-[#334155] bg-[#334155]"
+              : "border-[#E1E8F0] bg-white"
+        );
+        const metaText =
+          typeof entry.duration_ms === "number"
+            ? formatDuration(entry.duration_ms)
+            : formatTimeAgo(entry.timestamp);
 
         return (
-          <div key={entry.id} className="space-y-2">
-            <button
-              type="button"
-              onClick={() => openBuildPreview(entry)}
-              className="w-full flex items-center gap-3 text-sm text-[var(--n0-text-secondary)] rounded-md px-1 py-1"
-            >
-              {getIcon(entry.type)}
-              <span className="text-[var(--n0-text-primary)]">{getLabel(entry)}</span>
-              <span className="ml-2 px-2 py-[2px] rounded-md text-xs font-geist font-[400] border border-gray-200 bg-gray-100 text-[#192028] hover:border-[#192028] transition-all duration-200">
-                  {getFileName(entry.path)}
+          <div key={entry.id} className="grid grid-cols-[14px_minmax(0,1fr)] gap-3">
+            <div className="relative flex justify-center">
+              {!isLastEntry && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-1/2 top-[23px] bottom-[-10px] -translate-x-1/2 border-l border-dashed border-[#D8E1EC]"
+                />
+              )}
+              <span aria-hidden="true" className="absolute top-[12px]">
+                <span className={timelineDotClassName} />
               </span>
-              <span className="ml-auto text-xs text-[var(--n0-text-muted)]">
-                {formatTimeAgo(entry.timestamp)}
-              </span>
-            </button>
+            </div>
+            <div className="min-w-0">
+              <button
+                type="button"
+                onClick={() => openBuildPreview(entry)}
+                className="w-full flex items-center gap-2 text-sm text-[var(--n0-text-secondary)] rounded-md py-2"
+              >
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[#192028]">
+                  {getIcon(entry.type)}
+                </span>
+                <span className="shrink-0 text-[var(--n0-text-primary)]">
+                  {getLabel(entry)}
+                </span>
+                <span className="min-w-0 truncate px-2 py-[2px] rounded-md text-xs font-geist font-[400] border border-gray-200 bg-gray-100 text-[#192028] hover:border-[#192028] transition-all duration-200">
+                    {getFileName(entry.path)}
+                </span>
+                <span className="ml-auto shrink-0 text-xs text-[var(--n0-text-muted)]">
+                  {metaText}
+                </span>
+              </button>
 
-            {isEditing && hasRenderableContent && (
-              <TypingCode
-                content={renderContent}
-                filePath={entry.path || ""}
-              />
-            )}
+              {isEditing && hasRenderableContent && (
+                <TypingCode
+                  content={renderContent}
+                  filePath={entry.path || ""}
+                />
+              )}
+            </div>
           </div>
         );
       })}
