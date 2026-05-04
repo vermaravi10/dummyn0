@@ -1,0 +1,20 @@
+{
+  "name": "N0.dev",
+  "short_name": "N0",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F9FF",
+  "theme_color": "#0E1C29",
+  "icons": [
+    {
+      "src": "/favicon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
