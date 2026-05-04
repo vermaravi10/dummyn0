@@ -250,9 +250,9 @@ export function OnBoarding() {
         if (fullName) {
           setFormData((prev) => ({ ...prev, name: fullName }));
         }
-        if (fullName || emailFromToken || userId) {
+        if (fullName.trim() || emailFromToken || userId) {
           setUser({
-            name: fullName || null,
+            ...(fullName.trim() ? { name: fullName.trim() } : {}),
             email: emailFromToken || null,
             userId: userId || null,
           });

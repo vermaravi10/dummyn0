@@ -588,13 +588,12 @@ export function DesktopPlaygroundHeader({
           (payload.sub as string | undefined) ??
           (payload.user_id as string | undefined) ??
           null;
-        if (name || email || userId) {
-          useUserStore.getState().setUser({
-            name: name ?? null,
-            email,
-            userId,
-          });
-        }
+        if (!name?.trim() && !email?.trim() && !userId) return;
+        useUserStore.getState().setUser({
+          ...(userId ? { userId } : {}),
+          ...(email?.trim() ? { email: email.trim() } : {}),
+          ...(name?.trim() ? { name: name.trim() } : {}),
+        });
       } catch (error) {
         console.warn("Failed to decode access token:", error);
       } finally {
