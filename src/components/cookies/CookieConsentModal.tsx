@@ -193,7 +193,7 @@ export default function CookieConsentModal() {
               }}
               className={COOKIE_MODAL_CLASS_NAMES.footerAcceptButton}
             >
-              {COOKIE_COPY.acceptAllLabel}
+              {preferencesOpen ? "Accept All" : COOKIE_COPY.acceptAllLabel}
             </button>
           </div>
         </div>
