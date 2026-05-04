@@ -5,7 +5,7 @@ import { SettingsSidebar } from "./SettingsSidebar";
 import { SettingsContent } from "./SettingsContent";
 import { SettingsMenuItemId } from "./menu-config";
 import { Workspace } from "@/components/Workspace/types";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useEffect } from "react";
 import { X } from "lucide-react";
 import { DialogTitle } from "@radix-ui/react-dialog";
@@ -47,12 +47,18 @@ export function SettingsModal({
   const userId = useUserStore((state) => state.userId);
   const { workspaces, currentWorkspaceId } = useWorkspaceStore();
   const latestWorkspaceRequestIdRef = useRef(0);
-  const workspaceList: Workspace[] = workspaces.map((workspace, index) =>
-    toWorkspaceUiModel(workspace, index, userId)
+  const hasUserSelectedRef = useRef(false);
+  const workspaceList: Workspace[] = useMemo(
+    () => workspaces.map((workspace, index) => toWorkspaceUiModel(workspace, index, userId)),
+    [workspaces, userId]
   );
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      hasUserSelectedRef.current = false;
+      return;
+    }
+    if (hasUserSelectedRef.current) return;
 
     const defaultWorkspace =
       workspaceList.find((workspace) => workspace.id === currentWorkspaceId) ??
@@ -85,17 +91,17 @@ export function SettingsModal({
     currentWorkspaceId,
     initialSelectedItemId,
     open,
-    userId,
-    workspaces,
     workspaceList,
   ]);
 
   const handleItemSelect = (itemId: SettingsMenuItemId) => {
+    hasUserSelectedRef.current = true;
     setSelectedItemId(itemId);
     setSelectedWorkspace(undefined);
   };
 
   const handleWorkspaceSelect = (workspace: Workspace | undefined) => {
+    hasUserSelectedRef.current = true;
     setSelectedWorkspace(workspace);
     if (workspace) {
       setSelectedItemId("workspace");
@@ -107,6 +113,7 @@ export function SettingsModal({
   const handleWorkspaceSidebarSelect = async (
     workspace: Workspace | undefined,
   ) => {
+    hasUserSelectedRef.current = true;
     setSelectedWorkspace(workspace);
     if (workspace) {
       setSelectedItemId("workspace");
