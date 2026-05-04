@@ -310,7 +310,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-medium !text-[#476FB5]">
+          <span className="text-xs font-bold !text-[#476FB5]">
             {isEditTimelineOpen ? "Hide" : "Show"}
           </span>
           {/* {isEditTimelineOpen ? (
@@ -430,13 +430,13 @@ function EditTimelineContent({
                 onClick={() => openBuildPreview(entry)}
                 className="w-full flex items-center gap-2 text-sm text-[var(--n0-text-secondary)] rounded-md py-2"
               >
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[#192028]">
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[var(--n0-text-primary)]">
                   {getIcon(entry.type)}
                 </span>
                 <span className="shrink-0 text-[var(--n0-text-primary)]">
                   {getLabel(entry)}
                 </span>
-                <span className="min-w-0 truncate font-medium px-2 py-[2px] rounded-md text-xs font-geist font-[400] border border-gray-200 text-[#192028] hover:border-[#192028] transition-all duration-200">
+                <span className="min-w-0 truncate font-medium px-2 py-[2px] rounded-md text-xs font-geist font-[400] border border-gray-200 text-[var(--n0-text-primary)] hover:border-[#192028] transition-all duration-200">
                     {getFileName(entry.path)}
                 </span>
                 <span className="ml-auto shrink-0 text-xs text-[var(--n0-text-muted)]">
