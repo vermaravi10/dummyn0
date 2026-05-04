@@ -47,7 +47,7 @@ export function SettingsModal({
   const userId = useUserStore((state) => state.userId);
   const { workspaces, currentWorkspaceId } = useWorkspaceStore();
   const latestWorkspaceRequestIdRef = useRef(0);
-  const hasInitializedOpenRef = useRef(false);
+  const hasUserSelectedRef = useRef(false);
   const workspaceList: Workspace[] = useMemo(
     () => workspaces.map((workspace, index) => toWorkspaceUiModel(workspace, index, userId)),
     [workspaces, userId]
@@ -55,11 +55,10 @@ export function SettingsModal({
 
   useEffect(() => {
     if (!open) {
-      hasInitializedOpenRef.current = false;
+      hasUserSelectedRef.current = false;
       return;
     }
-    if (hasInitializedOpenRef.current) return;
-    hasInitializedOpenRef.current = true;
+    if (hasUserSelectedRef.current) return;
 
     const defaultWorkspace =
       workspaceList.find((workspace) => workspace.id === currentWorkspaceId) ??
@@ -96,11 +95,13 @@ export function SettingsModal({
   ]);
 
   const handleItemSelect = (itemId: SettingsMenuItemId) => {
+    hasUserSelectedRef.current = true;
     setSelectedItemId(itemId);
     setSelectedWorkspace(undefined);
   };
 
   const handleWorkspaceSelect = (workspace: Workspace | undefined) => {
+    hasUserSelectedRef.current = true;
     setSelectedWorkspace(workspace);
     if (workspace) {
       setSelectedItemId("workspace");
@@ -112,6 +113,7 @@ export function SettingsModal({
   const handleWorkspaceSidebarSelect = async (
     workspace: Workspace | undefined,
   ) => {
+    hasUserSelectedRef.current = true;
     setSelectedWorkspace(workspace);
     if (workspace) {
       setSelectedItemId("workspace");
