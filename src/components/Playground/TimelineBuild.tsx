@@ -171,15 +171,15 @@ export function TimelineBuild({
                 }}
                 className="w-full flex items-center gap-2 px-3 py-1.5 text-left"
               >
-                <FileText className="h-4 w-4 text-[#6A6E72] flex-shrink-0" />
+                <FileText className="h-4 w-4 text-[var(--n0-text-secondary)] flex-shrink-0" />
                 <span
-                  className={`text-sm text-[#192028] truncate flex-1 font-normal transition-all font-monoCustom duration-200 ${
-                    isExpanded ? "text-[#1C1C1C] font-medium" : ""
+                  className={`text-sm text-[var(--n0-text-primary)] truncate flex-1 font-normal transition-all font-monoCustom duration-200 ${
+                    isExpanded ? "text-[var(--n0-text-primary)] font-semibold" : ""
                   }`}
                 >
                   {displayPath}
                 </span>
-                <ChevronsUpDown className="h-4 w-4 text-[#6A6E72] flex-shrink-0" />
+                <ChevronsUpDown className="h-4 w-4 text-[var(--n0-text-secondary)] flex-shrink-0" />
                 {/* {isExpanded ? (
                   <ChevronDown className="h-4 w-4 text-[#6A6E72] flex-shrink-0" />
                 ) : (
@@ -194,7 +194,7 @@ export function TimelineBuild({
                       <button
                         type="button"
                         onClick={() => onOpenInEditor(file)}
-                        className="inline-flex items-center gap-1 font-medium rounded-full border border-[#D5DDE6] px-2.5 py-1 text-xs text-[#192028]"
+                        className="inline-flex items-center gap-1 font-semibold rounded-full border border-[#D5DDE6] px-2.5 py-1 text-xs"
                       >
                         <FileText className="h-3.5 w-3.5" />
                         View File
@@ -202,7 +202,7 @@ export function TimelineBuild({
                       <button
                         type="button"
                         onClick={() => onMentionInChat(file)}
-                        className="inline-flex items-center gap-1 font-medium rounded-full border border-[#D5DDE6] px-2.5 py-1 text-xs text-[#192028]"
+                        className="inline-flex items-center gap-1 font-semibold rounded-full border border-[#D5DDE6] px-2.5 py-1 text-xs"
                       >
                         <MessageCircleCode className="h-3.5 w-3.5" />
                         Mention In Chat
