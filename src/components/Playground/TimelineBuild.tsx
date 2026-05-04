@@ -110,20 +110,31 @@ export function TimelineBuild({
       rules: [],
       colors: {
         "editor.background": "#D0F0DA",
-        "editor.foreground": "#1B2A1E",
-        "editorLineNumber.foreground": "#9CA3AF",
-        "diffEditor.insertedTextBackground": "#d1fae5",
-        "diffEditor.insertedLineBackground": "#ecfdf5",
+        // "editor.foreground": "#1B2A1E",
+        // "editorLineNumber.foreground": "#9CA3AF",
+
+        "diffEditor.insertedTextBackground": "#D0F0DA",
+        "diffEditor.insertedLineBackground": "#D0F0DA",
+
         "diffEditor.removedTextBackground": "#fee2e2",
-        "diffEditor.removedLineBackground": "#fef2f2",
-        "editorGutter.addedBackground": "#22c55e",
-        "editorGutter.deletedBackground": "#ef4444",
-        "editor.selectionBackground": "#c7f9e9",
+        "diffEditor.removedLineBackground": "#fee2e2",
+        
+        // "editorGutter.addedBackground": "#22c55e",
+        // "editorGutter.deletedBackground": "#ef4444",
+        "editor.selectionBackground": "##D0F0DA",
+
+        "editorGutter.background": "#f5f1eb",
+        "editor.lineHighlightBackground": "#dad8d8",
+
+        "editorLineNumber.foreground": "#6B7280",
+        "editorLineNumber.activeForeground": "#24292E",
       },
     });
+    
 
     monaco.editor.setTheme("fileGreenTheme");
   };
+  
 
   // const [oldCode, setOldCode] = useState(originalCode);
   // const [newCode, setNewCode] = useState(modifiedCode);
@@ -174,7 +185,7 @@ export function TimelineBuild({
                 <FileText className="h-4 w-4 text-[var(--n0-text-secondary)] flex-shrink-0" />
                 <span
                   className={`text-sm text-[var(--n0-text-primary)] truncate flex-1 font-normal transition-all font-monoCustom duration-200 ${
-                    isExpanded ? "text-[var(--n0-text-primary)] font-semibold" : ""
+                    isExpanded ? "text-[var(--n0-text-primary)] font-medium" : ""
                   }`}
                 >
                   {displayPath}
@@ -194,7 +205,7 @@ export function TimelineBuild({
                       <button
                         type="button"
                         onClick={() => onOpenInEditor(file)}
-                        className="inline-flex items-center gap-1 font-semibold rounded-full border border-[#D5DDE6] px-2.5 py-1 text-xs"
+                        className="inline-flex items-center gap-1 font-medium rounded-full border border-[var(--n0-border-primary)] px-2.5 py-1 text-xs"
                       >
                         <FileText className="h-3.5 w-3.5" />
                         View File
@@ -202,7 +213,7 @@ export function TimelineBuild({
                       <button
                         type="button"
                         onClick={() => onMentionInChat(file)}
-                        className="inline-flex items-center gap-1 font-semibold rounded-full border border-[#D5DDE6] px-2.5 py-1 text-xs"
+                        className="inline-flex items-center gap-1 font-medium rounded-full border border-[var(--n0-border-primary)] px-2.5 py-1 text-xs"
                       >
                         <MessageCircleCode className="h-3.5 w-3.5" />
                         Mention In Chat
@@ -218,42 +229,64 @@ export function TimelineBuild({
                     </button>
                   </div>
                   <div className="border-t border-[var(--n0-border-primary)]">
-                    <DiffEditor
-                      height="300px"
+                  {/* <DiffEditor
+                      height="250px"
                       theme="fileGreenTheme"
-                      modified={file.content}
-                      original=""
+                      modified={file.content?.trimStart() || "// No content available"}
+                      original={""}
                       language="typescript"
                       onMount={handleTheme}
                       options={{
                         readOnly: true,
                         minimap: { enabled: false },
+                        fontSize: 14,
+                        renderLineHighlight: "gutter",
                         renderSideBySide: false,
                         renderIndicators: false,
-                        ignoreTrimWhitespace: false,
-                        fontSize: 13,
+                        renderOverviewRuler: false,
+
+                        glyphMargin: false,
+                        folding: false,
+                        
                         lineNumbers: "on",
+                        lineNumbersMinChars: 2,
+
                         wordWrap: "on",
                         scrollBeyondLastLine: false,
-                        automaticLayout: true,
-                        lineNumbersMinChars:0,
+
+                        ignoreTrimWhitespace: false,
+
+                        hideUnchangedRegions: {
+                          enabled: true,
+                          contextLineCount: 0,
+                        },
+                        scrollbar: {
+                          alwaysConsumeMouseWheel: false,
+                        },
+                        
+                      }}
+                    /> */}
+                    <Editor
+                      height="300px"
+                      theme="fileGreenTheme"
+                      defaultLanguage="typescript"
+                      value={file.content || "// No content available"}
+                      options={{
+                        readOnly: true,
+                        minimap: { enabled: false },
+                        fontSize: 14,
+                        lineNumbers: "on",
+                        lineNumbersMinChars: 3,
+                        lineDecorationsWidth: 0,
+                        renderLineHighlight: "gutter", 
+                        wordWrap: "on",
+                        scrollBeyondLastLine: false,
                         scrollbar: {
                           alwaysConsumeMouseWheel: false,
                         },
                       }}
+                      onMount={handleTheme}
                     />
-                    {/* <Editor
-                  height="300px"
-                  theme="fileGreenTheme"
-                  defaultLanguage="typescript"
-                  value={file.content || "// No content available"}
-                  options={{
-                    readOnly: true,
-                    minimap: { enabled: false },
-                    fontSize: 13,
-                  }}
-                  onMount={handleTheme}
-                /> */}
                   </div>
                 </div>
               ) : null}

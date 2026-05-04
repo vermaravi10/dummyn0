@@ -433,13 +433,13 @@ function EditTimelineContent({
                 <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[var(--n0-text-primary)]">
                   {getIcon(entry.type)}
                 </span>
-                <span className="shrink-0 text-[var(--n0-text-primary)]">
+                <span className="shrink-0 font-medium text-[var(--n0-text-primary)]">
                   {getLabel(entry)}
                 </span>
                 <span className="min-w-0 truncate font-medium px-2 py-[2px] rounded-md text-xs font-geist font-[400] border border-gray-200 text-[var(--n0-text-primary)] hover:border-[#192028] transition-all duration-200">
                     {getFileName(entry.path)}
                 </span>
-                <span className="ml-auto shrink-0 text-xs text-[var(--n0-text-muted)]">
+                <span className="ml-auto shrink-0 font-medium text-xs text-[var(--n0-text-muted)]">
                   {metaText}
                 </span>
               </button>
