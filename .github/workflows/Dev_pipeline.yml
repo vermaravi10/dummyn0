@@ -71,7 +71,7 @@ jobs:
         shell: bash
         run: | 
           IMAGE_URI=$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$GITHUB_SHA
-          docker build --provenance=false \
+          docker build \
             --build-arg NEXT_PUBLIC_API_BASE_URL=https://uiapi-alpha.n0.dev \
             --build-arg NEXT_PUBLIC_AUTH_API_BASE_URL=https://uiapi-alpha.n0.dev/auth \
             --build-arg NEXT_PUBLIC_PROJECTS_API_BASE_URL=https://uiapi-alpha.n0.dev/projects \
