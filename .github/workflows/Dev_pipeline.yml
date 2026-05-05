@@ -76,11 +76,22 @@ jobs:
             | docker login --username AWS --password-stdin \
               378855385062.dkr.ecr.${AWS_REGION}.amazonaws.com
 
-      - name: Build and push image tagged with commit SHA
+      - name: Setup Docker buildx (for cross-arch builds)
         shell: bash
         run: |
+          set -eux
+          # enable binfmt for cross-building (qemu)
+          docker run --privileged --rm tonistiigi/binfmt --install all || true
+          # create and use a buildx builder
+          docker buildx create --name buildx-builder --use || true
+          docker buildx inspect --bootstrap
+
+      - name: Build and push image tagged with commit SHA (buildx)
+        shell: bash
+        run: |
+          set -eux
           IMAGE_URI=${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}:${IMAGE_TAG}
-          docker build --platform linux/arm64 \
+          docker buildx build --platform linux/arm64 \
             --build-arg NEXT_PUBLIC_API_BASE_URL=https://uiapi-alpha.n0.dev \
             --build-arg NEXT_PUBLIC_AUTH_API_BASE_URL=https://uiapi-alpha.n0.dev/auth \
             --build-arg NEXT_PUBLIC_PROJECTS_API_BASE_URL=https://uiapi-alpha.n0.dev/projects \
