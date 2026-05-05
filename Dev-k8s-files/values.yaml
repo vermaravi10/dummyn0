@@ -1,0 +1,67 @@
+replicaCount: 1
+
+image:
+  repository: 378855385062.dkr.ecr.ap-south-1.amazonaws.com/n0/ui  # ECR repository URI
+  tag: "Dev_1" # Placeholder tag; will be replaced in CI/CD pipeline
+  pullPolicy: IfNotPresent
+
+container:
+  name: n0-ui # Container name
+  ports:
+    - name: http
+      containerPort: 3000  # Container port
+    
+
+service:
+  name: n0-ui-service  # Service name
+  type: NodePort
+  ports:
+    - name: http
+      port: 3000  # Service port
+      targetPort: 3000  # Target port in the container
+    
+  annotations:
+    alb.ingress.kubernetes.io/healthcheck-path:    # Health check path for ALB
+
+labels:
+  app: n0-ui
+
+resources:
+  requests:
+    cpu: "300m"
+    memory: "0.25Gi"
+  limits:
+    cpu: "500m"
+    memory: "0.5Gi"
+
+probes:
+  startup:
+    httpGet:
+        path:   # Startup probe path
+        port: http
+    failureThreshold: 5
+    initialDelaySeconds: 20
+    periodSeconds: 10
+  liveness:
+    httpGet:
+      path:   # Liveness probe path
+      port: http
+    failureThreshold: 5
+    initialDelaySeconds: 30
+    periodSeconds: 30
+  readiness:
+    httpGet:
+      path:    # Readiness probe path
+      port: http
+    failureThreshold: 5
+    initialDelaySeconds: 20
+    periodSeconds: 10
+
+progressDeadlineSeconds: 180
+
+podAnnotations: {}
+podLabels: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
