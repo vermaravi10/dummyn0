@@ -17,7 +17,8 @@ spec:
     spec:
       containers:
         - name: n0-ui
-          image: 378855385062.dkr.ecr.ap-south-1.amazonaws.com/n0/ui:dev-v1
+          # This tag is replaced at deploy time by the GitHub Actions workflow.
+          image: 378855385062.dkr.ecr.ap-south-1.amazonaws.com/n0/ui:IMAGE_TAG_PLACEHOLDER
           ports:
             - containerPort: 3000
           env:
