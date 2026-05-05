@@ -51,7 +51,7 @@ jobs:
             echo "$HOME/.local/bin" >> $GITHUB_PATH
           fi
           export PATH="$HOME/.local/bin:$PATH"
-          kubectl version --client --short
+          kubectl version --client
 
       - name: Set image tag and validate docker
         shell: bash
