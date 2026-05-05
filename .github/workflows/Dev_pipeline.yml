@@ -101,7 +101,7 @@ jobs:
         shell: bash
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          kubectl -n $NAMESPACE apply -f "$MANIFEST_FILE"
+          kubectl -n $NAMESPACE apply -f "$MANIFEST_FILE" --validate=false
           echo "Manifest applied to namespace: $NAMESPACE"
 
       - name: Rollout status
