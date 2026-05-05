@@ -65,20 +65,20 @@ export function SetUpAuthenticatorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         overlayClassName="bg-black/70 z-[1110]"
-        className="z-[1111] w-[calc(100%-2rem)] max-w-md !rounded-[20px] border border-[#E3ECF5] bg-white p-0 shadow-2xl"
+        className="z-[1111] w-[calc(100%-2rem)] max-w-md !rounded-[20px] border border-[var(--n0-border-primary)] bg-white p-0 shadow-2xl"
       >
         <DialogHeader className="relative px-6 pt-6">
-          <DialogTitle className="text-lg font-semibold text-[#192028]">
+          <DialogTitle className="text-lg font-semibold text-[var(--n0-text-primary)]">
             Set up Authenticator App
           </DialogTitle>
-          <DialogDescription className="pr-8 pt-1 text-xs text-[#6A6E72]">
+          <DialogDescription className="pr-8 pt-1 text-xs text-[var(--n0-text-secondary)]">
             Scan the QR code with your authenticator app, then enter the 6-digit
             code.
           </DialogDescription>
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="absolute right-4 top-4 rounded-full p-1 text-[#6A6E72] hover:bg-[#F4F6F9]"
+            className="absolute right-4 top-4 rounded-full p-1 text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
             aria-label="Close authenticator dialog"
           >
             <X className="h-5 w-5" />
@@ -87,7 +87,7 @@ export function SetUpAuthenticatorDialog({
 
         <div className="space-y-4 px-6 pb-5 pt-3">
           <div className="flex justify-center">
-            <div className="overflow-hidden rounded-md border border-[#E5E7EB] bg-white p-1">
+            <div className="overflow-hidden rounded-md border border-[var(--n0-border-secondary)] bg-white p-1">
               <Image
                 src="/assets/qr_scanner.png"
                 alt="Authenticator QR code"
@@ -103,22 +103,22 @@ export function SetUpAuthenticatorDialog({
             <button
               type="button"
               onClick={() => setShowManualCode((prev) => !prev)}
-              className="flex items-center gap-1 text-sm font-medium text-[#192028]"
+              className="flex items-center gap-1 text-sm font-medium text-[var(--n0-text-primary)]"
             >
               Manual Entry Code
               <ChevronRight
-                className={`h-4 w-4 text-[#6A6E72] transition-transform ${showManualCode ? "rotate-90" : ""}`}
+                className={`h-4 w-4 text-[var(--n0-text-secondary)] transition-transform ${showManualCode ? "rotate-90" : ""}`}
               />
             </button>
             {showManualCode ? (
-              <div className="rounded-lg border border-[#E5E7EB] bg-[#F7F9FF] px-3 py-2 text-xs text-[#6A6E72] break-all">
+              <div className="rounded-lg border border-[var(--n0-border-secondary)] bg-[var(--n0-bg-soft)] px-3 py-2 text-xs text-[var(--n0-text-secondary)] break-all">
                 {MANUAL_ENTRY_CODE}
               </div>
             ) : null}
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-[#192028]">Enter Code</label>
+            <label className="text-sm font-medium text-[var(--n0-text-primary)]">Enter Code</label>
             <div className="relative">
               <input
                 type="text"
@@ -130,14 +130,14 @@ export function SetUpAuthenticatorDialog({
               />
               <div
                 className={`grid grid-cols-6 overflow-hidden rounded-lg border ${
-                  error ? "border-[#D32822]" : "border-[#E5E7EB]"
+                  error ? "border-[var(--n0-border-danger)]" : "border-[var(--n0-border-secondary)]"
                 }`}
               >
                 {codeDigits.map((digit, index) => (
                   <div
                     key={index}
-                    className={`flex h-10 items-center justify-center text-sm font-medium text-[#192028] ${
-                      index < 5 ? "border-r border-[#E5E7EB]" : ""
+                    className={`flex h-10 items-center justify-center text-sm font-medium text-[var(--n0-text-primary)] ${
+                      index < 5 ? "border-r border-[var(--n0-border-secondary)]" : ""
                     }`}
                   >
                     {digit}
@@ -146,7 +146,7 @@ export function SetUpAuthenticatorDialog({
               </div>
             </div>
             {error ? (
-              <div className="flex items-center gap-1 text-xs text-[#D32822]">
+              <div className="flex items-center gap-1 text-xs text-[var(--n0-text-danger)]">
                 <AlertCircle className="h-3.5 w-3.5" />
                 <span>{error}</span>
               </div>
@@ -166,3 +166,4 @@ export function SetUpAuthenticatorDialog({
     </Dialog>
   );
 }
+

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Bell, Gift, Menu, X } from "lucide-react";
 import { AuthModal } from "@/components/Auth/AuthModal";
 
@@ -13,23 +13,27 @@ import {
   NavigationItemContainer,
   MobileMenuOverlay,
   MobileMenuContainer,
+  ProgressiveBlurContainer,
 } from "./style";
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
 import { ProfileMenu } from "@/components/Profile/ProfileMenu";
-import { mockUserProfile } from "@/components/Workspace/mock-data";
 import { SettingsModal } from "@/components/Settings/SettingsModal";
+import { SettingsDrawer } from "@/components/Settings/SettingsDrawer";
 import { CreateWorkspace } from "@/components/Workspace/CreateWorkspace";
-import { notify } from "../../../lib/notify";
+import { notify, notifyKey } from "../../../lib/notify";
 import { UserProfile } from "@/components/Profile/types";
 import { auth } from "@/lib/auth/auth-service";
 import { useUserStore } from "@/stores/user.store";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { appErrorMessage } from "@/lib/errors/app-error";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 export function Header() {
   const router = useRouter();
+  const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setauthModalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -37,11 +41,84 @@ export function Header() {
   const [userLoggedIn, setUserLoggedIn] = useState(false);
   const [profile, setProfile] = useState<UserProfile | undefined>(undefined);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [settingsDrawerOpen, setSettingsDrawerOpen] = useState(false);
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
   const setUser = useUserStore((state) => state.setUser);
-  const clearUser = useUserStore((state) => state.clearUser);
-  const { setWorkspaces, clearWorkspaces } = useWorkspaceStore();
+  const {
+    setWorkspaces,
+    clearWorkspaces,
+    setWorkspaceLoading,
+    setWorkspaceError,
+    hasHydrated: workspaceHasHydrated,
+    isLoading: workspacesLoading,
+    error: workspacesError,
+  } = useWorkspaceStore();
   const oauthGateRan = useRef(false);
+  const decodeAccessTokenPayload = (token: string) => {
+    try {
+      const [, payloadPart] = token.split(".");
+      if (!payloadPart) return null;
+      const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+      return JSON.parse(atob(normalized)) as Record<string, unknown>;
+    } catch {
+      return null;
+    }
+  };
+  const deriveDisplayName = (nameValue: string, emailValue: string) => {
+    const normalizedName = nameValue.trim();
+    if (normalizedName) return normalizedName;
+    const normalizedEmail = emailValue.trim();
+    if (!normalizedEmail) return "User";
+    const [localPart] = normalizedEmail.split("@");
+    return localPart?.trim() || normalizedEmail;
+  };
+  const fallbackProfile: UserProfile = {
+    name: "User",
+    email: "user@n0.app",
+    initials: "U",
+    workspaceName: null,
+  };
+
+  const loadWorkspaces = useCallback(async () => {
+    // if (process.env.NODE_ENV !== "production") {
+    //   console.log("[Header] workspace-load:start", {
+    //     workspaceHasHydrated,
+    //     userLoggedIn,
+    //   });
+    // }
+    setWorkspaceLoading(true);
+    setWorkspaceError(null);
+    const result = await api.workspaces.getUserWorkspaces();
+    if (!result.ok) {
+      if (process.env.NODE_ENV !== "production") {
+        console.log("[Header] workspace-load:error", {
+          error: result.error,
+        });
+      }
+      setWorkspaceError(appErrorMessage(result.error, { scope: "workspace" }));
+      setWorkspaceLoading(false);
+      return false;
+    }
+    // if (process.env.NODE_ENV !== "production") {
+    //   console.log("[Header] workspace-load:success", {
+    //     workspaceCount: result.data.length,
+    //   });
+    // }
+    const latestToken = sessionBoundary.auth.getAccessToken();
+    if (!latestToken) {
+      setWorkspaceLoading(false);
+      return false;
+    }
+    setWorkspaces(result.data);
+    setWorkspaceLoading(false);
+    return true;
+  }, [
+    setWorkspaceError,
+    setWorkspaceLoading,
+    setWorkspaces,
+    userLoggedIn,
+    workspaceHasHydrated,
+  ]);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -55,37 +132,71 @@ export function Header() {
   }, []);
 
   useEffect(() => {
+    const handleScroll = () => {
+      setIsHeaderScrolled(window.scrollY > 8);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const openSettingsSurface = () => {
+    if (isMobile) {
+      setSettingsModalOpen(false);
+      setSettingsDrawerOpen(true);
+      return;
+    }
+    setSettingsDrawerOpen(false);
+    setSettingsModalOpen(true);
+  };
+
+  useEffect(() => {
+    if (isMobile && settingsModalOpen) {
+      setSettingsModalOpen(false);
+      setSettingsDrawerOpen(true);
+      return;
+    }
+    if (!isMobile && settingsDrawerOpen) {
+      setSettingsDrawerOpen(false);
+      setSettingsModalOpen(true);
+    }
+  }, [isMobile, settingsDrawerOpen, settingsModalOpen]);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
     const handleAuthOpen = (event: Event) => {
-      const {detail} = (event as CustomEvent<{ mode?: "login" | "signup" }>);
+      const { detail } = event as CustomEvent<{ mode?: "login" | "signup" }>;
       setMode(detail?.mode ?? "login");
       setauthModalOpen(true);
     };
-    window.addEventListener("n0-auth-open", handleAuthOpen as EventListener);
-    return () => {
-      window.removeEventListener("n0-auth-open", handleAuthOpen as EventListener);
-    };
+    return sessionBoundary.events.addAuthOpenListener(
+      handleAuthOpen as EventListener,
+    );
   }, []);
 
   useEffect(() => {
     const runProfileGate = async (force = false) => {
       if (typeof window === "undefined") return;
-      const token = localStorage.getItem("n0_access_token");
-      const tokenType = localStorage.getItem("n0_token_type");
+      const token = sessionBoundary.auth.getAccessToken();
+      const tokenType = sessionBoundary.auth.getTokenType();
       if (!token || tokenType !== "oauth") return;
       if (oauthGateRan.current && !force) return;
       oauthGateRan.current = true;
       try {
-        const result = await auth.checkProfileGate();
+        const onboarding = await auth.getOnboardingCurrent();
+        const onboardingStatus = onboarding?.data?.session?.status;
         const path = window.location.pathname;
-        if (result.status === "complete") {
+        if (
+          onboardingStatus === "completed" ||
+          onboardingStatus === "skipped"
+        ) {
           if (path === "/on-boarding") {
             router.replace("/");
           }
           return;
         }
         if (path !== "/on-boarding") {
-          notify.warning('please complete your profile.');
+          notifyKey("auth.profile.complete.warning");
           router.replace("/on-boarding");
         }
       } catch (error) {
@@ -95,92 +206,99 @@ export function Header() {
 
     // Capture OAuth hash params (if landing on / with tokens) and persist.
     if (typeof window !== "undefined") {
-      const hash = window.location.hash?.replace("#", "");
-      if (hash) {
-        const params = new URLSearchParams(hash);
-        const accessToken = params.get("access_token");
-        const refreshToken = params.get("refresh_token");
-        const expiresIn = params.get("expires_in");
-
-        if (accessToken) {
-          localStorage.setItem("n0_access_token", accessToken);
-          if (refreshToken) {
-            localStorage.setItem("n0_refresh_token", refreshToken);
-          } else {
-            localStorage.removeItem("n0_refresh_token");
-          }
-          localStorage.setItem("n0_token_type", "oauth");
-          if (expiresIn) {
-            const expiry = Math.floor(Date.now() / 1000) + Number(expiresIn);
-            localStorage.setItem("n0_token_expiry", String(expiry));
-          }
-
-          try {
-            const payload = JSON.parse(
-              atob(
-                accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")
-              )
-            );
-            const fullName =
-              payload?.user_metadata?.full_name ||
-              payload?.user_metadata?.name ||
-              payload?.full_name ||
-              payload?.name ||
-              "";
-            const emailFromToken =
-              payload?.email || payload?.user_metadata?.email || "";
-            const userIdFromToken = payload?.sub || payload?.user_id;
-
-            setUser({
-              name: fullName || null,
-              email: emailFromToken || null,
-              userId: userIdFromToken || null,
-            });
-          } catch (err) {
-            console.warn("Failed to decode OAuth token payload", err);
-          }
-
-          window.dispatchEvent(new Event("n0-auth-changed"));
-          // Remove hash for cleanliness
-          window.history.replaceState(
-            null,
-            "",
-            window.location.pathname + window.location.search
+      const synced = sessionBoundary.auth.syncFromOAuthHash();
+      if (synced?.accessToken) {
+        try {
+          const payload = JSON.parse(
+            atob(
+              synced.accessToken
+                .split(".")[1]
+                .replace(/-/g, "+")
+                .replace(/_/g, "/"),
+            ),
           );
-          oauthGateRan.current = false;
-          void runProfileGate(true);
+          const fullName =
+            payload?.user_metadata?.full_name ||
+            payload?.user_metadata?.name ||
+            payload?.full_name ||
+            payload?.name ||
+            "";
+          const emailFromToken =
+            payload?.email || payload?.user_metadata?.email || "";
+          const userIdFromToken = payload?.sub || payload?.user_id;
+
+          setUser({
+            ...(fullName.trim()
+              ? { name: fullName.trim() }
+              : {}),
+            email: emailFromToken || null,
+            userId: userIdFromToken || null,
+          });
+        } catch (err) {
+          console.warn("Failed to decode OAuth token payload", err);
         }
+
+        // Remove hash for cleanliness
+        window.history.replaceState(
+          null,
+          "",
+          window.location.pathname + window.location.search,
+        );
+        oauthGateRan.current = false;
+        void runProfileGate(true);
       }
     }
 
     const syncAuthState = async () => {
       if (typeof window === "undefined") return;
-      const token = localStorage.getItem("n0_access_token");
+      const token = sessionBoundary.auth.getAccessToken();
       const storeSnapshot = useUserStore.getState();
-      const uid = storeSnapshot.userId;
-      const email = storeSnapshot.email ?? "";
-      const name = storeSnapshot.name ?? "";
-      const firstName = name.split(" ")[0] || name;
-      const workspaceNameStored = storeSnapshot.workspaceName;
+      let uid = storeSnapshot.userId;
+      let email = storeSnapshot.email ?? "";
+      let name = storeSnapshot.name ?? "";
+      let workspaceNameStored = storeSnapshot.workspaceName;
 
       if (token && !uid) {
-        try {
-          const sessionRes = await auth.getSession();
-          setUser({
-            userId: sessionRes.data?.session.userId ?? null,
-            email: sessionRes.data?.session.email ?? null,
-            name: sessionRes.data?.session.profile?.full_name ?? null,
-            workspaceName: sessionRes.data?.session.workspaceName ?? null,
-          });
-        } catch {
-          // ignore, user may be logged out
+        const payload = decodeAccessTokenPayload(token);
+        if (payload) {
+          uid =
+            (payload.sub as string | undefined) ??
+            (payload.user_id as string | undefined) ??
+            uid;
+          email =
+            (payload.email as string | undefined) ??
+            (payload.user_metadata as { email?: string } | undefined)?.email ??
+            email;
+          name =
+            (
+              payload.user_metadata as
+                | { full_name?: string; name?: string }
+                | undefined
+            )?.full_name ??
+            (
+              payload.user_metadata as
+                | { full_name?: string; name?: string }
+                | undefined
+            )?.name ??
+            (payload.full_name as string | undefined) ??
+            (payload.name as string | undefined) ??
+            name;
+          if (uid || email || name) {
+            setUser({
+              userId: uid ?? null,
+              email: email || null,
+              name: name || null,
+              workspaceName: workspaceNameStored ?? null,
+            });
+          }
         }
       }
 
       const loggedIn = Boolean(token && uid);
       setUserLoggedIn(loggedIn);
       if (loggedIn) {
-        const displayName = name || email || "User";
+        const displayName = deriveDisplayName(name, email);
+        const firstName = displayName.split(" ")[0] || displayName;
         const initials =
           displayName
             .split(" ")
@@ -207,57 +325,55 @@ export function Header() {
       void syncAuthState();
       void runProfileGate();
     };
-    window.addEventListener("storage", handleAuthChanged);
-    window.addEventListener(
-      "n0-auth-changed",
-      handleAuthChanged as EventListener
+    return sessionBoundary.events.addAuthChangedListener(
+      handleAuthChanged as EventListener,
     );
-    return () => {
-      window.removeEventListener("storage", handleAuthChanged);
-      window.removeEventListener(
-        "n0-auth-changed",
-        handleAuthChanged as EventListener
-      );
-    };
   }, []);
 
   useEffect(() => {
-    if (!userLoggedIn) return;
-    let isActive = true;
-    const loadWorkspaces = async () => {
-      try {
-        const workspaces = await api.workspaces.getUserWorkspaces();
-        if (isActive) {
-          setWorkspaces(workspaces);
-        }
-      } catch (error) {
-        console.warn("[Header] Failed to load workspaces:", error);
+    if (!userLoggedIn || !workspaceHasHydrated) {
+      if (process.env.NODE_ENV !== "production") {
+        console.log("[Header] workspace-load:skip", {
+          userLoggedIn,
+          workspaceHasHydrated,
+        });
       }
-    };
-    loadWorkspaces();
-    return () => {
-      isActive = false;
-    };
-  }, [userLoggedIn, setWorkspaces]);
+      return;
+    }
+    void loadWorkspaces();
+  }, [loadWorkspaces, userLoggedIn, workspaceHasHydrated]);
 
   return (
-    <CustomHeader>
-      {/* Mobile Menu Button - Only visible on mobile */}
+    <CustomHeader className={isHeaderScrolled ? "is-scrolled" : ""}>
+      {/* Progressive blur backdrop — stacked layers with increasing blur
+          strength and gradient masks. Sits behind the header content and
+          fades in once the page has scrolled. */}
+      <ProgressiveBlurContainer aria-hidden="true">
+        <div className="blur-layer" />
+        <div className="blur-layer" />
+        <div className="blur-layer" />
+        <div className="blur-layer" />
+        <div className="blur-layer" />
+        <div className="blur-layer" />
+        <div className="gradient-overlay" />
+      </ProgressiveBlurContainer>
+
+      {/* Mobile Menu Button — glass pill (circular) to match design */}
       <button
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        className="md:hidden p-2 -ml-2 hover:opacity-70 transition-opacity"
+        className=" md:hidden !p-0 h-10 w-10 shrink-0"
         aria-label="Menu"
       >
-        <Menu className="h-6 w-6 text-[#192028]" />
+        <Menu className="h-5 w-5 text-[var(--n0-text-primary)]" />
       </button>
 
-      {/* Logo */}
+      {/* Logo — hidden on mobile per design */}
       <Image
         src={assetPath("/assets/YottaLogo.svg")}
         width={53.619}
         height={34.869}
         alt="Yotta logo"
-        className="md:justify-self-start"
+        className=" h-auto w-auto md:block md:justify-self-start"
         loading="eager"
       />
 
@@ -284,26 +400,36 @@ export function Header() {
       <NavigationButton>
         {userLoggedIn ? (
           <>
-            <div className="flex items-center gap-2 justify-center">
-              <Gift />
-              <Bell />
+            <div className="flex items-center gap-6 justify-center">
+              <button
+                type="button"
+                aria-label="Gifts"
+                className="flex items-center justify-center px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors"
+              >
+                <Gift />
+              </button>
+              <button
+                type="button"
+                aria-label="Notifications"
+                className="flex items-center justify-center px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors"
+              >
+                <Bell />
+              </button>
               <ProfileMenu
-                user={profile ?? mockUserProfile}
-                onSettingsClick={() => setSettingsModalOpen(true)}
+                user={profile ?? fallbackProfile}
+                workspaceReady={workspaceHasHydrated}
+                workspaceLoading={workspacesLoading}
+                workspaceError={workspacesError}
+                onRetryWorkspaces={loadWorkspaces}
+                onSettingsClick={openSettingsSurface}
                 onSignOut={async () => {
                   try {
                     await auth.logout();
                   } catch (err) {
                     console.warn("Logout error", err);
-                  } finally {
-                    localStorage.removeItem("n0_access_token");
-                    localStorage.removeItem("n0_refresh_token");
-                    localStorage.removeItem("n0_token_type");
-                    clearUser();
-                    window.dispatchEvent(new Event("n0-auth-changed"));
-                    setUserLoggedIn(false);
-                    notify.success("Logged out successfully.");
                   }
+                  setUserLoggedIn(false);
+                  notifyKey("auth.logout.success");
                 }}
                 onCreateWorkspace={() => setCreateWorkspaceOpen(true)}
               />
@@ -311,21 +437,24 @@ export function Header() {
           </>
         ) : (
           <>
-            <Button
-              variant="outline"
-              size="md"
+            <button
+              type="button"
               onClick={() => {
                 setMode("login");
                 setauthModalOpen(true);
               }}
+              className="home-pill px-5 h-10"
             >
               Log In
-            </Button>
+            </button>
             <Button
+              size="default"
+              variant="primary"
               onClick={() => {
                 setMode("signup");
                 setauthModalOpen(true);
               }}
+              // className="inline-flex items-center justify-center h-10 gap-2 rounded-[var(--n0-btn-radius-lg)] px-[var(--n0-btn-px-md)] bg-[var(--n0-btn-primary-bg)] text-[var(--n0-btn-primary-text)] text-sm font-medium whitespace-nowrap transition-colors hover:bg-[var(--n0-btn-primary-bg-hover)] active:bg-[var(--n0-btn-primary-bg-active)]"
             >
               Get Started
             </Button>
@@ -336,38 +465,42 @@ export function Header() {
       {/* Mobile Menu Overlay */}
       {mobileMenuOpen && (
         <>
-          <MobileMenuOverlay onClick={() => setMobileMenuOpen(false)} />
-          <MobileMenuContainer>
-            <div className="flex justify-between items-center pb-4 border-b border-[#E5E7EB]">
+          <MobileMenuOverlay
+            data-menu-layer="true"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <MobileMenuContainer data-menu-layer="true">
+            <div className="flex justify-between items-center pb-4 border-b border-[var(--n0-border-secondary)]">
               <Image
                 src={assetPath("/assets/YottaLogo.svg")}
                 width={53.619}
                 height={34.869}
                 alt="Yotta logo"
+                className="h-auto w-auto"
                 loading="eager"
               />
               <button
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-2 hover:opacity-70 transition-opacity"
               >
-                <X className="h-6 w-6 text-[#192028]" />
+                <X className="h-6 w-6 text-[var(--n0-text-primary)]" />
               </button>
             </div>
             <nav className="flex flex-col gap-2 flex-1">
               <Link href={"/"} onClick={() => setMobileMenuOpen(false)}>
-                <div className="py-3 px-4 text-[#192028] hover:bg-[#F3F4F6] rounded-lg transition-colors">
+                <div className="py-3 px-4 text-[var(--n0-text-primary)] hover:bg-[#F3F4F6] rounded-lg transition-colors">
                   Solutions
                 </div>
               </Link>
 
               <Link href={"/"} onClick={() => setMobileMenuOpen(false)}>
-                <div className="py-3 px-4 text-[#192028] hover:bg-[#F3F4F6] rounded-lg transition-colors">
+                <div className="py-3 px-4 text-[var(--n0-text-primary)] hover:bg-[#F3F4F6] rounded-lg transition-colors">
                   Pricing
                 </div>
               </Link>
 
               <Link href={"/"} onClick={() => setMobileMenuOpen(false)}>
-                <div className="py-3 px-4 text-[#192028] hover:bg-[#F3F4F6] rounded-lg transition-colors">
+                <div className="py-3 px-4 text-[var(--n0-text-primary)] hover:bg-[#F3F4F6] rounded-lg transition-colors">
                   Enterprise
                 </div>
               </Link>
@@ -377,12 +510,12 @@ export function Header() {
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Go to solutions page"
               >
-                <div className="py-3 px-4 text-[#192028] hover:bg-[#F3F4F6] rounded-lg transition-colors">
+                <div className="py-3 px-4 text-[var(--n0-text-primary)] hover:bg-[#F3F4F6] rounded-lg transition-colors">
                   Community
                 </div>
               </Link>
             </nav>
-            <div className="pt-4 border-t border-[#E5E7EB] space-y-3">
+            <div className="pt-4 border-t border-[var(--n0-border-secondary)] space-y-3">
               {!userLoggedIn ? (
                 <>
                   <Button
@@ -409,28 +542,40 @@ export function Header() {
                   </Button>
                 </>
               ) : (
-                <div className="flex items-center gap-2 justify-center">
-                  <Gift />
-                  <Bell />
+                <div className="flex items-center gap-6 justify-center">
+                  <button
+                    type="button"
+                    aria-label="Gifts"
+                    className="flex items-center justify-center px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors"
+                  >
+                    <Gift />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Notifications"
+                    className="flex items-center justify-center px-2 py-1.5 rounded-lg hover:bg-[var(--n0-bg-hover)] transition-colors"
+                  >
+                    <Bell />
+                  </button>
                   <ProfileMenu
-                    user={profile ?? mockUserProfile}
+                    user={profile ?? fallbackProfile}
+                    workspaceReady={workspaceHasHydrated}
+                    workspaceLoading={workspacesLoading}
+                    workspaceError={workspacesError}
+                    onRetryWorkspaces={loadWorkspaces}
                     onSettingsClick={() => {
-                      setSettingsModalOpen(true);
+                      openSettingsSurface();
                       setMobileMenuOpen(false);
                     }}
-                    onSignOut={() => {
-                      auth.logout().finally(() => {
-                        localStorage.removeItem("n0_access_token");
-                        localStorage.removeItem("n0_refresh_token");
-                        localStorage.removeItem("n0_token_type");
-                        clearUser();
-                        window.dispatchEvent(new Event("n0-auth-changed"));
-                        setUserLoggedIn(false);
-                        setMobileMenuOpen(false);
-                        notify.success("Logged out successfully.");
-                        localStorage.clear();
-                      });
+                    onSignOut={async () => {
+                      try {
+                        await auth.logout();
+                      } catch (err) {
+                        console.warn("Logout error", err);
+                      }
+                      setUserLoggedIn(false);
                       setMobileMenuOpen(false);
+                      notifyKey("auth.logout.success");
                     }}
                     onCreateWorkspace={() => {
                       setCreateWorkspaceOpen(true);
@@ -456,6 +601,14 @@ export function Header() {
       <SettingsModal
         open={settingsModalOpen}
         onOpenChange={setSettingsModalOpen}
+        hasProjectContext={false}
+        workspaceListMode="all"
+      />
+      <SettingsDrawer
+        open={settingsDrawerOpen}
+        onOpenChange={setSettingsDrawerOpen}
+        hasProjectContext={false}
+        workspaceListMode="all"
       />
 
       {/* Create Workspace Modal */}
@@ -463,21 +616,24 @@ export function Header() {
         open={createWorkspaceOpen}
         onOpenChange={setCreateWorkspaceOpen}
         onCreate={async (workspaceName) => {
-          try {
-            await api.workspaces.createWorkspace({ name: workspaceName });
-            const workspaces = await api.workspaces.getUserWorkspaces();
-            setWorkspaces(workspaces);
-            notify?.success("Workspace created successfully", {
-              variant: "solid",
-            });
-            setCreateWorkspaceOpen(false);
-          } catch (error) {
-            const message =
-              error instanceof Error
-                ? error.message
-                : "Failed to create workspace";
-            notify?.error(message);
+          const createResult = await api.workspaces.createWorkspace({
+            name: workspaceName,
+          });
+          if (!createResult.ok) {
+            notify.error(
+              appErrorMessage(createResult.error, { scope: "workspace" }),
+            );
+            return;
           }
+          const refreshed = await loadWorkspaces();
+          if (!refreshed) {
+            notify.error(
+              "Workspace created, but failed to refresh workspace list.",
+            );
+            return;
+          }
+          notifyKey("workspace.create.success");
+          setCreateWorkspaceOpen(false);
         }}
       />
     </CustomHeader>

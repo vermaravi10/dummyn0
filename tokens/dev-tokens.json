@@ -1,0 +1,110 @@
+{
+  "color": {
+    "background": {
+      "bg_primary": {
+        "light": "#ffffff",
+        "dark": "#ffffff"
+      },
+      "bg_secondary": {
+        "light": "#f5f7fa",
+        "dark": "#f5f7fa"
+      }
+    },
+    "text": {
+      "text_primary": {
+        "light": "#192028",
+        "dark": "#192028"
+      },
+      "text_secondary": {
+        "light": "#47586e",
+        "dark": "#47586e"
+      },
+      "text_tertiary": {
+        "light": "#8596ab",
+        "dark": "#8596ab"
+      },
+      "text_disabled": {
+        "light": "#e3ecf5",
+        "dark": "#e3ecf5"
+      }
+    },
+    "border": {
+      "borderprimary": {
+        "light": "#e3ecf5",
+        "dark": "#e3ecf5"
+      },
+      "borderprimary_hover": {
+        "light": "#3c4a5c",
+        "dark": "#3c4a5c"
+      },
+      "borderprimary_active": {
+        "light": "#649dff",
+        "dark": "#649dff"
+      },
+      "bordersecondary": {
+        "light": "#3c4a5c",
+        "dark": "#3c4a5c"
+      },
+      "bordersecondary_hover": {
+        "light": "#192028",
+        "dark": "#192028"
+      },
+      "bordersecondary_active": {
+        "light": "#649dff",
+        "dark": "#649dff"
+      }
+    },
+    "semantics": {
+      "color_success": {
+        "light": "#33a258",
+        "dark": "#33a258"
+      },
+      "color_success_light": {
+        "light": "#ebf7ef",
+        "dark": "#ebf7ef"
+      },
+      "color_success_text": {
+        "light": "#287e45",
+        "dark": "#287e45"
+      },
+      "color_warning": {
+        "light": "#e8bb06",
+        "dark": "#e8bb06"
+      },
+      "color_warning_light": {
+        "light": "#fffae6",
+        "dark": "#fffae6"
+      },
+      "color_warning_text": {
+        "light": "#b59205",
+        "dark": "#b59205"
+      },
+      "color_error": {
+        "light": "#d32822",
+        "dark": "#d32822"
+      },
+      "color_error_light": {
+        "light": "#fbeae9",
+        "dark": "#fbeae9"
+      },
+      "color_error_text": {
+        "light": "#c0241f",
+        "dark": "#c0241f"
+      }
+    },
+    "icon": {
+      "icon_default": {
+        "light": "#47586e",
+        "dark": "#47586e"
+      },
+      "icon_hover": {
+        "light": "#8596ab",
+        "dark": "#8596ab"
+      },
+      "icon_disabled": {
+        "light": "#e3ecf5",
+        "dark": "#e3ecf5"
+      }
+    }
+  }
+}

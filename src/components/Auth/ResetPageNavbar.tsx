@@ -20,7 +20,7 @@ export function ResetPageNavbar() {
         className="p-2 md:hidden -ml-2 hover:bg-gray-100 rounded-lg transition-colors"
         aria-label="Go back"
       >
-        <ArrowLeft className="h-6 w-6 text-[#192028]" />
+        <ArrowLeft className="h-6 w-6 text-[var(--n0-text-primary)]" />
       </button>
 
       <Link href={"/"} aria-label="Go to home page">
@@ -36,3 +36,4 @@ export function ResetPageNavbar() {
     </div>
   );
 }
+

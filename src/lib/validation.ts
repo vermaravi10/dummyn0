@@ -6,6 +6,13 @@ export interface PasswordRequirements {
   hasSpecialChar: boolean;
 }
 
+export type PasswordStrengthLevel = "weak" | "fair" | "good" | "strong";
+
+export interface PasswordStrength {
+  score: number;
+  level: PasswordStrengthLevel;
+}
+
 /**
  * Validates email format and checks for spaces
  * @param email - Email string to validate
@@ -31,7 +38,7 @@ export function getPasswordRequirements(pwd: string): PasswordRequirements {
     hasUppercase: /[A-Z]/.test(pwd),
     hasLowercase: /[a-z]/.test(pwd),
     hasNumber: /[0-9]/.test(pwd),
-    hasSpecialChar: /[!@#$%^&*(),.?":{}|<>]/.test(pwd),
+    hasSpecialChar: /[!@#$%^&*]/.test(pwd),
   };
 }
 

@@ -11,7 +11,7 @@ import { PlaygroundContentArea } from "@/components/Playground/PlaygroundContent
 import { SettingsModal } from "@/components/Settings/SettingsModal";
 import { SettingsDrawer } from "@/components/Settings/SettingsDrawer";
 import { useSSE } from "@/hooks/useSSE";
-import { notify } from "@/lib/notify";
+import { notifyKey } from "@/lib/notify";
 import { replaySnapshot } from "@/lib/replay-service";
 import { cn } from "@/lib/utils";
 import { clearPlaygroundStores } from "@/lib/store-cleanup";
@@ -22,12 +22,20 @@ import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SettingsMenuItemId } from "@/components/Settings/menu-config";
 import { auth } from "@/lib/auth/auth-service";
-import { useUserStore } from "@/stores/user.store";
 import { useRouter } from "next/navigation";
 
 interface ProjectPageProps {
   params: Promise<{ projectId: string }>;
 }
+
+const isEphemeralSeedProject = (id?: string | null) =>
+  typeof id === "string" && id.startsWith("prj_");
+
+const isUuid = (value?: string | null) =>
+  typeof value === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value.trim(),
+  );
 
 // Floating Device Toggle Component for Mobile
 function FloatingDeviceToggle() {
@@ -44,14 +52,14 @@ function FloatingDeviceToggle() {
 
   return (
     <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-50">
-      <div className="flex items-center gap-1 bg-white rounded-2xl p-1 shadow-lg border border-[#E3ECF5]">
+      <div className="flex items-center gap-1 bg-white rounded-2xl p-1 shadow-lg border border-[var(--n0-border-primary)]">
         <button
           onClick={() => setDeviceView("desktop")}
           className={cn(
             "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
             deviceView === "desktop"
-              ? "bg-[#F4F6F9] text-[#435260]"
-              : "text-[#6A6E72] hover:text-[#192028]"
+              ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-strong)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
           )}
           aria-label="Desktop view"
           title="Desktop"
@@ -63,8 +71,8 @@ function FloatingDeviceToggle() {
           className={cn(
             "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
             deviceView === "tablet"
-              ? "bg-[#F4F6F9] text-[#435260]"
-              : "text-[#6A6E72] hover:text-[#192028]"
+              ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-strong)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
           )}
           aria-label="Tablet view"
           title="Tablet"
@@ -76,8 +84,8 @@ function FloatingDeviceToggle() {
           className={cn(
             "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
             deviceView === "mobile"
-              ? "bg-[#F4F6F9] text-[#435260]"
-              : "text-[#6A6E72] hover:text-[#192028]"
+              ? "bg-[var(--n0-bg-hover)] text-[var(--n0-text-strong)]"
+              : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
           )}
           aria-label="Mobile view"
           title="Mobile"
@@ -99,7 +107,6 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   >(undefined);
   const [settingsModalInstanceKey, setSettingsModalInstanceKey] = useState(0);
   const [settingsDrawerInstanceKey, setSettingsDrawerInstanceKey] = useState(0);
-  const clearUser = useUserStore((state) => state.clearUser);
   const router = useRouter();
   const [projectId, setProjectId] = useState<string>("");
   const [project, setProject] = useState<ReturnType<
@@ -109,13 +116,23 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     mobileView,
     isChatSidebarOpen,
     currentPromptValue,
+    messages,
+    progressInstances,
+    editTimelineInstances,
+    suggestions,
+    errors,
+    questions,
     setCurrentPromptValue,
+    setDesktopContentView,
     setProjectId: setStoreProjectId,
     projectId: storeProjectId,
     setPromptHistory,
     isStreaming,
     promptHistory,
   } = usePlaygroundStore();
+  const restorePreviewForProject = usePreviewStore(
+    (state) => state.restorePreviewForProject,
+  );
 
   // Track if we've already started the initial stream
   const hasStartedInitialStream = useRef(false);
@@ -128,22 +145,58 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       const currentProjectId = p?.projectId;
 
       // Clear stores if projectId changed
-      if (prevProjectIdRef.current !== null && prevProjectIdRef.current !== currentProjectId) {
-        console.log("[ProjectPage] Project changed, clearing previous project stores", {
-          previous: prevProjectIdRef.current,
-          current: currentProjectId,
-        });
+      if (
+        prevProjectIdRef.current !== null &&
+        prevProjectIdRef.current !== currentProjectId
+      ) {
+        console.log(
+          "[ProjectPage] Project changed, clearing previous project stores",
+          {
+            previous: prevProjectIdRef.current,
+            current: currentProjectId,
+          },
+        );
         clearPlaygroundStores(prevProjectIdRef.current);
       }
 
       setProjectId(currentProjectId);
+      if (currentProjectId) {
+        restorePreviewForProject(currentProjectId);
+      }
       setProject(createProjectFromId(currentProjectId));
       // Also set in store
       setStoreProjectId(currentProjectId);
+      // Route default: preview is the selected desktop panel.
+      setDesktopContentView("preview");
 
       prevProjectIdRef.current = currentProjectId;
     });
-  }, [params, setStoreProjectId]);
+  }, [
+    params,
+    restorePreviewForProject,
+    setStoreProjectId,
+    setDesktopContentView,
+  ]);
+
+  // Seed flow starts on a temporary `prj_*` route and later receives a real
+  // project UUID from stream context. Keep stream alive by updating URL with
+  // history API (no Next router navigation/remount).
+  useEffect(() => {
+    if (!projectId || !isEphemeralSeedProject(projectId)) return;
+    const nextProjectId =
+      typeof storeProjectId === "string" && isUuid(storeProjectId)
+        ? storeProjectId
+        : null;
+    if (!nextProjectId || nextProjectId === projectId) return;
+    setProjectId(nextProjectId);
+    setProject(createProjectFromId(nextProjectId));
+    if (typeof window !== "undefined") {
+      const nextPath = `/project/${nextProjectId}`;
+      if (window.location.pathname !== nextPath) {
+        window.history.replaceState(window.history.state, "", nextPath);
+      }
+    }
+  }, [projectId, storeProjectId]);
 
   // Get SSE hook - use projectId from state (will be set after params resolve)
   // Use storeProjectId as fallback in case params haven't resolved yet
@@ -159,6 +212,15 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   useEffect(() => {
     if (!effectiveProjectId || isStreaming || currentPromptValue) return;
     if (hasReplayedHistoryRef.current) return;
+    const hasLocalChatState =
+      messages.length > 0 ||
+      questions.length > 0 ||
+      suggestions.length > 0 ||
+      errors.length > 0 ||
+      progressInstances.length > 0 ||
+      editTimelineInstances.length > 0;
+    // Preserve the current in-progress chat UI across page reloads.
+    if (hasLocalChatState) return;
 
     const latest = promptHistory?.[0];
     if (!latest?.storage_data) return;
@@ -167,7 +229,18 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       console.error("[ProjectPage] Failed to replay history:", error);
     });
     hasReplayedHistoryRef.current = true;
-  }, [effectiveProjectId, isStreaming, currentPromptValue, promptHistory]);
+  }, [
+    effectiveProjectId,
+    isStreaming,
+    currentPromptValue,
+    promptHistory,
+    messages,
+    questions,
+    suggestions,
+    errors,
+    progressInstances,
+    editTimelineInstances,
+  ]);
 
   // Auto-start SSE with initial prompt when project loads
   useEffect(() => {
@@ -201,7 +274,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
 
       // Start the SSE stream
       startStream(currentPromptValue).catch((error) => {
-        notify.error("Failed to start building your project", error);
+        notifyKey("project.build.start.failed");
         // Reset the flag on error so user can retry
         hasStartedInitialStream.current = false;
       });
@@ -228,40 +301,57 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  const openIntegrationsInSettings = (mode: "modal" | "drawer") => {
-    setSettingsTargetItem("integrations");
-    if (mode === "modal") {
-      setSettingsModalInstanceKey((prev) => prev + 1);
-      setSettingsModalOpen(true);
+  const openSettingsSurface = (
+    itemId: SettingsMenuItemId | undefined,
+    mode: "auto" | "modal" | "drawer" = "auto",
+  ) => {
+    const shouldUseDrawer = mode === "drawer" || (mode === "auto" && isMobile);
+    setSettingsTargetItem(itemId);
+    if (shouldUseDrawer) {
+      setSettingsModalOpen(false);
+      setSettingsDrawerInstanceKey((prev) => prev + 1);
+      setSettingsDrawerOpen(true);
       return;
     }
-    setSettingsDrawerInstanceKey((prev) => prev + 1);
-    setSettingsDrawerOpen(true);
+    setSettingsDrawerOpen(false);
+    setSettingsModalInstanceKey((prev) => prev + 1);
+    setSettingsModalOpen(true);
   };
+
+  const openIntegrationsInSettings = (mode: "modal" | "drawer") => {
+    openSettingsSurface("integrations", mode);
+  };
+
+  useEffect(() => {
+    if (isMobile && settingsModalOpen) {
+      setSettingsModalOpen(false);
+      setSettingsDrawerInstanceKey((prev) => prev + 1);
+      setSettingsDrawerOpen(true);
+      return;
+    }
+    if (!isMobile && settingsDrawerOpen) {
+      setSettingsDrawerOpen(false);
+      setSettingsModalInstanceKey((prev) => prev + 1);
+      setSettingsModalOpen(true);
+    }
+  }, [isMobile, settingsDrawerOpen, settingsModalOpen]);
 
   const handleSignOut = async () => {
     try {
       await auth.logout();
     } catch (err) {
       console.warn("Logout error", err);
-    } finally {
-      localStorage.removeItem("n0_access_token");
-      localStorage.removeItem("n0_refresh_token");
-      localStorage.removeItem("n0_token_type");
-      clearUser();
-      window.dispatchEvent(new Event("n0-auth-changed"));
-      notify.success("Logged out successfully.");
-      router.push("/");
     }
+    notifyKey("auth.logout.success");
+    router.push("/");
   };
 
   const handleSettingsClick = () => {
-    setSettingsTargetItem(undefined);
-    setSettingsModalOpen(true);
+    openSettingsSurface("project-knowledge", "auto");
   };
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#F2F7FF] flex flex-col">
+    <div className="n0-auth-shell h-screen w-screen overflow-hidden flex flex-col">
       {/* Headers */}
       {project && (
         <>
@@ -274,7 +364,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
               onSyncEnabledGithub={() => {
                 openIntegrationsInSettings("drawer");
               }}
-              onSettingsClick={handleSettingsClick}
+              onSettingsClick={() => openSettingsSurface(undefined, "drawer")}
               onSignOut={handleSignOut}
               onPublishClick={() => setPublishFlowOpen(true)}
             />
@@ -294,9 +384,10 @@ export default function ProjectPage({ params }: ProjectPageProps) {
 
       {/* Main Content */}
       {isMobile ? (
-        // Mobile: Single content area with slide animation
+        // Mobile: Single content area with slide animation.
+        // Auth-surface gradient is the shared backdrop on mobile as well.
         <>
-          <main className="flex-1 overflow-hidden relative">
+          <main className="n0-auth-surface flex-1 overflow-hidden relative">
             <div
               className="flex h-full w-[300%] transition-transform duration-300 ease-in-out"
               style={{
@@ -331,18 +422,16 @@ export default function ProjectPage({ params }: ProjectPageProps) {
           <MobileProjectFooter />
         </>
       ) : (
-        // Desktop: Split layout with Chat on left, Content on right
-        <main
-          className={cn(
-            "flex-1 flex overflow-hidden p-4 transition-all duration-300 ease-in-out",
-            isChatSidebarOpen ? "gap-4" : "gap-0"
-          )}
-        >
+        // Desktop: Split layout with Chat on left, Content on right.
+        // The auth-surface gradient is the single backdrop for the whole
+        // playground — chat panel and preview container render transparent
+        // so this gradient flows through everything.
+        <main className="n0-auth-surface flex-1 flex overflow-hidden transition-all duration-300 ease-in-out">
           {/* Left Sidebar - Chat Panel */}
           <aside
             className={cn(
               "flex-shrink-0 transition-all duration-300 ease-in-out overflow-hidden",
-              isChatSidebarOpen ? "w-[380px] opacity-100" : "w-0 opacity-0"
+              isChatSidebarOpen ? "w-[380px] opacity-100" : "w-0 opacity-0",
             )}
           >
             <div className="w-[380px] h-full">
@@ -361,12 +450,16 @@ export default function ProjectPage({ params }: ProjectPageProps) {
         open={settingsModalOpen}
         onOpenChange={setSettingsModalOpen}
         initialSelectedItemId={settingsTargetItem}
+        allowProjectKnowledge
+        workspaceListMode="selected-only"
       />
       <SettingsDrawer
         key={`settings-drawer-${settingsDrawerInstanceKey}`}
         open={settingsDrawerOpen}
         onOpenChange={setSettingsDrawerOpen}
         initialSelectedItemId={settingsTargetItem}
+        allowProjectKnowledge
+        workspaceListMode="selected-only"
       />
       <PublishFlow
         open={publishFlowOpen}

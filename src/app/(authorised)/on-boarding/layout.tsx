@@ -1,14 +1,9 @@
-import { ResetPageNavbar } from "@/components/Auth/ResetPageNavbar";
+import { AuthorizedRouteGuard } from "@/components/Auth/AuthorizedRouteGuard";
 
 export default function OnBoardingLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <>
-      <ResetPageNavbar />
-      {children}
-    </>
-  );
+  return <AuthorizedRouteGuard>{children}</AuthorizedRouteGuard>;
 }

@@ -6,10 +6,15 @@ import {
   PlaygroundView,
   DeviceView,
 } from "@/components/Playground/types";
+import { DEFAULT_MODEL_FAMILY, type ModelFamily } from "@/lib/model-family";
 import {
   ProgressStep,
   ProgressStepStatus,
   MultiselectOption,
+  ChatQuestionEvent,
+  ChatSuggestionEvent,
+  QuestionType,
+  QuestionContent,
 } from "@/components/Playground/sse-types";
 
 // Edit timeline entry
@@ -49,6 +54,13 @@ export interface SuggestionEntry {
   timestamp: number;
 }
 
+export interface ThinkingEntry {
+  id: string;
+  timestamp: number;
+  durationMs: number | null;
+  isActive: boolean;
+}
+
 interface PlaygroundState {
   // Mobile view state
   mobileView: PlaygroundView;
@@ -70,6 +82,10 @@ interface PlaygroundState {
   isGenerating: boolean;
   setIsGenerating: (generating: boolean) => void;
 
+  /** Passed to generate/SSE as `model_family` and `requested_model` (case-sensitive). */
+  modelFamily: ModelFamily;
+  setModelFamily: (family: ModelFamily) => void;
+
   // Preview state
   previewUrl: string | null;
   setPreviewUrl: (url: string | null) => void;
@@ -84,6 +100,9 @@ interface PlaygroundState {
   // Sidebar state
   isChatSidebarOpen: boolean;
   toggleChatSidebar: () => void;
+  isVisualEditEnabled: boolean;
+  setVisualEditEnabled: (enabled: boolean) => void;
+  toggleVisualEditEnabled: () => void;
 
   // SSE & Stream state
   isStreaming: boolean;
@@ -108,7 +127,7 @@ interface PlaygroundState {
     id: string;
     project_id: string;
     project_chat_id: string;
-    prompt_id: string;
+    prompt_id: string | null;
     storage_data: any;
     created_at: string;
     updated_at: string;
@@ -118,11 +137,11 @@ interface PlaygroundState {
       id: string;
       project_id: string;
       project_chat_id: string;
-      prompt_id: string;
+      prompt_id: string | null;
       storage_data: any;
       created_at: string;
       updated_at: string;
-    }>
+    }>,
   ) => void;
 
   // Current prompt value - tracks the current user prompt being processed
@@ -132,6 +151,7 @@ interface PlaygroundState {
   // Thinking state
   isThinking: boolean;
   thinkingDuration: number | null;
+  thinkingEntries: ThinkingEntry[];
   setThinking: (thinking: boolean, duration?: number) => void;
 
   // Progress state - support multiple instances (one per prompt)
@@ -140,16 +160,16 @@ interface PlaygroundState {
   setProgress: (
     mode: "modal" | "inline" | null,
     steps?: ProgressStep[],
-    baselineTimestamp?: number
+    baselineTimestamp?: number,
   ) => void;
   updateProgressStep: (
     stepId: string,
     status: ProgressStepStatus,
-    baselineTimestamp?: number
+    baselineTimestamp?: number,
   ) => void;
   transitionProgress: (
     mode: "modal" | "inline",
-    baselineTimestamp?: number
+    baselineTimestamp?: number,
   ) => void;
   createNewProgressInstance: (baselineTimestamp: number) => void;
 
@@ -157,12 +177,12 @@ interface PlaygroundState {
   inlineProgressSteps: ProgressStep[];
   setInlineProgress: (
     steps: ProgressStep[],
-    baselineTimestamp?: number
+    baselineTimestamp?: number,
   ) => void;
   updateInlineProgressStep: (
     stepId: string,
     status: ProgressStepStatus,
-    baselineTimestamp?: number
+    baselineTimestamp?: number,
   ) => void;
 
   // Legacy support - get current instance for backward compatibility
@@ -202,8 +222,62 @@ interface PlaygroundState {
       id: string;
       title: string;
       options: MultiselectOption[];
-    } | null
+    } | null,
   ) => void;
+
+  // Question state (LLM Contract)
+  streamState: "streaming" | "awaiting_question" | "completed";
+  currentQuestionBatchId: string | null;
+  setStreamState: (
+    state: "streaming" | "awaiting_question" | "completed",
+  ) => void;
+
+  // Active questions from LLM
+  questions: Array<{
+    q_id: string;
+    backendQId: string;
+    type: QuestionType;
+    label: string;
+    isSkippable: boolean;
+    content: QuestionContent;
+    optionIdByLabel?: Record<string, string>;
+    eventType: "chat.question" | "chat.suggestion";
+    batchId: string;
+    timestamp: number;
+  }>;
+  addQuestion: (question: ChatQuestionEvent | ChatSuggestionEvent) => void;
+  removeQuestion: (q_id: string) => void;
+  clearQuestions: () => void;
+
+  // Answers to questions (keyed by q_id)
+  questionAnswers: Record<
+    string,
+    | { type: "open_ended"; answer: string; skipped: boolean }
+    | { type: "mcq"; selectedOption: string; skipped: boolean }
+    | { type: "multi_select"; selectedOptions: string[]; skipped: boolean }
+    | {
+        type: "form";
+        answers: Array<{ label: string; answer: string | string[] }>;
+        skipped: boolean;
+      }
+  >;
+  setQuestionAnswer: (
+    q_id: string,
+    answer:
+      | { type: "open_ended"; answer: string; skipped: boolean }
+      | { type: "mcq"; selectedOption: string; skipped: boolean }
+      | { type: "multi_select"; selectedOptions: string[]; skipped: boolean }
+      | {
+          type: "form";
+          answers: Array<{ label: string; answer: string | string[] }>;
+          skipped: boolean;
+        },
+  ) => void;
+  clearQuestionAnswers: () => void;
+
+  // Once user submits answers, lock rendering (show selected values under labels)
+  submittedQuestionIds: Record<string, boolean>;
+  markQuestionsSubmitted: (q_ids: string[]) => void;
 
   // Errors
   errors: Array<{
@@ -244,7 +318,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         updateMessage: (id, updates) =>
           set((state) => ({
             messages: state.messages.map((msg) =>
-              msg.id === id ? { ...msg, ...updates } : msg
+              msg.id === id ? { ...msg, ...updates } : msg,
             ),
           })),
 
@@ -253,6 +327,8 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         setInputValue: (value) => set({ inputValue: value }),
         isGenerating: false,
         setIsGenerating: (generating) => set({ isGenerating: generating }),
+        modelFamily: DEFAULT_MODEL_FAMILY,
+        setModelFamily: (family) => set({ modelFamily: family }),
 
         // Preview
         previewUrl: null,
@@ -275,6 +351,11 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         isChatSidebarOpen: true,
         toggleChatSidebar: () =>
           set((state) => ({ isChatSidebarOpen: !state.isChatSidebarOpen })),
+        isVisualEditEnabled: false,
+        setVisualEditEnabled: (enabled) =>
+          set({ isVisualEditEnabled: enabled }),
+        toggleVisualEditEnabled: () =>
+          set((state) => ({ isVisualEditEnabled: !state.isVisualEditEnabled })),
 
         // SSE & Stream
         isStreaming: false,
@@ -312,10 +393,63 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         // Thinking
         isThinking: false,
         thinkingDuration: null,
+        thinkingEntries: [],
         setThinking: (thinking, duration) =>
-          set({
-            isThinking: thinking,
-            thinkingDuration: duration || null,
+          set((state) => {
+            if (thinking) {
+              const nextEntry: ThinkingEntry = {
+                id: `thinking_${Date.now()}_${Math.random()
+                  .toString(36)
+                  .slice(2, 8)}`,
+                timestamp: Date.now(),
+                durationMs: null,
+                isActive: true,
+              };
+              return {
+                isThinking: true,
+                thinkingDuration: null,
+                thinkingEntries: [...state.thinkingEntries, nextEntry],
+              };
+            }
+
+            const lastActiveIndex = [...state.thinkingEntries]
+              .reverse()
+              .findIndex((entry) => entry.isActive);
+            const resolvedDuration =
+              typeof duration === "number" && Number.isFinite(duration)
+                ? Math.max(0, duration)
+                : null;
+
+            if (lastActiveIndex === -1) {
+              // If we receive thinking.end without a matching start, still render it
+              // as its own completed timeline entry to preserve real event history.
+              const nextEntry: ThinkingEntry = {
+                id: `thinking_${Date.now()}_${Math.random()
+                  .toString(36)
+                  .slice(2, 8)}`,
+                timestamp: Date.now(),
+                durationMs: resolvedDuration,
+                isActive: false,
+              };
+              return {
+                isThinking: false,
+                thinkingDuration: resolvedDuration,
+                thinkingEntries: [...state.thinkingEntries, nextEntry],
+              };
+            }
+
+            const actualIndex = state.thinkingEntries.length - 1 - lastActiveIndex;
+            const updatedEntries = state.thinkingEntries.map((entry, index) =>
+              index === actualIndex
+                ? { ...entry, isActive: false, durationMs: resolvedDuration }
+                : entry,
+            );
+
+            return {
+              isThinking: false,
+              thinkingDuration: resolvedDuration,
+              thinkingEntries: updatedEntries,
+            };
           }),
 
         // Progress - support multiple instances (one per prompt)
@@ -353,14 +487,14 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           const baseline = baselineTimestamp;
           if (!baseline) {
             console.warn(
-              "[PlaygroundStore] setProgress called without baselineTimestamp"
+              "[PlaygroundStore] setProgress called without baselineTimestamp",
             );
             return;
           }
           return set((state) => {
             // Find or create instance for this baseline
             let instance = state.progressInstances.find(
-              (inst) => inst.baselineTimestamp === baseline
+              (inst) => inst.baselineTimestamp === baseline,
             );
             if (!instance) {
               // Create completely new instance with deep copy
@@ -405,7 +539,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
                       mode,
                       steps: [...progressSteps], // Deep copy array
                     }
-                  : inst // Keep old instances untouched
+                  : inst, // Keep old instances untouched
             );
             const currentStep =
               progressSteps.find((s) => s.status === "in_progress") ||
@@ -437,30 +571,30 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           const baseline = baselineTimestamp;
           if (!baseline) {
             console.warn(
-              "[PlaygroundStore] updateProgressStep called without baselineTimestamp"
+              "[PlaygroundStore] updateProgressStep called without baselineTimestamp",
             );
             return;
           }
           return set((state) => {
             // Find instance for this baseline
             const instance = state.progressInstances.find(
-              (inst) => inst.baselineTimestamp === baseline
+              (inst) => inst.baselineTimestamp === baseline,
             );
             if (!instance) {
               console.warn(
-                `[PlaygroundStore] No progress instance found for baseline ${baseline}`
+                `[PlaygroundStore] No progress instance found for baseline ${baseline}`,
               );
               return state;
             }
             // Update steps in instance with deep copy
             const updatedSteps = instance.steps.map((step) =>
-              step.id === stepId ? { ...step, status } : { ...step }
+              step.id === stepId ? { ...step, status } : { ...step },
             );
             const updatedInstances = state.progressInstances.map(
               (inst) =>
                 inst.baselineTimestamp === baseline
                   ? { ...inst, steps: updatedSteps } // New array reference
-                  : inst // Keep old instances untouched
+                  : inst, // Keep old instances untouched
             );
             // Update current instance's currentStepId only if this is the current baseline
             let newCurrentStepId = state.currentStepId;
@@ -476,7 +610,8 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             }
             // Legacy support - update current progressSteps if this is the current instance
             const currentInstance = updatedInstances.find(
-              (inst) => inst.baselineTimestamp === state.currentProgressBaseline
+              (inst) =>
+                inst.baselineTimestamp === state.currentProgressBaseline,
             );
             return {
               progressInstances: updatedInstances,
@@ -492,7 +627,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           const baseline = baselineTimestamp;
           if (!baseline) {
             console.warn(
-              "[PlaygroundStore] transitionProgress called without baselineTimestamp"
+              "[PlaygroundStore] transitionProgress called without baselineTimestamp",
             );
             // Fallback to legacy behavior
             return set((state) => {
@@ -531,12 +666,12 @@ export const usePlaygroundStore = create<PlaygroundState>()(
 
             // Find the instance for this baseline
             const instance = state.progressInstances.find(
-              (inst) => inst.baselineTimestamp === baseline
+              (inst) => inst.baselineTimestamp === baseline,
             );
 
             if (!instance) {
               console.warn(
-                `[PlaygroundStore] No progress instance found for baseline ${baseline}`
+                `[PlaygroundStore] No progress instance found for baseline ${baseline}`,
               );
               return state;
             }
@@ -546,12 +681,12 @@ export const usePlaygroundStore = create<PlaygroundState>()(
               (inst) =>
                 inst.baselineTimestamp === baseline
                   ? { ...inst, mode } // Update mode
-                  : inst // Keep old instances untouched
+                  : inst, // Keep old instances untouched
             );
 
             // Legacy support - only update if this is the current baseline
             const updatedInstance = updatedInstances.find(
-              (inst) => inst.baselineTimestamp === baseline
+              (inst) => inst.baselineTimestamp === baseline,
             );
 
             return {
@@ -586,7 +721,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           const baseline = baselineTimestamp;
           if (!baseline) {
             console.warn(
-              "[PlaygroundStore] updateInlineProgressStep called without baselineTimestamp"
+              "[PlaygroundStore] updateInlineProgressStep called without baselineTimestamp",
             );
             return;
           }
@@ -594,29 +729,29 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             // Find instance for this baseline
             const instance = state.progressInstances.find(
               (inst) =>
-                inst.baselineTimestamp === baseline && inst.mode === "inline"
+                inst.baselineTimestamp === baseline && inst.mode === "inline",
             );
             if (!instance) {
               console.warn(
-                `[PlaygroundStore] No inline progress instance found for baseline ${baseline}`
+                `[PlaygroundStore] No inline progress instance found for baseline ${baseline}`,
               );
               return state;
             }
             // Update steps in instance with deep copy
             const updatedSteps = instance.steps.map((step) =>
-              step.id === stepId ? { ...step, status } : { ...step }
+              step.id === stepId ? { ...step, status } : { ...step },
             );
             const updatedInstances = state.progressInstances.map(
               (inst) =>
                 inst.baselineTimestamp === baseline && inst.mode === "inline"
                   ? { ...inst, steps: updatedSteps } // New array reference
-                  : inst // Keep old instances untouched
+                  : inst, // Keep old instances untouched
             );
             // Legacy support - update current inlineProgressSteps only if this is the current baseline
             const currentInstance = updatedInstances.find(
               (inst) =>
                 inst.baselineTimestamp === state.currentProgressBaseline &&
-                inst.mode === "inline"
+                inst.mode === "inline",
             );
             return {
               progressInstances: updatedInstances,
@@ -653,14 +788,14 @@ export const usePlaygroundStore = create<PlaygroundState>()(
           const baseline = baselineTimestamp;
           if (!baseline) {
             console.warn(
-              "[PlaygroundStore] addEditEntry called without baselineTimestamp"
+              "[PlaygroundStore] addEditEntry called without baselineTimestamp",
             );
             return;
           }
           return set((state) => {
             // Find or create instance for this baseline
             let instance = state.editTimelineInstances.find(
-              (inst) => inst.baselineTimestamp === baseline
+              (inst) => inst.baselineTimestamp === baseline,
             );
             if (!instance) {
               // Create completely new instance
@@ -678,7 +813,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
               const finalInstances = updatedInstances.map((inst) =>
                 inst.baselineTimestamp === baseline
                   ? { ...inst, entries: [{ ...newEntry }] } // Deep copy entry
-                  : inst
+                  : inst,
               );
               // Legacy support - only update if this is the current baseline
               const allEntries = finalInstances.flatMap((inst) => inst.entries);
@@ -703,7 +838,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
                       ...inst,
                       entries: [...inst.entries, { ...newEntry }], // Deep copy entry
                     }
-                  : inst // Keep old instances untouched
+                  : inst, // Keep old instances untouched
             );
             // Legacy support - get all entries from all instances
             const allEntries = updatedInstances.flatMap((inst) => inst.entries);
@@ -753,6 +888,212 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         multiselect: null,
         setMultiselect: (multiselect) => set({ multiselect }),
 
+        // Question state (LLM Contract)
+        streamState: "completed" as
+          | "streaming"
+          | "awaiting_question"
+          | "completed",
+        currentQuestionBatchId: null,
+        setStreamState: (state) =>
+          set((current) => ({
+            streamState: state,
+            currentQuestionBatchId:
+              state === "awaiting_question"
+                ? current.currentQuestionBatchId
+                : null,
+          })),
+
+        // Active questions from LLM
+        questions: [] as Array<{
+          q_id: string;
+          backendQId: string;
+          type: QuestionType;
+          label: string;
+          isSkippable: boolean;
+          content: QuestionContent;
+          optionIdByLabel?: Record<string, string>;
+          eventType: "chat.question" | "chat.suggestion";
+          batchId: string;
+          timestamp: number;
+        }>,
+        addQuestion: (question) =>
+          set((state) => {
+            const payload =
+              (question as { payload?: Record<string, unknown> }).payload ?? {};
+            const nestedQuestion =
+              payload.question && typeof payload.question === "object"
+                ? (payload.question as Record<string, unknown>)
+                : {};
+            const qId =
+              (nestedQuestion.question_id as string | undefined) ||
+              (payload.q_id as string | undefined) ||
+              (payload.question_id as string | undefined) ||
+              (payload.id as string | undefined) ||
+              `q_${Date.now()}`;
+            const backendQId = qId;
+            const rawType = String(
+              nestedQuestion.question_type ??
+                payload.type ??
+                payload.question_type ??
+                "open_ended",
+            ).toLowerCase();
+            const normalizedType: QuestionType =
+              question.event_type === "chat.suggestion"
+                ? "multi_select"
+                : rawType === "mcq" ||
+                    rawType === "single_select" ||
+                    rawType === "multiple_choice"
+                  ? "mcq"
+                  : rawType === "multi_select" || rawType === "multiselect"
+                    ? "multi_select"
+                    : rawType === "form"
+                      ? "form"
+                      : "open_ended";
+            const label = String(
+              nestedQuestion.question ??
+                payload.label ??
+                payload.question ??
+                "",
+            );
+            const isSkippable = Boolean(
+              payload.isSkippable ??
+              payload.is_skippable ??
+              !(nestedQuestion.required as boolean | undefined),
+            );
+
+            const rawContent =
+              (payload.content as Record<string, unknown> | undefined) ?? {};
+            const rawOptions =
+              (nestedQuestion.options as unknown[] | undefined) ||
+              (rawContent.options as unknown[] | undefined) ||
+              (payload.options as unknown[] | undefined) ||
+              [];
+            const optionIdByLabel: Record<string, string> = {};
+            const options = rawOptions
+              .map((option) => {
+                if (typeof option === "string") return option;
+                if (option && typeof option === "object") {
+                  const optionObj = option as Record<string, unknown>;
+                  const normalizedLabel = String(
+                    optionObj.label ?? optionObj.text ?? optionObj.value ?? "",
+                  );
+                  const optionId = String(
+                    optionObj.option_id ??
+                      optionObj.id ??
+                      optionObj.value ??
+                      "",
+                  );
+                  if (normalizedLabel && optionId) {
+                    optionIdByLabel[normalizedLabel] = optionId;
+                  }
+                  return normalizedLabel;
+                }
+                return "";
+              })
+              .filter((option) => option.length > 0);
+
+            const questionData =
+              normalizedType === "open_ended"
+                ? {
+                    q_id: qId,
+                    type: normalizedType,
+                    label,
+                    isSkippable,
+                    content: {},
+                  }
+                : normalizedType === "form"
+                  ? {
+                      q_id: qId,
+                      type: normalizedType,
+                      label,
+                      isSkippable,
+                      content: {
+                        fields: (rawContent.fields as any[]) || [],
+                      },
+                    }
+                  : {
+                      q_id: qId,
+                      type: normalizedType,
+                      label,
+                      isSkippable,
+                      content: {
+                        options,
+                      },
+                    };
+            const batchId =
+              state.currentQuestionBatchId ?? `q_batch_${Date.now()}`;
+            const localQId = `${qId}__${batchId}`;
+            const hasDuplicateLocalId = state.questions.some(
+              (q) => q.q_id === localQId,
+            );
+            if (hasDuplicateLocalId) {
+              return { currentQuestionBatchId: batchId };
+            }
+            return {
+              currentQuestionBatchId: batchId,
+              questions: [
+                ...state.questions,
+                {
+                  q_id: localQId,
+                  backendQId,
+                  type: questionData.type,
+                  label: questionData.label,
+                  isSkippable: questionData.isSkippable,
+                  content: questionData.content,
+                  optionIdByLabel:
+                    Object.keys(optionIdByLabel).length > 0
+                      ? optionIdByLabel
+                      : undefined,
+                  eventType: question.event_type,
+                  batchId,
+                  timestamp: Date.now(),
+                },
+              ],
+            };
+          }),
+        removeQuestion: (q_id) =>
+          set((state) => ({
+            questions: state.questions.filter((q) => q.q_id !== q_id),
+          })),
+        clearQuestions: () =>
+          set({ questions: [], currentQuestionBatchId: null }),
+
+        // Answers to questions (keyed by q_id)
+        questionAnswers: {} as Record<
+          string,
+          | { type: "open_ended"; answer: string; skipped: boolean }
+          | { type: "mcq"; selectedOption: string; skipped: boolean }
+          | {
+              type: "multi_select";
+              selectedOptions: string[];
+              skipped: boolean;
+            }
+          | {
+              type: "form";
+              answers: Array<{ label: string; answer: string | string[] }>;
+              skipped: boolean;
+            }
+        >,
+        setQuestionAnswer: (q_id, answer) =>
+          set((state) => ({
+            questionAnswers: {
+              ...state.questionAnswers,
+              [q_id]: answer,
+            },
+          })),
+        clearQuestionAnswers: () => set({ questionAnswers: {} }),
+
+        // Submission state
+        submittedQuestionIds: {} as Record<string, boolean>,
+        markQuestionsSubmitted: (q_ids: string[]) =>
+          set((state) => {
+            const next = { ...state.submittedQuestionIds };
+            q_ids.forEach((id) => {
+              next[id] = true;
+            });
+            return { submittedQuestionIds: next };
+          }),
+
         // Errors
         errors: [],
         addError: (error) =>
@@ -780,6 +1121,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             isPreviewLoading: false,
             isThinking: false,
             thinkingDuration: null,
+            thinkingEntries: [],
             previewUrl: null,
             progressInstances: [],
             currentProgressBaseline: null,
@@ -800,6 +1142,13 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             currentPromptValue: null,
             conversationId: null,
             chatId: null,
+            streamState: "completed",
+            currentQuestionBatchId: null,
+            questions: [],
+            questionAnswers: {},
+            submittedQuestionIds: {},
+            modelFamily: DEFAULT_MODEL_FAMILY,
+            isVisualEditEnabled: false,
           });
         },
       }),
@@ -814,6 +1163,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             desktopContentView: state.desktopContentView,
             deviceView: state.deviceView,
             isChatSidebarOpen: state.isChatSidebarOpen,
+            isVisualEditEnabled: state.isVisualEditEnabled,
 
             // Messages and history
             messages: state.messages,
@@ -828,6 +1178,15 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             // Suggestions and errors
             suggestions: state.suggestions,
             errors: state.errors,
+            thinkingEntries: state.thinkingEntries,
+            thinkingDuration: state.thinkingDuration,
+            questions: state.questions,
+            questionAnswers: state.questionAnswers,
+            submittedQuestionIds: state.submittedQuestionIds,
+            streamState: state.streamState,
+            currentQuestionBatchId: state.currentQuestionBatchId,
+            multiselect: state.multiselect,
+            currentPromptValue: state.currentPromptValue,
 
             // Project/chat identifiers
             projectId: state.projectId,
@@ -845,6 +1204,8 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             editTimeline: state.editTimeline,
             editTimelineInitTimestamp: state.editTimelineInitTimestamp,
             isEditTimelineOpen: state.isEditTimelineOpen,
+
+            modelFamily: state.modelFamily,
           };
         },
         // Handle rehydration
@@ -855,12 +1216,67 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             state.isGenerating = false;
             state.isPreviewLoading = false;
             state.isThinking = false;
-            state.thinkingDuration = null;
+            // Preserve past thinking timeline entries across reloads so repeated
+            // thinking.start/end cycles remain visible in chat history. Any
+            // active in-flight entries are finalized as inactive on rehydrate.
+            state.thinkingEntries = (state.thinkingEntries || []).map((entry) =>
+              entry.isActive ? { ...entry, isActive: false } : entry,
+            );
+            state.thinkingDuration =
+              state.thinkingEntries[state.thinkingEntries.length - 1]
+                ?.durationMs ?? null;
             state.inputValue = "";
+            if (!state.modelFamily) {
+              state.modelFamily = DEFAULT_MODEL_FAMILY;
+            }
           }
         },
-      }
+      },
     ),
-    { name: "playground-store" }
-  )
+    { name: "playground-store" },
+  ),
 );
+
+export const selectCurrentModalProgressInstance = (state: PlaygroundState) => {
+  const byBaseline = state.progressInstances.find(
+    (instance) =>
+      instance.mode === "modal" &&
+      instance.baselineTimestamp === state.currentProgressBaseline,
+  );
+  if (byBaseline) return byBaseline;
+
+  const modalInstances = state.progressInstances.filter(
+    (instance) => instance.mode === "modal",
+  );
+  return modalInstances[modalInstances.length - 1] ?? null;
+};
+
+export const selectCurrentInlineProgressInstance = (state: PlaygroundState) => {
+  const byBaseline = state.progressInstances.find(
+    (instance) =>
+      instance.mode === "inline" &&
+      instance.baselineTimestamp === state.currentProgressBaseline,
+  );
+  if (byBaseline) return byBaseline;
+
+  const inlineInstances = state.progressInstances.filter(
+    (instance) => instance.mode === "inline",
+  );
+  return inlineInstances[inlineInstances.length - 1] ?? null;
+};
+
+export const selectInlineProgressInstances = (state: PlaygroundState) =>
+  state.progressInstances.filter((instance) => instance.mode === "inline");
+
+export const selectCurrentEditTimelineInstance = (state: PlaygroundState) => {
+  const byBaseline = state.editTimelineInstances.find(
+    (instance) =>
+      instance.baselineTimestamp === state.currentEditTimelineBaseline,
+  );
+  if (byBaseline) return byBaseline;
+
+  const withEntries = state.editTimelineInstances.filter(
+    (instance) => instance.entries.length > 0,
+  );
+  return withEntries[withEntries.length - 1] ?? null;
+};

@@ -22,7 +22,7 @@ import { LinkedAccount } from "./types";
 import { UpdatePasswordDialog } from "./UpdatePasswordDialog";
 import { SetUpAuthenticatorDialog } from "./SetUpAuthenticatorDialog";
 import { SetupPhoneDialog } from "./SetupPhoneDialog";
-import { notify } from "@/lib/notify";
+import { notifyKey } from "@/lib/notify";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import {
   DropdownMenu,
@@ -153,7 +153,7 @@ export function AccountDetails() {
         showCopiedKey("profile-url");
       }
     } catch {
-      notify.error("Failed to copy profile URL");
+      notifyKey("account.profile.copyUrl.failed");
     }
   };
 
@@ -162,20 +162,20 @@ export function AccountDetails() {
       <div className="mx-auto w-full max-w-[380px] md:max-w-5xl flex flex-col gap-4 md:gap-5 h-full">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-[#192028]">
+            <h2 className="text-lg font-semibold text-[var(--n0-text-primary)]">
               Profile Settings
             </h2>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D9E2EC] [&::-webkit-scrollbar-thumb:hover]:bg-[#BCC8D6] [&::-webkit-scrollbar-track]:bg-transparent">
+        <div className="flex-1 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--n0-border-scroll)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--n0-border-scroll-hover)] [&::-webkit-scrollbar-track]:bg-transparent">
           <div className="flex flex-col pb-6">
-            <div className="relative h-[174px] overflow-hidden rounded-2xl border border-[#E6EEF7] bg-[linear-gradient(120deg,#FDF1EA_0%,#EFF4FF_52%,#F6F9FF_100%)]">
+            <div className="relative h-[174px] overflow-hidden rounded-2xl border border-[var(--n0-border-tertiary)] bg-[linear-gradient(120deg,#FDF1EA_0%,#EFF4FF_52%,#F6F9FF_100%)]">
               <div className="absolute bottom-4 right-4 flex items-center gap-2">
                 <Button
                   variant="secondary"
                   size="sm"
-                  className="h-9 rounded-full px-4 border-[#E6EEF7]"
+                  className="h-9 rounded-full px-4 border-[var(--n0-border-tertiary)]"
                 >
                   Go to Profile
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -185,7 +185,7 @@ export function AccountDetails() {
                   className="flex h-9 w-9 items-center justify-center rounded-full border border-white bg-white/90 shadow-sm"
                   aria-label="Update profile photo"
                 >
-                  <Camera className="h-4 w-4 text-[#6A6E72]" />
+                  <Camera className="h-4 w-4 text-[var(--n0-text-secondary)]" />
                 </button>
               </div>
             </div>
@@ -193,7 +193,7 @@ export function AccountDetails() {
                 <div className="relative flex h-auto justify-between rounded-2xl  bg-white px-6 pt-1 pb-4 pl-24">
                   <div className="absolute left-4 top-0 -translate-y-1/2">
                     <div className="relative">
-                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F3F4F6] text-lg font-semibold text-[#192028] shadow-[0_10px_20px_rgba(16,24,40,0.16)]">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F3F4F6] text-lg font-semibold text-[var(--n0-text-primary)] shadow-[0_10px_20px_rgba(16,24,40,0.16)]">
                         {profile.initials}
                       </div>
                       <button
@@ -201,30 +201,30 @@ export function AccountDetails() {
                         className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border border-white bg-white shadow-md"
                         aria-label="Update profile photo"
                       >
-                        <Camera className="h-3.5 w-3.5 text-[#6A6E72]" />
+                        <Camera className="h-3.5 w-3.5 text-[var(--n0-text-secondary)]" />
                       </button>
                     </div>
                   </div>
 
                   {/* <div>
-                    <p className="text-sm font-semibold text-[#192028]">
+                    <p className="text-sm font-semibold text-[var(--n0-text-primary)]">
                       {profile.name}
                     </p>
-                    <p className="text-xs text-[#6A6E72]">
+                    <p className="text-xs text-[var(--n0-text-secondary)]">
                       Manage your public identity
                     </p>
                   </div> */}
                  
                 </div>
               </div>
-            <section className="border-b border-[#E6EEF7] pb-6">
+            <section className="border-b border-[var(--n0-border-tertiary)] pb-6">
               <div className="mt-3">
                 <div className="grid items-start gap-3 px-2 py-4 md:grid-cols-[minmax(360px,1fr)_360px] md:px-0">
                   <div>
-                    <p className="text-sm font-semibold text-[#192028]">
+                    <p className="text-sm font-semibold text-[var(--n0-text-primary)]">
                       Profile
                     </p>
-                    <p className="text-xs text-[#6A6E72] md:whitespace-nowrap">
+                    <p className="text-xs text-[var(--n0-text-secondary)] md:whitespace-nowrap">
                       Your marketplace profile is the first impression for
                       potential customers.
                     </p>
@@ -233,28 +233,28 @@ export function AccountDetails() {
                     <Input
                       value={profile.profileUrl}
                       readOnly
-                      className="h-10 w-full rounded-lg border-[#E5E7EB] bg-[#F9FBFF]"
+                      className="h-10 w-full rounded-lg border-[var(--n0-border-secondary)] bg-[#F9FBFF]"
                     />
                     <button
                       type="button"
-                      className="flex h-10 w-10 items-center justify-center bg-[#F9FBFF] rounded-lg border border-[#E5E7EB]"
+                      className="flex h-10 w-10 items-center justify-center bg-[#F9FBFF] rounded-lg border border-[var(--n0-border-secondary)]"
                       aria-label="Copy profile link"
                       onClick={handleCopyProfileUrl}
                     >
                       {copiedKey === "profile-url" ? (
-                        <Check className="h-4 w-4 text-[#16A34A]" />
+                        <Check className="h-4 w-4 text-[var(--n0-text-success)]" />
                       ) : (
-                        <Copy className="h-4 w-4 text-[#6A6E72]" />
+                        <Copy className="h-4 w-4 text-[var(--n0-text-secondary)]" />
                       )}
                     </button>
                   </div>
                 </div>
                 <div className="grid items-start gap-3 px-2 py-4 md:grid-cols-[minmax(360px,1fr)_360px] md:px-0">
                   <div>
-                    <p className="text-sm font-semibold text-[#192028]">
+                    <p className="text-sm font-semibold text-[var(--n0-text-primary)]">
                       User Name
                     </p>
-                    <p className="text-xs text-[#6A6E72] md:whitespace-nowrap">
+                    <p className="text-xs text-[var(--n0-text-secondary)] md:whitespace-nowrap">
                       Your public identifier and profile URL
                     </p>
                   </div>
@@ -267,10 +267,10 @@ export function AccountDetails() {
                           username: e.target.value,
                         }))
                       }
-                      className="h-10 w-full rounded-lg border-[#E5E7EB]"
+                      className="h-10 w-full rounded-lg border-[var(--n0-border-secondary)]"
                     />
                     {usernameError ? (
-                      <div className="absolute left-0 top-full mt-1 flex items-center gap-1 text-xs text-[#D32822]">
+                      <div className="absolute left-0 top-full mt-1 flex items-center gap-1 text-xs text-[var(--n0-text-danger)]">
                         <AlertCircle className="h-4 w-4" />
                         <span>{usernameError}</span>
                       </div>
@@ -279,10 +279,10 @@ export function AccountDetails() {
                 </div>
                 <div className="grid items-start gap-3 px-2 py-4 md:grid-cols-[minmax(360px,1fr)_360px] md:px-0">
                   <div>
-                    <p className="text-sm font-semibold text-[#192028]">
+                    <p className="text-sm font-semibold text-[var(--n0-text-primary)]">
                       Email
                     </p>
-                    <p className="text-xs text-[#6A6E72] md:whitespace-nowrap">
+                    <p className="text-xs text-[var(--n0-text-secondary)] md:whitespace-nowrap">
                       Your account&apos;s email address
                     </p>
                   </div>
@@ -295,10 +295,10 @@ export function AccountDetails() {
                           email: e.target.value,
                         }))
                       }
-                      className="h-10 w-full rounded-lg border-[#E5E7EB] bg-[#F9FBFF]"
+                      className="h-10 w-full rounded-lg border-[var(--n0-border-secondary)] bg-[#F9FBFF]"
                     />
                     {emailError ? (
-                      <div className="absolute left-0 top-full mt-1 flex items-center gap-1 text-xs text-[#D32822]">
+                      <div className="absolute left-0 top-full mt-1 flex items-center gap-1 text-xs text-[var(--n0-text-danger)]">
                         <AlertCircle className="h-4 w-4" />
                         <span>{emailError}</span>
                       </div>
@@ -308,12 +308,12 @@ export function AccountDetails() {
               </div>
             </section>
 
-            <section className="border-b border-[#E6EEF7] pb-6">
+            <section className="border-b border-[var(--n0-border-tertiary)] pb-6">
               <div className="px-2 md:px-0 mt-3">
-                <p className="text-sm font-semibold text-[#192028]">
+                <p className="text-sm font-semibold text-[var(--n0-text-primary)]">
                   Linked Accounts
                 </p>
-                <p className="text-xs text-[#6A6E72]">
+                <p className="text-xs text-[var(--n0-text-secondary)]">
                   Manage your connected accounts.
                 </p>
               </div>
@@ -328,12 +328,12 @@ export function AccountDetails() {
               </div>
             </section>
 
-            <section className="border-b border-[#E6EEF7] pb-6">
+            <section className="border-b border-[var(--n0-border-tertiary)] pb-6">
               <div className="px-2 md:px-0 mt-3">
-                <p className="text-sm font-semibold text-[#192028]">
+                <p className="text-sm font-semibold text-[var(--n0-text-primary)]">
                   Two Factor Authentication
                 </p>
-                <p className="text-xs text-[#6A6E72]">
+                <p className="text-xs text-[var(--n0-text-secondary)]">
                   Others can take your project and create something new from it.
                 </p>
               </div>
@@ -360,18 +360,18 @@ export function AccountDetails() {
                   return (
                     <div
                       key={row.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-[#E6EEF7] bg-[#F3F6FF] px-3 py-3"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[var(--n0-border-tertiary)] bg-[var(--n0-bg-tint)] px-3 py-3"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white">
-                          <Icon className="h-4 w-4 text-[#192028]" />
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--n0-border-secondary)] bg-white">
+                          <Icon className="h-4 w-4 text-[var(--n0-text-primary)]" />
                         </div>
                         <div>
-                          <p className="text-sm font-medium text-[#192028]">
+                          <p className="text-sm font-medium text-[var(--n0-text-primary)]">
                             {row.label}
                           </p>
                           {row.description ? (
-                            <p className="text-xs text-[#6A6E72]">
+                            <p className="text-xs text-[var(--n0-text-secondary)]">
                               {row.description}
                             </p>
                           ) : null}
@@ -381,7 +381,7 @@ export function AccountDetails() {
                         type="button"
                         onClick={() => row.onToggle()}
                         className={`relative inline-flex h-6 w-11 rounded-full transition-colors ${
-                          row.checked ? "bg-[#4F6EF7]" : "bg-[#D7E2EE]"
+                          row.checked ? "bg-[var(--n0-bg-active)]" : "bg-[var(--n0-bg-track)]"
                         }`}
                         aria-pressed={row.checked}
                         aria-label={`${row.label} toggle`}
@@ -398,14 +398,14 @@ export function AccountDetails() {
               </div>
             </section>
 
-            <section className="border-b border-[#E6EEF7] pb-6">
+            <section className="border-b border-[var(--n0-border-tertiary)] pb-6">
               <div>
                 <div className="flex items-center justify-between gap-3 px-2 py-4 md:px-0">
                   <div>
-                    <p className="text-sm font-semibold text-[#192028]">
+                    <p className="text-sm font-semibold text-[var(--n0-text-primary)]">
                       Chat Suggestions
                     </p>
-                    <p className="text-xs text-[#6A6E72]">
+                    <p className="text-xs text-[var(--n0-text-secondary)]">
                       Show helpful suggestions in the chat interface to enhance your experience.
                     </p>
                   </div>
@@ -413,7 +413,7 @@ export function AccountDetails() {
                     type="button"
                     onClick={() => setChatSuggestions((prev) => !prev)}
                     className={`relative inline-flex h-6 w-11 rounded-full transition-colors ${
-                      chatSuggestions ? "bg-[#4F6EF7]" : "bg-[#D7E2EE]"
+                      chatSuggestions ? "bg-[var(--n0-bg-active)]" : "bg-[var(--n0-bg-track)]"
                     }`}
                     aria-pressed={chatSuggestions}
                     aria-label="Chat suggestions toggle"
@@ -427,10 +427,10 @@ export function AccountDetails() {
                 </div>
                 <div className="flex items-center justify-between gap-3 px-2 py-4 md:px-0">
                   <div>
-                    <p className="text-sm font-semibold text-[#192028]">
+                    <p className="text-sm font-semibold text-[var(--n0-text-primary)]">
                       Generation Complete Sound
                     </p>
-                    <p className="text-xs text-[#6A6E72]">
+                    <p className="text-xs text-[var(--n0-text-secondary)]">
                       Plays a sound when generation is done.
                     </p>
                   </div>
@@ -438,23 +438,23 @@ export function AccountDetails() {
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        className="flex h-9 min-w-[110px] items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs font-medium text-[#192028]"
+                        className="flex h-9 min-w-[110px] items-center justify-between gap-2 rounded-lg border border-[var(--n0-border-secondary)] bg-white px-3 text-xs font-medium text-[var(--n0-text-primary)]"
                         aria-label="Generation sound settings"
                       >
                         <span className="capitalize">{generationSound}</span>
-                        <ChevronDown className="h-4 w-4 text-[#6A6E72]" />
+                        <ChevronDown className="h-4 w-4 text-[var(--n0-text-secondary)]" />
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
                       align="end"
                       sideOffset={6}
-                      className="z-[1300] w-[110px] rounded-xl border border-[#E5E7EB] bg-white p-1 shadow-[0_16px_34px_rgba(0,0,0,0.12)]"
+                      className="z-[1300] w-[110px] rounded-xl border border-[var(--n0-border-secondary)] bg-white p-1 shadow-[0_16px_34px_rgba(0,0,0,0.12)]"
                     >
                       {(["once", "always", "never"] as const).map((option) => (
                         <DropdownMenuItem
                           key={option}
                           onSelect={() => setGenerationSound(option)}
-                          className="flex items-center justify-between px-2 py-1.5 text-xs text-[#192028]"
+                          className="flex items-center justify-between px-2 py-1.5 text-xs text-[var(--n0-text-primary)]"
                         >
                           <span className="capitalize">{option}</span>
                           {generationSound === option ? (
@@ -471,10 +471,10 @@ export function AccountDetails() {
             <section className="pb-2">
               <div className="flex items-center justify-between gap-3 px-2 py-4 md:px-0">
                 <div>
-                  <p className="text-sm font-semibold text-[#192028]">
+                  <p className="text-sm font-semibold text-[var(--n0-text-primary)]">
                     Delete Account
                   </p>
-                  <p className="text-xs text-[#6A6E72]">
+                  <p className="text-xs text-[var(--n0-text-secondary)]">
                     Deleting your account will remove all your projects and data.
                   </p>
                 </div>
@@ -507,7 +507,7 @@ export function AccountDetails() {
         onOpenChange={setAuthSetupOpen}
         onVerified={() => {
           setAuthAppEnabled(true);
-          notify.success("Authenticator app enabled");
+          notifyKey("account.authenticator.enabled");
         }}
       />
       <SetupPhoneDialog
@@ -515,7 +515,7 @@ export function AccountDetails() {
         onOpenChange={setPhoneSetupOpen}
         onVerified={() => {
           setPhoneEnabled(true);
-          notify.success("Phone authentication enabled");
+          notifyKey("account.phone.enabled");
         }}
       />
       <DeleteAccountDialog
@@ -524,10 +524,11 @@ export function AccountDetails() {
         workspaceName="yotta"
         accountEmail={profile.email}
         onDeleteSuccess={() => {
-          notify.success("Account deleted successfully");
+          notifyKey("account.deleted.success");
           router.push("/");
         }}
       />
     </div>
   );
 }
+

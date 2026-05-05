@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { notify } from "@/lib/notify";
+import { notifyKey } from "@/lib/notify";
 import {
   Check,
   CheckCircle2,
@@ -77,7 +77,7 @@ export function ShareProjectPanel({
 
   const handleInvite = () => {
     if (!canInvite) return;
-    notify.success(`Successfully invited ${validInviteCount} users to the project`);
+    notifyKey("share.invite.success", { params: { count: validInviteCount } });
     setChips([]);
     setInput("");
   };
@@ -87,7 +87,7 @@ export function ShareProjectPanel({
       await navigator.clipboard.writeText(shareLink);
       setCopySuccess(true);
     } catch {
-      notify.error("Unable to copy link");
+      notifyKey("share.copyLink.failed");
     }
   };
 
@@ -115,29 +115,29 @@ export function ShareProjectPanel({
     <div
       className={
         compact
-          ? "w-full overflow-hidden rounded-2xl border border-[#E3ECF5] bg-white"
-          : "w-full rounded-2xl border border-[#E3ECF5] bg-white p-4 shadow-[0_18px_38px_rgba(15,23,42,0.14)]"
+          ? "w-full overflow-hidden rounded-2xl border border-[var(--n0-border-primary)] bg-white"
+          : "w-full rounded-2xl border border-[var(--n0-border-primary)] bg-white p-4 shadow-[0_18px_38px_rgba(15,23,42,0.14)]"
       }
     >
       <div
         className={
           compact
-            ? "flex items-start justify-between gap-3 border-b border-[#E6EEF7] px-4 py-3"
+            ? "flex items-start justify-between gap-3 border-b border-[var(--n0-border-tertiary)] px-4 py-3"
             : "flex items-start justify-between gap-3"
         }
       >
         <div>
-          <p className={compact ? "text-lg leading-none font-semibold text-[#192028]" : "text-[22px] leading-none font-semibold text-[#192028]"}>
+          <p className={compact ? "text-lg leading-none font-semibold text-[var(--n0-text-primary)]" : "text-[22px] leading-none font-semibold text-[var(--n0-text-primary)]"}>
             Share Project
           </p>
-          <p className={compact ? "mt-1 text-sm text-[#6A6E72]" : "mt-2 text-sm text-[#6A6E72]"}>
+          <p className={compact ? "mt-1 text-sm text-[var(--n0-text-secondary)]" : "mt-2 text-sm text-[var(--n0-text-secondary)]"}>
             Invite Teammates or Share link with them.
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-full p-1 text-[#6A6E72] hover:bg-[#F4F6F9]"
+          className="rounded-full p-1 text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
           aria-label="Close share project"
         >
           <X className={compact ? "h-5 w-5" : "h-5 w-5"} />
@@ -146,10 +146,21 @@ export function ShareProjectPanel({
 
       <div className={compact ? "px-3 py-3" : ""}>
         <div className={compact ? "mt-0 flex items-start gap-2" : "mt-4 flex items-start gap-2"}>
-          <div className="flex-1 rounded-xl border border-[#E5E7EB] bg-white">
-            <div className="flex items-start gap-2">
-              <div className="flex-1 min-h-[38px] max-h-[86px] overflow-y-auto pr-1">
-                <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex-1 rounded-xl border border-[var(--n0-border-secondary)] bg-white">
+            {/* items-center keeps the permission dropdown vertically
+             * centered against the chips/input area regardless of how
+             * many chips have wrapped — the chips themselves still stack
+             * top-down inside their own scroll container. */}
+            <div className="flex items-center gap-2">
+              {/* `flex items-center` vertically centers the chips/input
+               * row inside the 38px min-height container so the placeholder
+               * sits on the optical center line of the input, matching the
+               * `View` dropdown to its right. When enough chips wrap to
+               * grow past the min-height, the container simply expands
+               * (up to 86px) and then scrolls — centering still looks
+               * correct because the inner content fills the row. */}
+              <div className="flex-1 flex items-center min-h-[38px] max-h-[86px] overflow-y-auto pr-1">
+                <div className="flex flex-wrap items-center gap-1.5 w-full">
                   {chips.map((chip) => (
                     <span
                       key={chip.email}
@@ -184,7 +195,7 @@ export function ShareProjectPanel({
                     }}
                     onBlur={() => addEmails(input)}
                     placeholder={chips.length ? "Add more emails" : "Add emails here"}
-                    className="min-w-[130px] flex-1 bg-transparent px-2 pt-2 text-sm text-[#192028] outline-none placeholder:text-[#9AA0A6]"
+                    className="min-w-[130px] flex-1 bg-transparent px-2 py-1 text-sm text-[var(--n0-text-primary)] outline-none placeholder:text-[#9AA0A6]"
                   />
                 </div>
               </div>
@@ -192,18 +203,22 @@ export function ShareProjectPanel({
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm text-[#192028] hover:bg-[#F4F6F9]"
+                    className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
                   >
                     {permission}
-                    <ChevronDown className="h-4 w-4 text-[#6A6E72]" />
+                    <ChevronDown className="h-4 w-4 text-[var(--n0-text-secondary)]" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="z-[1300] min-w-[110px]">
+                <DropdownMenuContent
+                  align="end"
+                  sideOffset={6}
+                  className="z-[1300] min-w-[140px] rounded-lg border border-[var(--n0-border-primary)] bg-white p-1.5 shadow-[0_12px_32px_rgba(32,46,60,0.14)]"
+                >
                   {(["View", "Edit", "Admin"] as SharePermission[]).map((role) => (
                     <DropdownMenuItem
                       key={role}
                       onSelect={() => setPermission(role)}
-                      className="flex items-center justify-between"
+                      className="cursor-pointer rounded-md px-2 py-1.5 text-sm text-[var(--n0-text-primary)] flex items-center justify-between hover:bg-[var(--n0-bg-hover)] focus:bg-[var(--n0-bg-hover)]"
                     >
                       {role}
                       {permission === role ? (
@@ -228,7 +243,7 @@ export function ShareProjectPanel({
         </div>
 
         {invalidChip ? (
-          <p className="mt-2 inline-flex items-center gap-1 text-xs text-[#D32822]">
+          <p className="mt-2 inline-flex items-center gap-1 text-xs text-[var(--n0-text-danger)]">
             <CircleAlert className="h-3.5 w-3.5" />
             The entered email address is invalid.
           </p>
@@ -242,21 +257,21 @@ export function ShareProjectPanel({
         ) : null}
 
         {!hasError ? (
-          <p className="mt-2 inline-flex items-center gap-1 text-xs text-[#6A6E72]">
+          <p className="mt-2 inline-flex items-center gap-1 text-xs text-[var(--n0-text-secondary)]">
             <Info className="h-3.5 w-3.5" />
             {helperText}
           </p>
         ) : null}
 
-        <div className={compact ? "mt-3 border-t border-[#E6EEF7] pt-3" : "mt-4 border-t border-[#E6EEF7] pt-4"}>
-          <p className="text-sm font-semibold text-[#192028]">People with Access</p>
+        <div className={compact ? "mt-3 border-t border-[var(--n0-border-tertiary)] pt-3" : "mt-4 border-t border-[var(--n0-border-tertiary)] pt-4"}>
+          <p className="text-sm font-semibold text-[var(--n0-text-primary)]">People with Access</p>
           <button
             type="button"
             onClick={() => setShowPeopleAccess(true)}
             className={
               compact
                 ? "mt-2 flex w-full items-center justify-between px-0 py-1 text-left"
-                : "mt-3 flex w-full items-center justify-between rounded-xl bg-[#F3F6FF] px-3 py-2 text-left"
+                : "mt-3 flex w-full items-center justify-between rounded-xl bg-[var(--n0-bg-tint)] px-3 py-2 text-left"
             }
           >
             <div className="flex items-center">
@@ -270,41 +285,45 @@ export function ShareProjectPanel({
                   {person.initials}
                 </span>
               ))}
-              <span className="ml-2 text-sm font-semibold text-[#192028]">
+              <span className="ml-2 text-sm font-semibold text-[var(--n0-text-primary)]">
                 {accessPeople.length > 5 ? `+${accessPeople.length - 5} More` : null}
               </span>            
               </div>
-            <ChevronRight className="h-4 w-4 text-[#6A6E72]" />
+            <ChevronRight className="h-4 w-4 text-[var(--n0-text-secondary)]" />
           </button>
         </div>
 
-        <div className={compact ? "mt-3 border-t border-[#E6EEF7] pt-3" : "mt-4 border-t border-[#E6EEF7] pt-4"}>
+        <div className={compact ? "mt-3 border-t border-[var(--n0-border-tertiary)] pt-3" : "mt-4 border-t border-[var(--n0-border-tertiary)] pt-4"}>
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-[#192028]">Link Access</p>
-              <p className="mt-1 text-xs text-[#6A6E72]">Choose who can view this link</p>
+              <p className="text-sm font-semibold text-[var(--n0-text-primary)]">Link Access</p>
+              <p className="mt-1 text-xs text-[var(--n0-text-secondary)]">Choose who can view this link</p>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="h-9 rounded-full border border-[#E5E7EB] bg-white px-3 text-sm text-[#192028] inline-flex items-center gap-2"
+                  className="h-9 rounded-full border border-[var(--n0-border-secondary)] bg-white px-3 text-sm text-[var(--n0-text-primary)] inline-flex items-center gap-2"
                 >
                   {linkAccess}
-                  <ChevronDown className="h-4 w-4 text-[#6A6E72]" />
+                  <ChevronDown className="h-4 w-4 text-[var(--n0-text-secondary)]" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="z-[1300] w-[190px]">
+              <DropdownMenuContent
+                align="end"
+                sideOffset={6}
+                className="z-[1300] w-[220px] rounded-lg border border-[var(--n0-border-primary)] bg-white p-1.5 shadow-[0_12px_32px_rgba(32,46,60,0.14)]"
+              >
                 {linkAccessOptions.map((option) => (
                   <DropdownMenuItem
                     key={option}
                     onSelect={() => setLinkAccess(option)}
-                    className="py-2"
+                    className="cursor-pointer rounded-md px-2 py-2 hover:bg-[var(--n0-bg-hover)] focus:bg-[var(--n0-bg-hover)]"
                   >
                     <div className="flex w-full items-start justify-between gap-3">
                       <div className="text-left">
-                        <p className="text-sm text-[#192028]">{option}</p>
-                        <p className="text-[11px] text-[#6A6E72]">
+                        <p className="text-sm text-[var(--n0-text-primary)]">{option}</p>
+                        <p className="text-[11px] text-[var(--n0-text-secondary)]">
                           {option === "Only Invited"
                             ? "Limited to this project"
                             : option === "Workspace"
@@ -341,3 +360,4 @@ export function ShareProjectPanel({
     </div>
   );
 }
+

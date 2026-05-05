@@ -8,6 +8,13 @@
 import { create } from "zustand";
 import { devtools, persist, createJSONStorage } from "zustand/middleware";
 import { webContainerService } from "@/lib/webcontainer-service";
+import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
+import {
+  injectPreviewBridge,
+  injectPreviewBridgeHtml,
+} from "@/lib/preview-bridge";
+import { isWebContainerFallbackEnabled } from "@/lib/preview-flags";
+import { usePlaygroundStore } from "@/stores/playground-store";
 
 export type PreviewStatus =
   | "idle"
@@ -20,17 +27,34 @@ export type PreviewStatus =
 interface PreviewState {
   status: PreviewStatus;
   previewUrl: string | null;
+  rawPreviewUrl: string | null;
   error: string | null;
+  previewsByProject: Record<
+    string,
+    {
+      previewUrl: string | null;
+      rawPreviewUrl: string | null;
+      updatedAt: number;
+    }
+  >;
 
   // Actions
   setStatus: (status: PreviewStatus) => void;
   setPreviewUrl: (url: string | null) => void;
+  setRawPreviewUrl: (url: string | null) => void;
   setError: (error: string | null) => void;
+  setPreviewForProject: (
+    projectId: string,
+    previewUrl: string | null,
+    rawPreviewUrl?: string | null,
+  ) => void;
+  restorePreviewForProject: (projectId: string) => void;
+  clearPreviewForProject: (projectId: string) => void;
 
   // Build preview from filesystem snapshot (replay-aware)
   buildPreview: (
     filesystemSnapshot: Map<string, string>,
-    retryCount?: number
+    retryCount?: number,
   ) => Promise<void>;
 
   // Update file incrementally (for live generation)
@@ -78,38 +102,145 @@ function hasCriticalFiles(files: Map<string, string>): {
   return { hasPackageJson, hasEntryFile, entryFile };
 }
 
+function getActiveProjectId(): string | null {
+  const projectId = usePlaygroundStore.getState().projectId;
+  return typeof projectId === "string" && projectId.trim().length > 0
+    ? projectId
+    : null;
+}
+
 export const usePreviewStore = create<PreviewState>()(
   devtools(
     persist(
       (set, get) => ({
         status: "idle",
         previewUrl: null,
+        rawPreviewUrl: null,
         error: null,
+        previewsByProject: {},
 
         setStatus: (status) => set({ status }),
-        setPreviewUrl: (url) => set({ previewUrl: url }),
+        setPreviewUrl: (url) =>
+          set((state) => {
+            const activeProjectId = getActiveProjectId();
+            if (!activeProjectId) {
+              return { previewUrl: url };
+            }
+            const currentRecord = state.previewsByProject[activeProjectId];
+            return {
+              previewUrl: url,
+              previewsByProject: {
+                ...state.previewsByProject,
+                [activeProjectId]: {
+                  previewUrl: url,
+                  rawPreviewUrl:
+                    currentRecord?.rawPreviewUrl ?? state.rawPreviewUrl,
+                  updatedAt: Date.now(),
+                },
+              },
+            };
+          }),
+        setRawPreviewUrl: (url) =>
+          set((state) => {
+            const activeProjectId = getActiveProjectId();
+            if (!activeProjectId) {
+              return { rawPreviewUrl: url };
+            }
+            const currentRecord = state.previewsByProject[activeProjectId];
+            return {
+              rawPreviewUrl: url,
+              previewsByProject: {
+                ...state.previewsByProject,
+                [activeProjectId]: {
+                  previewUrl: currentRecord?.previewUrl ?? state.previewUrl,
+                  rawPreviewUrl: url,
+                  updatedAt: Date.now(),
+                },
+              },
+            };
+          }),
         setError: (error) => set({ error }),
+        setPreviewForProject: (projectId, previewUrl, rawPreviewUrl = null) =>
+          set((state) => ({
+            previewUrl,
+            rawPreviewUrl,
+            previewsByProject: {
+              ...state.previewsByProject,
+              [projectId]: {
+                previewUrl,
+                rawPreviewUrl,
+                updatedAt: Date.now(),
+              },
+            },
+          })),
+        restorePreviewForProject: (projectId) =>
+          set((state) => {
+            const cachedPreview = state.previewsByProject[projectId];
+            if (!cachedPreview) {
+              return {
+                status: "idle",
+                previewUrl: null,
+                rawPreviewUrl: null,
+              };
+            }
+            return {
+              status: cachedPreview.previewUrl ? "ready" : "idle",
+              previewUrl: cachedPreview.previewUrl,
+              rawPreviewUrl: cachedPreview.rawPreviewUrl,
+              error: null,
+            };
+          }),
+        clearPreviewForProject: (projectId) =>
+          set((state) => {
+            const { [projectId]: _, ...remaining } = state.previewsByProject;
+            const activeProjectId = getActiveProjectId();
+            const shouldClearCurrent = activeProjectId === projectId;
+            return {
+              previewsByProject: remaining,
+              ...(shouldClearCurrent
+                ? {
+                    status: "idle" as const,
+                    previewUrl: null,
+                    rawPreviewUrl: null,
+                    error: null,
+                  }
+                : {}),
+            };
+          }),
 
         reset: () => {
-          // Stop dev server if running (fire and forget)
-          webContainerService.stopDevServer().catch((error) => {
-            console.warn(
-              "[PreviewStore] Error stopping dev server during reset:",
-              error
+          if (isWebContainerFallbackEnabled()) {
+            // Stop dev server if running (fire and forget)
+            webContainerService.stopDevServer().catch((error) => {
+              console.warn(
+                "[PreviewStore] Error stopping dev server during reset:",
+                error,
+              );
+            });
+          } else {
+            console.info(
+              "[PreviewStore] WebContainer fallback disabled; skipping dev server stop in reset",
             );
-          });
+          }
 
           set({
             status: "idle",
             previewUrl: null,
+            rawPreviewUrl: null,
             error: null,
           });
         },
 
         buildPreview: async (
           filesystemSnapshot: Map<string, string>,
-          retryCount = 0
+          retryCount = 0,
         ) => {
+          if (!isWebContainerFallbackEnabled()) {
+            console.info(
+              "[PreviewStore] WebContainer fallback disabled; skipping buildPreview",
+            );
+            return;
+          }
           const state = get();
           const MAX_RETRIES = 2;
 
@@ -120,7 +251,7 @@ export const usePreviewStore = create<PreviewState>()(
             state.status === "starting"
           ) {
             console.log(
-              "[PreviewStore] Build already in progress, skipping..."
+              "[PreviewStore] Build already in progress, skipping...",
             );
             return;
           }
@@ -132,7 +263,7 @@ export const usePreviewStore = create<PreviewState>()(
             retryCount === 0
           ) {
             console.log(
-              "[PreviewStore] Preview already ready, skipping build (use updateFile for changes)"
+              "[PreviewStore] Preview already ready, skipping build (use updateFile for changes)",
             );
             return;
           }
@@ -187,7 +318,7 @@ export const usePreviewStore = create<PreviewState>()(
                 console.log(
                   "[PreviewStore] Stopped dev server (attempt",
                   stopAttempts + 1,
-                  ")"
+                  ")",
                 );
                 // Wait longer for process to fully terminate
                 await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -196,7 +327,7 @@ export const usePreviewStore = create<PreviewState>()(
                 stopAttempts++;
                 console.warn(
                   `[PreviewStore] Error stopping dev server (attempt ${stopAttempts}):`,
-                  error
+                  error,
                 );
                 if (stopAttempts < MAX_STOP_ATTEMPTS) {
                   await new Promise((resolve) => setTimeout(resolve, 500));
@@ -223,7 +354,7 @@ export const usePreviewStore = create<PreviewState>()(
                 JSON.parse(packageJsonContent);
               } catch (error) {
                 throw new Error(
-                  "package.json contains invalid JSON. Please check the generated package.json file."
+                  "package.json contains invalid JSON. Please check the generated package.json file.",
                 );
               }
             }
@@ -253,7 +384,7 @@ export const usePreviewStore = create<PreviewState>()(
 
               if (openParens !== 0 || openBraces !== 0 || openBrackets !== 0) {
                 console.warn(
-                  "[PreviewStore] ⚠️ vite.config.ts may have syntax errors (unmatched brackets/parens)"
+                  "[PreviewStore] ⚠️ vite.config.ts may have syntax errors (unmatched brackets/parens)",
                 );
                 // Don't throw - let it fail during build and show error
               }
@@ -265,9 +396,20 @@ export const usePreviewStore = create<PreviewState>()(
             set({ status: "booting", error: null });
             await webContainerService.boot();
 
-            // Mount files
+            // Transform preview files (inject AST ids) and add preview bridge
             set({ status: "installing" });
-            await webContainerService.mount(filesystemSnapshot);
+            const previewFiles = new Map(filesystemSnapshot);
+            for (const [path, content] of previewFiles.entries()) {
+              const ext = path.split(".").pop()?.toLowerCase();
+              const shouldTransform =
+                ext === "tsx" || ext === "jsx" || ext === "ts" || ext === "js";
+              if (shouldTransform && content) {
+                const transformed = runAstPipeline(content);
+                previewFiles.set(path, transformed.code);
+              }
+            }
+            const bridgedFiles = injectPreviewBridge(previewFiles);
+            await webContainerService.mount(bridgedFiles);
 
             // Verify files are mounted and entry file exists (prevents blank previews)
             try {
@@ -276,10 +418,10 @@ export const usePreviewStore = create<PreviewState>()(
                 // Verify package.json exists and is readable
                 const packageJsonContent = await container.fs.readFile(
                   "package.json",
-                  "utf-8"
+                  "utf-8",
                 );
                 console.log(
-                  "[PreviewStore] Files mounted successfully, package.json verified"
+                  "[PreviewStore] Files mounted successfully, package.json verified",
                 );
 
                 // Verify entry file exists (prevents blank previews)
@@ -300,7 +442,7 @@ export const usePreviewStore = create<PreviewState>()(
                       await container.fs.readFile(entryFile, "utf-8");
                       entryFileExists = true;
                       console.log(
-                        `[PreviewStore] Entry file verified: ${entryFile}`
+                        `[PreviewStore] Entry file verified: ${entryFile}`,
                       );
                       break;
                     }
@@ -311,7 +453,7 @@ export const usePreviewStore = create<PreviewState>()(
 
                 if (!entryFileExists) {
                   console.warn(
-                    "[PreviewStore] Warning: Entry file not found, preview might be blank"
+                    "[PreviewStore] Warning: Entry file not found, preview might be blank",
                   );
                 }
 
@@ -321,7 +463,7 @@ export const usePreviewStore = create<PreviewState>()(
             } catch (error) {
               console.warn(
                 "[PreviewStore] Warning: Could not verify mounted files:",
-                error
+                error,
               );
               // Still continue, but log the warning
             }
@@ -349,6 +491,7 @@ export const usePreviewStore = create<PreviewState>()(
             set({
               status: "ready",
               previewUrl,
+              rawPreviewUrl: previewUrl,
               error: null,
             });
           } catch (error) {
@@ -356,7 +499,7 @@ export const usePreviewStore = create<PreviewState>()(
               error instanceof Error ? error.message : "Unknown error";
             console.error(
               "[PreviewStore] Error building preview:",
-              errorMessage
+              errorMessage,
             );
 
             // Retry on dev server errors
@@ -367,7 +510,7 @@ export const usePreviewStore = create<PreviewState>()(
               console.log(
                 `[PreviewStore] Retrying build (attempt ${
                   retryCount + 1
-                }/${MAX_RETRIES})...`
+                }/${MAX_RETRIES})...`,
               );
 
               // Clean up before retry
@@ -377,7 +520,7 @@ export const usePreviewStore = create<PreviewState>()(
               } catch (cleanupError) {
                 console.warn(
                   "[PreviewStore] Cleanup error before retry:",
-                  cleanupError
+                  cleanupError,
                 );
               }
 
@@ -388,7 +531,7 @@ export const usePreviewStore = create<PreviewState>()(
               set({ status: "idle", error: null });
               return get().buildPreview(
                 filesystemSnapshot as Map<string, string>,
-                retryCount + 1
+                retryCount + 1,
               );
             }
 
@@ -410,6 +553,12 @@ export const usePreviewStore = create<PreviewState>()(
         },
 
         updateFile: async (path: string, content: string) => {
+          if (!isWebContainerFallbackEnabled()) {
+            console.info(
+              "[PreviewStore] WebContainer fallback disabled; skipping updateFile",
+            );
+            return;
+          }
           const state = get();
 
           // If preview is not ready, don't update files
@@ -418,18 +567,35 @@ export const usePreviewStore = create<PreviewState>()(
           }
 
           try {
-            await webContainerService.updateFile(path, content);
+            let nextContent = content;
+            const ext = path.split(".").pop()?.toLowerCase();
+            const shouldTransform =
+              ext === "tsx" || ext === "jsx" || ext === "ts" || ext === "js";
+            if (shouldTransform && content) {
+              const transformed = runAstPipeline(content);
+              nextContent = transformed.code;
+            }
+            if (path.endsWith("index.html")) {
+              nextContent = injectPreviewBridgeHtml(nextContent);
+            }
+            await webContainerService.updateFile(path, nextContent);
             // HMR will handle reload automatically
           } catch (error) {
             console.error(
               `[PreviewStore] Failed to update file ${path}:`,
-              error
+              error,
             );
             // Don't set error state for file update failures (non-critical)
           }
         },
 
         deleteFile: async (path: string) => {
+          if (!isWebContainerFallbackEnabled()) {
+            console.info(
+              "[PreviewStore] WebContainer fallback disabled; skipping deleteFile",
+            );
+            return;
+          }
           const state = get();
 
           // If preview is not ready, don't delete files
@@ -442,7 +608,7 @@ export const usePreviewStore = create<PreviewState>()(
           } catch (error) {
             console.error(
               `[PreviewStore] Failed to delete file ${path}:`,
-              error
+              error,
             );
             // Don't set error state for file delete failures (non-critical)
           }
@@ -452,39 +618,33 @@ export const usePreviewStore = create<PreviewState>()(
         name: "n0-preview-v1",
         storage: createJSONStorage(() => sessionStorage),
         partialize: (state) => {
-          // Only persist previewUrl, not status or error
-          // Status will be reset to "idle" on rehydration if WebContainer not ready
           return {
             previewUrl: state.previewUrl,
+            rawPreviewUrl: state.rawPreviewUrl,
+            previewsByProject: state.previewsByProject,
           };
         },
-        // Handle rehydration - reset status if WebContainer not booted
         onRehydrateStorage: () => (state) => {
           if (state) {
             console.log("[PreviewStore] Rehydrating preview state", {
               hasPreviewUrl: !!state.previewUrl,
               previewUrl: state.previewUrl,
+              rawPreviewUrl: state.rawPreviewUrl,
               status: state.status,
+              persistedProjects: Object.keys(state.previewsByProject ?? {})
+                .length,
             });
 
-            // Clear error on rehydration
             state.error = null;
-
-            // If previewUrl exists, reset status to idle on rehydration
-            // This will trigger rebuild when user switches to preview view
-            // (WebContainer will be reinitialized when needed)
             if (state.previewUrl) {
-              state.status = "idle";
-              console.log(
-                "[PreviewStore] Preview URL restored, status set to idle for rebuild"
-              );
+              state.status = "ready";
             } else {
-              console.log("[PreviewStore] No preview URL to restore");
+              state.status = "idle";
             }
           }
         },
-      }
+      },
     ),
-    { name: "preview-store" }
-  )
+    { name: "preview-store" },
+  ),
 );

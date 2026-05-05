@@ -235,17 +235,17 @@ function PublishBody({
       />
       {view === "publish" ? (
         <div className="px-6 pt-4 pb-6">
-          <h2 className="text-xl font-semibold text-[#192028] sr-only">
+          <h2 className="text-xl font-semibold text-[var(--n0-text-primary)] sr-only">
             Publish
           </h2>
 
           <div className="space-y-1.5">
-            <h3 className="text-lg font-semibold text-[#192028]">
+            <h3 className="text-lg font-semibold text-[var(--n0-text-primary)]">
               Publish your App
             </h3>
-            <div className="flex items-center gap-1 text-[#192028]">
+            <div className="flex items-center gap-1 text-[var(--n0-text-primary)]">
               <span className="text-sm font-semibold">URL</span>
-              <CircleAlert className="w-4 h-4 text-[#192028]" />
+              <CircleAlert className="w-4 h-4 text-[var(--n0-text-primary)]" />
             </div>
             <p className="text-xs text-[#8D949B]">
               Enter your URL, or leave empty to auto-generate.
@@ -258,20 +258,20 @@ function PublishBody({
                 <input
                   value={urlDraft}
                   onChange={(event) => setUrlDraft(event.target.value)}
-                  className="flex-1 bg-transparent text-base text-[#192028] outline-none placeholder:text-[#8D949B]"
+                  className="flex-1 bg-transparent text-base text-[var(--n0-text-primary)] outline-none placeholder:text-[#8D949B]"
                   placeholder="project-url"
                 />
                 <span className="text-sm text-[#8D949B]">.n0.app</span>
               </>
             ) : (
               <>
-                <span className="text-base font-medium text-[#192028] truncate">
+                <span className="text-base font-medium text-[var(--n0-text-primary)] truncate">
                   {appDomain}
                 </span>
                 <button
                   type="button"
                   onClick={() => handleCopy(appDomain)}
-                  className="ml-3 h-7 w-7 rounded-full grid place-items-center text-[#192028] hover:bg-white/80 transition-colors flex-shrink-0"
+                  className="ml-3 h-7 w-7 rounded-full grid place-items-center text-[var(--n0-text-primary)] hover:bg-white/80 transition-colors flex-shrink-0"
                   aria-label="Copy URL"
                 >
                   {copySuccess ? (
@@ -286,7 +286,7 @@ function PublishBody({
 
           <div className="h-8 mt-2">
             {isEditingUrl && domainTaken && (
-              <p className="text-xs text-[#D32822]">Domain already exists</p>
+              <p className="text-xs text-[var(--n0-text-danger)]">Domain already exists</p>
             )}
             {isEditingUrl && isDomainAvailable && (
               <p className="text-xs text-[#0E9F6E]">Domain Available</p>
@@ -365,7 +365,7 @@ function PublishBody({
                         <span className="w-2.5 h-2.5 rounded-full bg-[#192028]" />
                       )}
                     </span>
-                    <span className="flex-1 text-sm text-[#192028] truncate">
+                    <span className="flex-1 text-sm text-[var(--n0-text-primary)] truncate">
                       {domain}
                     </span>
                     <button
@@ -374,7 +374,7 @@ function PublishBody({
                         event.stopPropagation();
                         handleCopy(domain);
                       }}
-                      className="h-7 w-7 rounded-full grid place-items-center text-[#192028] hover:bg-white/80 transition-colors flex-shrink-0"
+                      className="h-7 w-7 rounded-full grid place-items-center text-[var(--n0-text-primary)] hover:bg-white/80 transition-colors flex-shrink-0"
                       aria-label={`Copy ${domain}`}
                     >
                       {copySuccess && checked ? (
@@ -400,17 +400,17 @@ function PublishBody({
           <div className="my-5 h-px bg-[#E3E8EF]" />
 
           <div className="flex items-center justify-between">
-            <h4 className="text-sm font-semibold text-[#192028]">
+            <h4 className="text-sm font-semibold text-[var(--n0-text-primary)]">
               Visibility of Project
             </h4>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="h-9 min-w-[160px] rounded-[10px] border border-[#D8DEE8] bg-white px-3 flex items-center justify-between gap-3 text-sm text-[#192028]"
+                  className="h-9 min-w-[160px] rounded-[10px] border border-[#D8DEE8] bg-white px-3 flex items-center justify-between gap-3 text-sm text-[var(--n0-text-primary)]"
                 >
                   {VISIBILITY_LABELS[visibility]}
-                  <ChevronDown className="w-4 h-4 text-[#192028]" />
+                  <ChevronDown className="w-4 h-4 text-[var(--n0-text-primary)]" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -438,14 +438,14 @@ function PublishBody({
             className="w-full flex items-center justify-between gap-4 text-left"
           >
             <div>
-              <h4 className="text-sm font-semibold text-[#192028]">
+              <h4 className="text-sm font-semibold text-[var(--n0-text-primary)]">
                 Website Info
               </h4>
               <p className="mt-0.5 text-xs text-[#8D949B]">
                 Update your Website Favicon and Metadata for better SEO
               </p>
             </div>
-            <ChevronRight className="w-4 h-4 text-[#435260]" />
+            <ChevronRight className="w-4 h-4 text-[var(--n0-text-strong)]" />
           </button>
 
           <div className="mt-5 flex items-center gap-2.5">
@@ -478,13 +478,13 @@ function PublishBody({
             <button
               type="button"
               onClick={() => setView("publish")}
-              className="h-7 w-7 rounded-full grid place-items-center text-[#192028] hover:bg-[#F4F6F9]"
+              className="h-7 w-7 rounded-full grid place-items-center text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
               aria-label="Back"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <Globe className="w-4 h-4 text-[#192028]" />
-            <h3 className="text-base  font-semibold text-[#192028]">
+            <Globe className="w-4 h-4 text-[var(--n0-text-primary)]" />
+            <h3 className="text-base  font-semibold text-[var(--n0-text-primary)]">
               Website Info
             </h3>
           </div>
@@ -508,10 +508,10 @@ function PublishBody({
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-semibold text-[#192028]">
+                  <h4 className="text-sm font-semibold text-[var(--n0-text-primary)]">
                     Label & Fav Icon
                   </h4>
-                  <CircleAlert className="w-4 h-4 text-[#192028]" />
+                  <CircleAlert className="w-4 h-4 text-[var(--n0-text-primary)]" />
                 </div>
                 <button
                   type="button"
@@ -527,7 +527,7 @@ function PublishBody({
               </div>
               <div className="rounded-[12px] bg-[#EDEFF8] pt-3 px-2">
                 <div className="rounded-t-[10px] bg-white px-3 py-2.5 flex items-center gap-3 group relative">
-                  <div className="relative h-8 w-8 rounded-[8px] border border-[#D8DEE8] bg-[#F7F9FF] flex items-center justify-center overflow-hidden">
+                  <div className="relative h-8 w-8 rounded-[8px] border border-[#D8DEE8] bg-[var(--n0-bg-soft)] flex items-center justify-center overflow-hidden">
                     <Image
                       src={assetPath("/assets/YottaLogo.svg")}
                       width={28}
@@ -541,7 +541,7 @@ function PublishBody({
                       className="absolute inset-0 flex items-center justify-center bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity"
                       aria-label="Upload favicon"
                     >
-                      <Upload className="w-4 h-4 text-[#192028]" />
+                      <Upload className="w-4 h-4 text-[var(--n0-text-primary)]" />
                     </button>
                     <input
                       ref={faviconInputRef}
@@ -559,7 +559,7 @@ function PublishBody({
                         label: event.target.value,
                       }))
                     }
-                    className="flex-1 bg-transparent text-sm text-[#192028] outline-none"
+                    className="flex-1 bg-transparent text-sm text-[var(--n0-text-primary)] outline-none"
                     placeholder="NO New Project"
                   />
                 </div>
@@ -569,10 +569,10 @@ function PublishBody({
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-semibold text-[#192028]">
+                  <h4 className="text-sm font-semibold text-[var(--n0-text-primary)]">
                     Description
                   </h4>
-                  <CircleAlert className="w-4 h-4 text-[#192028]" />
+                  <CircleAlert className="w-4 h-4 text-[var(--n0-text-primary)]" />
                 </div>
                 <button
                   type="button"
@@ -595,7 +595,7 @@ function PublishBody({
                   }))
                 }
                 rows={3}
-                className="w-full rounded-[12px] border border-[#D8DEE8] bg-white px-3 py-2 text-sm text-[#192028] outline-none placeholder:text-[#8D949B]"
+                className="w-full rounded-[12px] border border-[#D8DEE8] bg-white px-3 py-2 text-sm text-[var(--n0-text-primary)] outline-none placeholder:text-[#8D949B]"
                 placeholder="Give a brief note.."
               />
             </div>
@@ -603,10 +603,10 @@ function PublishBody({
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-semibold text-[#192028]">
+                  <h4 className="text-sm font-semibold text-[var(--n0-text-primary)]">
                     Share Image
                   </h4>
-                  <CircleAlert className="w-4 h-4 text-[#192028]" />
+                  <CircleAlert className="w-4 h-4 text-[var(--n0-text-primary)]" />
                 </div>
                 <button
                   type="button"
@@ -637,8 +637,8 @@ function PublishBody({
                 ) : (
                   <div className="h-full grid place-items-center text-center">
                     <div>
-                      <Upload className="w-5 h-5 mx-auto text-[#6A6E72] group-hover:text-[#192028]" />
-                      <p className="mt-2 text-sm font-medium text-[#192028]">
+                      <Upload className="w-5 h-5 mx-auto text-[var(--n0-text-secondary)] group-hover:text-[var(--n0-text-primary)]" />
+                      <p className="mt-2 text-sm font-medium text-[var(--n0-text-primary)]">
                         Click to Upload
                       </p>
                       <p className="mt-1 text-xs text-[#8D949B]">
@@ -699,36 +699,36 @@ function PublishBody({
           <DialogTitle className="sr-only">Change Project URL</DialogTitle>
           <div className="px-5 py-4">
             <div className="flex items-center justify-between">
-              <h4 className="text-base font-semibold text-[#192028]">
+              <h4 className="text-base font-semibold text-[var(--n0-text-primary)]">
                 Change Project URL
               </h4>
               <button
                 type="button"
                 onClick={() => setPendingPrimaryDomain(null)}
-                className="h-7 w-7 rounded-full grid place-items-center hover:bg-[#F4F6F9]"
+                className="h-7 w-7 rounded-full grid place-items-center hover:bg-[var(--n0-bg-hover)]"
               >
-                <X className="w-4 h-4 text-[#6A6E72]" />
+                <X className="w-4 h-4 text-[var(--n0-text-secondary)]" />
               </button>
             </div>
-            <p className="mt-1 text-sm text-[#192028]">
+            <p className="mt-1 text-sm text-[var(--n0-text-primary)]">
               Are you sure you want to Change Projec URL
             </p>
 
             <div className="mt-4 space-y-3">
               <div>
-                <p className="text-xs text-[#192028] mb-1">From</p>
+                <p className="text-xs text-[var(--n0-text-primary)] mb-1">From</p>
                 <div className="h-10 rounded-[10px] border border-[#D8DEE8] bg-[#F4F6FB] px-3 flex items-center gap-2">
-                  <ExternalLink className="w-4 h-4 text-[#6A6E72]" />
-                  <span className="text-sm text-[#192028] truncate">
+                  <ExternalLink className="w-4 h-4 text-[var(--n0-text-secondary)]" />
+                  <span className="text-sm text-[var(--n0-text-primary)] truncate">
                     {primaryDomain}
                   </span>
                 </div>
               </div>
               <div>
-                <p className="text-xs text-[#192028] mb-1">To</p>
+                <p className="text-xs text-[var(--n0-text-primary)] mb-1">To</p>
                 <div className="h-10 rounded-[10px] border border-[#D8DEE8] bg-[#F4F6FB] px-3 flex items-center gap-2">
-                  <ExternalLink className="w-4 h-4 text-[#6A6E72]" />
-                  <span className="text-sm text-[#192028] truncate">
+                  <ExternalLink className="w-4 h-4 text-[var(--n0-text-secondary)]" />
+                  <span className="text-sm text-[var(--n0-text-primary)] truncate">
                     {pendingPrimaryDomain}
                   </span>
                 </div>
@@ -786,12 +786,12 @@ export function PublishFlow({
               <button
                 type="button"
                 onClick={() => handleOpenChange(false)}
-                className="h-9 w-9 rounded-full grid place-items-center text-[#192028] hover:bg-[#F4F6F9]"
+                className="h-9 w-9 rounded-full grid place-items-center text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
                 aria-label="Back"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
-              <h2 className="text-[36px] leading-10 font-semibold text-[#192028]">
+              <h2 className="text-[36px] leading-10 font-semibold text-[var(--n0-text-primary)]">
                 Publish
               </h2>
               <div className="w-9" />
@@ -833,3 +833,4 @@ export function PublishFlow({
     </Dialog>
   );
 }
+

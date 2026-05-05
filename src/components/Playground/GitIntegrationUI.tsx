@@ -14,7 +14,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { notify } from "@/lib/notify";
+import { notifyKey } from "@/lib/notify";
 import { ArrowLeft, ExternalLink, Link2 } from "lucide-react";
 import { GithubAuthMock } from "../Integrations/GithubAuthMock";
 import { LinkWorkspaceGithubDialog } from "../Integrations/LinkWorkspaceGithubDialog";
@@ -37,7 +37,7 @@ export function DesktopGitIntegration({ onConnect }: DesktopGitIntegrationProps)
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="h-8 w-8 rounded-full flex items-center justify-center text-[#192028] hover:bg-[#F4F6F9] transition-colors"
+          className="h-8 w-8 rounded-full flex items-center justify-center text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)] transition-colors"
           aria-label="Open Git integration"
         >
           <GithubIcon size={16} theme="dark" />
@@ -46,15 +46,15 @@ export function DesktopGitIntegration({ onConnect }: DesktopGitIntegrationProps)
       <DropdownMenuContent
         align="end"
         sideOffset={10}
-        className="z-[1300] w-[300px] rounded-2xl border border-[#E3ECF5] bg-white p-3 shadow-[0_18px_48px_rgba(15,23,42,0.14)]"
+        className="z-[1300] w-[300px] rounded-2xl border border-[var(--n0-border-primary)] bg-white p-3 shadow-[0_18px_48px_rgba(15,23,42,0.14)]"
       >
         {!githubConnected ? (
           <div className="space-y-3">
             <div className="space-y-1">
-              <p className="text-md font-semibold text-[#192028]">
+              <p className="text-md font-semibold text-[var(--n0-text-primary)]">
                 Enable Git Integration
               </p>
-              <p className="text-sm leading-[1.4] text-[#6A6E72]">
+              <p className="text-sm leading-[1.4] text-[var(--n0-text-secondary)]">
                 Authorize Github to setup two-way sync and collaborate easily with
                 safe backups.
               </p>
@@ -76,31 +76,31 @@ export function DesktopGitIntegration({ onConnect }: DesktopGitIntegrationProps)
         ) : (
           <div className="space-y-2">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-[18px] leading-none font-semibold text-[#192028]">
+              <p className="text-[18px] leading-none font-semibold text-[var(--n0-text-primary)]">
                 Github
               </p>
-              <span className="rounded-full bg-[#DDF8E8] px-2 py-0.5 text-xs font-medium text-[#16A34A]">
+              <span className="rounded-full bg-[#DDF8E8] px-2 py-0.5 text-xs font-medium text-[var(--n0-text-success)]">
                 Connected
               </span>
             </div>
-            <div className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden">
+            <div className="rounded-xl border border-[var(--n0-border-secondary)] bg-white overflow-hidden">
               <button
                 type="button"
-                className="w-full h-11 px-3 flex items-center justify-between text-left bg-[#F7F9FF]"
+                className="w-full h-11 px-3 flex items-center justify-between text-left bg-[var(--n0-bg-soft)]"
               >
-                <span className="inline-flex items-center gap-2 text-sm font-medium text-[#192028]">
+                <span className="inline-flex items-center gap-2 text-sm font-medium text-[var(--n0-text-primary)]">
                   <GithubIcon size={16} theme="dark" />
                   {connectedAccount}
                 </span>
-                <ExternalLink className="h-4 w-4 text-[#6A6E72]" />
+                <ExternalLink className="h-4 w-4 text-[var(--n0-text-secondary)]" />
               </button>
-              <div className="border-t border-[#E5E7EB]" />
+              <div className="border-t border-[var(--n0-border-secondary)]" />
               <button
                 type="button"
                 className="w-full h-11 px-3 flex items-center justify-between text-left"
               >
-                <span className="text-sm text-[#192028]">View in VS Code</span>
-                <ExternalLink className="h-4 w-4 text-[#6A6E72]" />
+                <span className="text-sm text-[var(--n0-text-primary)]">View in VS Code</span>
+                <ExternalLink className="h-4 w-4 text-[var(--n0-text-secondary)]" />
               </button>
             </div>
             <div className="flex justify-end">
@@ -111,7 +111,7 @@ export function DesktopGitIntegration({ onConnect }: DesktopGitIntegrationProps)
                 onClick={() => {
                   setOpen(false);
                   if (onConnect) onConnect();
-                  else notify.success("Open Integrations to configure.");
+                  else notifyKey("integration.open.configure.success");
                 }}
               >
                 Configure
@@ -157,33 +157,33 @@ export function MobileGitIntegration({
         <DropdownMenuContent
           align="end"
           sideOffset={8}
-          className="z-[1300] w-[250px] rounded-2xl border border-[#E3ECF5] bg-white p-3"
+          className="z-[1300] w-[250px] rounded-2xl border border-[var(--n0-border-primary)] bg-white p-3"
         >
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <p className="text-[20px] leading-none font-semibold text-[#192028]">Github</p>
-              <span className="rounded-full bg-[#DDF8E8] px-2 py-0.5 text-[10px] font-medium text-[#16A34A]">
+              <p className="text-[20px] leading-none font-semibold text-[var(--n0-text-primary)]">Github</p>
+              <span className="rounded-full bg-[#DDF8E8] px-2 py-0.5 text-[10px] font-medium text-[var(--n0-text-success)]">
                 Connected
               </span>
             </div>
-            <div className="rounded-xl border border-[#E5E7EB] overflow-hidden">
+            <div className="rounded-xl border border-[var(--n0-border-secondary)] overflow-hidden">
               <button
                 type="button"
-                className="w-full h-10 px-3 flex items-center justify-between text-left bg-[#F7F9FF]"
+                className="w-full h-10 px-3 flex items-center justify-between text-left bg-[var(--n0-bg-soft)]"
               >
-                <span className="inline-flex items-center gap-2 text-sm font-medium text-[#192028]">
+                <span className="inline-flex items-center gap-2 text-sm font-medium text-[var(--n0-text-primary)]">
                   <GithubIcon size={16} theme="dark" />
                   {connectedAccount}
                 </span>
-                <ExternalLink className="h-4 w-4 text-[#6A6E72]" />
+                <ExternalLink className="h-4 w-4 text-[var(--n0-text-secondary)]" />
               </button>
-              <div className="border-t border-[#E5E7EB]" />
+              <div className="border-t border-[var(--n0-border-secondary)]" />
               <button
                 type="button"
                 className="w-full h-10 px-3 flex items-center justify-between text-left"
               >
-                <span className="text-sm text-[#192028]">View in VS Code</span>
-                <ExternalLink className="h-4 w-4 text-[#6A6E72]" />
+                <span className="text-sm text-[var(--n0-text-primary)]">View in VS Code</span>
+                <ExternalLink className="h-4 w-4 text-[var(--n0-text-secondary)]" />
               </button>
             </div>
           <Button
@@ -214,19 +214,19 @@ export function MobileGitIntegration({
       </button>
 
       <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerContent className="rounded-t-3xl border border-[#E3ECF5] bg-white p-0">
+        <DrawerContent className="rounded-t-3xl border border-[var(--n0-border-primary)] bg-white p-0">
           <DrawerHeader className="px-4 pb-3">
-            <div className="flex items-center gap-3 border-b border-[#E6EEF7] pb-3">
+            <div className="flex items-center gap-3 border-b border-[var(--n0-border-tertiary)] pb-3">
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-lg p-1 text-[#192028]"
+                className="rounded-lg p-1 text-[var(--n0-text-primary)]"
                 aria-label="Back to settings"
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
-              <span className="text-sm text-[#192028]">Settings</span>
-              <DrawerTitle className="text-xl font-semibold text-[#192028]">
+              <span className="text-sm text-[var(--n0-text-primary)]">Settings</span>
+              <DrawerTitle className="text-xl font-semibold text-[var(--n0-text-primary)]">
                 Github Connect
               </DrawerTitle>
             </div>
@@ -237,10 +237,10 @@ export function MobileGitIntegration({
 
           <div className="space-y-3 px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
             <div className="space-y-1">
-              <p className="text-lg font-semibold text-[#192028]">
+              <p className="text-lg font-semibold text-[var(--n0-text-primary)]">
                 Enable Git Integration
               </p>
-              <p className="text-sm leading-[1.4] text-[#6A6E72]">
+              <p className="text-sm leading-[1.4] text-[var(--n0-text-secondary)]">
                 Authorize Github to setup two-way sync and collaborate easily with
                 safe backups.
               </p>
@@ -266,7 +266,7 @@ export function MobileGitIntegration({
         onOpenChange={setShowGithubAuthMock}
         onAuthorize={() => {
           setShowLinkWorkspaceDialog(true);
-          notify.success("Authorization successful");
+          notifyKey("integration.authorization.success");
         }}
       />
       <LinkWorkspaceGithubDialog
@@ -301,3 +301,4 @@ export function MobileGitIntegration({
     </>
   );
 }
+

@@ -7,13 +7,24 @@ export interface SSEEventEnvelope {
   project_id: string;
   conversation_id: string;
   payload: Record<string, unknown>;
+  deployed_url?: string;
+  deployment?: {
+    status?: string;
+    project_id?: string;
+    url?: string;
+    error?: string | null;
+    target_url?: string;
+    status_code?: number;
+  };
+  [key: string]: unknown;
 }
 
 // Chat Events
 export interface ChatMessageSSEEvent {
   event_type: "chat.message";
   payload: {
-    content: string;
+    chunk?: string;
+    content?: string;
   };
 }
 
@@ -79,9 +90,19 @@ export interface FSWriteEvent {
   event_type: "fs.write";
   payload: {
     path: string;
-    kind: "file";
+    kind?: "file";
     language?: string;
     content: string;
+  };
+}
+
+export interface FSPatchEvent {
+  event_type: "fs.patch";
+  payload: {
+    path: string;
+    language?: string;
+    content: string;
+    version?: number;
   };
 }
 
@@ -175,7 +196,81 @@ export interface VersionDeployedEvent {
   };
 }
 
-// Suggestion Events
+// Question Events - LLM Contract
+export type QuestionType = "open_ended" | "mcq" | "multi_select" | "form";
+
+export interface QuestionContentBase {
+  // Base content structure
+}
+
+export interface OpenEndedQuestionContent extends QuestionContentBase {
+  // Empty for open_ended
+}
+
+export interface MCQQuestionContent extends QuestionContentBase {
+  options: string[];
+}
+
+export interface MultiSelectQuestionContent extends QuestionContentBase {
+  options: string[];
+}
+
+export interface FormField {
+  field_type: "input" | "select";
+  label: string;
+  options?: string[]; // Required only for select fields
+}
+
+export interface FormQuestionContent extends QuestionContentBase {
+  fields: FormField[];
+}
+
+export type QuestionContent =
+  | OpenEndedQuestionContent
+  | MCQQuestionContent
+  | MultiSelectQuestionContent
+  | FormQuestionContent;
+
+export interface ClarificationQuestionOption {
+  option_id: string;
+  label: string;
+  description?: string | null;
+}
+
+export interface ClarificationQuestionPayload {
+  question_id: string;
+  question_type: "single_select" | "multi_select" | "free_text";
+  question: string;
+  options: ClarificationQuestionOption[];
+  required: boolean;
+  default_answer?: string | null;
+  status?: string;
+}
+
+export interface ChatQuestionEvent {
+  event_type: "chat.question";
+  payload: {
+    question?: ClarificationQuestionPayload;
+    q_id?: string;
+    type?: QuestionType;
+    label?: string;
+    isSkippable?: boolean;
+    content?: QuestionContent;
+  };
+}
+
+export interface ChatSuggestionEvent {
+  event_type: "chat.suggestion";
+  payload: {
+    q_id: string;
+    type: "multi_select"; // Suggestions are always multi_select
+    label: string;
+    isSkippable: boolean;
+    content: MultiSelectQuestionContent;
+  };
+}
+
+// Legacy Suggestion Events (keeping for backward compatibility)
 export interface SuggestionEvent {
   event_type: "suggestion";
   payload: {
@@ -214,7 +309,22 @@ export interface ErrorEvent {
 // Stream Lifecycle Events
 export interface StreamCompleteEvent {
   event_type: "stream.complete";
-  payload: Record<string, never>;
+  payload: {
+    finish_reason?: string;
+  };
+  deployed_url?: string;
+  deployment?: {
+    status?: string;
+    url?: string;
+    error?: string | null;
+  };
+}
+
+export interface StreamDoneEvent {
+  event_type: "stream.done";
+  payload: {
+    finish_reason?: string;
+  };
 }
 
 export interface StreamAwaitInputEvent {
@@ -237,9 +347,22 @@ export interface StreamErrorEvent {
   };
 }
 
+export interface ChatOperationEvent {
+  event_type: "chat.operation";
+  payload: {
+    operation?: {
+      type?: string;
+      file?: string;
+      new_text?: string;
+    };
+  };
+}
+
 // Union type for all events
 export type SSEEvent =
   | ChatMessageSSEEvent
+  | ChatQuestionEvent
+  | ChatSuggestionEvent
   | ThinkingStartEvent
   | ThinkingEndEvent
   | ProgressInitEvent
@@ -247,6 +370,7 @@ export type SSEEvent =
   | ProgressTransitionEvent
   | FSCreateEvent
   | FSWriteEvent
+  | FSPatchEvent
   | FSDeleteEvent
   | EditReadEvent
   | EditStartEvent
@@ -262,6 +386,8 @@ export type SSEEvent =
   | MultiselectEvent
   | ErrorEvent
   | StreamCompleteEvent
+  | StreamDoneEvent
   | StreamAwaitInputEvent
   | StreamFailedEvent
-  | StreamErrorEvent;
+  | StreamErrorEvent
+  | ChatOperationEvent;

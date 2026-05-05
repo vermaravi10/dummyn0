@@ -11,8 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { PeopleMember } from "./types";
-import { notify } from "@/lib/notify";
-import { Check, Copy } from "lucide-react";
+import { notifyKey } from "@/lib/notify";
+import { Check, Copy, OctagonAlert } from "lucide-react";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 
 interface RemoveMemberDialogProps {
@@ -57,33 +57,34 @@ export function RemoveMemberDialog({
       return;
     }
     onConfirm(member);
-    notify.success("Successfully removed 1 member");
+    notifyKey("people.remove.one.success");
   };
 
   return (
     <Dialog open={open} onOpenChange={onCancel}>
       <DialogContent
+        showCloseButton
         overlayClassName="bg-black/70 z-[1110]"
-        className="max-w-md w-[calc(100%-2rem)] p-0 z-[1111] !rounded-[20px] border border-[#E3ECF5] shadow-2xl"
+        className="max-w-md w-[calc(100%-2rem)] p-0 z-[1111] !rounded-[20px] border border-[var(--n0-border-primary)] shadow-2xl"
       >
         <DialogHeader className="px-6 pt-6">
-          <DialogTitle className="text-lg font-semibold text-[#192028]">
+          <DialogTitle className="text-lg font-semibold text-[var(--n0-text-primary)]">
             Remove Member
           </DialogTitle>
         </DialogHeader>
 
         <div className="px-6 space-y-4">
-          <div className="space-y-2 text-sm text-[#192028]">
+          <div className="space-y-2 text-sm text-[var(--n0-text-primary)]">
             <p className="font-semibold">
               Are you sure you want to remove this member?{" "}
-              <span className="font-normal text-[#6A6E72]">
+              <span className="font-normal text-[var(--n0-text-secondary)]">
                 Please confirm below & click remove member.
               </span>
             </p>
             {member && (
-              <p className="text-xs text-[#6A6E72]">
+              <p className="text-xs text-[var(--n0-text-secondary)]">
                 Enter member first name{" "}
-                <span className="inline-flex items-center gap-2 rounded-full bg-[#E7EEFF] px-3 py-1 text-xs font-semibold text-[#1D283A]">
+                <span className="inline-flex items-center gap-2 rounded-full bg-[var(--n0-bg-tag)] px-3 py-1 text-xs font-semibold text-[#1D283A]">
                   <span>{firstName}</span>
                   <button
                     type="button"
@@ -92,7 +93,7 @@ export function RemoveMemberDialog({
                     className="p-1 rounded hover:bg-[#dbe6ff]"
                   >
                     {copiedKey === "member-name" ? (
-                      <Check size={12} className="text-[#16A34A]" />
+                      <Check size={12} className="text-[var(--n0-text-success)]" />
                     ) : (
                       <Copy size={12} />
                     )}
@@ -105,7 +106,7 @@ export function RemoveMemberDialog({
           </div>
 
           <div className="space-y-1">
-            <label className="text-sm font-medium text-[#192028]">
+            <label className="text-sm font-medium text-[var(--n0-text-primary)]">
               Enter member first name
             </label>
             <Input
@@ -116,9 +117,14 @@ export function RemoveMemberDialog({
                 setError(null);
               }}
               placeholder="Member first name"
-              className={`h-11 rounded-lg border ${error ? "border-[#D32822]" : "border-[#E5E7EB]"}`}
+              className={`h-11 rounded-lg border ${error ? "border-[var(--n0-border-danger)]" : "border-[var(--n0-border-secondary)]"}`}
             />
-            {error && <p className="text-xs text-[#D32822]">{error}</p>}
+            {error && (
+              <div role="alert" className="flex items-center gap-1 text-xs text-[var(--n0-text-danger)]">
+                <OctagonAlert className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden />
+                <span>{error}</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -136,3 +142,4 @@ export function RemoveMemberDialog({
     </Dialog>
   );
 }
+

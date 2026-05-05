@@ -1,62 +1,186 @@
 import type { AuthResponse, Session } from "./auth";
 import type {
   CreateProjectInput,
+  ProjectKnowledge,
   CreateProjectResult,
   CreateProjectVersionInput,
   CreateProjectVersionResult,
 } from "./projects";
 import type {
   CreateWorkspaceInput,
+  UpdateWorkspaceInput,
+  WorkspaceDetail,
+  WorkspaceKnowledge,
   WorkspaceRow,
   WorkspaceSummary,
 } from "./workspaces";
+import type { ProjectSummary, PromptHistoryEntry } from "./project-history";
+import type { Result } from "./result";
+import type { AppError } from "@/lib/errors/app-error";
 
 export type AuthApi = {
-  login: (email: string, password: string) => Promise<AuthResponse>;
-  signup: (email: string, password: string, name?: string) => Promise<AuthResponse>;
-  oauthLogin: (provider: "google" | "github", redirectTo?: string) => Promise<{ data: { url: string } }>;
-  logout: () => Promise<{ data: null }>;
-  getSession: () => Promise<AuthResponse>;
+  getOnboardingCurrent: () => Promise<
+    Result<
+      {
+        data: {
+          flow: {
+            key: string;
+            questions: Array<{ key: string } & Record<string, unknown>>;
+          };
+          session: {
+            status: "not_started" | "in_progress" | "completed" | "skipped";
+            answers: Record<string, unknown>;
+            currentQuestionKey: string | null;
+          };
+        };
+      },
+      AppError
+    >
+  >;
+  saveOnboardingCurrent: (input: {
+    answers: Record<string, unknown>;
+    currentQuestionKey?: string;
+  }) => Promise<
+    Result<
+      {
+        data: {
+          saved: boolean;
+          session: {
+            status: "not_started" | "in_progress" | "completed" | "skipped";
+            answers: Record<string, unknown>;
+            currentQuestionKey: string | null;
+          };
+        };
+      },
+      AppError
+    >
+  >;
+  completeOnboardingCurrent: (input: {
+    answers: Record<string, unknown>;
+  }) => Promise<
+    Result<
+      {
+        data: {
+          completed: boolean;
+          session: {
+            status: "completed";
+            answers: Record<string, unknown>;
+            currentQuestionKey: string | null;
+          };
+          user?: {
+            id: string;
+            email: string | null;
+            displayName: string | null;
+          };
+        };
+      },
+      AppError
+    >
+  >;
+  skipOnboardingCurrent: () => Promise<
+    Result<
+      {
+        data: {
+          skipped: boolean;
+          session: {
+            status: "skipped";
+            answers: Record<string, unknown>;
+            currentQuestionKey: string | null;
+          };
+        };
+      },
+      AppError
+    >
+  >;
+  login: (
+    email: string,
+    password: string,
+  ) => Promise<Result<AuthResponse, AppError>>;
+  signup: (
+    email: string,
+    password: string,
+    name?: string,
+  ) => Promise<Result<AuthResponse, AppError>>;
+  oauthLogin: (
+    provider: "google" | "github",
+    redirectTo?: string,
+  ) => Promise<Result<{ data: { url: string } }, AppError>>;
+  oauthExchange: (code: string) => Promise<Result<AuthResponse, AppError>>;
+  forgotPassword: (email: string) => Promise<Result<{ data: null }, AppError>>;
+  checkResetPasswordLink: (
+    token: string,
+  ) => Promise<Result<{ data: null }, AppError>>;
+  resetPassword: (
+    token: string,
+    newPassword: string,
+  ) => Promise<Result<{ data: null }, AppError>>;
+  logout: () => Promise<Result<{ data: null }, AppError>>;
+  getSession: () => Promise<Result<AuthResponse, AppError>>;
   checkProfileGate: (
-    userId?: string
-  ) => Promise<{ status: "missing" | "incomplete" | "complete"; profile: Session["profile"] | null }>;
-  initializeUser: (
-    userId: string,
-    fullName?: string,
-    email?: string,
-    platformPreferences?: string[],
-    projectType?: string | null
-  ) => Promise<{ data: { initialized: boolean; profile?: Session["profile"]; workspaceName?: string | null } }>;
+    userId?: string,
+  ) => Promise<
+    Result<
+      {
+        status: "missing" | "incomplete" | "complete";
+        profile: Session["profile"] | null;
+      },
+      AppError
+    >
+  >;
 };
 
 export type ProjectApi = {
-  getProjectChatId: (projectId: string) => Promise<string | null>;
-  createProjectFromPrompt: (prompt: string) => Promise<CreateProjectResult>;
-  createProject: (input: CreateProjectInput) => Promise<CreateProjectResult>;
-  createProjectVersion: (input: CreateProjectVersionInput) => Promise<CreateProjectVersionResult>;
+  getProjectChatId: (
+    projectId: string,
+  ) => Promise<Result<string | null, AppError>>;
+  createProjectFromPrompt: (
+    prompt: string,
+  ) => Promise<Result<CreateProjectResult, AppError>>;
+  createProject: (
+    input: CreateProjectInput,
+  ) => Promise<Result<CreateProjectResult, AppError>>;
+  createProjectVersion: (
+    input: CreateProjectVersionInput,
+  ) => Promise<Result<CreateProjectVersionResult, AppError>>;
+  getProjectKnowledge: (
+    projectId: string,
+    workspaceId: string,
+  ) => Promise<Result<ProjectKnowledge, AppError>>;
+  updateProjectKnowledge: (
+    projectId: string,
+    workspaceId: string,
+    content: string,
+  ) => Promise<Result<ProjectKnowledge, AppError>>;
 };
 
 export type ProjectHistoryApi = {
   getUserProjects: (
-    workspaceId?: string | null
-  ) => Promise<{ id: string; name: string | null; created_at: string }[]>;
+    workspaceId?: string | null,
+  ) => Promise<Result<ProjectSummary[], AppError>>;
   getProjectPromptHistory: (
-    projectId: string
-  ) => Promise<
-    {
-      project_id: string;
-      project_chat_id: string | null;
-      prompt_id: string | null;
-      storage_data: unknown;
-      created_at: string;
-    }[]
-  >;
+    projectId: string,
+  ) => Promise<Result<PromptHistoryEntry[], AppError>>;
 };
 
 export type WorkspaceApi = {
-  getUserWorkspaces: () => Promise<WorkspaceSummary[]>;
-  deleteWorkspace: (workspaceId: string) => Promise<void>;
-  createWorkspace: (input: CreateWorkspaceInput) => Promise<WorkspaceRow>;
+  getUserWorkspaces: () => Promise<Result<WorkspaceSummary[], AppError>>;
+  getWorkspace: (
+    workspaceId: string,
+  ) => Promise<Result<WorkspaceDetail, AppError>>;
+  updateWorkspace: (
+    input: UpdateWorkspaceInput,
+  ) => Promise<Result<WorkspaceDetail, AppError>>;
+  deleteWorkspace: (workspaceId: string) => Promise<Result<void, AppError>>;
+  createWorkspace: (
+    input: CreateWorkspaceInput,
+  ) => Promise<Result<WorkspaceRow, AppError>>;
+  getWorkspaceKnowledge: (
+    workspaceId: string,
+  ) => Promise<Result<WorkspaceKnowledge, AppError>>;
+  updateWorkspaceKnowledge: (
+    workspaceId: string,
+    content: string,
+  ) => Promise<Result<WorkspaceKnowledge, AppError>>;
 };
 
 export type ApiLayer = {

@@ -50,8 +50,8 @@ export function IntegrationsDetails() {
         <h2
           className={
             githubConnected
-              ? "text-[30px] md:text-[18px] leading-none font-semibold text-[#192028]"
-              : "text-[15px] font-semibold text-[#192028]"
+              ? "text-[30px] md:text-[18px] leading-none font-semibold text-[var(--n0-text-primary)]"
+              : "text-[15px] font-semibold text-[var(--n0-text-primary)]"
           }
         >
           {githubConnected ? "Sync to Github" : "Integrations"}
@@ -59,10 +59,10 @@ export function IntegrationsDetails() {
         {!githubConnected ? (
           <div className="mt-8 flex items-start justify-between gap-4 pb-6 px-4">
             <div>
-              <p className="text-[18px] md:text-[16px] font-semibold text-[#192028]">
+              <p className="text-[18px] md:text-[16px] font-semibold text-[var(--n0-text-primary)]">
                 Connect Account
               </p>
-              <p className="text-[12px] text-[#6A6E72]">
+              <p className="text-[12px] text-[var(--n0-text-secondary)]">
                 Link your N0 Workspace to your GitHub Organization.
               </p>
             </div>
@@ -81,36 +81,36 @@ export function IntegrationsDetails() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <p className="text-[14px] md:text-[14px] leading-none font-semibold text-[#192028]">
+                  <p className="text-[14px] md:text-[14px] leading-none font-semibold text-[var(--n0-text-primary)]">
                     Github
                   </p>
                 </div>
-                <p className="mt-1 text-[12px] text-[#6A6E72]">
+                <p className="mt-1 text-[12px] text-[var(--n0-text-secondary)]">
                   Sync your project 2-way with GitHub to collaborate at source.
                 </p>
               </div>
               <button
                 type="button"
-                className="mt-1 inline-flex items-center gap-1 text-xs text-[#6A6E72]"
+                className="mt-1 inline-flex items-center gap-1 text-xs text-[var(--n0-text-secondary)]"
               >
                 <CircleHelp className="h-3.5 w-3.5" />
                 Docs
               </button>
             </div>
 
-            <div className="mt-4 rounded-2xl border border-[#E6EEF7] p-3 md:p-4">
+            <div className="mt-4 rounded-2xl border border-[var(--n0-border-tertiary)] p-3 md:p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <p className="text-[14px] md:text-[14px] leading-none font-semibold text-[#192028]">
+                  <p className="text-[14px] md:text-[14px] leading-none font-semibold text-[var(--n0-text-primary)]">
                     Project
                   </p>
-                  <span className="rounded-full bg-[#DDF8E8] px-2 py-0.5 text-xs font-medium text-[#16A34A]">
+                  <span className="rounded-full bg-[#DDF8E8] px-2 py-0.5 text-xs font-medium text-[var(--n0-text-success)]">
                     Connected
                   </span>
                 </div>
               </div>
               <div className="mt-1 flex flex-col gap-2 md:mt-0 md:flex-row md:items-center md:justify-between">
-                <p className="mt-1 text-xs text-[#6A6E72]">
+                <p className="mt-1 text-xs text-[var(--n0-text-secondary)]">
                   Others can take your project and create something new from it.
                 </p>
                 <div className="flex items-center gap-2">
@@ -134,35 +134,35 @@ export function IntegrationsDetails() {
               </div>
               <div className="mt-4 grid gap-3 md:grid-cols-[minmax(260px,1fr)_minmax(280px,430px)]">
                 <div>
-                  <p className="text-[14px] md:text-[14px] leading-none font-semibold text-[#192028]">
+                  <p className="text-[14px] md:text-[14px] leading-none font-semibold text-[var(--n0-text-primary)]">
                     Generation Complete Sound
                   </p>
-                  <p className="mt-1 text-xs text-[#6A6E72]">
+                  <p className="mt-1 text-xs text-[var(--n0-text-secondary)]">
                     Makes a cool sound when the generation is done!
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    className="h-10 min-w-[78px] rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm text-[#192028] flex items-center justify-between"
+                    className="h-10 min-w-[78px] rounded-lg border border-[var(--n0-border-secondary)] bg-white px-3 text-sm text-[var(--n0-text-primary)] flex items-center justify-between"
                   >
                     {protocol}
-                    <ChevronDown className="h-4 w-4 text-[#6A6E72]" />
+                    <ChevronDown className="h-4 w-4 text-[var(--n0-text-secondary)]" />
                   </button>
                   <Input
                     readOnly
                     value={repoUrl}
-                    className="h-10 rounded-lg border-[#E5E7EB] bg-white text-xs md:text-xs text-[#7d848d]"
+                    className="h-10 rounded-lg border-[var(--n0-border-secondary)] bg-white text-xs md:text-xs text-[#7d848d]"
                   />
                 </div>
               </div>
 
               <div className="mt-4 grid gap-3 md:grid-cols-[minmax(260px,1fr)_180px]">
                 <div>
-                  <p className="text-[14px] md:text-[14px] leading-none font-semibold text-[#192028]">
+                  <p className="text-[14px] md:text-[14px] leading-none font-semibold text-[var(--n0-text-primary)]">
                     Branch
                   </p>
-                  <p className="mt-1 text-xs text-[#6A6E72]">
+                  <p className="mt-1 text-xs text-[var(--n0-text-secondary)]">
                     Choose the GitHub branch your want to work on inside N0.app
                   </p>
                 </div>
@@ -170,19 +170,19 @@ export function IntegrationsDetails() {
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
-                      className="h-10 rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm text-[#192028] flex items-center justify-between"
+                      className="h-10 rounded-lg border border-[var(--n0-border-secondary)] bg-white px-3 text-sm text-[var(--n0-text-primary)] flex items-center justify-between"
                     >
                       <span className="inline-flex items-center gap-2">
-                        <GitBranch className="h-3.5 w-3.5 text-[#6A6E72]" />
+                        <GitBranch className="h-3.5 w-3.5 text-[var(--n0-text-secondary)]" />
                         {branch}
                       </span>
-                      <ChevronDown className="h-4 w-4 text-[#6A6E72]" />
+                      <ChevronDown className="h-4 w-4 text-[var(--n0-text-secondary)]" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
                     align="end"
                     sideOffset={6}
-                    className="z-[1300] w-[230px] rounded-xl border border-[#E5E7EB] bg-white p-2 shadow-[0_16px_34px_rgba(0,0,0,0.12)]"
+                    className="z-[1300] w-[230px] rounded-xl border border-[var(--n0-border-secondary)] bg-white p-2 shadow-[0_16px_34px_rgba(0,0,0,0.12)]"
                   >
                     <Input
                       value={branchSearch}
@@ -199,10 +199,10 @@ export function IntegrationsDetails() {
                           <DropdownMenuItem
                             key={item}
                             onSelect={() => setBranch(item)}
-                            className="text-sm text-[#192028]"
+                            className="text-sm text-[var(--n0-text-primary)]"
                           >
                             <span className="inline-flex items-center gap-2">
-                              <GitBranch className="h-3.5 w-3.5 text-[#6A6E72]" />
+                              <GitBranch className="h-3.5 w-3.5 text-[var(--n0-text-secondary)]" />
                               {item}
                             </span>
                           </DropdownMenuItem>
@@ -213,19 +213,19 @@ export function IntegrationsDetails() {
               </div>
             </div>
 
-            <div className="mt-4 rounded-2xl bg-[#F3F6FF] p-4">
+            <div className="mt-4 rounded-2xl bg-[var(--n0-bg-tint)] p-4">
               <div className="flex items-center gap-2">
-                <p className="text-[14px] md:text-[14px] leading-none font-semibold text-[#192028]">
+                <p className="text-[14px] md:text-[14px] leading-none font-semibold text-[var(--n0-text-primary)]">
                   Connected Account
                 </p>
-                <span className="rounded-full bg-[#DDF8E8] px-2 py-0.5 text-xs font-medium text-[#16A34A]">
+                <span className="rounded-full bg-[#DDF8E8] px-2 py-0.5 text-xs font-medium text-[var(--n0-text-success)]">
                   Connected
                 </span>
               </div>
-              <p className="mt-1 text-xs text-[#6A6E72]">
+              <p className="mt-1 text-xs text-[var(--n0-text-secondary)]">
                 Add your GitHub account to manage connected organisations.
               </p>
-              <div className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[#192028]">
+              <div className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[var(--n0-text-primary)]">
                 <GithubIcon size={16} theme="dark" />
                 {connectedAccount}
               </div>
@@ -273,3 +273,4 @@ export function IntegrationsDetails() {
     </div>
   );
 }
+

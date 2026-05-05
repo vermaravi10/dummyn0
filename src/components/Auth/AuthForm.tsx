@@ -4,21 +4,19 @@ import { PasswordRequirementsMessage } from "@/components/Auth/PasswordRequireme
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import {
-  getPasswordRequirements,
-  validateEmail,
-  validatePassword,
-} from "@/lib/validation";
+import { getPasswordRequirements, validateEmail } from "@/lib/validation";
+import { passesPasswordExitGate } from "@/lib/password-strength";
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { auth } from "@/lib/auth/auth-service";
-import { ApiError } from "@/lib/api/client";
-import { notify } from "@/lib/notify";
-import { Loader2 } from "lucide-react";
+import { notify, notifyKey } from "@/lib/notify";
+import { Loader2, OctagonAlert } from "lucide-react";
 import { useUserStore } from "@/stores/user.store";
+import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
+import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 interface AuthFormProps {
   mode: "login" | "signup";
@@ -32,10 +30,8 @@ export function AuthForm({
   showEmailSection = false,
 }: AuthFormProps) {
   const router = useRouter();
-  const [currentMode, setCurrentMode] = useState<"login" | "signup">(mode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [step, setStep] = useState<"email" | "password">("email");
   const [emailError, setEmailError] = useState(false);
   const [emailErrorMessage, setEmailErrorMessage] = useState("");
   const [passwordError, setPasswordError] = useState(false);
@@ -43,14 +39,13 @@ export function AuthForm({
   const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<"google" | "github" | null>(
-    null
+    null,
   );
-  const isSignup = currentMode === "signup";
+  const isSignup = mode === "signup";
   const setUser = useUserStore((state) => state.setUser);
 
-  // Reset step when mode changes
+  // Reset validation/errors when mode changes
   useEffect(() => {
-    setStep("email");
     setPassword("");
     setEmailError(false);
     setEmailErrorMessage("");
@@ -58,14 +53,14 @@ export function AuthForm({
     setPasswordErrorMessage("");
     setSubmitError("");
     setIsSubmitting(false);
-  }, [currentMode]);
+  }, [mode]);
 
   const passwordRequirements = getPasswordRequirements(password);
 
-  const handleModeChange = (newMode: "login" | "signup") => {
-    setCurrentMode(newMode);
-    router.push(newMode === "signup" ? "/signup" : "/login");
-  };
+  useEffect(() => {
+    router.prefetch("/signup");
+    router.prefetch("/login");
+  }, [router]);
 
   const validateEmailField = () => {
     if (!email.trim()) {
@@ -89,7 +84,7 @@ export function AuthForm({
       setPasswordErrorMessage("Please enter a password");
       return false;
     }
-    if (!isLoginFlow && !validatePassword(password)) {
+    if (!isLoginFlow && !passesPasswordExitGate(password)) {
       setPasswordError(true);
       setPasswordErrorMessage("");
       return false;
@@ -99,36 +94,19 @@ export function AuthForm({
     return true;
   };
 
-  const getReadableError = (err: unknown) => {
-    if (err instanceof ApiError) {
-      const payload = err.payload as any;
-      if (payload?.code === "email_not_confirmed") {
-        return "Please verify your email before logging in.";
-      }
-      const candidate = payload?.message || payload?.error || err.message;
-      return typeof candidate === "string"
-        ? candidate
-        : "Something went wrong. Please try again.";
-    }
-    if (err instanceof Error) return err.message;
-    return "Something went wrong. Please try again.";
-  };
-
   const handleOAuth = async (provider: "google" | "github") => {
     if (oauthLoading) return;
     setSubmitError("");
     setOauthLoading(provider);
     try {
-      const site = typeof window !== "undefined" ? window.location.origin : "";
-      const redirectTo = isSignup ? `${site}/on-boarding` : `${site}/`;
-      const res = await auth.oauthLogin(provider, redirectTo);
+      const res = await auth.oauthLogin(provider);
       const url = (res as any)?.data?.url;
       if (!url) {
         throw new Error("Unable to start OAuth flow.");
       }
       window.location.href = url;
     } catch (err) {
-      setSubmitError(getReadableError(err));
+      setSubmitError(appErrorMessage(err, { scope: "auth" }));
     } finally {
       setOauthLoading(null);
     }
@@ -156,36 +134,33 @@ export function AuthForm({
         }
 
         if (typeof window !== "undefined") {
-          if (accessToken) localStorage.setItem("n0_access_token", accessToken);
-          if (refreshToken) {
-            localStorage.setItem("n0_refresh_token", refreshToken);
-          } else {
-            localStorage.removeItem("n0_refresh_token");
+          if (accessToken) {
+            sessionBoundary.auth.login({
+              accessToken,
+              refreshToken: refreshToken ?? null,
+              tokenType: "email",
+            });
           }
-          localStorage.setItem("n0_token_type", "email");
+          sessionBoundary.auth.setAuthFlow("login");
           setUser({
             userId,
             email: email ?? null,
             name: session?.profile?.full_name ?? null,
             workspaceName: session?.workspaceName ?? null,
           });
-          window.dispatchEvent(new Event("n0-auth-changed"));
         }
 
-        notify.success("Logged in successfully.");
-        const needsOnboarding = !session?.profile?.full_name;
-        router.push(needsOnboarding ? "/on-boarding" : "/");
+        notifyKey("auth.login.success");
+        const onboarding = await auth.getOnboardingCurrent();
+        const onboardingStatus = onboarding?.data?.session?.status;
+        const needsOnboarding =
+          onboardingStatus === "not_started" ||
+          onboardingStatus === "in_progress";
+        router.replace(needsOnboarding ? "/on-boarding" : "/");
       } catch (err: unknown) {
-        setSubmitError(getReadableError(err));
+        setSubmitError(appErrorMessage(err, { scope: "auth" }));
       } finally {
         setIsSubmitting(false);
-      }
-      return;
-    }
-
-    if (step === "email") {
-      if (validateEmailField()) {
-        setStep("password");
       }
       return;
     }
@@ -202,46 +177,45 @@ export function AuthForm({
         throw new Error("Unable to complete signup. Please try again.");
       }
 
-      notify.success("Signup successful. Please complete your profile.");
+      notify.success("Verification email sent. Please check your inbox.");
       // Defer initialization to onboarding submit.
       if (typeof window !== "undefined") {
         const accessToken = signupRes.data?.session.accessToken;
         const refreshToken = signupRes.data?.session.refreshToken;
-        if (accessToken) localStorage.setItem("n0_access_token", accessToken);
-        if (refreshToken) {
-          localStorage.setItem("n0_refresh_token", refreshToken);
-        } else {
-          localStorage.removeItem("n0_refresh_token");
+        if (accessToken) {
+          sessionBoundary.auth.login({
+            accessToken,
+            refreshToken: refreshToken ?? null,
+            tokenType: "email",
+          });
         }
-        localStorage.setItem("n0_token_type", "email");
+        sessionBoundary.auth.setAuthFlow("signup");
         setUser({ userId, email: email ?? null });
-        window.dispatchEvent(new Event("n0-auth-changed"));
       }
-      router.push("/on-boarding");
+      router.replace(`/email-verification?email=${encodeURIComponent(email)}`);
     } catch (err: unknown) {
-      // Handle existing user flows
-      if (err instanceof ApiError) {
-        const payload = err.payload as any;
-        if (payload?.code === "profile_incomplete" && payload?.userId) {
-          if (typeof window !== "undefined") {
-            setUser({ userId: payload.userId, email: payload.email ?? null });
-          }
-          notify.success(
-            "Account already exists. Please complete your profile."
+      const normalized = toAppError(err, { scope: "auth" });
+      if (normalized.code === "auth_profile_incomplete") {
+        const userId =
+          typeof normalized.details?.userId === "string"
+            ? normalized.details.userId
+            : null;
+        const email =
+          typeof normalized.details?.email === "string"
+            ? normalized.details.email
+            : null;
+        if (userId && typeof window !== "undefined") {
+          setUser({ userId, email });
+          notifyKey("auth.signup.accountExists.completeProfile");
+          router.replace(
+            `/email-verification?email=${encodeURIComponent(email || "")}`,
           );
-          router.push("/on-boarding");
-          setIsSubmitting(false);
-          return;
-        }
-        if (payload?.code === "user_exists") {
-          setSubmitError("Account already exists. Please log in.");
           setIsSubmitting(false);
           return;
         }
       }
 
-      const message = getReadableError(err);
-      setSubmitError(message);
+      setSubmitError(appErrorMessage(normalized, { scope: "auth" }));
     } finally {
       setIsSubmitting(false);
     }
@@ -259,48 +233,85 @@ export function AuthForm({
     setPasswordErrorMessage("");
   };
 
+  const googleLabel = isMobile
+    ? "Google"
+    : isSignup
+      ? "Sign Up with Google"
+      : "Log In with Google";
+  const appleLabel = isMobile
+    ? "Apple"
+    : isSignup
+      ? "Sign Up with Apple"
+      : "Log In with Apple";
+  const githubLabel = isSignup ? "Sign Up with Github" : "Log In with Github";
+  const isSignupExitGateValid = isSignup
+    ? passesPasswordExitGate(password)
+    : true;
+
   return (
-    <div className="w-full max-w-[440px] mx-auto px-4 sm:px-0">
+    <div className="mx-auto w-full min-w-0 max-w-[420px] px-0">
       {/* Title */}
-      <h1 className="text-[#192028] text-center font-stackSans text-[clamp(20px,5vw,24px)] sm:text-[clamp(24px,5vw,28px)] leading-normal tracking-[-0.4px] mb-[clamp(1.25rem,4vh,1.5rem)]">
+      <h1 className="mb-8 text-center font-[var(--font-family-display)] text-[var(--n0-text-primary)] text-[clamp(30px,6vw,42px)] leading-[1.08] tracking-[-0.8px] [@media(max-height:820px)]:mb-4 [@media(max-height:820px)]:text-[clamp(24px,4.8vw,34px)] [@media(max-height:700px)]:mb-3">
         {isSignup ? (
-          <span className="font-medium">Create your N-Zero account</span>
+          <span className="font-medium [font-family:var(--font-family-display)]">
+            Create your account
+          </span>
         ) : (
-          <>
-            <span className="font-bold">Log in </span>
-            <span className="font-medium">to N-Zero</span>
-          </>
+          <span className="font-medium [font-family:var(--font-family-display)]">
+            Log in to Nzero
+          </span>
         )}
       </h1>
 
-      <div className="flex flex-col gap-[clamp(0.75rem,2.5vh,1rem)]">
-        {/* Google */}
-        <Button
-          variant="outline"
-          className="w-full"
-          onClick={() => handleOAuth("google")}
-          disabled={oauthLoading === "google" || isSubmitting}
-        >
-          {oauthLoading === "google" ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
+      <div className="flex flex-col gap-2.5 sm:gap-3 [@media(max-height:820px)]:gap-2">
+        <div className="grid min-w-0 grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 sm:gap-3 [@media(max-height:820px)]:gap-2">
+          <Button
+            variant="secondary"
+            className="home-pill h-12 w-full min-w-0 shrink-0 [@media(max-height:820px)]:h-11"
+            onClick={() => handleOAuth("google")}
+            disabled={oauthLoading === "google" || isSubmitting}
+          >
+            {oauthLoading === "google" ? (
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+            ) : (
+              <Image
+                src={assetPath("/assets/Google.png")}
+                alt="Google"
+                width={20}
+                height={20}
+                className="h-5 w-5 shrink-0"
+              />
+            )}
+            <span className="whitespace-nowrap text-[14px] font-medium leading-none tracking-tight sm:text-[15px]">
+              {googleLabel}
+            </span>
+          </Button>
+
+          <Button
+            variant="secondary"
+            className="home-pill h-12 w-full min-w-0 shrink-0 [@media(max-height:820px)]:h-11"
+            // Apple OAuth isn't wired up yet, but we still want the button
+            // to match Google/GitHub's disabled visual state while any other
+            // auth flow is in progress — otherwise it looks like it's the
+            // only usable action when the rest of the form is busy.
+            disabled={isSubmitting || oauthLoading !== null}
+          >
             <Image
-              src={assetPath("/assets/Google.png")}
-              alt="Google"
+              src={assetPath("/assets/Apple.svg")}
+              alt="Apple"
               width={20}
               height={20}
-              className="w-[clamp(1rem,4vw,1.25rem)] h-[clamp(1rem,4vw,1.25rem)] flex-shrink-0"
+              className="h-5 w-5 shrink-0"
             />
-          )}
-          <span className="truncate">
-            {isSignup ? "Create with Google" : "Log in with Google"}
-          </span>
-        </Button>
+            <span className="whitespace-nowrap text-[14px] font-medium leading-none tracking-tight sm:text-[15px]">
+              {appleLabel}
+            </span>
+          </Button>
+        </div>
 
-        {/* GitHub */}
         <Button
-          variant="outline"
-          className="w-full"
+          variant="secondary"
+          className="home-pill h-12 w-full min-w-0 shrink-0 [@media(max-height:820px)]:h-11"
           onClick={() => handleOAuth("github")}
           disabled={oauthLoading === "github" || isSubmitting}
         >
@@ -312,74 +323,28 @@ export function AuthForm({
               alt="Github"
               width={20}
               height={20}
-              className="w-[clamp(1.125rem,4.5vw,1.5rem)] h-[clamp(1.125rem,4.5vw,1.5rem)] flex-shrink-0"
+              className="h-5 w-5 shrink-0"
             />
           )}
-          <span className="truncate">
-            {isSignup ? "Create with Github" : "Log in with Github"}
+          <span className="text-[14px] font-medium leading-none sm:text-[15px]">
+            {githubLabel}
           </span>
         </Button>
 
-        {/* Apple and Zoho in row */}
-        <div className="grid grid-cols-2 gap-[clamp(0.75rem,2.5vw,1rem)]">
-          <Button variant="outline" className="w-full">
-            <Image
-              src={assetPath("/assets/Apple.svg")}
-              alt="Apple"
-              width={20}
-              height={20}
-              className="w-[clamp(1.25rem,5vw,1.5rem)] h-[clamp(1.25rem,5vw,1.5rem)] flex-shrink-0"
-              style={{
-                width: isMobile ? "1.25rem" : "1.5rem",
-                height: isMobile ? "1.25rem" : "1.5rem",
-              }}
-            />
-            <span className="whitespace-nowrap">
-              {isMobile
-                ? "Apple"
-                : isSignup
-                ? "Create with Apple"
-                : "Log in with Apple"}
-            </span>
-          </Button>
-
-          <Button variant="outline" className="w-full">
-            <Image
-              src={assetPath("/assets/zoho_logo.svg")}
-              alt="Zoho"
-              width={20}
-              height={20}
-              className="w-[clamp(1.5rem,6vw,2rem)] h-[clamp(1.5rem,6vw,2rem)] flex-shrink-0"
-              style={{
-                width: isMobile ? "1.5rem" : "2rem",
-                height: isMobile ? "1.5rem" : "2rem",
-              }}
-            />
-            <span className="whitespace-nowrap">
-              {isMobile
-                ? "Zoho"
-                : isSignup
-                ? "Create with Zoho"
-                : "Log in with Zoho"}
-            </span>
-          </Button>
-        </div>
-
         {showEmailSection && (
           <>
-            {/* Divider */}
-            <div className="relative my-[clamp(0.75rem,2.5vh,1rem)]">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-[#E8E8E8]"></div>
-              </div>
-            </div>
+            <div
+              className="my-2 h-px w-full shrink-0 bg-[#c6d0d8]/60 sm:my-2.5"
+              role="separator"
+              aria-hidden
+            />
 
             {/* Email Section */}
-            <div className="space-y-[clamp(1rem,3.5vh,1.25rem)]">
+            <div className="space-y-4 sm:space-y-5 [@media(max-height:820px)]:space-y-3">
               <div className="space-y-2">
                 <label
                   htmlFor="email"
-                  className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[#192028]"
+                  className="text-[14px] font-medium text-[var(--n0-text-primary)] sm:text-[16px]"
                 >
                   Email ID
                 </label>
@@ -388,76 +353,117 @@ export function AuthForm({
                   type="email"
                   value={email}
                   onChange={handleEmailChange}
-                  placeholder="Enter Email ID"
-                  className={`h-[clamp(2.75rem,6vh,3rem)] rounded-[clamp(0.5rem,2vw,0.75rem)] border text-[clamp(0.813rem,3vw,1rem)] ${
+                  placeholder="johndave@email.com"
+                  className={`h-11 rounded-[12px] border bg-white px-3.5 text-[15px] shadow-none sm:h-[50px] sm:rounded-[16px] sm:px-4 sm:text-[16px] [@media(max-height:820px)]:h-10 ${
                     emailError
-                      ? "border-red-500 focus-visible:ring-red-500"
-                      : "border-[#E5E7EB]"
+                      ? "border-[var(--n0-text-danger)] focus-visible:ring-[var(--n0-text-danger)]"
+                      : "border-[var(--n0-border-primary)]"
                   }`}
                 />
-                {emailError && emailErrorMessage && (
-                  <p className="text-[clamp(0.688rem,2.5vw,0.75rem)] text-red-500 mt-1">
-                    {emailErrorMessage}
-                  </p>
-                )}
+                <div
+                  className={`grid overflow-hidden transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    emailError && emailErrorMessage
+                      ? "mt-1 grid-rows-[1fr] opacity-100 translate-y-0"
+                      : "mt-0 grid-rows-[0fr] opacity-0 -translate-y-1 pointer-events-none"
+                  }`}
+                  aria-hidden={!(emailError && emailErrorMessage)}
+                >
+                  <div className="overflow-hidden">
+                    <div
+                      role="alert"
+                      className="flex items-center gap-1 text-[11px] leading-snug text-[var(--n0-text-danger)] sm:text-[12px]"
+                    >
+                      <OctagonAlert
+                        className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
+                        strokeWidth={2}
+                        aria-hidden
+                      />
+                      <span
+                        key={emailErrorMessage}
+                        className="auth-feedback-text-fade"
+                      >
+                        {emailErrorMessage}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              {/* Password field - shown immediately for login, after email step for signup */}
-              {(!isSignup || step === "password") && (
-                <div className="space-y-2">
-                  <label
-                    htmlFor="password"
-                    className="text-[clamp(0.875rem,3.5vw,1rem)] font-medium text-[#192028]"
-                  >
-                    Password
-                  </label>
-                  <PasswordInput
-                    id="password"
-                    value={password}
-                    onChange={handlePasswordChange}
-                    placeholder="Enter Password"
-                    error={passwordError}
-                    className="h-[clamp(2.75rem,6vh,3rem)] rounded-[clamp(0.5rem,2vw,0.75rem)] border text-[clamp(0.813rem,3vw,1rem)]"
-                  />
-                  {/* Password Error Message - for empty password */}
-                  {passwordError && passwordErrorMessage && (
-                    <p className="text-[clamp(0.688rem,2.5vw,0.75rem)] text-red-500 mt-1">
-                      {passwordErrorMessage}
-                    </p>
-                  )}
-                  {/* Password Requirements - only for signup */}
-                  <PasswordRequirementsMessage
-                    requirements={passwordRequirements}
-                    showRequirements={
-                      isSignup &&
-                      step === "password" &&
-                      ((passwordError && !passwordErrorMessage) ||
-                        (password?.length > 0 && !validatePassword(password)))
-                    }
-                    hasError={passwordError && !passwordErrorMessage}
-                    isEmpty={password.length === 0}
-                  />
-                  {/* Forgot Password Link - only for login */}
-                  {!isSignup && (
-                    <div className="text-right">
-                      <Link
-                        href="/forgot-password"
-                        className="text-[clamp(0.75rem,3vw,0.875rem)] text-[#0066FF] hover:underline"
+              <div className="space-y-2">
+                <label
+                  htmlFor="password"
+                  className="text-[14px] font-medium text-[var(--n0-text-primary)] sm:text-[16px]"
+                >
+                  Password
+                </label>
+                <PasswordInput
+                  id="password"
+                  value={password}
+                  onChange={handlePasswordChange}
+                  placeholder="Enter Password"
+                  error={passwordError}
+                  className="h-11 rounded-[12px] border border-[var(--n0-border-primary)] bg-white px-3.5 text-[15px] shadow-none sm:h-[50px] sm:rounded-[16px] sm:px-4 sm:text-[16px] [@media(max-height:820px)]:h-10"
+                />
+                <div
+                  className={`grid overflow-hidden transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    passwordError && passwordErrorMessage
+                      ? "mt-1 grid-rows-[1fr] opacity-100 translate-y-0"
+                      : "mt-0 grid-rows-[0fr] opacity-0 -translate-y-1 pointer-events-none"
+                  }`}
+                  aria-hidden={!(passwordError && passwordErrorMessage)}
+                >
+                  <div className="overflow-hidden">
+                    <div
+                      role="alert"
+                      className="flex items-center gap-1 text-[11px] leading-snug text-[var(--n0-text-danger)] sm:text-[12px]"
+                    >
+                      <OctagonAlert
+                        className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
+                        strokeWidth={2}
+                        aria-hidden
+                      />
+                      <span
+                        key={passwordErrorMessage}
+                        className="auth-feedback-text-fade"
                       >
-                        Forgot password?
-                      </Link>
+                        {passwordErrorMessage}
+                      </span>
                     </div>
-                  )}
+                  </div>
                 </div>
-              )}
+                <PasswordRequirementsMessage
+                  requirements={passwordRequirements}
+                  showRequirements={
+                    isSignup &&
+                    ((passwordError && !passwordErrorMessage) ||
+                      password.length > 0)
+                  }
+                  hasError={passwordError && !passwordErrorMessage}
+                  isEmpty={password.length === 0}
+                  passwordValue={password}
+                />
+                {!isSignup && (
+                  <div className="text-right">
+                    <Link
+                      href="/forgot-password"
+                      className="text-[13px] text-[#0066FF] hover:underline sm:text-[14px]"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
+                )}
+              </div>
 
               {/* Continue/Create Account Button */}
               <Button
                 onClick={handleContinue}
                 variant="primary"
                 size="default"
-                className="w-full"
-                disabled={isSubmitting}
+                className="mt-1 h-11 w-full rounded-[999px] text-[14px] font-medium sm:h-12 sm:text-[16px] [@media(max-height:820px)]:h-10"
+                disabled={
+                  isSubmitting ||
+                  (isSignup && (!email.trim() || !isSignupExitGateValid))
+                }
               >
                 {isSubmitting ? (
                   <span className="inline-flex items-center justify-center gap-2">
@@ -466,44 +472,72 @@ export function AuthForm({
                   </span>
                 ) : !isSignup ? (
                   "Continue"
-                ) : step === "email" ? (
-                  "Continue"
                 ) : (
                   "Create Account"
                 )}
               </Button>
-              {submitError && (
-                <p className="text-sm text-red-500 text-center">
-                  {submitError}
-                </p>
-              )}
+              <div
+                className={`grid overflow-hidden transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  submitError
+                    ? "mt-2 grid-rows-[1fr] opacity-100 translate-y-0"
+                    : "mt-0 grid-rows-[0fr] opacity-0 -translate-y-1 pointer-events-none"
+                }`}
+                aria-hidden={!submitError}
+              >
+                <div className="overflow-hidden">
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 text-left text-sm leading-5 text-[var(--n0-text-danger)]"
+                  >
+                    <OctagonAlert
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
+                      strokeWidth={2}
+                      aria-hidden
+                    />
+                    <span
+                      key={submitError}
+                      className="auth-feedback-text-fade min-w-0 flex-1 break-words whitespace-normal"
+                    >
+                      {submitError}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
           </>
         )}
       </div>
 
       {/* Footer */}
-      <div className="text-center mt-[clamp(1.25rem,4vh,1.5rem)] text-[clamp(0.75rem,3vw,0.875rem)]">
+      <div className="mt-5 text-center text-[14px] sm:mt-6 sm:text-[16px] [@media(max-height:820px)]:mt-3">
         {isSignup ? (
           <>
-            <span className="text-[#6A6E72]">Already have an account? </span>
+            <span className="text-[var(--n0-text-secondary)]">
+              Already have an account?{" "}
+            </span>
             <Button
+              asChild
               variant="link"
-              onClick={() => handleModeChange("login")}
-              className="text-[#192028]  hover:text-[#435260] font-medium transition-colors p-0 h-auto"
+              className="h-auto p-0 font-semibold text-[var(--n0-text-primary)] underline hover:text-[var(--n0-text-strong)]"
             >
-              Log In
+              <Link href="/login" replace scroll={false}>
+                Log In
+              </Link>
             </Button>
           </>
         ) : (
           <>
-            <span className="text-[#6A6E72]">New To N-Zero? </span>
+            <span className="text-[var(--n0-text-secondary)]">
+              New To N-Zero?{" "}
+            </span>
             <Button
+              asChild
               variant="link"
-              onClick={() => handleModeChange("signup")}
-              className="text-[#192028] hover:text-[#435260] font-medium transition-colors p-0 h-auto"
+              className="h-auto p-0 font-semibold text-[var(--n0-text-primary)] underline hover:text-[var(--n0-text-strong)]"
             >
-              Create account
+              <Link href="/signup" replace scroll={false}>
+                Create account
+              </Link>
             </Button>
           </>
         )}
@@ -511,19 +545,16 @@ export function AuthForm({
 
       {/* Terms of Service - Only for signup */}
       {isSignup && showEmailSection && (
-        <div className="text-center mt-[clamp(1.5rem,5vh,2rem)] text-[clamp(0.688rem,2.5vw,0.75rem)] text-[#6A6E72] px-4">
+        <div className="mt-4 px-1 text-center text-[11px] leading-[1.35] text-[var(--n0-text-secondary)] sm:text-[12px] [@media(max-height:820px)]:mt-2">
           By continuing, you agree to the{" "}
           <Link
             href="/terms-of-service"
-            className="text-[#192028] underline hover:text-[#435260]"
+            className="text-[var(--n0-text-secondary)]"
           >
             Terms of Service
           </Link>{" "}
           and{" "}
-          <Link
-            href="/privacy-policy"
-            className="text-[#192028] underline hover:text-[#435260]"
-          >
+          <Link href="/" className="text-[var(--n0-text-secondary)]">
             Privacy Policy
           </Link>
           .

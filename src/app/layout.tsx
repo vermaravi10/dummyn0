@@ -1,10 +1,24 @@
 import type { Metadata } from "next";
-import { Geist, Stack_Sans_Notch } from "next/font/google";
-import "./globals.css";
+import { cookies } from "next/headers";
+import {
+  Geist,
+  Stack_Sans_Notch,
+  Stack_Sans_Headline,
+} from "next/font/google";
+import "./globals.scss";
 import StyledComponentsRegistry from "@/lib/registry";
 import { NotificationProvider } from "@/components/Notification/NotificationProvider";
+import { ConsoleConfig } from "@/components/common/ConsoleConfig";
+import { PreviewFlagBootstrap } from "@/components/common/PreviewFlagBootstrap";
+import { ProjectHistoryGuard } from "@/components/common/ProjectHistoryGuard";
+import CookieProvider from "@/components/cookies/CookieProvider";
+import {
+  CONSENT_COOKIE_NAME,
+  parseConsentCookieValue,
+} from "@/lib/cookies/consentCookie";
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const rawBasePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const basePath = rawBasePath.trim().replace(/\/+$/, "");
 const withBasePath = (path: string) => `${basePath}${path}`;
 
 const geistSans = Geist({
@@ -17,6 +31,14 @@ const StackSansNotch = Stack_Sans_Notch({
   variable: "--font-stack-sans",
   subsets: ["latin"],
   fallback: ["system-ui", "Helvetica Neue", "Arial", "sans-serif"], // ⬅️ Add this
+});
+
+const StackSansHeadline = Stack_Sans_Headline({
+  variable: "--font-stack-headline",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  fallback: ["system-ui", "Helvetica Neue", "Arial", "sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -133,19 +155,29 @@ export const metadata: Metadata = {
   manifest: withBasePath("/site.webmanifest"),
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const initialConsent = parseConsentCookieValue(
+    cookieStore.get(CONSENT_COOKIE_NAME)?.value
+  );
+
   return (
     <html lang="en">
       <body
-        className={`${StackSansNotch.variable} ${geistSans.variable}  antialiased  `}
+        className={`${StackSansNotch.variable} ${StackSansHeadline.variable} ${geistSans.variable}  antialiased  `}
       >
+        <ConsoleConfig />
+        <PreviewFlagBootstrap />
+        <ProjectHistoryGuard />
         <StyledComponentsRegistry>
           <NotificationProvider />
-          {children}
+          <CookieProvider initialConsent={initialConsent}>
+            {children}
+          </CookieProvider>
         </StyledComponentsRegistry>
       </body>
     </html>

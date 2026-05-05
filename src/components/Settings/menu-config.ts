@@ -5,24 +5,28 @@ import {
   TrendingUp,
   Users,
   FlaskConical,
+  Cookie,
   Sun,
   BookOpen,
+  BookOpenText,
+  Github,
   HelpCircle,
   LogOut,
   Globe,
-  BookText,
+  LibraryBig,
   Workflow,
   Shield,
   Plug,
-  FileCode2,
   Cog,
 } from "lucide-react";
 import { MenuSection } from "../Profile/types";
 
 export type SettingsMenuItemId =
   | "project-settings"
+  | "project-knowledge"
   | "domains"
   | "knowledge-base"
+  | "workspace-knowledge"
   | "integrations"
   | "privacy-security"
   | "connectors"
@@ -30,6 +34,7 @@ export type SettingsMenuItemId =
   | "workspace" // For individual workspace selection
   | "people"
   | "account"
+  | "cookies"
   | "labs";
 
 // Original menu config for ProfileDropdown (keep unchanged)
@@ -95,11 +100,6 @@ export const settingsSidebarConfig: MenuSection[] = [
         icon: Globe,
       },
       {
-        id: "knowledge-base",
-        label: "Knowledge Base",
-        icon: BookText,
-      },
-      {
         id: "integrations",
         label: "Integrations",
         icon: Workflow,
@@ -117,7 +117,7 @@ export const settingsSidebarConfig: MenuSection[] = [
       {
         id: "website-info",
         label: "Website Info",
-        icon: FileCode2,
+        icon: Github,
       },
     ],
   },
@@ -145,6 +145,22 @@ export const settingsSidebarConfig: MenuSection[] = [
         id: "labs",
         label: "Labs",
         icon: FlaskConical,
+      },
+    ],
+  },
+  {
+    id: "knowledge-base",
+    title: "KNOWLEDGE BASE",
+    items: [
+      {
+        id: "project-knowledge",
+        label: "Project Knowledge",
+        icon: BookOpenText,
+      },
+      {
+        id: "workspace-knowledge",
+        label: "Workspace Knowledge",
+        icon: LibraryBig,
       },
     ],
   },

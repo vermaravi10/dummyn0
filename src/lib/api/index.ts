@@ -1,8 +1,7 @@
 import type { ApiLayer } from "./contracts";
-import { supabaseApi } from "./providers/supabase";
+import { nestApi } from "./providers/http-provider";
 
-// Swap this to a backend provider later without touching the UI layers.
-const api: ApiLayer = supabaseApi;
+const api: ApiLayer = nestApi;
 
 export { api };
 export type { ApiLayer, AuthApi, ProjectApi, ProjectHistoryApi } from "./contracts";

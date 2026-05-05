@@ -29,7 +29,7 @@ export function CreateWorkspace({
   const [error, setError] = useState<ValidationError>(null);
   const [touched, setTouched] = useState(false);
 
-  const MAX_LENGTH = 100;
+  const MAX_LENGTH = 50;
   const currentLength = workspaceName?.length ?? 0;
   const exceedsLimit = currentLength > MAX_LENGTH;
   const isEmpty = !workspaceName?.trim();
@@ -95,10 +95,10 @@ export function CreateWorkspace({
   };
 
   const hasError = error !== null;
-  const counterColor = error ? "text-[#DC2626]" : "text-[#6B7B94]";
+  const counterColor = error ? "text-[#DC2626]" : "text-[var(--n0-text-secondary)]";
   const inputBorderColor = hasError
     ? "border-[#DC2626] focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-    : "border-[#D8DFE9] focus-visible:ring-1 focus-visible:ring-[#435260] focus-visible:ring-offset-0";
+    : "border-[var(--n0-border-primary)] focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:border-[var(--n0-input-border-active)]";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -106,30 +106,33 @@ export function CreateWorkspace({
         overlayClassName="bg-black/40 z-[1350]"
         showCloseButton={false}
         className={cn(
-          "w-full max-w-sm md:max-w-md p-6 !rounded-[24px] bg-white border border-[#E3ECF5] shadow-lg z-[1351] "
+          "z-[1351] w-full max-w-[500px] gap-0 !rounded-[24px] border border-[var(--n0-border-primary)] bg-white p-6 shadow-[0_10px_18px_-2px_rgba(16,25,40,0.07)]"
         )}
       >
         {/* Header with Close Button */}
-        <DialogHeader className="relative pb-4">
-          <DialogTitle className="text-2xl font-semibold text-[#21293B] pr-8">
+        <DialogHeader className="flex-row items-center justify-between space-y-0 pb-6">
+          <DialogTitle className="text-lg font-semibold leading-[1.25] text-[var(--n0-text-primary)]">
             Create new workspace
           </DialogTitle>
-          <button
+          <Button
+            type="button"
+            variant="tertiary"
+            size="icon-md"
             onClick={handleCancel}
-            className="absolute right-0 top-0 p-1 hover:bg-[#F4F6F9] rounded-lg transition-colors  "
+            className="h-10 w-10 shrink-0 rounded-full"
             aria-label="Close dialog"
           >
-            <X className="w-5 h-5 text-[#192028]" />
-          </button>
+            <X className="h-5 w-5 text-[var(--n0-text-primary)]" />
+          </Button>
         </DialogHeader>
 
         {/* Form Content */}
         <div className="space-y-4">
           {/* Workspace Name Label */}
-          <div className="space-y-2">
+          <div className="space-y-1">
             <label
               htmlFor="workspace-name"
-              className="text-base font-normal text-[#21293B] block"
+              className="block text-base font-medium text-[var(--n0-text-primary)]"
             >
               Workspace Name
             </label>
@@ -146,10 +149,10 @@ export function CreateWorkspace({
                 placeholder="Enter Workspace Name"
                 maxLength={MAX_LENGTH + 10} // Allow typing beyond limit to show error
                 className={cn(
-                  "w-full h-10 px-3 pr-16 rounded-md border text-sm text-[#21293B]",
+                  "h-10 w-full rounded-[12px] border px-[14px] pr-16 text-base font-medium text-[var(--n0-text-primary)]",
                   "focus-visible:outline-none",
                   inputBorderColor,
-                  "bg-white placeholder:text-[#9CA3AF]"
+                  "bg-white placeholder:text-[var(--n0-text-muted)]"
                 )}
                 aria-invalid={hasError}
                 aria-describedby={hasError ? "workspace-name-error" : undefined}
@@ -165,32 +168,42 @@ export function CreateWorkspace({
               </div>
             </div>
 
-            {/* Error Message */}
-            {hasError && (
-              <div
-                id="workspace-name-error"
-                className="flex items-start gap-1.5 text-sm text-[#DC2626]"
-                role="alert"
-              >
-                <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                <span>
-                  {error === "empty"
-                    ? "You must have to give your workspace a name."
-                    : error === "exceeds"
-                    ? "Your workspace name is exceeding 100 characters."
-                    : ""}
-                </span>
-              </div>
-            )}
+            {/* Reserved error slot to prevent modal height jerk */}
+            <div className="min-h-[24px]">
+              {hasError && (
+                <div
+                  id="workspace-name-error"
+                  className="flex items-start gap-1.5 text-sm text-[#DC2626]"
+                  role="alert"
+                >
+                  <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                  <span>
+                    {error === "empty"
+                      ? "You must have to give your workspace a name."
+                      : error === "exceeds"
+                        ? "Your workspace name is exceeding 50 characters."
+                        : ""}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex justify-end gap-3 pt-6 ">
-          <Button variant="secondary" onClick={handleCancel}>
+        <div className="flex justify-end gap-3 pt-2">
+          <Button
+            variant="secondary"
+            onClick={handleCancel}
+            className="h-10 w-[98px] rounded-[28px] border-[var(--n0-border-primary)] bg-[var(--n0-white)] px-3 py-4 text-sm font-medium text-[var(--n0-text-primary)]"
+          >
             Cancel
           </Button>
-          <Button variant={"primary"} onClick={handleCreate}>
+          <Button
+            variant="primary"
+            onClick={handleCreate}
+            className="h-10 w-[98px] rounded-[28px] bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] px-3 py-4 text-sm font-medium text-white shadow-[inset_0_4px_4px_rgba(32,46,60,0.70)]"
+          >
             Create
           </Button>
         </div>
@@ -198,3 +211,4 @@ export function CreateWorkspace({
     </Dialog>
   );
 }
+

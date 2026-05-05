@@ -13,7 +13,13 @@ import { useCodeStore } from "@/stores/code-store";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { MobileFrame, TabletFrame, SafeIframe } from "./DeviceFrames";
 import { BuildingPreviewModal } from "./BuildingPreviewModal";
-import { Tablet, Smartphone } from "lucide-react";
+import { Tablet, Smartphone, X } from "lucide-react";
+import { VisualEditPanel } from "./VisualEditPanel";
+import {
+  getSelectedNodeId,
+  onSelectedNodeChange,
+  setSelectedNodeId as setVisualSelectedNodeId,
+} from "@/ast/visual-edit";
 
 // Horizontal slide transition for device view changes (similar to mobile footer)
 
@@ -34,6 +40,7 @@ export function PlaygroundContentArea({
     previewUrl: storePreviewUrl,
     mobileView,
     setMobileView,
+    isVisualEditEnabled,
   } = usePlaygroundStore();
   const { previewUrl, status, error } = usePreview();
   const { status: previewStatus } = usePreviewStore();
@@ -67,15 +74,15 @@ export function PlaygroundContentArea({
     }
 
     return (
-      <div className="flex items-center justify-center py-2 px-4 bg-white border-b border-[#E3ECF5]">
-        <div className="flex items-center gap-1 bg-[#F4F6F9] rounded-2xl p-1">
+      <div className="flex items-center justify-center py-2 px-4 bg-white border-b border-[var(--n0-border-primary)]">
+        <div className="flex items-center gap-1 bg-[var(--n0-bg-hover)] rounded-2xl p-1">
           <button
             onClick={() => setDeviceView("tablet")}
             className={cn(
               "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
               deviceView === "tablet"
-                ? "bg-white shadow-sm text-[#435260]"
-                : "text-[#6A6E72] hover:text-[#192028]"
+                ? "bg-white shadow-sm text-[var(--n0-text-strong)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
             )}
             aria-label="Tablet view"
             title="Tablet"
@@ -87,8 +94,8 @@ export function PlaygroundContentArea({
             className={cn(
               "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-200",
               deviceView === "mobile"
-                ? "bg-white shadow-sm text-[#435260]"
-                : "text-[#6A6E72] hover:text-[#192028]"
+                ? "bg-white shadow-sm text-[var(--n0-text-strong)]"
+                : "text-[var(--n0-text-secondary)] hover:text-[var(--n0-text-primary)]",
             )}
             aria-label="Mobile view"
             title="Mobile"
@@ -112,7 +119,7 @@ export function PlaygroundContentArea({
   useEffect(() => {
     setPreviewUrl(previewUrl);
     setIsPreviewLoading(
-      status === "booting" || status === "installing" || status === "starting"
+      status === "booting" || status === "installing" || status === "starting",
     );
   }, [previewUrl, status, setPreviewUrl, setIsPreviewLoading]);
 
@@ -123,30 +130,29 @@ export function PlaygroundContentArea({
     }
   }, [isStreaming]);
 
-  // Check and rebuild preview when switching to preview view if needed
-  const { buildPreview } = usePreviewStore();
+  // WebContainer preview rebuild is temporarily disabled.
   const { getFilesystemSnapshot } = useCodeStore();
   const prevViewRef = useRef<DesktopContentView | undefined>(activeView);
   const prevMobileViewRef = useRef<PlaygroundView | undefined>(mobileView);
   const hasCheckedRestoreRef = useRef(false);
-  
-  // Auto-restore preview on mount if code exists and preview needs rebuilding
+
+  // Auto-restore via WebContainer is temporarily disabled (backend returns deployed_url on stream.complete).
   useEffect(() => {
     // Only check once on mount (after rehydration)
     if (hasCheckedRestoreRef.current) return;
-    
+
     // Wait for stores to rehydrate and check multiple times if needed
     let attempts = 0;
     const maxAttempts = 10;
     const checkInterval = 100;
-    
+
     const checkAndRestore = () => {
       attempts++;
       const snapshot = getFilesystemSnapshot();
       const filesystem = useCodeStore.getState().filesystem;
       const currentStatus = usePreviewStore.getState().status;
       const currentPreviewUrl = usePreviewStore.getState().previewUrl;
-      
+
       console.log("[PlaygroundContentArea] Checking for restore", {
         attempt: attempts,
         filesystemExists: !!filesystem,
@@ -154,30 +160,23 @@ export function PlaygroundContentArea({
         status: currentStatus,
         hasPreviewUrl: !!currentPreviewUrl,
       });
-      
+
       // If filesystem exists or snapshot has files, we can restore
       const hasCode = filesystem !== null || snapshot.size > 0;
       const needsRestore =
-        hasCode && // Code exists
-        (currentStatus === "idle" || !currentPreviewUrl); // Preview not ready
-      
+        hasCode && (currentStatus === "idle" || !currentPreviewUrl);
+
       if (needsRestore && snapshot.size > 0) {
         hasCheckedRestoreRef.current = true;
         console.log(
-          "[PlaygroundContentArea] Restoring preview after refresh",
-          {
-            hasPreviewUrl: !!currentPreviewUrl,
-            status: currentStatus,
-            filesCount: snapshot.size,
-            filesystemExists: !!filesystem,
-          }
+          "[PlaygroundContentArea] Skipping WebContainer restore (backend deployment mode)",
         );
-        buildPreview(snapshot).catch((error) => {
-          console.error(
-            "[PlaygroundContentArea] Failed to restore preview:",
-            error
-          );
-        });
+        // buildPreview(snapshot).catch((error) => {
+        //   console.error(
+        //     "[PlaygroundContentArea] Failed to restore preview:",
+        //     error
+        //   );
+        // });
       } else if (attempts >= maxAttempts) {
         // Give up after max attempts
         hasCheckedRestoreRef.current = true;
@@ -187,7 +186,7 @@ export function PlaygroundContentArea({
             hasCode,
             needsRestore,
             snapshotSize: snapshot.size,
-          }
+          },
         );
       } else if (!hasCode) {
         // Filesystem not ready yet, check again
@@ -197,53 +196,48 @@ export function PlaygroundContentArea({
         hasCheckedRestoreRef.current = true;
       }
     };
-    
+
     // Start checking after initial delay
     const timeoutId = setTimeout(checkAndRestore, 200);
-    
+
     return () => clearTimeout(timeoutId);
-  }, [buildPreview, getFilesystemSnapshot]); // Only run once on mount
-  
+  }, [getFilesystemSnapshot]); // Only run once on mount
+
   useEffect(() => {
     // Check for desktop view switch
     const switchedToPreviewDesktop =
       !isMobile &&
       activeView === "preview" &&
       prevViewRef.current !== "preview";
-    
+
     // Check for mobile view switch
     const switchedToPreviewMobile =
       isMobile &&
       mobileView === "preview" &&
       prevMobileViewRef.current !== "preview";
-    
-    const switchedToPreview = switchedToPreviewDesktop || switchedToPreviewMobile;
-    
+
+    const switchedToPreview =
+      switchedToPreviewDesktop || switchedToPreviewMobile;
+
     if (switchedToPreview) {
       const snapshot = getFilesystemSnapshot();
       const needsRebuild =
         !previewUrl || // No preview URL
         (status === "idle" && snapshot.size > 0); // Preview not loaded but code exists
-      
+
       if (needsRebuild && snapshot.size > 0) {
         console.log(
-          "[PlaygroundContentArea] Switching to preview - rebuilding preview",
-          {
-            isMobile,
-            hasPreviewUrl: !!previewUrl,
-            status,
-            filesCount: snapshot.size,
-          }
+          "[PlaygroundContentArea] Skipping WebContainer rebuild on preview switch (backend deployment mode)",
         );
-        buildPreview(snapshot).catch((error) => {
-          console.error(
-            "[PlaygroundContentArea] Failed to rebuild preview:",
-            error
-          );
-        });
+        // buildPreview(snapshot).catch((error) => {
+        //   console.error(
+        //     "[PlaygroundContentArea] Failed to rebuild preview:",
+        //     error
+        //   );
+        // });
       }
     }
-    
+
     prevViewRef.current = activeView;
     prevMobileViewRef.current = mobileView;
   }, [
@@ -252,7 +246,6 @@ export function PlaygroundContentArea({
     isMobile,
     previewUrl,
     status,
-    buildPreview,
     getFilesystemSnapshot,
   ]);
 
@@ -299,11 +292,22 @@ export function PlaygroundContentArea({
     view,
   ]);
 
+  // Desktop:
+  // - Preview: transparent container (the page-level auth-surface gradient
+  //   shows through), with the iframe floating on top as its own white panel.
+  // - Code: full-bleed white so Monaco and the file tree remain readable
+  //   against the surrounding gradient.
+  const isCodeView = activeView === "code";
+
   return (
     <div
       className={cn(
-        "h-full flex flex-col",
-        isMobile ? "bg-white" : "bg-white rounded-2xl border border-[#E3ECF5]"
+        "h-full flex flex-col overflow-hidden",
+        isMobile
+          ? "bg-transparent"
+          : isCodeView
+            ? "bg-white border-t border-[var(--n0-border-primary)]"
+            : "bg-transparent",
       )}
     >
       {activeView === "preview" ? (
@@ -313,7 +317,7 @@ export function PlaygroundContentArea({
           <div
             className={cn(
               "flex-1 overflow-hidden",
-              isMobile && "flex flex-col"
+              isMobile && "flex flex-col",
             )}
           >
             <PreviewArea
@@ -322,6 +326,7 @@ export function PlaygroundContentArea({
               error={error}
               isMobile={isMobile}
               deviceView={deviceView}
+              isVisualEditEnabled={isVisualEditEnabled}
             />
           </div>
         </>
@@ -338,6 +343,7 @@ interface PreviewAreaProps {
   error: string | null;
   isMobile?: boolean;
   deviceView: "desktop" | "tablet" | "mobile";
+  isVisualEditEnabled: boolean;
 }
 
 function PreviewArea({
@@ -346,19 +352,61 @@ function PreviewArea({
   error,
   isMobile,
   deviceView,
+  isVisualEditEnabled,
 }: PreviewAreaProps) {
-  const { buildPreview } = usePreviewStore();
   const { getFilesystemSnapshot } = useCodeStore();
   const { isStreaming } = usePlaygroundStore();
-  const [retryCount, setRetryCount] = useState(0);
+  const [selectedNodeId, setSelectedNodeIdState] = useState<string | null>(() =>
+    getSelectedNodeId(),
+  );
+  const [panelSide, setPanelSide] = useState<"left" | "right">("right");
+
+  useEffect(() => {
+    return onSelectedNodeChange((nodeId) => {
+      setSelectedNodeIdState(nodeId);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isVisualEditEnabled) return;
+    const interval = window.setInterval(() => {
+      const runtimeSelected = getSelectedNodeId();
+      setSelectedNodeIdState((prev) =>
+        prev === runtimeSelected ? prev : runtimeSelected,
+      );
+    }, 250);
+    return () => window.clearInterval(interval);
+  }, [isVisualEditEnabled]);
+
+  useEffect(() => {
+    if (!isVisualEditEnabled) {
+      setSelectedNodeIdState(null);
+      setVisualSelectedNodeId(null);
+    }
+  }, [isVisualEditEnabled]);
+
+  useEffect(() => {
+    const handleSide = (event: Event) => {
+      const custom = event as CustomEvent<{ side?: "left" | "right" }>;
+      const side = custom.detail?.side;
+      if (side === "left" || side === "right") {
+        setPanelSide(side);
+      }
+    };
+    window.addEventListener("n0:visual-panel-side", handleSide);
+    return () => window.removeEventListener("n0:visual-panel-side", handleSide);
+  }, []);
 
   const handleRetry = useCallback(() => {
     const snapshot = getFilesystemSnapshot();
     if (snapshot.size > 0) {
-      setRetryCount((prev) => prev + 1);
-      buildPreview(snapshot);
+      console.log(
+        "[PreviewArea] Retry requested; waiting for next backend deployed_url event",
+      );
+      // setRetryCount((prev) => prev + 1);
+      // buildPreview(snapshot);
     }
-  }, [buildPreview, getFilesystemSnapshot]);
+  }, [getFilesystemSnapshot]);
 
   // Only show BuildingPreviewModal while actively building (booting/installing/starting)
   // Once URL is ready, show the actual preview immediately, not the modal
@@ -366,14 +414,24 @@ function PreviewArea({
     status === "booting" || status === "installing" || status === "starting";
   const showLoadingModal = isLoading;
   const showErrorInModal = status === "error" && error;
+  const showNoUrlBuildingState = !url && !showErrorInModal;
+  const showFrameBackdrop =
+    Boolean(url) && status === "ready" && (isMobile || deviceView !== "desktop");
 
   return (
     <div className={cn("flex flex-col h-full", isMobile ? "" : "")}>
       {/* Preview Content */}
       <div
         className={cn(
-          "flex-1 flex items-center justify-center overflow-hidden bg-[#F8FAFC]",
-          isMobile ? "rounded-2xl mx-4 mb-4" : "rounded-2xl"
+          "flex-1 flex items-center justify-center overflow-hidden",
+          isMobile
+            ? "rounded-2xl mx-4 mb-4 bg-[var(--n0-bg-soft-2)]"
+            : // Desktop: iframe floats inside the warm cream container with
+              // top radius and visible margin on the sides/top. Bottom extends
+              // to the viewport edge (no bottom radius).
+              "rounded-t-2xl mx-3 mt-3 bg-white border border-[var(--n0-border-primary)] border-b-0",
+          (showNoUrlBuildingState || showFrameBackdrop) &&
+            "preview-building-surface-bg",
         )}
       >
         {showErrorInModal || showLoadingModal ? (
@@ -385,6 +443,35 @@ function PreviewArea({
           />
         ) : url && status === "ready" ? (
           <div className="w-full h-full overflow-hidden relative">
+            {isVisualEditEnabled && selectedNodeId ? (
+              <>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setSelectedNodeIdState(null);
+                    setVisualSelectedNodeId(null);
+                  }}
+                  className={cn(
+                    "absolute top-3 z-50 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#D6E1EE] bg-white text-[#6A6E72] shadow-sm hover:bg-[#F4F6F9]",
+                    panelSide === "right" ? "right-3" : "left-3",
+                  )}
+                  aria-label="Close visual editor panel"
+                  title="Close"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+                <div
+                  className={cn(
+                    "absolute top-3 bottom-3 z-40 w-[360px] max-w-[34vw] min-w-[300px]",
+                    panelSide === "right" ? "right-3" : "left-3",
+                  )}
+                >
+                  <VisualEditPanel />
+                </div>
+              </>
+            ) : null}
             {isMobile ? (
               // Mobile mode: Show tablet and mobile views with slide animation
               <div
@@ -398,7 +485,11 @@ function PreviewArea({
               >
                 {/* Tablet View */}
                 <div className="w-1/2 flex-shrink-0 h-full">
-                  <TabletFrame url={url} className="w-full h-full" />
+                  <TabletFrame
+                    url={url}
+                    className="w-full h-full"
+                    isVisualEditEnabled={isVisualEditEnabled}
+                  />
                 </div>
                 {/* Mobile View */}
                 <div className="w-1/2 flex-shrink-0 h-full">
@@ -406,6 +497,7 @@ function PreviewArea({
                     url={url}
                     className="w-full h-full border-0"
                     title="Mobile Preview"
+                    isVisualEditEnabled={isVisualEditEnabled}
                   />
                 </div>
               </div>
@@ -418,8 +510,8 @@ function PreviewArea({
                     deviceView === "desktop"
                       ? "translateX(0)"
                       : deviceView === "tablet"
-                      ? "translateX(-33.333%)"
-                      : "translateX(-66.666%)",
+                        ? "translateX(-33.333%)"
+                        : "translateX(-66.666%)",
                 }}
               >
                 {/* Desktop View */}
@@ -429,16 +521,25 @@ function PreviewArea({
                       url={url}
                       className="w-full h-full border-0"
                       title="Desktop Preview"
+                      isVisualEditEnabled={isVisualEditEnabled}
                     />
                   </div>
                 </div>
                 {/* Tablet View */}
                 <div className="w-1/3 flex-shrink-0 h-full">
-                  <TabletFrame url={url} className="w-full h-full" />
+                  <TabletFrame
+                    url={url}
+                    className="w-full h-full"
+                    isVisualEditEnabled={isVisualEditEnabled}
+                  />
                 </div>
                 {/* Mobile View */}
                 <div className="w-1/3 flex-shrink-0 h-full">
-                  <MobileFrame url={url} className="w-full h-full" />
+                  <MobileFrame
+                    url={url}
+                    className="w-full h-full"
+                    isVisualEditEnabled={isVisualEditEnabled}
+                  />
                 </div>
               </div>
             )}

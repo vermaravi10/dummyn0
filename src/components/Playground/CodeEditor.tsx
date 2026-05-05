@@ -4,8 +4,107 @@ import { useRef, useEffect, useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useCodeStore } from "@/stores/code-store";
 import { usePlaygroundStore } from "@/stores/playground-store";
-import { X, FileCode, Loader2, FileText } from "lucide-react";
+import { usePreviewStore } from "@/stores/preview-store";
+import { X, FileCode, Loader2, FileText, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { postCodeSaveBuild } from "@/lib/api/code-save-build";
+import { validateDirtyFilesWithMonaco } from "@/lib/monaco-validate";
+
+
+import {
+  createVisualEditSession,
+  getSelectedNodeId,
+  initializeVisualEdit,
+} from "@/ast/visual-edit";
+import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
+import { stripN0IdsFromCode } from "@/ast/strip-n0-ids";
+import { runReconciliationAfterEdit } from "@/ast-engine/reconciliation/reconciliationAdapter";
+import { notify } from "@/lib/notify";
+import { publishPreviewFromFilesystem } from "@/lib/preview-publish";
+
+// Shared Monaco light theme — VS Code Light+ inspired so TSX/JSX/CSS/JSON
+// render with the expected keyword / string / type color separation instead of
+// a flat near-black palette.
+const N0_MONACO_LIGHT_THEME = {
+  base: "vs" as const,
+  inherit: true,
+  rules: [
+    { token: "", foreground: "1F2328" },
+    { token: "comment", foreground: "6A737D", fontStyle: "italic" },
+    { token: "comment.doc", foreground: "6A737D", fontStyle: "italic" },
+    // Keywords / control flow
+    { token: "keyword", foreground: "AF00DB" },
+    { token: "keyword.operator", foreground: "1F2328" },
+    { token: "keyword.control", foreground: "AF00DB" },
+    { token: "keyword.flow", foreground: "AF00DB" },
+    // Values / literals
+    { token: "string", foreground: "A31515" },
+    { token: "string.escape", foreground: "EE0000" },
+    { token: "string.quoted", foreground: "A31515" },
+    { token: "string.template", foreground: "A31515" },
+    { token: "number", foreground: "098658" },
+    { token: "constant", foreground: "0070C1" },
+    { token: "constant.numeric", foreground: "098658" },
+    { token: "constant.language", foreground: "0000FF" },
+    { token: "regexp", foreground: "811F3F" },
+    // Identifiers
+    { token: "identifier", foreground: "001080" },
+    { token: "variable", foreground: "001080" },
+    { token: "variable.predefined", foreground: "4864AA" },
+    { token: "variable.parameter", foreground: "001080" },
+    { token: "type", foreground: "267F99" },
+    { token: "type.identifier", foreground: "267F99" },
+    { token: "class", foreground: "267F99" },
+    { token: "interface", foreground: "267F99" },
+    { token: "enum", foreground: "267F99" },
+    { token: "namespace", foreground: "267F99" },
+    { token: "function", foreground: "795E26" },
+    { token: "entity.name.function", foreground: "795E26" },
+    // Operators / delimiters
+    { token: "operator", foreground: "1F2328" },
+    { token: "delimiter", foreground: "1F2328" },
+    { token: "delimiter.bracket", foreground: "1F2328" },
+    { token: "delimiter.parenthesis", foreground: "1F2328" },
+    // HTML / JSX / XML
+    { token: "tag", foreground: "800000" },
+    { token: "tag.id", foreground: "267F99" },
+    { token: "metatag", foreground: "800000" },
+    { token: "attribute.name", foreground: "E50000" },
+    { token: "attribute.value", foreground: "0451A5" },
+    { token: "attribute.value.number", foreground: "098658" },
+    // CSS
+    { token: "attribute.name.css", foreground: "E50000" },
+    { token: "attribute.value.css", foreground: "0451A5" },
+    { token: "string.css", foreground: "A31515" },
+    { token: "keyword.css", foreground: "AF00DB" },
+    // JSON
+    { token: "string.key.json", foreground: "0451A5" },
+    { token: "string.value.json", foreground: "A31515" },
+  ],
+  colors: {
+    "editor.background": "#FFFFFF",
+    "editor.foreground": "#1F2328",
+    "editorLineNumber.foreground": "#9CA3AF",
+    "editorLineNumber.activeForeground": "#1F2328",
+    "editor.selectionBackground": "#ADD6FF",
+    "editor.selectionHighlightBackground": "#E3ECF580",
+    "editor.inactiveSelectionBackground": "#E5EBF1",
+    "editor.lineHighlightBackground": "#F7F9FF",
+    "editorCursor.foreground": "#1F2328",
+    "editorWhitespace.foreground": "#E3ECF5",
+    "editorIndentGuide.background": "#E3ECF5",
+    "editorIndentGuide.activeBackground": "#C0CAD6",
+    "editorBracketMatch.background": "#E3ECF5",
+    "editorBracketMatch.border": "#9CA3AF",
+    "editor.findMatchBackground": "#FFE4A0",
+    "editor.findMatchHighlightBackground": "#FFE4A080",
+    "editorWidget.background": "#FFFFFF",
+    "editorWidget.border": "#E3ECF5",
+    "editorHoverWidget.background": "#FFFFFF",
+    "editorHoverWidget.border": "#E3ECF5",
+    "editorGutter.background": "#FFFFFF",
+  },
+};
 
 // Dynamic import Monaco to avoid SSR issues
 const Editor = dynamic(
@@ -14,13 +113,13 @@ const Editor = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex items-center justify-center h-full bg-white">
-        <div className="flex flex-col items-center gap-3 text-[#192028]">
-          <div className="w-6 h-6 border-2 border-[#E3ECF5] border-t-[#192028] rounded-full animate-spin" />
+        <div className="flex flex-col items-center gap-3 text-[var(--n0-text-primary)]">
+          <div className="w-6 h-6 border-2 border-[var(--n0-border-primary)] border-t-[#192028] rounded-full animate-spin" />
           <span className="text-sm">Loading editor...</span>
         </div>
       </div>
     ),
-  }
+  },
 );
 
 interface CodeEditorProps {
@@ -103,16 +202,16 @@ function FileTab({
   return (
     <div
       className={cn(
-        "flex items-center gap-1.5 px-3 py-2 text-sm cursor-pointer border-r border-[#E3ECF5] transition-colors",
-        "hover:bg-[#F7F9FF]",
-        isActive ? "bg-[#E3ECF5]" : "bg-white ]"
+        "flex items-center gap-1.5 px-3 py-2 text-sm cursor-pointer border-r border-[var(--n0-border-primary)] transition-colors",
+        "hover:bg-[var(--n0-bg-soft)]",
+        isActive ? "bg-[#E3ECF5]" : "bg-white"
       )}
       onClick={onSelect}
     >
       {isStreaming ? (
-        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#192028]" />
+        <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--n0-text-primary)]" />
       ) : (
-        <FileCode className="w-3.5 h-3.5 text-[#6A6E72]" />
+        <FileCode className="w-3.5 h-3.5 text-[var(--n0-text-secondary)]" />
       )}
       <span className="truncate max-w-[200px]">{fileName}</span>
       {isStreaming && (
@@ -125,7 +224,7 @@ function FileTab({
         }}
         className="ml-1 p-0.5 rounded hover:bg-[#E3ECF5] opacity-60 hover:opacity-100 transition-opacity"
       >
-        <X className="w-3 h-3 text-[#6A6E72]" />
+        <X className="w-3 h-3 text-[var(--n0-text-secondary)]" />
       </button>
     </div>
   );
@@ -135,7 +234,7 @@ function FileTab({
 function useTypingEffect(
   targetContent: string,
   isStreaming: boolean,
-  enabled: boolean
+  enabled: boolean,
 ): string {
   const [displayedContent, setDisplayedContent] = useState("");
   const animationRef = useRef<number | null>(null);
@@ -162,23 +261,28 @@ function useTypingEffect(
 
       // If new content is longer, animate the new part
       if (newContent.length > previousContent.length) {
-        const addedContent = newContent.slice(previousContent.length);
         let currentIndex = previousContent.length;
-        const charsToAdd = addedContent.split("");
 
         const animate = () => {
           if (currentIndex < newContent.length) {
-            // Add characters in chunks for performance
-            const chunkSize = Math.max(1, Math.floor(charsToAdd.length / 20));
+            // Prefer line-wise reveal for IDE-like feel.
+            const remaining = newContent.slice(currentIndex);
+            let chunkSize = 2;
+            const newlineIndex = remaining.indexOf("\n");
+            if (newlineIndex >= 0 && newlineIndex <= 80) {
+              chunkSize = newlineIndex + 1;
+            } else if (remaining.length > 160) {
+              chunkSize = 6;
+            }
             const endIndex = Math.min(
               currentIndex + chunkSize,
-              newContent.length
+              newContent.length,
             );
             setDisplayedContent(newContent.slice(0, endIndex));
             currentIndex = endIndex;
 
             // Schedule next chunk
-            animationRef.current = window.setTimeout(animate, 15); // ~60fps
+            animationRef.current = window.setTimeout(animate, 18);
           } else {
             setDisplayedContent(newContent);
             lastContentRef.current = newContent;
@@ -214,14 +318,37 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     activeTab,
     closeTab,
     getNode,
+    handleFSWrite,
     streamingFiles,
     markStreamingComplete,
     currentlyTyping,
+
+    filesystem,
+    editorSaveBaseline,
+    hasDirtyVsBaseline,
+    getDirtyFilesForSave,
+    establishEditorSaveBaseline,
   } = useCodeStore();
-  const { isStreaming: isGlobalStreaming } = usePlaygroundStore();
+  const { isStreaming: isGlobalStreaming, projectId } = usePlaygroundStore();
+  const [saveValidationErrors, setSaveValidationErrors] = useState<string[]>(
+    [],
+  );
+  const [isSavingBuild, setIsSavingBuild] = useState(false);
 
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const readOnlyNotifyTsRef = useRef(0);
+
+  // TODO: Wire this to membership/plan entitlement when paid editor access is enabled.
+  const canEditFiles = false;
+
+  const notifyReadOnlyLocked = useCallback(() => {
+    const now = Date.now();
+    if (now - readOnlyNotifyTsRef.current < 1200) return;
+    readOnlyNotifyTsRef.current = now;
+    notify.warning("Read-only mode: upgrade membership to edit files.");
+  }, []);
 
   // Get active file node
   const activeFileNode = useMemo(() => {
@@ -240,6 +367,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     activeTab === currentlyTyping && streamingState
       ? !streamingState.isComplete
       : false;
+  const isEditorReadOnly = isStreaming || !canEditFiles;
 
   // Get content - prioritize streaming content
   // If file is currently typing, always use streaming content (even if empty initially)
@@ -257,11 +385,48 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     return activeFileNode.content || "";
   }, [activeFileNode, streamingState, activeTab, currentlyTyping]);
 
+  useEffect(() => {
+    if (!activeTab || !activeFileNode?.content) return;
+    const ext = activeTab.split(".").pop()?.toLowerCase();
+    const shouldParse =
+      ext === "tsx" || ext === "jsx" || ext === "ts" || ext === "js";
+    if (!shouldParse) return;
+    try {
+      const { ast } = runAstPipeline(activeFileNode.content);
+      const session = createVisualEditSession({
+        currentCode: activeFileNode.content,
+        currentAST: ast,
+        currentFilePath: activeTab,
+        selectedNodeId: getSelectedNodeId(),
+      });
+      initializeVisualEdit({
+        session,
+        handlers: {
+          setAST: () => undefined,
+          setCode: () => undefined,
+          updateEditor: (filePath, code) => {
+            const targetNode = getNode(filePath);
+            handleFSWrite(filePath, code, targetNode?.language, true);
+          },
+          updatePreview: () => undefined,
+        },
+      });
+    } catch (error) {
+      console.warn("[visual-edit] Failed to parse active file:", error);
+    }
+  }, [
+    activeTab,
+    activeFileNode?.content,
+    activeFileNode?.language,
+    handleFSWrite,
+    getNode,
+  ]);
+
   // Use typing effect for streaming files
   const displayedContent = useTypingEffect(
     fileContent,
     isStreaming,
-    isStreaming && activeTab !== null
+    isStreaming && activeTab !== null,
   );
 
   // Get language for Monaco
@@ -336,41 +501,10 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
       monaco.languages.typescript.javascriptDefaults.setEagerModelSync(true);
     }
 
-    // Apply custom light theme - matching platform light theme
+    // Apply custom light theme - VS Code Light+ inspired palette so
+    // generated files (TSX/JSX/CSS/JSON) have readable syntax coloring.
     if (monaco?.editor) {
-      monaco.editor.defineTheme("custom-light", {
-        base: "vs",
-        inherit: true,
-        rules: [
-          { token: "comment", foreground: "9CA3AF", fontStyle: "italic" },
-          { token: "keyword", foreground: "192028", fontStyle: "bold" },
-          { token: "string", foreground: "192028" },
-          { token: "number", foreground: "192028" },
-          { token: "type", foreground: "192028" },
-          { token: "class", foreground: "192028" },
-          { token: "function", foreground: "192028" },
-        ],
-        colors: {
-          "editor.background": "#FFFFFF",
-          "editor.foreground": "#192028",
-          "editorLineNumber.foreground": "#9CA3AF",
-          "editorLineNumber.activeForeground": "#192028",
-          "editor.selectionBackground": "#E3ECF5",
-          "editor.lineHighlightBackground": "#F7F9FF",
-          "editorCursor.foreground": "#192028",
-          "editorWhitespace.foreground": "#E3ECF5",
-          "editorIndentGuide.background": "#E3ECF5",
-          "editorIndentGuide.activeBackground": "#9CA3AF",
-          "editorBracketMatch.background": "#E3ECF5",
-          "editorBracketMatch.border": "#9CA3AF",
-          "editor.findMatchBackground": "#E3ECF5",
-          "editor.findMatchHighlightBackground": "#F7F9FF",
-          "editorWidget.background": "#FFFFFF",
-          "editorWidget.border": "#E3ECF5",
-          "editorHoverWidget.background": "#FFFFFF",
-          "editorHoverWidget.border": "#E3ECF5",
-        },
-      });
+      monaco.editor.defineTheme("custom-light", N0_MONACO_LIGHT_THEME);
       monaco.editor.setTheme("custom-light");
     }
   }, []);
@@ -436,14 +570,126 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     (path: string) => {
       closeTab(path);
     },
-    [closeTab]
+    [closeTab],
   );
+
+  const hasDirty = useMemo(
+    () => hasDirtyVsBaseline(),
+    [filesystem, editorSaveBaseline, hasDirtyVsBaseline],
+  );
+
+  const handleSaveBuild = useCallback(async () => {
+    if (!projectId || isSavingBuild || isGlobalStreaming) return;
+    const dirty = getDirtyFilesForSave();
+    if (dirty.length === 0) {
+      return;
+    }
+    const monaco = monacoRef.current;
+    if (!monaco) {
+      notify.error("Editor is not ready.");
+      return;
+    }
+
+    setSaveValidationErrors([]);
+    setIsSavingBuild(true);
+    try {
+      const validationErrors = await validateDirtyFilesWithMonaco(
+        monaco,
+        dirty,
+      );
+      if (validationErrors.length > 0) {
+        setSaveValidationErrors(validationErrors.map((e) => e.message));
+        notify.error("Fix syntax errors before saving.");
+        return;
+      }
+
+      const { url } = await postCodeSaveBuild({
+        project_id: projectId,
+        files: dirty,
+        commit_message: "Code Changes",
+      });
+      usePlaygroundStore.getState().setPreviewUrl(url);
+      usePreviewStore.getState().setPreviewUrl(url);
+      usePreviewStore.getState().setRawPreviewUrl(url);
+      usePreviewStore.getState().setStatus("ready");
+      usePreviewStore.getState().setError(null);
+      establishEditorSaveBaseline();
+      notify.success("Preview updated.");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Save failed";
+      notify.error(msg);
+    } finally {
+      setIsSavingBuild(false);
+    }
+  }, [
+    projectId,
+    isSavingBuild,
+    isGlobalStreaming,
+    getDirtyFilesForSave,
+    establishEditorSaveBaseline,
+  ]);
+
+  useEffect(() => {
+    const handleHeaderCommand = (event: Event) => {
+      const command = (event as CustomEvent<{ command?: string }>).detail
+        ?.command;
+      if (command === "save") {
+        void handleSaveBuild();
+        return;
+      }
+
+      const editor = editorRef.current;
+      if (!editor || (command !== "undo" && command !== "redo")) return;
+      editor.trigger("desktop-header", command, null);
+    };
+
+    window.addEventListener("n0:code-editor-command", handleHeaderCommand);
+    return () =>
+      window.removeEventListener("n0:code-editor-command", handleHeaderCommand);
+  }, [handleSaveBuild]);
+
+  const handleManualSave = useCallback(async () => {
+    if (!activeTab || !activeFileNode || !editorRef.current?.getValue) return;
+    try {
+      setIsSaving(true);
+      const content = String(editorRef.current.getValue());
+      const { ast } = runAstPipeline(content);
+
+      const reconciliation = await runReconciliationAfterEdit("manual", [
+        {
+          filePath: activeTab,
+          content,
+          ast,
+        },
+      ]);
+
+      const reconciledFile = reconciliation.updatedFiles.find(
+        (file) => file.filePath === activeTab,
+      );
+      const finalCode = reconciledFile?.code ?? content;
+      const sanitizedCode = stripN0IdsFromCode(activeTab, finalCode);
+
+      handleFSWrite(activeTab, sanitizedCode, activeFileNode.language, true);
+      await publishPreviewFromFilesystem({ commitMessage: "Manual Save" });
+
+      if (reconciliation.report.errors.length > 0) {
+        notify.error("Saved with reconciliation warnings");
+      } else {
+        notify.success("File saved and preview updated");
+      }
+    } catch (error) {
+      notify.error("Failed to save file");
+      console.error("[editor] manual save failed", error);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [activeTab, activeFileNode, handleFSWrite]);
 
   return (
     <div
       className={cn(
-        "flex rounded-r-2xl flex-col min-w-0",
-        isMobile ? "h-full" : "flex-1"
+        "flex flex-col min-w-0",
+        isMobile ? "h-full" : "flex-1",
       )}
     >
       {/* Tabs - Hidden on mobile */}
@@ -457,7 +703,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
               : openTabs || [];
 
           return tabsToShow.length > 0 ? (
-            <div className="flex rounded-r-2xl rounded-b-none bg-white border-b border-[#E3ECF5] overflow-x-auto">
+            <div className="flex bg-white border-b border-[var(--n0-border-primary)] overflow-x-auto">
               {tabsToShow.map((path) => {
                 // Only show streaming indicator for currently typing file
                 const tabStreaming =
@@ -485,20 +731,52 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
       <div
         className={cn(
           "relative flex flex-col bg-white",
-          isMobile
-            ? "h-full flex-1"
-            : "flex-1 min-h-0 p-2 m-2 border rounded-xl"
+          isMobile ? "h-full flex-1" : "flex-1 min-h-0",
         )}
       >
         {activeTab && activeFileNode ? (
           <>
             {/* File Path Header Bar */}
-            <div className="flex items-center gap-2 px-3 py-2 border-b  bg-white">
-              <FileText className="w-4 h-4 text-[#192028] flex-shrink-0" />
-              <span className="text-sm text-black font-mono truncate">
-                {activeTab}
-              </span>
+            <div className="flex items-center justify-between gap-2 px-3 py-2 border-b bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="w-4 h-4 text-[#192028] flex-shrink-0" />
+                <span className="text-sm text-black font-mono truncate">
+                  {activeTab}
+                </span>
+              </div>
+              {hasDirty && (
+                <button
+                  type="button"
+                  onClick={handleSaveBuild}
+                  disabled={
+                    isSavingBuild ||
+                    isGlobalStreaming ||
+                    isStreaming ||
+                    !projectId
+                  }
+                  className={cn(
+                    "inline-flex items-center gap-1.5 shrink-0 rounded-full border border-[#192028] bg-[#192028] px-3 py-1 text-xs font-medium text-white",
+                    "hover:bg-[#2d3748] disabled:opacity-50 disabled:pointer-events-none",
+                  )}
+                >
+                  {isSavingBuild ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Save className="h-3.5 w-3.5" />
+                  )}
+                  Save
+                </button>
+              )}
             </div>
+            {saveValidationErrors.length > 0 && (
+              <div className="px-3 py-2 border-b bg-[#FEF2F2] text-xs text-[#B91C1C] max-h-28 overflow-y-auto">
+                {saveValidationErrors.map((line, i) => (
+                  <div key={i} className="font-mono leading-relaxed">
+                    {line}
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="flex-1 min-h-0 bg-white">
               <Editor
                 key={`${activeTab}-${language}`} // Force re-mount when file or language changes
@@ -518,10 +796,10 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                     if (monaco.languages.typescript) {
                       // This ensures Monaco knows .tsx files should use TypeScript language service
                       monaco.languages.typescript.typescriptDefaults.setEagerModelSync(
-                        true
+                        true,
                       );
                       monaco.languages.typescript.javascriptDefaults.setEagerModelSync(
-                        true
+                        true,
                       );
                     }
                   }
@@ -548,7 +826,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                         allowSyntheticDefaultImports: true,
                         resolveJsonModule: true,
                         strict: false, // Set to false to allow more flexibility for generated code
-                      }
+                      },
                     );
 
                     // Configure JavaScript defaults - this applies to .js and .jsx files
@@ -569,7 +847,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                         allowSyntheticDefaultImports: true,
                         resolveJsonModule: true,
                         checkJs: false, // JavaScript files should NOT allow TypeScript features
-                      }
+                      },
                     );
 
                     // Set diagnostics options - disable semantic validation for generated code
@@ -579,7 +857,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                         noSemanticValidation: true, // Disable semantic validation to avoid false errors
                         noSyntaxValidation: false, // Keep syntax validation
                         noSuggestionDiagnostics: true, // Disable suggestion diagnostics
-                      }
+                      },
                     );
 
                     monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions(
@@ -587,61 +865,24 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                         noSemanticValidation: true, // Disable semantic validation
                         noSyntaxValidation: false, // Keep syntax validation
                         noSuggestionDiagnostics: true, // Disable suggestion diagnostics
-                      }
+                      },
                     );
 
                     // IMPORTANT: Set file associations to ensure .tsx files use TypeScript language service
                     // This ensures Monaco knows .tsx files are TypeScript, not JavaScript
                     monaco.languages.typescript.typescriptDefaults.setEagerModelSync(
-                      true
+                      true,
                     );
                     monaco.languages.typescript.javascriptDefaults.setEagerModelSync(
-                      true
+                      true,
                     );
                   }
 
-                  // Define light theme before mount - matching platform light theme
-                  monaco.editor.defineTheme("custom-light", {
-                    base: "vs",
-                    inherit: true,
-                    rules: [
-                      {
-                        token: "comment",
-                        foreground: "9CA3AF",
-                        fontStyle: "italic",
-                      },
-                      {
-                        token: "keyword",
-                        foreground: "192028",
-                        fontStyle: "bold",
-                      },
-                      { token: "string", foreground: "192028" },
-                      { token: "number", foreground: "192028" },
-                      { token: "type", foreground: "192028" },
-                      { token: "class", foreground: "192028" },
-                      { token: "function", foreground: "192028" },
-                    ],
-                    colors: {
-                      "editor.background": "#FFFFFF",
-                      "editor.foreground": "#192028",
-                      "editorLineNumber.foreground": "#9CA3AF",
-                      "editorLineNumber.activeForeground": "#192028",
-                      "editor.selectionBackground": "#E3ECF5",
-                      "editor.lineHighlightBackground": "#F7F9FF",
-                      "editorCursor.foreground": "#192028",
-                      "editorWhitespace.foreground": "#E3ECF5",
-                      "editorIndentGuide.background": "#E3ECF5",
-                      "editorIndentGuide.activeBackground": "#9CA3AF",
-                      "editorBracketMatch.background": "#E3ECF5",
-                      "editorBracketMatch.border": "#9CA3AF",
-                      "editor.findMatchBackground": "#E3ECF5",
-                      "editor.findMatchHighlightBackground": "#F7F9FF",
-                      "editorWidget.background": "#FFFFFF",
-                      "editorWidget.border": "#E3ECF5",
-                      "editorHoverWidget.background": "#FFFFFF",
-                      "editorHoverWidget.border": "#E3ECF5",
-                    },
-                  });
+                  // Define light theme before mount - VS Light+ inspired palette.
+                  monaco.editor.defineTheme(
+                    "custom-light",
+                    N0_MONACO_LIGHT_THEME,
+                  );
                 }}
                 onMount={(editor, monaco) => {
                   handleEditorMount(editor, monaco);
@@ -675,14 +916,14 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                           const content = model.getValue();
                           // Create new URI with correct extension
                           const newUri = monaco.Uri.parse(
-                            `file:///${activeTab.replace(/^\/+/, "")}`
+                            `file:///${activeTab.replace(/^\/+/, "")}`,
                           );
                           // Dispose old model and create new one with correct language
                           model.dispose();
                           const newModel = monaco.editor.createModel(
                             content,
                             "typescript",
-                            newUri
+                            newUri,
                           );
                           editor.setModel(newModel);
                         }
@@ -695,14 +936,45 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                       monaco.editor.setModelLanguage(model, "javascript");
                     }
                   }
+
+                  // Show lock feedback when users try to interact with a read-only editor.
+                  const disposeFns: Array<{ dispose: () => void }> = [];
+                  disposeFns.push(
+                    editor.onMouseDown(() => {
+                      if (!canEditFiles) {
+                        notifyReadOnlyLocked();
+                      }
+                    }),
+                  );
+                  disposeFns.push(
+                    editor.onKeyDown((event: any) => {
+                      if (!canEditFiles && !event.ctrlKey && !event.metaKey) {
+                        notifyReadOnlyLocked();
+                      }
+                    }),
+                  );
+                  if (typeof editor.onDidAttemptReadOnlyEdit === "function") {
+                    disposeFns.push(
+                      editor.onDidAttemptReadOnlyEdit(() => {
+                        if (!canEditFiles) {
+                          notifyReadOnlyLocked();
+                        }
+                      }),
+                    );
+                  }
+                  editor.onDidDispose(() => {
+                    disposeFns.forEach((entry) => entry.dispose());
+                  });
                 }}
                 onChange={(value) => {
-                  // Allow editing - update file content when user edits
-                  // Note: This is optional - we can make it read-only if needed
-                  // For now, allow editing but it won't sync back to backend
+                  if (!activeTab || isEditorReadOnly) return;
+                  const node = getNode(activeTab);
+                  const next = value ?? "";
+                  if (next === (node?.content ?? "")) return;
+                  handleFSWrite(activeTab, next, node?.language, true);
                 }}
                 options={{
-                  readOnly: isStreaming, // Read-only during streaming
+                  readOnly: isEditorReadOnly,
                   minimap: { enabled: false },
                   fontSize: 14,
                   lineNumbers: "on",
@@ -717,18 +989,18 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                     verticalScrollbarSize: 10,
                     horizontalScrollbarSize: 10,
                   },
-                  cursorBlinking: isStreaming ? "smooth" : "blink",
+                  cursorBlinking: isEditorReadOnly ? "smooth" : "blink",
                   cursorStyle: "line",
                 }}
               />
             </div>
           </>
         ) : (
-          <div className="flex items-center justify-center h-full text-[#192028] opacity-70 bg-[#F8FAFC]">
+          <div className="flex items-center justify-center h-full text-[var(--n0-text-primary)] opacity-70 bg-[var(--n0-bg-soft-2)]">
             <div className="text-center">
-              <FileCode className="w-12 h-12 mx-auto mb-4 opacity-40 text-[#9CA3AF]" />
-              <p className="text-sm text-[#192028]">No file selected</p>
-              <p className="text-xs mt-2 text-[#9CA3AF]">
+              <FileCode className="w-12 h-12 mx-auto mb-4 opacity-40 text-[var(--n0-text-muted)]" />
+              <p className="text-sm text-[var(--n0-text-primary)]">No file selected</p>
+              <p className="text-xs mt-2 text-[var(--n0-text-muted)]">
                 Select a file from the explorer to view its contents
               </p>
             </div>
@@ -738,3 +1010,4 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     </div>
   );
 }
+

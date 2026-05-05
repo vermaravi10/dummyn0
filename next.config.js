@@ -4,6 +4,7 @@ const nextConfig = {
   basePath: "",
   images: {
     unoptimized: true,
+    domains: ["d2u9qg0nfr.cloudfront.net"],
   },
 
   async headers() {
@@ -12,12 +13,16 @@ const nextConfig = {
         source: "/:path*",
         headers: [
           {
-            key: "Cross-Origin-Opener-Policy",
-            value: "same-origin",
+            key: "Access-Control-Allow-Origin",
+            value: "*",
           },
           {
-            key: "Cross-Origin-Embedder-Policy",
-            value: "require-corp",
+            key: "Access-Control-Allow-Methods",
+            value: "GET, POST, PUT, DELETE, OPTIONS",
+          },
+          {
+            key: "Access-Control-Allow-Headers",
+            value: "*",
           },
         ],
       },
