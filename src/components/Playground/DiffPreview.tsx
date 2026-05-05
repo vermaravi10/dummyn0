@@ -162,6 +162,7 @@ export function DiffPreview({
           onMount={handleDiffMount}
         />
       ) : (
+        <div className="buildPreview">
         <Editor
           height="300px"
           theme="fileGreenTheme"
@@ -183,6 +184,7 @@ export function DiffPreview({
           }}
           onMount={handleNewContentMount}
         />
+        </div>
       )}
       <style jsx global>{`
         .timeline-static-diff-removed {

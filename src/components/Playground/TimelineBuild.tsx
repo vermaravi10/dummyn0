@@ -27,29 +27,6 @@ function getFileName(path: string) {
   return normalized.split("/").pop() || path;
 }
 
-const STATIC_PREVIEW_FLOW: "changed" | "new" = "changed";
-
-const STATIC_CHANGED_OLD_CONTENT = `  { to: "/", label: "Home" },
-  { to: "/about", label: "About" },
-  { to: "/products", label: "Equipment" },
-  { to: "/contact", label: "Contact" },`;
-
-const STATIC_CHANGED_NEW_CONTENT = `  { to: "/", label: "Home" },
-  { to: "/about", label: "About" },
-  { to: "/products", label: "Shop" },
-  { to: "/contact", label: "Contact" },`;
-
-const STATIC_NEW_FILE_CONTENT = `import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import "./index.css";
-import App from "./App";
-
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);`;
-
 export function TimelineBuild({
   selection,
   showHeader = false,
@@ -112,12 +89,6 @@ export function TimelineBuild({
     }
   };
 
-  const oldContent =
-    STATIC_PREVIEW_FLOW === "new" ? "" : STATIC_CHANGED_OLD_CONTENT;
-  const newContent =
-    STATIC_PREVIEW_FLOW === "new"
-      ? STATIC_NEW_FILE_CONTENT
-      : STATIC_CHANGED_NEW_CONTENT;
 
   return (
     <div className="p-3 md:p-4 space-y-3 sticky top-0">
@@ -210,8 +181,8 @@ export function TimelineBuild({
                   </div>
                   <div className="border-t border-[var(--n0-border-primary)]">
                     <DiffPreview
-                      oldContent={oldContent}
-                      newContent={newContent}
+                      oldContent={""}
+                      newContent={file.content}
                       language="typescript"
                     />
                   </div>
