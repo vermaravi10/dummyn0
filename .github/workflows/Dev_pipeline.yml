@@ -2,12 +2,17 @@ name: n0-ui (dev) - Manual Deploy
 
 on:
   workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Image tag to deploy from ECR
+        required: true
+        default: latest
 
 jobs:
   deploy:
-    # HARD ENFORCEMENT: Only allow runs when the selected ref is the deploy branch
-    if: ${{ github.ref == 'refs/heads/deploy' }}
-    runs-on: [self-hosted, linux, deploy]
+    # HARD ENFORCEMENT: Only allow runs when the selected ref is the develop branch
+    if: ${{ github.ref == 'refs/heads/develop' }}
+    runs-on: [self-hosted, linux]
     permissions:
       id-token: write
       contents: read
@@ -17,10 +22,8 @@ jobs:
       EKS_CLUSTER: N0-Dev-eks
       NAMESPACE: dev
 
-      SERVICE_DIR: .
       MANIFEST_FILE: k8s/deployment-alpha.yaml
 
-      ECR_REPO: n0/ui
       AWS_ROLE_ARN: arn:aws:iam::378855385062:role/GitHubActionsEKSRole
 
     steps:
@@ -48,42 +51,11 @@ jobs:
             echo "kubectl $(kubectl version --client --short 2>/dev/null || kubectl version --client) already installed"
           fi
 
-          # docker
-          if ! command -v docker &>/dev/null; then
-            echo "::error::docker is not installed on this runner. Install Docker Engine before using this workflow."
-            exit 1
-          else
-            echo "docker $(docker --version) already installed"
-          fi
-
-      - name: Set image tag to latest commit SHA
+      - name: Set image tag for deployment
         shell: bash
         run: |
-          echo "IMAGE_TAG=${GITHUB_SHA}" >> $GITHUB_ENV
           echo "ACCOUNT_ID=378855385062" >> $GITHUB_ENV
-
-      - name: Login to Amazon ECR
-        shell: bash
-        run: |
-          aws ecr get-login-password --region $AWS_REGION \
-            | docker login --username AWS --password-stdin \
-              378855385062.dkr.ecr.${AWS_REGION}.amazonaws.com
-
-      - name: Build and push image tagged with commit SHA
-        shell: bash
-        run: |
-          IMAGE_URI=${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}:${IMAGE_TAG}
-          docker build --platform linux/arm64 \
-            --build-arg NEXT_PUBLIC_API_BASE_URL=https://uiapi-alpha.n0.dev \
-            --build-arg NEXT_PUBLIC_AUTH_API_BASE_URL=https://uiapi-alpha.n0.dev/auth \
-            --build-arg NEXT_PUBLIC_PROJECTS_API_BASE_URL=https://uiapi-alpha.n0.dev/projects \
-            --build-arg NEXT_PUBLIC_WORKSPACE_API_BASE_URL=https://uiapi-alpha.n0.dev/access \
-            --build-arg NEXT_PUBLIC_SITE_URL=https://ui-alpha.n0.dev/ \
-            --build-arg NEXT_PUBLIC_SSE_ENDPOINT=https://uiapi-alpha.n0.dev/ai/generate \
-            --build-arg NEXT_PUBLIC_CONSOLE_ENABLED=true \
-            --build-arg NEXT_PUBLIC_CONSOLE_LEVEL=log \
-            -t "$IMAGE_URI" --push "$SERVICE_DIR"
-          echo "IMAGE_URI=$IMAGE_URI" >> $GITHUB_ENV
+          echo "IMAGE_TAG=${{ github.event.inputs.image_tag }}" >> $GITHUB_ENV
 
       - name: Configure kubectl for EKS
         shell: bash
