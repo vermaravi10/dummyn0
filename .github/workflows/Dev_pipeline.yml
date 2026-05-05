@@ -71,7 +71,7 @@ jobs:
         shell: bash
         run: | 
           IMAGE_URI=$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$GITHUB_SHA
-          docker build \
+           docker buildx build --no-cache -f Dockerfile  \
             --build-arg NEXT_PUBLIC_API_BASE_URL=https://uiapi-alpha.n0.dev \
             --build-arg NEXT_PUBLIC_AUTH_API_BASE_URL=https://uiapi-alpha.n0.dev/auth \
             --build-arg NEXT_PUBLIC_PROJECTS_API_BASE_URL=https://uiapi-alpha.n0.dev/projects \
@@ -80,8 +80,7 @@ jobs:
             --build-arg NEXT_PUBLIC_SSE_ENDPOINT=https://uiapi-alpha.n0.dev/ai/generate \
             --build-arg NEXT_PUBLIC_CONSOLE_ENABLED=true \
             --build-arg NEXT_PUBLIC_CONSOLE_LEVEL=log \
-            -t $IMAGE_URI $SERVICE_DIR
-          docker push $IMAGE_URI
+            -t "$IMAGE_URI" --push "$SERVICE_DIR"  --provenance=false --sbom=false 
           echo "Pushed image: $IMAGE_URI"
 
       - name: Configure kubectl for EKS
