@@ -5,8 +5,8 @@ on:
 
 jobs:
   deploy:
-    # HARD ENFORCEMENT: Only allow runs when the selected ref is the deploy branch
-    if: ${{ github.ref == 'refs/heads/deploy' }}
+    # HARD ENFORCEMENT: Only allow runs when the selected ref is the develop branch
+    if: ${{ github.ref == 'refs/heads/develop' }}
     runs-on: [self-hosted, linux, deploy]
     permissions:
       id-token: write
