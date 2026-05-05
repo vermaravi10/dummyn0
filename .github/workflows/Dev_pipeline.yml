@@ -69,9 +69,9 @@ jobs:
 
       - name: Build and push Docker image (native arm64)
         shell: bash
-        run: |
+        run: | 
           IMAGE_URI=$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$GITHUB_SHA
-          docker build \
+          docker build --provenance=false \
             --build-arg NEXT_PUBLIC_API_BASE_URL=https://uiapi-alpha.n0.dev \
             --build-arg NEXT_PUBLIC_AUTH_API_BASE_URL=https://uiapi-alpha.n0.dev/auth \
             --build-arg NEXT_PUBLIC_PROJECTS_API_BASE_URL=https://uiapi-alpha.n0.dev/projects \
