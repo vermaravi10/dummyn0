@@ -7,39 +7,48 @@ import {
   TimelineBuildSelection,
   usePlaygroundStore,
 } from "@/stores/playground-store";
-import { DiffEditor, Editor } from "@monaco-editor/react";
 import {
   ChevronsUpDown,
   Copy,
-  Eye,
   FileText,
   MessageCircleCode,
-  MessageSquare,
   PanelRightClose,
 } from "lucide-react";
 import { useMemo } from "react";
+import { DiffPreview } from "./DiffPreview";
 
 interface TimelineBuildProps {
   selection: TimelineBuildSelection;
   showHeader?: boolean;
 }
 
-// function getLanguage(path: string) {
-//   const ext = path.split(".").pop()?.toLowerCase();
-//   if (!ext) return "text";
-//   if (["ts", "tsx"].includes(ext)) return "typescript";
-//   if (["js", "jsx"].includes(ext)) return "javascript";
-//   if (ext === "json") return "json";
-//   if (["css", "scss"].includes(ext)) return "css";
-//   if (ext === "html") return "html";
-//   if (ext === "md") return "markdown";
-//   return "text";
-// }
-
 function getFileName(path: string) {
   const normalized = path.replace(/\\/g, "/");
   return normalized.split("/").pop() || path;
 }
+
+const STATIC_PREVIEW_FLOW: "changed" | "new" = "changed";
+
+const STATIC_CHANGED_OLD_CONTENT = `  { to: "/", label: "Home" },
+  { to: "/about", label: "About" },
+  { to: "/products", label: "Equipment" },
+  { to: "/contact", label: "Contact" },`;
+
+const STATIC_CHANGED_NEW_CONTENT = `  { to: "/", label: "Home" },
+  { to: "/about", label: "About" },
+  { to: "/products", label: "Shop" },
+  { to: "/contact", label: "Contact" },`;
+
+const STATIC_NEW_FILE_CONTENT = `import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "./index.css";
+import App from "./App";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>
+);`;
 
 export function TimelineBuild({
   selection,
@@ -103,41 +112,12 @@ export function TimelineBuild({
     }
   };
 
-  const handleTheme = (editor: any, monaco: any) => {
-    monaco.editor.defineTheme("fileGreenTheme", {
-      base: "vs",
-      inherit: true,
-      rules: [],
-      colors: {
-        "editor.background": "#D0F0DA",
-        // "editor.foreground": "#1B2A1E",
-        // "editorLineNumber.foreground": "#9CA3AF",
-
-        "diffEditor.insertedTextBackground": "#D0F0DA",
-        "diffEditor.insertedLineBackground": "#D0F0DA",
-
-        "diffEditor.removedTextBackground": "#fee2e2",
-        "diffEditor.removedLineBackground": "#fee2e2",
-        
-        // "editorGutter.addedBackground": "#22c55e",
-        // "editorGutter.deletedBackground": "#ef4444",
-        "editor.selectionBackground": "##D0F0DA",
-
-        "editorGutter.background": "#f5f1eb",
-        "editor.lineHighlightBackground": "#dad8d8",
-
-        "editorLineNumber.foreground": "#6B7280",
-        "editorLineNumber.activeForeground": "#24292E",
-      },
-    });
-    
-
-    monaco.editor.setTheme("fileGreenTheme");
-  };
-  
-
-  // const [oldCode, setOldCode] = useState(originalCode);
-  // const [newCode, setNewCode] = useState(modifiedCode);
+  const oldContent =
+    STATIC_PREVIEW_FLOW === "new" ? "" : STATIC_CHANGED_OLD_CONTENT;
+  const newContent =
+    STATIC_PREVIEW_FLOW === "new"
+      ? STATIC_NEW_FILE_CONTENT
+      : STATIC_CHANGED_NEW_CONTENT;
 
   return (
     <div className="p-3 md:p-4 space-y-3 sticky top-0">
@@ -229,63 +209,10 @@ export function TimelineBuild({
                     </button>
                   </div>
                   <div className="border-t border-[var(--n0-border-primary)]">
-                  {/* <DiffEditor
-                      height="250px"
-                      theme="fileGreenTheme"
-                      modified={file.content?.trimStart() || "// No content available"}
-                      original={""}
+                    <DiffPreview
+                      oldContent={oldContent}
+                      newContent={newContent}
                       language="typescript"
-                      onMount={handleTheme}
-                      options={{
-                        readOnly: true,
-                        minimap: { enabled: false },
-                        fontSize: 14,
-                        renderLineHighlight: "gutter",
-                        renderSideBySide: false,
-                        renderIndicators: false,
-                        renderOverviewRuler: false,
-
-                        glyphMargin: false,
-                        folding: false,
-                        
-                        lineNumbers: "on",
-                        lineNumbersMinChars: 2,
-
-                        wordWrap: "on",
-                        scrollBeyondLastLine: false,
-
-                        ignoreTrimWhitespace: false,
-
-                        hideUnchangedRegions: {
-                          enabled: true,
-                          contextLineCount: 0,
-                        },
-                        scrollbar: {
-                          alwaysConsumeMouseWheel: false,
-                        },
-                        
-                      }}
-                    /> */}
-                    <Editor
-                      height="300px"
-                      theme="fileGreenTheme"
-                      defaultLanguage="typescript"
-                      value={file.content || "// No content available"}
-                      options={{
-                        readOnly: true,
-                        minimap: { enabled: false },
-                        fontSize: 14,
-                        lineNumbers: "on",
-                        lineNumbersMinChars: 3,
-                        lineDecorationsWidth: 0,
-                        renderLineHighlight: "gutter", 
-                        wordWrap: "on",
-                        scrollBeyondLastLine: false,
-                        scrollbar: {
-                          alwaysConsumeMouseWheel: false,
-                        },
-                      }}
-                      onMount={handleTheme}
                     />
                   </div>
                 </div>
