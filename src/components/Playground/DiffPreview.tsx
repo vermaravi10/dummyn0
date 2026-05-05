@@ -80,7 +80,7 @@ export function DiffPreview({
       inherit: true,
       rules: [],
       colors: {
-        "editor.background": "#f8f8f8",
+        "editor.background": "#f6f5f4",
         "editor.foreground": "#24292E",
         "editorGutter.background": "#FFFFFF",
         "editor.lineHighlightBackground": "#FFFFFF00",
