@@ -39,10 +39,17 @@ jobs:
           # kubectl
           if ! command -v kubectl &>/dev/null; then
             echo "kubectl not found, installing..."
+            mkdir -p "$HOME/.local/bin"
+            ARCH=$(uname -m)
+            case "$ARCH" in
+              x86_64) KUBECTL_ARCH=amd64 ;;
+              aarch64|arm64) KUBECTL_ARCH=arm64 ;;
+              *) echo "::error::Unsupported architecture: $ARCH"; exit 1 ;;
+            esac
             KUBECTL_VERSION=$(curl -Ls https://dl.k8s.io/release/stable.txt)
-            curl -LO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
-            chmod +x kubectl
-            sudo mv kubectl /usr/local/bin/kubectl
+            curl -Lo "$HOME/.local/bin/kubectl" "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${KUBECTL_ARCH}/kubectl"
+            chmod +x "$HOME/.local/bin/kubectl"
+            echo "$HOME/.local/bin" >> $GITHUB_PATH
             echo "kubectl $(kubectl version --client --short 2>/dev/null || kubectl version --client) installed"
           else
             echo "kubectl $(kubectl version --client --short 2>/dev/null || kubectl version --client) already installed"
