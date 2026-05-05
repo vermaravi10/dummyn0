@@ -50,6 +50,7 @@ jobs:
             chmod +x "$HOME/.local/bin/kubectl"
             echo "$HOME/.local/bin" >> $GITHUB_PATH
           fi
+          export PATH="$HOME/.local/bin:$PATH"
           kubectl version --client --short
 
       - name: Set image tag and validate docker
@@ -86,7 +87,9 @@ jobs:
       - name: Configure kubectl for EKS
         shell: bash
         run: |
+          export PATH="$HOME/.local/bin:$PATH"
           aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER
+          echo "Kubeconfig updated for cluster: $EKS_CLUSTER"
 
       - name: Patch manifest with commit SHA
         shell: bash
@@ -98,9 +101,12 @@ jobs:
       - name: Apply manifest
         shell: bash
         run: |
+          export PATH="$HOME/.local/bin:$PATH"
           kubectl -n $NAMESPACE apply -f "$MANIFEST_FILE"
+          echo "Manifest applied to namespace: $NAMESPACE"
 
       - name: Rollout status
         shell: bash
         run: |
+          export PATH="$HOME/.local/bin:$PATH"
           kubectl -n $NAMESPACE rollout status deployment/n0-ui --timeout=120s
