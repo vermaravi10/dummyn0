@@ -89,7 +89,6 @@ export function TimelineBuild({
     }
   };
 
-
   return (
     <div className="p-3 md:p-4 space-y-3 sticky top-0">
       {showHeader ? (
@@ -181,7 +180,7 @@ export function TimelineBuild({
                   </div>
                   <div className="border-t border-[var(--n0-border-primary)]">
                     <DiffPreview
-                      oldContent={""}
+                      oldContent={file.oldContent ?? ""}
                       newContent={file.content}
                       language="typescript"
                     />

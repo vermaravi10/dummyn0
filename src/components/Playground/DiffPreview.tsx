@@ -17,6 +17,7 @@ interface DiffPreviewProps {
   newContent: string;
   language?: string;
   startLine?: number;
+  height?: string;
 }
 
 function buildRows(
@@ -66,8 +67,10 @@ export function DiffPreview({
   newContent,
   language = "typescript",
   startLine = 1,
+  height,
 }: DiffPreviewProps) {
   const hasOldContent = oldContent.trim().length > 0;
+  const editorHeight = height ?? (hasOldContent ? "118px" : "300px");
   const rows = useMemo(
     () => buildRows(oldContent, newContent, startLine),
     [oldContent, newContent, startLine],
@@ -136,7 +139,7 @@ export function DiffPreview({
     <>
       {hasOldContent ? (
         <Editor
-          height="118px"
+          height={editorHeight}
           theme="staticDiffTheme"
           defaultLanguage={language}
           value={diffValue}
@@ -162,9 +165,9 @@ export function DiffPreview({
           onMount={handleDiffMount}
         />
       ) : (
-        <div className="buildPreview">
+        <div className="buildPreview h-full">
         <Editor
-          height="300px"
+          height={editorHeight}
           theme="fileGreenTheme"
           defaultLanguage={language}
           value={newContent}

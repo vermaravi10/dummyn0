@@ -62,6 +62,7 @@ export interface TimelineBuildFile {
   path: string;
   resolvedPath: string;
   content: string;
+  oldContent?: string;
 }
 
 export interface TimelineBuildSelection {
