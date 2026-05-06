@@ -3,7 +3,8 @@
 import { PasswordRequirementsMessage } from "@/components/Auth/PasswordRequirements";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
-import { getPasswordRequirements, validatePassword } from "@/lib/validation";
+import { getPasswordRequirements } from "@/lib/validation";
+import { passesPasswordExitGate } from "@/lib/password-strength";
 import { ArrowLeft, Check, OctagonAlert } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -229,7 +230,7 @@ function ResetPasswordClient() {
       hasError = true;
     }
     // Validate new password requirements
-    else if (!validatePassword(newPassword)) {
+    else if (!passesPasswordExitGate(newPassword)) {
       setNewPasswordError(true);
       setNewPasswordErrorMessage("");
       hasError = true;
@@ -370,26 +371,40 @@ function ResetPasswordClient() {
           />
 
           {/* Password Error Message - for empty password */}
-          {newPasswordError && newPasswordErrorMessage && (
-            <div
-              role="alert"
-              className="mt-1 flex items-center gap-1 text-[clamp(0.688rem,2.5vw,0.75rem)] leading-snug text-[var(--n0-text-danger)]"
-            >
-              <OctagonAlert
-                className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
-                strokeWidth={2}
-                aria-hidden
-              />
-              <span>{newPasswordErrorMessage}</span>
+          <div
+            className={`grid overflow-hidden transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              newPasswordError && newPasswordErrorMessage
+                ? "mt-1 grid-rows-[1fr] opacity-100 translate-y-0"
+                : "mt-0 grid-rows-[0fr] opacity-0 -translate-y-1 pointer-events-none"
+            }`}
+            aria-hidden={!(newPasswordError && newPasswordErrorMessage)}
+          >
+            <div className="overflow-hidden">
+              <div
+                role="alert"
+                className="flex items-center gap-1 text-[clamp(0.688rem,2.5vw,0.75rem)] leading-snug text-[var(--n0-text-danger)]"
+              >
+                <OctagonAlert
+                  className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
+                  strokeWidth={2}
+                  aria-hidden
+                />
+                <span
+                  key={newPasswordErrorMessage}
+                  className="auth-feedback-text-fade"
+                >
+                  {newPasswordErrorMessage}
+                </span>
+              </div>
             </div>
-          )}
+          </div>
 
           {/* Password Requirements */}
           <PasswordRequirementsMessage
             requirements={passwordRequirements}
             showRequirements={
               (newPasswordError && !newPasswordErrorMessage) ||
-              (newPassword?.length > 0 && !validatePassword(newPassword))
+              newPassword.length > 0
             }
             hasError={newPasswordError && !newPasswordErrorMessage}
             isEmpty={newPassword.length === 0}
@@ -415,32 +430,55 @@ function ResetPasswordClient() {
           />
 
           {/* Confirm Password Error */}
-          {confirmPasswordError && confirmPasswordErrorMessage && (
-            <div
-              role="alert"
-              className="mt-1 flex items-center gap-1 text-[clamp(0.688rem,2.5vw,0.75rem)] leading-snug text-[var(--n0-text-danger)]"
-            >
-              <OctagonAlert
-                className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
-                strokeWidth={2}
-                aria-hidden
-              />
-              <span>{confirmPasswordErrorMessage}</span>
+          <div
+            className={`grid overflow-hidden transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              confirmPasswordError && confirmPasswordErrorMessage
+                ? "mt-1 grid-rows-[1fr] opacity-100 translate-y-0"
+                : "mt-0 grid-rows-[0fr] opacity-0 -translate-y-1 pointer-events-none"
+            }`}
+            aria-hidden={!(confirmPasswordError && confirmPasswordErrorMessage)}
+          >
+            <div className="overflow-hidden">
+              <div
+                role="alert"
+                className="flex items-center gap-1 text-[clamp(0.688rem,2.5vw,0.75rem)] leading-snug text-[var(--n0-text-danger)]"
+              >
+                <OctagonAlert
+                  className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
+                  strokeWidth={2}
+                  aria-hidden
+                />
+                <span
+                  key={confirmPasswordErrorMessage}
+                  className="auth-feedback-text-fade"
+                >
+                  {confirmPasswordErrorMessage}
+                </span>
+              </div>
             </div>
-          )}
-          {showInlineMismatch && (
-            <div
-              role="alert"
-              className="mt-1 flex items-center gap-1 text-[clamp(0.688rem,2.5vw,0.75rem)] leading-snug text-[var(--n0-text-danger)]"
-            >
-              <OctagonAlert
-                className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
-                strokeWidth={2}
-                aria-hidden
-              />
-              <span>Password does not match</span>
+          </div>
+          <div
+            className={`grid overflow-hidden transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              showInlineMismatch
+                ? "mt-1 grid-rows-[1fr] opacity-100 translate-y-0"
+                : "mt-0 grid-rows-[0fr] opacity-0 -translate-y-1 pointer-events-none"
+            }`}
+            aria-hidden={!showInlineMismatch}
+          >
+            <div className="overflow-hidden">
+              <div
+                role="alert"
+                className="flex items-center gap-1 text-[clamp(0.688rem,2.5vw,0.75rem)] leading-snug text-[var(--n0-text-danger)]"
+              >
+                <OctagonAlert
+                  className="h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
+                  strokeWidth={2}
+                  aria-hidden
+                />
+                <span className="auth-feedback-text-fade">Password does not match</span>
+              </div>
             </div>
-          )}
+          </div>
         </div>
 
         {/* Reset Password Button */}
@@ -451,17 +489,30 @@ function ResetPasswordClient() {
             linkStatus !== "valid" ||
             !newPassword ||
             !confirmPassword ||
-            !passwordsMatch
+            !passwordsMatch ||
+            !passesPasswordExitGate(newPassword)
           }
           className="w-full"
         >
           {isSubmitting ? "Resetting..." : "Reset Password"}
         </Button>
-        {statusMessage ? (
-          <p className="text-center text-[clamp(0.813rem,3vw,0.875rem)] text-[var(--n0-text-danger)]">
-            {statusMessage}
-          </p>
-        ) : null}
+        <div
+          className={`grid overflow-hidden transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            statusMessage
+              ? "grid-rows-[1fr] opacity-100 translate-y-0"
+              : "grid-rows-[0fr] opacity-0 -translate-y-1 pointer-events-none"
+          }`}
+          aria-hidden={!statusMessage}
+        >
+          <div className="overflow-hidden">
+            <p
+              key={statusMessage}
+              className="auth-feedback-text-fade text-center text-[clamp(0.813rem,3vw,0.875rem)] text-[var(--n0-text-danger)]"
+            >
+              {statusMessage}
+            </p>
+          </div>
+        </div>
       </div>
     </ResetPasswordFlowShell>
   );

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Book,
@@ -27,7 +28,6 @@ import {
 import { api } from "@/lib/api";
 import { assetPath } from "@/lib/assetPath";
 import { cn } from "@/lib/utils";
-import { useProjectStore } from "@/stores/project.store";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 
 interface MobileProjectDrawerProps {
@@ -39,7 +39,17 @@ interface MobileProjectDrawerProps {
    * active entry in the "Recents" list.
    */
   currentProjectId?: string;
+  currentProjectName?: string | null;
   onSettingsClick?: () => void;
+  mode?: "mobile" | "desktop";
+  recentProjects?: WorkspaceProject[];
+  isLoadingRecentProjects?: boolean;
+  workspaceName?: string | null;
+  workspaceInitial?: string;
+  workspaceAvatarUrl?: string | null;
+  showWorkspaceSwitcher?: boolean;
+  allowHomeNavigation?: boolean;
+  onGoHome?: () => void;
 }
 
 type WorkspaceProject = {
@@ -78,7 +88,17 @@ export function MobileProjectDrawer({
   open,
   onOpenChange,
   currentProjectId,
+  currentProjectName,
   onSettingsClick,
+  mode = "mobile",
+  recentProjects,
+  isLoadingRecentProjects,
+  workspaceName,
+  workspaceInitial,
+  workspaceAvatarUrl,
+  showWorkspaceSwitcher = mode === "mobile",
+  allowHomeNavigation = mode === "mobile",
+  onGoHome,
 }: MobileProjectDrawerProps) {
   const router = useRouter();
 
@@ -89,9 +109,6 @@ export function MobileProjectDrawer({
   const workspaceHasHydrated = useWorkspaceStore((state) => state.hasHydrated);
   const setCurrentWorkspaceId = useWorkspaceStore(
     (state) => state.setCurrentWorkspaceId,
-  );
-  const setCurrentProjectId = useProjectStore(
-    (state) => state.setCurrentProjectId,
   );
 
   const currentWorkspace = useMemo(
@@ -106,11 +123,17 @@ export function MobileProjectDrawer({
   const [recentsExpanded, setRecentsExpanded] = useState(true);
   const [projectsExpanded, setProjectsExpanded] = useState(true);
   const [workspaceSwitcherOpen, setWorkspaceSwitcherOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Fetch recent projects whenever the drawer is open or the workspace
   // changes. We skip the fetch entirely while the drawer is closed so we
   // don't hit the API on every project render.
   useEffect(() => {
+    if (recentProjects) return;
     if (!open) return;
     if (!workspaceHasHydrated) return;
     if (!currentWorkspaceId) {
@@ -139,7 +162,7 @@ export function MobileProjectDrawer({
     return () => {
       isActive = false;
     };
-  }, [open, workspaceHasHydrated, currentWorkspaceId]);
+  }, [open, workspaceHasHydrated, currentWorkspaceId, recentProjects]);
 
   // Body scroll lock while open (mobile navigation drawer pattern).
   useEffect(() => {
@@ -166,20 +189,14 @@ export function MobileProjectDrawer({
   const handleNavigate = useCallback(
     (href: string) => {
       close();
+      if (href === "/") {
+        onGoHome?.();
+        router.replace(href);
+        return;
+      }
       router.push(href);
     },
-    [close, router],
-  );
-
-  const handleProjectClick = useCallback(
-    (projectId: string) => {
-      if (!projectId) return;
-      close();
-      if (projectId === currentProjectId) return;
-      setCurrentProjectId(projectId);
-      router.push(`/project/${projectId}`);
-    },
-    [close, currentProjectId, router, setCurrentProjectId],
+    [close, onGoHome, router],
   );
 
   const handleWorkspaceSelect = useCallback(
@@ -188,21 +205,48 @@ export function MobileProjectDrawer({
       if (!workspaceId || workspaceId === currentWorkspaceId) return;
       setCurrentWorkspaceId(workspaceId);
       close();
-      router.push("/");
+      router.replace("/");
     },
     [close, currentWorkspaceId, router, setCurrentWorkspaceId],
   );
 
-  const workspaceInitial = useMemo(() => {
-    const source = currentWorkspace?.name?.trim();
+  const resolvedWorkspaceName = workspaceName ?? currentWorkspace?.name ?? null;
+  const resolvedWorkspaceAvatarUrl =
+    workspaceAvatarUrl ?? currentWorkspace?.avatarUrl ?? null;
+  const resolvedWorkspaceInitial = useMemo(() => {
+    if (workspaceInitial && workspaceInitial.trim().length > 0) {
+      return workspaceInitial.trim().charAt(0).toUpperCase();
+    }
+    const source = resolvedWorkspaceName?.trim();
     if (!source) return "W";
     return source.charAt(0).toUpperCase();
-  }, [currentWorkspace?.name]);
+  }, [workspaceInitial, resolvedWorkspaceName]);
 
-  return (
+  const resolvedProjects = recentProjects ?? projects;
+  const resolvedLoading = isLoadingRecentProjects ?? isLoadingProjects;
+  const displayedProjects = useMemo(() => {
+    const list = [...resolvedProjects];
+    if (
+      currentProjectId &&
+      !list.some((entry) => entry.id === currentProjectId)
+    ) {
+      list.unshift({
+        id: currentProjectId,
+        name: currentProjectName ?? null,
+        created_at: new Date().toISOString(),
+      });
+    }
+    return list;
+  }, [resolvedProjects, currentProjectId, currentProjectName]);
+
+  if (!mounted) return null;
+
+  const drawerContent = (
     <div
       className={cn(
-        "fixed inset-0 z-[60] md:hidden",
+        "fixed inset-0",
+        mode === "mobile" ? "z-[60]" : "z-[2147483646]",
+        mode === "mobile" ? "md:hidden" : "",
         open ? "pointer-events-auto" : "pointer-events-none",
       )}
       aria-hidden={!open}
@@ -213,7 +257,8 @@ export function MobileProjectDrawer({
         aria-label="Close menu"
         onClick={close}
         className={cn(
-          "absolute inset-0 bg-black/40 transition-opacity duration-200",
+          mode === "mobile" ? "absolute inset-0 bg-black/40" : "absolute inset-0 bg-black/10",
+          "transition-opacity duration-200",
           open ? "opacity-100" : "opacity-0",
         )}
         tabIndex={open ? 0 : -1}
@@ -225,16 +270,32 @@ export function MobileProjectDrawer({
         aria-modal="true"
         aria-label="Project navigation"
         className={cn(
-          "absolute left-0 top-0 h-full w-[82%] max-w-[340px] bg-white shadow-[0_16px_40px_rgba(32,46,60,0.18)]",
-          "flex flex-col transform transition-transform duration-250 ease-out",
-          open ? "translate-x-0" : "-translate-x-full",
+          "absolute left-0 top-0 bg-white flex flex-col",
+          mode === "mobile"
+            ? "h-full w-[82%] max-w-[340px] shadow-[0_16px_40px_rgba(32,46,60,0.18)] transform transition-transform duration-250 ease-out"
+            : "h-screen w-[260px] border-r border-[#D6DEE8] shadow-[0_18px_45px_rgba(16,24,40,0.16)] transition-all duration-300 ease-out",
+          open
+            ? mode === "mobile"
+              ? "translate-x-0"
+              : "translate-y-0 opacity-100"
+            : mode === "mobile"
+              ? "-translate-x-full"
+              : "-translate-y-5 opacity-0",
         )}
       >
         {/* Header: Logo + close */}
-        <div className="flex items-center justify-between px-4 pt-4 pb-3">
+        <div
+          className={cn(
+            "flex items-center justify-between",
+            mode === "mobile"
+              ? "px-4 pt-4 pb-3"
+              : "border-b border-[#E7EDF5] px-3 py-2.5",
+          )}
+        >
           <Link
             href="/"
             onClick={close}
+            replace
             className="flex items-center"
             aria-label="Go to home"
           >
@@ -247,18 +308,27 @@ export function MobileProjectDrawer({
               loading="eager"
             />
           </Link>
-          <button
-            type="button"
-            onClick={close}
-            aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          {mode === "mobile" ? (
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Close"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          ) : null}
         </div>
 
         {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto px-2 pb-3">
+        <div
+          className={cn(
+            "flex-1 overflow-y-auto",
+            mode === "mobile"
+              ? "px-2 pb-3"
+              : "px-2 py-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D4DCE8] [&::-webkit-scrollbar-track]:bg-transparent",
+          )}
+        >
           {/* Primary navigation.
            * Items without an `href` render with the same styling as the
            * routable ones but have no click handler, so they look present
@@ -272,7 +342,9 @@ export function MobileProjectDrawer({
                   key={item.id}
                   type="button"
                   onClick={
-                    item.href ? () => handleNavigate(item.href!) : undefined
+                    allowHomeNavigation && item.href
+                      ? () => handleNavigate(item.href!)
+                      : undefined
                   }
                   className={cn(
                     "flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-[var(--n0-text-primary)] transition-colors",
@@ -322,7 +394,9 @@ export function MobileProjectDrawer({
                       key={item.id}
                       type="button"
                       onClick={
-                        item.href ? () => handleNavigate(item.href!) : undefined
+                        allowHomeNavigation && item.href
+                          ? () => handleNavigate(item.href!)
+                          : undefined
                       }
                       className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-[var(--n0-text-primary)] transition-colors hover:bg-[var(--n0-bg-hover)]"
                     >
@@ -353,16 +427,16 @@ export function MobileProjectDrawer({
 
             {recentsExpanded && (
               <div className="mt-1 flex flex-col gap-0.5">
-                {!workspaceHasHydrated || isLoadingProjects ? (
+                {!workspaceHasHydrated || resolvedLoading ? (
                   <div className="px-3 py-2 text-xs text-[var(--n0-text-secondary)]">
                     Loading projects…
                   </div>
-                ) : projects.length === 0 ? (
+                ) : displayedProjects.length === 0 ? (
                   <div className="px-3 py-2 text-xs text-[var(--n0-text-secondary)]">
                     No recent projects yet.
                   </div>
                 ) : (
-                  projects.map((project) => {
+                  displayedProjects.map((project) => {
                     const isActive = project.id === currentProjectId;
                     const label = project.name?.trim() || "Untitled project";
                     return (
@@ -372,7 +446,7 @@ export function MobileProjectDrawer({
                           "flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-[var(--n0-text-primary)] transition-colors",
                           isActive
                             ? "bg-[#F2F5FB] font-medium"
-                            : "hover:bg-[var(--n0-bg-hover)]",
+                            : "",
                         )}
                         title={label}
                       >
@@ -399,21 +473,33 @@ export function MobileProjectDrawer({
           <div className="relative">
             <button
               type="button"
-              onClick={() => setWorkspaceSwitcherOpen((v) => !v)}
+              onClick={() =>
+                showWorkspaceSwitcher && setWorkspaceSwitcherOpen((v) => !v)
+              }
               className="flex w-full items-center gap-3 rounded-lg border border-[var(--n0-border-primary)] bg-white px-3 py-2 text-sm text-[var(--n0-text-primary)] shadow-[0_1px_2px_rgba(32,46,60,0.04)] hover:bg-[var(--n0-bg-hover)]"
               aria-haspopup="listbox"
-              aria-expanded={workspaceSwitcherOpen}
+              aria-expanded={showWorkspaceSwitcher ? workspaceSwitcherOpen : false}
             >
-              <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-[#F28C20] text-xs font-semibold text-white">
-                {workspaceInitial}
-              </div>
+              {resolvedWorkspaceAvatarUrl ? (
+                <img
+                  src={resolvedWorkspaceAvatarUrl}
+                  alt={`${resolvedWorkspaceName ?? "Workspace"} avatar`}
+                  className="h-7 w-7 flex-shrink-0 rounded-md object-cover"
+                />
+              ) : (
+                <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-[#F28C20] text-xs font-semibold text-white">
+                  {resolvedWorkspaceInitial}
+                </div>
+              )}
               <span className="flex-1 truncate text-left">
-                {currentWorkspace?.name || "Select workspace"}
+                {resolvedWorkspaceName || "Select workspace"}
               </span>
-              <ChevronsUpDown className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
+              {showWorkspaceSwitcher ? (
+                <ChevronsUpDown className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
+              ) : null}
             </button>
 
-            {workspaceSwitcherOpen && workspaces.length > 0 && (
+            {showWorkspaceSwitcher && workspaceSwitcherOpen && workspaces.length > 0 && (
               <div
                 role="listbox"
                 className="absolute bottom-[calc(100%+6px)] left-0 right-0 max-h-56 overflow-y-auto rounded-lg border border-[var(--n0-border-primary)] bg-white p-1 shadow-[0_12px_32px_rgba(32,46,60,0.14)]"
@@ -449,7 +535,14 @@ export function MobileProjectDrawer({
 
           <div className="mt-3 flex items-center justify-between px-1">
             <div className="flex items-center gap-1">
-              <FooterIconButton ariaLabel="Settings" icon={Settings} />
+              <FooterIconButton
+                ariaLabel="Settings"
+                icon={Settings}
+                onClick={() => {
+                  close();
+                  onSettingsClick?.();
+                }}
+              />
               <FooterIconButton ariaLabel="Help" icon={HelpCircle} />
               <FooterIconButton ariaLabel="Downloads" icon={Download} />
             </div>
@@ -459,6 +552,8 @@ export function MobileProjectDrawer({
       </aside>
     </div>
   );
+
+  return createPortal(drawerContent, document.body);
 }
 
 function FooterIconButton({

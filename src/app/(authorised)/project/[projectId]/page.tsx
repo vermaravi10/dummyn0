@@ -22,9 +22,7 @@ import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SettingsMenuItemId } from "@/components/Settings/menu-config";
 import { auth } from "@/lib/auth/auth-service";
-import { useUserStore } from "@/stores/user.store";
 import { useRouter } from "next/navigation";
-import { sessionBoundary } from "@/lib/auth/session-boundary";
 
 interface ProjectPageProps {
   params: Promise<{ projectId: string }>;
@@ -109,7 +107,6 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   >(undefined);
   const [settingsModalInstanceKey, setSettingsModalInstanceKey] = useState(0);
   const [settingsDrawerInstanceKey, setSettingsDrawerInstanceKey] = useState(0);
-  const clearUser = useUserStore((state) => state.clearUser);
   const router = useRouter();
   const [projectId, setProjectId] = useState<string>("");
   const [project, setProject] = useState<ReturnType<
@@ -119,6 +116,12 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     mobileView,
     isChatSidebarOpen,
     currentPromptValue,
+    messages,
+    progressInstances,
+    editTimelineInstances,
+    suggestions,
+    errors,
+    questions,
     setCurrentPromptValue,
     setDesktopContentView,
     setProjectId: setStoreProjectId,
@@ -128,7 +131,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     promptHistory,
   } = usePlaygroundStore();
   const restorePreviewForProject = usePreviewStore(
-    (state) => state.restorePreviewForProject
+    (state) => state.restorePreviewForProject,
   );
 
   // Track if we've already started the initial stream
@@ -168,7 +171,12 @@ export default function ProjectPage({ params }: ProjectPageProps) {
 
       prevProjectIdRef.current = currentProjectId;
     });
-  }, [params, restorePreviewForProject, setStoreProjectId, setDesktopContentView]);
+  }, [
+    params,
+    restorePreviewForProject,
+    setStoreProjectId,
+    setDesktopContentView,
+  ]);
 
   // Seed flow starts on a temporary `prj_*` route and later receives a real
   // project UUID from stream context. Keep stream alive by updating URL with
@@ -204,6 +212,15 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   useEffect(() => {
     if (!effectiveProjectId || isStreaming || currentPromptValue) return;
     if (hasReplayedHistoryRef.current) return;
+    const hasLocalChatState =
+      messages.length > 0 ||
+      questions.length > 0 ||
+      suggestions.length > 0 ||
+      errors.length > 0 ||
+      progressInstances.length > 0 ||
+      editTimelineInstances.length > 0;
+    // Preserve the current in-progress chat UI across page reloads.
+    if (hasLocalChatState) return;
 
     const latest = promptHistory?.[0];
     if (!latest?.storage_data) return;
@@ -212,7 +229,18 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       console.error("[ProjectPage] Failed to replay history:", error);
     });
     hasReplayedHistoryRef.current = true;
-  }, [effectiveProjectId, isStreaming, currentPromptValue, promptHistory]);
+  }, [
+    effectiveProjectId,
+    isStreaming,
+    currentPromptValue,
+    promptHistory,
+    messages,
+    questions,
+    suggestions,
+    errors,
+    progressInstances,
+    editTimelineInstances,
+  ]);
 
   // Auto-start SSE with initial prompt when project loads
   useEffect(() => {
@@ -275,7 +303,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
 
   const openSettingsSurface = (
     itemId: SettingsMenuItemId | undefined,
-    mode: "auto" | "modal" | "drawer" = "auto"
+    mode: "auto" | "modal" | "drawer" = "auto",
   ) => {
     const shouldUseDrawer = mode === "drawer" || (mode === "auto" && isMobile);
     setSettingsTargetItem(itemId);
@@ -313,12 +341,9 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       await auth.logout();
     } catch (err) {
       console.warn("Logout error", err);
-    } finally {
-      sessionBoundary.auth.logout();
-      clearUser();
-      notifyKey("auth.logout.success");
-      router.push("/");
     }
+    notifyKey("auth.logout.success");
+    router.push("/");
   };
 
   const handleSettingsClick = () => {
@@ -426,6 +451,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
         onOpenChange={setSettingsModalOpen}
         initialSelectedItemId={settingsTargetItem}
         allowProjectKnowledge
+        workspaceListMode="selected-only"
       />
       <SettingsDrawer
         key={`settings-drawer-${settingsDrawerInstanceKey}`}
@@ -433,6 +459,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
         onOpenChange={setSettingsDrawerOpen}
         initialSelectedItemId={settingsTargetItem}
         allowProjectKnowledge
+        workspaceListMode="selected-only"
       />
       <PublishFlow
         open={publishFlowOpen}

@@ -8,6 +8,8 @@ import {
   Cookie,
   Sun,
   BookOpen,
+  BookOpenText,
+  Github,
   HelpCircle,
   LogOut,
   Globe,
@@ -15,7 +17,6 @@ import {
   Workflow,
   Shield,
   Plug,
-  FileCode2,
   Cog,
 } from "lucide-react";
 import { MenuSection } from "../Profile/types";
@@ -116,7 +117,7 @@ export const settingsSidebarConfig: MenuSection[] = [
       {
         id: "website-info",
         label: "Website Info",
-        icon: FileCode2,
+        icon: Github,
       },
     ],
   },
@@ -145,11 +146,6 @@ export const settingsSidebarConfig: MenuSection[] = [
         label: "Labs",
         icon: FlaskConical,
       },
-      {
-        id: "cookies",
-        label: "Cookies",
-        icon: Cookie,
-      },
     ],
   },
   {
@@ -159,7 +155,7 @@ export const settingsSidebarConfig: MenuSection[] = [
       {
         id: "project-knowledge",
         label: "Project Knowledge",
-        icon: Settings,
+        icon: BookOpenText,
       },
       {
         id: "workspace-knowledge",

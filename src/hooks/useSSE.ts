@@ -11,6 +11,7 @@ import { usePlaygroundStore } from "@/stores/playground-store";
 import { useCodeStore } from "@/stores/code-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { useWorkspaceStore } from "@/stores/workspace.store";
+import { useProjectStore } from "@/stores/project.store";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
 import { isValidPreviewTargetUrl } from "@/lib/preview-proxy";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
@@ -75,7 +76,12 @@ export function useSSE(projectId: string): {
     setPromptHistory,
     modelFamily,
   } = usePlaygroundStore();
-  const currentWorkspaceId = useWorkspaceStore((state) => state.currentWorkspaceId);
+  const currentWorkspaceId = useWorkspaceStore(
+    (state) => state.currentWorkspaceId,
+  );
+  const setCurrentProjectName = useProjectStore(
+    (state) => state.setCurrentProjectName,
+  );
   const resolveWorkspaceId = () => {
     const store = useWorkspaceStore.getState();
     return (
@@ -125,11 +131,20 @@ export function useSSE(projectId: string): {
             normalize(trimmed)
           );
         } catch {
-          console.log("[useSSE] toUserFriendlyErrorMessage: value is a string but not JSON, using raw string", { value });
+          console.log(
+            "[useSSE] toUserFriendlyErrorMessage: value is a string but not JSON, using raw string",
+            { value },
+          );
           const concise =
-            trimmed.match(/Build failure:\s*([^]+?)(?:\{"step"|\"logs\"|$)/i)?.[1] ||
-            trimmed.match(/vite build failed:\s*([^]+?)(?:\{"step"|\"logs\"|$)/i)?.[1] ||
-            trimmed.match(/Type error:\s*([^]+?)(?:\{"step"|\"logs\"|$)/i)?.[1] ||
+            trimmed.match(
+              /Build failure:\s*([^]+?)(?:\{"step"|\"logs\"|$)/i,
+            )?.[1] ||
+            trimmed.match(
+              /vite build failed:\s*([^]+?)(?:\{"step"|\"logs\"|$)/i,
+            )?.[1] ||
+            trimmed.match(
+              /Type error:\s*([^]+?)(?:\{"step"|\"logs\"|$)/i,
+            )?.[1] ||
             trimmed;
           return normalize(concise);
         }
@@ -169,7 +184,7 @@ export function useSSE(projectId: string): {
           await new Promise((resolve) => setTimeout(resolve, delayMs));
         }
 
-      try {
+        try {
           const prompts = await promptsHistoryApi.getProjectPrompts(projectId);
           setPromptHistory(prompts || []);
           if ((prompts?.length ?? 0) > 0) {
@@ -212,9 +227,12 @@ export function useSSE(projectId: string): {
             ? rawEvent.conversation_id
             : typeof payload?.conversation_id === "string"
               ? payload.conversation_id
-            : nextChatId;
+              : nextChatId;
         if (isUuid(nextProjectId)) {
           setProjectId(nextProjectId);
+          useProjectStore
+            .getState()
+            .setCurrentProjectId(nextProjectId as string);
         }
         if (isUuid(nextChatId)) {
           setChatId(nextChatId);
@@ -234,7 +252,8 @@ export function useSSE(projectId: string): {
       }
 
       switch (event.event_type) {
-        case "chat.message": { // Append to last assistant message if streaming, otherwise create new
+        case "chat.message": {
+          // Append to last assistant message if streaming, otherwise create new
           const chunkText = (event.payload.chunk ??
             event.payload.content) as string;
           if (!chunkText) break;
@@ -281,12 +300,8 @@ export function useSSE(projectId: string): {
           break;
 
         case "thinking.end":
-          // Keep isThinking true to show "Thought for Xs", then hide after delay
+          // Close the latest thinking block and preserve it in timeline.
           setThinking(false, event.payload.duration_ms as number);
-          // Hide thinking indicator after 3 seconds
-          setTimeout(() => {
-            setThinking(false);
-          }, 3000);
           break;
 
         case "progress.init":
@@ -837,6 +852,20 @@ export function useSSE(projectId: string): {
           };
           const finishReason = (event.payload as { finish_reason?: string })
             ?.finish_reason;
+          const projectNameFromEvent = (() => {
+            const payload =
+              event.payload && typeof event.payload === "object"
+                ? (event.payload as Record<string, unknown>)
+                : null;
+            const rawEvent = event as unknown as { project_name?: unknown };
+            if (typeof payload?.project_name === "string") {
+              return payload.project_name.trim();
+            }
+            if (typeof rawEvent.project_name === "string") {
+              return rawEvent.project_name.trim();
+            }
+            return "";
+          })();
           const isFailed = finishReason === "unknown";
           const deployedUrl =
             streamEvent.deployed_url || streamEvent.deployment?.url || null;
@@ -867,11 +896,11 @@ export function useSSE(projectId: string): {
           // submitted yet. Only flip to "completed" when nothing is pending.
           const pendingQuestionsAtComplete = (() => {
             if (isFailed) return false;
-            const { questions: pendingQuestions, submittedQuestionIds: submittedIds } =
-              usePlaygroundStore.getState();
-            return pendingQuestions.some(
-              (q) => !submittedIds[q.q_id],
-            );
+            const {
+              questions: pendingQuestions,
+              submittedQuestionIds: submittedIds,
+            } = usePlaygroundStore.getState();
+            return pendingQuestions.some((q) => !submittedIds[q.q_id]);
           })();
           if (pendingQuestionsAtComplete) {
             setStreamState("awaiting_question");
@@ -887,6 +916,9 @@ export function useSSE(projectId: string): {
             setCurrentPromptValue(null);
             collectedEventsRef.current = [];
           } else {
+            if (projectNameFromEvent) {
+              setCurrentProjectName(projectNameFromEvent);
+            }
             const deploymentError = streamEvent.deployment?.error;
             if (deploymentError && String(deploymentError).trim()) {
               addError({
@@ -928,11 +960,14 @@ export function useSSE(projectId: string): {
               mobileView: currentMobileView,
             } = usePlaygroundStore.getState();
 
-            if (!hasSwitchedToCodeRef.current) {
-              if (currentDesktopView === "code") {
+            if (deployedUrl) {
+              // Any fresh deployed URL should bring user back to preview and
+              // default to browser (desktop) frame first.
+              if (currentDesktopView !== "preview") {
                 setDesktopContentView("preview");
               }
-              if (currentMobileView === "code") {
+              usePlaygroundStore.getState().setDeviceView("desktop");
+              if (currentMobileView !== "preview") {
                 usePlaygroundStore.getState().setMobileView("preview");
               }
             }
@@ -949,7 +984,9 @@ export function useSSE(projectId: string): {
               | undefined;
             if (seedDebug?.projectId === projectId) {
               delete (window as any).__N0_SEED_DEBUG;
-              console.info("[N0 Seed Debug] Seed flow trace ended", { projectId });
+              console.info("[N0 Seed Debug] Seed flow trace ended", {
+                projectId,
+              });
             }
           }
           break;
@@ -1101,7 +1138,8 @@ export function useSSE(projectId: string): {
 
         // Single endpoint for stream + follow-up answer flows
         const sseEndpoint =
-          (process.env.NEXT_PUBLIC_SSE_ENDPOINT ?? "").trim() || DEFAULT_SSE_ENDPOINT;
+          (process.env.NEXT_PUBLIC_SSE_ENDPOINT ?? "").trim() ||
+          DEFAULT_SSE_ENDPOINT;
 
         const seedFlow = isEphemeralSeedProject(projectId);
         const requestPayloadBase = {
@@ -1127,7 +1165,9 @@ export function useSSE(projectId: string): {
         const requestHeaders = {
           "x-idempotency-key": createIdempotencyKey(),
           ...(sessionBoundary.auth.getAccessToken()
-            ? { Authorization: `Bearer ${sessionBoundary.auth.getAccessToken()}` }
+            ? {
+                Authorization: `Bearer ${sessionBoundary.auth.getAccessToken()}`,
+              }
             : {}),
         };
 
@@ -1259,8 +1299,11 @@ export function useSSE(projectId: string): {
               : undefined;
         const normalizedResponses = input.responses.map((response) => {
           const responseRecord = response as Record<string, unknown>;
-          const { project_id: _projectId, chat_id: _chatId, ...rest } =
-            responseRecord;
+          const {
+            project_id: _projectId,
+            chat_id: _chatId,
+            ...rest
+          } = responseRecord;
           return {
             ...rest,
             ...(effectiveProjectId ? { project_id: effectiveProjectId } : {}),
@@ -1282,7 +1325,9 @@ export function useSSE(projectId: string): {
         const requestHeaders = {
           "x-idempotency-key": createIdempotencyKey(),
           ...(sessionBoundary.auth.getAccessToken()
-            ? { Authorization: `Bearer ${sessionBoundary.auth.getAccessToken()}` }
+            ? {
+                Authorization: `Bearer ${sessionBoundary.auth.getAccessToken()}`,
+              }
             : {}),
         };
 

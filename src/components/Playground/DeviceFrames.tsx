@@ -25,13 +25,16 @@ export function SafeIframe({
   title,
   style,
   isVisualEditEnabled = false,
+  hideInnerScrollbars = true,
 }: {
   url: string;
   className?: string;
   title: string;
   style?: React.CSSProperties;
   isVisualEditEnabled?: boolean;
+  hideInnerScrollbars?: boolean;
 }) {
+  const SCROLLBAR_GUTTER_PX = 18;
   type PreviewRect = {
     left: number;
     top: number;
@@ -61,14 +64,15 @@ export function SafeIframe({
   const detachClickHandlerRef = useRef<(() => void) | null>(null);
   const lastNonEditableNoticeAtRef = useRef(0);
   const lastUnmappedNoticeAtRef = useRef(0);
-  const messageHandlerRef = useRef<
-    ((event: MessageEvent) => void) | undefined
-  >(undefined);
+  const messageHandlerRef = useRef<((event: MessageEvent) => void) | undefined>(
+    undefined,
+  );
   const nonEditableHint =
     "Dynamic elements can't be edited visually. Use chat to update this section.";
 
   const VISUAL_EDIT_STYLE_ID = "n0-visual-edit-overlay-style";
   const VISUAL_EDIT_SELECTED_ATTR = "data-n0-selected";
+  const PREVIEW_SCROLLBAR_STYLE_ID = "n0-preview-scrollbar-style";
 
   const removeVisualEditDecorations = () => {
     try {
@@ -79,7 +83,7 @@ export function SafeIframe({
         styleTag.remove();
       }
       const selectedEl = doc.querySelector(
-        `[${VISUAL_EDIT_SELECTED_ATTR}='true']`
+        `[${VISUAL_EDIT_SELECTED_ATTR}='true']`,
       ) as HTMLElement | null;
       if (selectedEl) {
         selectedEl.removeAttribute(VISUAL_EDIT_SELECTED_ATTR);
@@ -94,20 +98,23 @@ export function SafeIframe({
       const doc = iframeRef.current?.contentDocument;
       if (!doc) return;
       const prev = doc.querySelector(
-        `[${VISUAL_EDIT_SELECTED_ATTR}='true']`
+        `[${VISUAL_EDIT_SELECTED_ATTR}='true']`,
       ) as HTMLElement | null;
       if (prev) {
         prev.removeAttribute(VISUAL_EDIT_SELECTED_ATTR);
       }
       if (!nodeId) return;
       const next = doc.querySelector(
-        `[data-n0-id='${CSS.escape(nodeId)}']`
+        `[data-n0-id='${CSS.escape(nodeId)}']`,
       ) as HTMLElement | null;
       if (next) {
         next.setAttribute(VISUAL_EDIT_SELECTED_ATTR, "true");
       }
     } catch (error) {
-      console.warn("[visual-edit] Unable to mark selected node in iframe:", error);
+      console.warn(
+        "[visual-edit] Unable to mark selected node in iframe:",
+        error,
+      );
     }
   };
 
@@ -184,7 +191,7 @@ export function SafeIframe({
     const isSourceInIframeTree = (
       root: Window | null,
       source: MessageEventSource | null,
-      depth = 0
+      depth = 0,
     ): boolean => {
       if (!root || !source) return false;
       if (root === source) return true;
@@ -205,7 +212,7 @@ export function SafeIframe({
     };
 
     const parsePreviewClickMessage = (
-      raw: unknown
+      raw: unknown,
     ): {
       type?: string;
       nodeId?: string;
@@ -309,7 +316,7 @@ export function SafeIframe({
           return;
         }
         setHoverBox(
-          toViewportHighlight(payload.rect, payload.tagName, payload.editable)
+          toViewportHighlight(payload.rect, payload.tagName, payload.editable),
         );
         return;
       }
@@ -331,14 +338,20 @@ export function SafeIframe({
           : { editable: payload.editable !== false };
         const isEditable = payload.editable !== false && editability.editable;
 
-        const nextSelected = toViewportHighlight(payload.rect, payload.tagName, isEditable);
+        const nextSelected = toViewportHighlight(
+          payload.rect,
+          payload.tagName,
+          isEditable,
+        );
         setSelectedBox(nextSelected);
         if (!isEditable) {
           setSelectedNodeId(null);
           const now = Date.now();
           if (now - lastNonEditableNoticeAtRef.current > 1200) {
             notify.error(
-              editability.reason || payload.nonEditableReason || nonEditableHint,
+              editability.reason ||
+                payload.nonEditableReason ||
+                nonEditableHint,
             );
             lastNonEditableNoticeAtRef.current = now;
           }
@@ -349,7 +362,8 @@ export function SafeIframe({
           iframeRef.current?.getBoundingClientRect().width ||
           1;
         const hitCenterX = payload.rect.left + payload.rect.width / 2;
-        const preferredSide = hitCenterX < iframeViewportWidth / 2 ? "right" : "left";
+        const preferredSide =
+          hitCenterX < iframeViewportWidth / 2 ? "right" : "left";
         window.dispatchEvent(
           new CustomEvent("n0:visual-panel-side", {
             detail: { side: preferredSide },
@@ -377,8 +391,9 @@ export function SafeIframe({
                       marginBottom: domSnapshot.marginBottom,
                       marginLeft: domSnapshot.marginLeft,
                     }
-                  : payload.styleSnapshot ?? {},
-                textContent: domSnapshot?.textContent ?? payload.textContent ?? "",
+                  : (payload.styleSnapshot ?? {}),
+                textContent:
+                  domSnapshot?.textContent ?? payload.textContent ?? "",
               },
             }),
           );
@@ -439,14 +454,15 @@ export function SafeIframe({
   const toViewportHighlight = (
     rect: PreviewRect,
     tagName?: string | null,
-    editable = true
+    editable = true,
   ): HighlightBox | null => {
     const iframeRect = iframeRef.current?.getBoundingClientRect();
     const containerRect = containerRef.current?.getBoundingClientRect();
     const iframeEl = iframeRef.current;
     if (!iframeRect || !containerRect) return null;
     const iframeViewportWidth = iframeEl?.clientWidth || iframeRect.width || 1;
-    const iframeViewportHeight = iframeEl?.clientHeight || iframeRect.height || 1;
+    const iframeViewportHeight =
+      iframeEl?.clientHeight || iframeRect.height || 1;
     const scaleX = iframeRect.width / iframeViewportWidth;
     const scaleY = iframeRect.height / iframeViewportHeight;
     return {
@@ -461,23 +477,21 @@ export function SafeIframe({
 
   const readStyleSnapshotFromIframe = (
     nodeId: string,
-  ):
-    | {
-        color: string;
-        backgroundColor: string;
-        fontSize: string;
-        fontWeight: string;
-        paddingTop: string;
-        paddingRight: string;
-        paddingBottom: string;
-        paddingLeft: string;
-        marginTop: string;
-        marginRight: string;
-        marginBottom: string;
-        marginLeft: string;
-        textContent: string;
-      }
-    | null => {
+  ): {
+    color: string;
+    backgroundColor: string;
+    fontSize: string;
+    fontWeight: string;
+    paddingTop: string;
+    paddingRight: string;
+    paddingBottom: string;
+    paddingLeft: string;
+    marginTop: string;
+    marginRight: string;
+    marginBottom: string;
+    marginLeft: string;
+    textContent: string;
+  } | null => {
     try {
       const doc = iframeRef.current?.contentDocument;
       if (!doc) return null;
@@ -511,7 +525,7 @@ export function SafeIframe({
   const postVisualModeMessage = (
     mode: "visual-hover" | "visual-edit",
     x: number,
-    y: number
+    y: number,
   ) => {
     iframeRef.current?.contentWindow?.postMessage({ mode, x, y }, "*");
   };
@@ -580,6 +594,40 @@ export function SafeIframe({
     setLoading(false);
     setLoadTimeout(false);
     setError(false);
+
+    if (hideInnerScrollbars) {
+      try {
+        const doc = iframeRef.current?.contentDocument;
+        if (doc && !doc.getElementById(PREVIEW_SCROLLBAR_STYLE_ID)) {
+          const styleEl = doc.createElement("style");
+          styleEl.id = PREVIEW_SCROLLBAR_STYLE_ID;
+          styleEl.textContent = `
+            html, body, * {
+              scrollbar-width: none !important;
+              -ms-overflow-style: none !important;
+            }
+            html::-webkit-scrollbar,
+            body::-webkit-scrollbar,
+            *::-webkit-scrollbar,
+            *::-webkit-scrollbar-track,
+            *::-webkit-scrollbar-thumb,
+            *::-webkit-scrollbar-corner,
+            *::-webkit-scrollbar-button {
+              width: 0 !important;
+              height: 0 !important;
+              display: none !important;
+              background: transparent !important;
+              -webkit-appearance: none !important;
+              appearance: none !important;
+            }
+          `;
+          (doc.head || doc.documentElement).appendChild(styleEl);
+        }
+      } catch {
+        // If iframe document cannot be accessed (e.g. cross-origin), skip silently.
+      }
+    }
+
     applyVisualEditDecorations();
     rebindSelectionHandlers();
   };
@@ -612,13 +660,14 @@ export function SafeIframe({
     const iframeRect = iframeRef.current?.getBoundingClientRect();
     const iframeEl = iframeRef.current;
     if (!iframeRect || !iframeEl) return;
-    const scaleX = iframeRect.width / (iframeEl.clientWidth || iframeRect.width || 1);
+    const scaleX =
+      iframeRect.width / (iframeEl.clientWidth || iframeRect.width || 1);
     const scaleY =
       iframeRect.height / (iframeEl.clientHeight || iframeRect.height || 1);
     postVisualModeMessage(
       "visual-hover",
       (event.clientX - iframeRect.left) / scaleX,
-      (event.clientY - iframeRect.top) / scaleY
+      (event.clientY - iframeRect.top) / scaleY,
     );
   };
 
@@ -632,13 +681,14 @@ export function SafeIframe({
     const iframeRect = iframeRef.current?.getBoundingClientRect();
     const iframeEl = iframeRef.current;
     if (!iframeRect || !iframeEl) return;
-    const scaleX = iframeRect.width / (iframeEl.clientWidth || iframeRect.width || 1);
+    const scaleX =
+      iframeRect.width / (iframeEl.clientWidth || iframeRect.width || 1);
     const scaleY =
       iframeRect.height / (iframeEl.clientHeight || iframeRect.height || 1);
     postVisualModeMessage(
       "visual-edit",
       (event.clientX - iframeRect.left) / scaleX,
-      (event.clientY - iframeRect.top) / scaleY
+      (event.clientY - iframeRect.top) / scaleY,
     );
   };
 
@@ -663,10 +713,15 @@ export function SafeIframe({
   }
 
   return (
-    <div ref={containerRef} className="relative w-full h-full">
+    <div
+      ref={containerRef}
+      className={cn("relative w-full h-full", hideInnerScrollbars && "overflow-hidden")}
+    >
       {loading && (
         <div className="absolute inset-0 flex items-center justify-center bg-[var(--n0-bg-soft-2)] z-10">
-          <div className="text-sm text-[var(--n0-text-secondary)]">Loading preview...</div>
+          <div className="text-sm text-[var(--n0-text-secondary)]">
+            Loading preview...
+          </div>
         </div>
       )}
       <iframe
@@ -674,7 +729,16 @@ export function SafeIframe({
         ref={iframeRef}
         src={url}
         className={cn("w-full h-full border-0", className)}
-        style={style}
+        style={
+          hideInnerScrollbars
+            ? {
+                ...style,
+                width: `calc(100% + ${SCROLLBAR_GUTTER_PX}px)`,
+                maxWidth: "none",
+                marginRight: `-${SCROLLBAR_GUTTER_PX}px`,
+              }
+            : style
+        }
         title={title}
         sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
         onLoad={handleLoad}
@@ -685,7 +749,7 @@ export function SafeIframe({
           "absolute inset-0 z-10 bg-transparent",
           isVisualEditEnabled
             ? "pointer-events-auto cursor-crosshair"
-            : "pointer-events-none"
+            : "pointer-events-none",
         )}
         onMouseMove={handleOverlayMouseMove}
         onMouseLeave={handleOverlayMouseLeave}
@@ -741,7 +805,7 @@ export function SafeIframe({
           >
             {selectedBox.editable
               ? `${selectedBox.tagName} ${Math.round(
-                  selectedBox.width
+                  selectedBox.width,
                 )}x${Math.round(selectedBox.height)}`
               : `${selectedBox.tagName} dynamic - use chat`}
           </div>
@@ -771,11 +835,9 @@ export function MobileFrame({
     <div
       className={cn(
         "flex items-center justify-center   w-full h-full overflow-hidden",
-        className
+        className,
       )}
-      style={{
-        background: "#F8FAFC",
-      }}
+      style={{ background: "transparent" }}
     >
       <div className="relative scale-80 md:scale-75">
         {/* Phone Frame */}
@@ -814,6 +876,7 @@ export function MobileFrame({
                 style={{ marginTop: "48px" }}
                 title="Mobile Preview"
                 isVisualEditEnabled={isVisualEditEnabled}
+                hideInnerScrollbars
               />
             </div>
           </div>
@@ -839,11 +902,9 @@ export function TabletFrame({
     <div
       className={cn(
         "flex items-center justify-center p-6 md:p-12 w-full h-full overflow-hidden",
-        className
+        className,
       )}
-      style={{
-        background: "#F8FAFC",
-      }}
+      style={{ background: "transparent" }}
     >
       <div className="relative scale-50 md:scale-58 lg:scale-60">
         {/* Tablet Frame */}
@@ -876,6 +937,7 @@ export function TabletFrame({
                 style={{ marginTop: "32px" }}
                 title="Tablet Preview"
                 isVisualEditEnabled={isVisualEditEnabled}
+                hideInnerScrollbars
               />
             </div>
           </div>
@@ -884,4 +946,3 @@ export function TabletFrame({
     </div>
   );
 }
-

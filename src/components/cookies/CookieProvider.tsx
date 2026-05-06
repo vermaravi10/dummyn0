@@ -24,7 +24,7 @@ export default function CookieProvider({
   const appliedConsentKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
-    initialize(initialConsent);
+    void initialize(initialConsent);
   }, [initialConsent, initialize]);
 
   useEffect(() => {

@@ -1,6 +1,6 @@
-# N0 Frontend Guide
+# N0 UI Guide
 
-This document is the authoritative guide for the N0 frontend repository.
+This document is the authoritative guide for the N0 UI repository.
 It defines architecture, standards, constraints, and non-goals to ensure the frontend remains fast, secure, predictable, and production-grade.
 
 This guide applies ONLY to the frontend repository.

@@ -10,6 +10,7 @@ import {
   Ellipsis,
   Eye,
   History,
+  Lightbulb,
   MessageSquare,
   SquareCode,
   Monitor,
@@ -37,8 +38,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   const {
     messages,
     progressMode,
-    isThinking,
-    thinkingDuration,
+    thinkingEntries,
     setProjectId,
     progressInitTimestamp,
     editTimeline,
@@ -116,6 +116,14 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         timestamp: number;
         arrivalIndex: number;
         batchId: string;
+      }
+    | {
+        type: "thinking";
+        id: string;
+        timestamp: number;
+        arrivalIndex: number;
+        isActive: boolean;
+        durationMs: number | null;
       };
 
   const timelineItems: TimelineItem[] = [];
@@ -270,6 +278,18 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     },
   );
 
+  // Add thinking entries so repeated thinking.start/end cycles appear in timeline.
+  thinkingEntries?.forEach((entry) => {
+    timelineItems.push({
+      type: "thinking",
+      id: entry.id,
+      timestamp: entry.timestamp,
+      arrivalIndex: arrivalIndex++,
+      isActive: entry.isActive,
+      durationMs: entry.durationMs,
+    });
+  });
+
   // Sort by timestamp
   timelineItems?.sort((a, b) => {
     const ta = Number.isFinite(a.timestamp)
@@ -302,8 +322,38 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     suggestions,
     errors,
     questions,
-    isThinking,
+    thinkingEntries,
   ]);
+
+  const formatThoughtDuration = (durationMs: number | null) => {
+    if (durationMs === null || !Number.isFinite(durationMs)) return null;
+    const totalSeconds = Math.max(1, Math.round(durationMs / 1000));
+    if (totalSeconds < 60) {
+      return `${totalSeconds} second${totalSeconds === 1 ? "" : "s"}`;
+    }
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    if (seconds === 0) {
+      return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+    }
+    return `${minutes} minute${minutes === 1 ? "" : "s"} ${seconds} second${
+      seconds === 1 ? "" : "s"
+    }`;
+  };
+
+  const formatThoughtDurationShort = (durationMs: number | null) => {
+    if (durationMs === null || !Number.isFinite(durationMs)) return null;
+    const totalSeconds = Math.max(1, Math.round(durationMs / 1000));
+    if (totalSeconds < 60) {
+      return `${totalSeconds} Sec`;
+    }
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    if (seconds === 0) {
+      return `${minutes} Min`;
+    }
+    return `${minutes} Min ${seconds} Sec`;
+  };
 
   return (
     <div
@@ -327,6 +377,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
           (editTimeline?.length ?? 0) === 0 &&
           (suggestions?.length ?? 0) === 0 &&
           (errors?.length ?? 0) === 0 &&
+          (thinkingEntries?.length ?? 0) === 0 &&
           (questions?.length ?? 0) === 0 ? (
             <div className="flex-1 flex items-center justify-center text-[var(--n0-text-muted)] text-sm py-8">
               Start a conversation to begin building...
@@ -422,6 +473,33 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                         </div>
                       );
                       break;
+                    case "thinking":
+                      renderedItem = (
+                        <div className="my-1 py-2 flex items-center gap-1 text-[var(--n0-text-secondary)] text-sm">
+                          {item.isActive ? (
+                            <>
+                              <div className="w-4 h-4 border-2 border-[#435260] border-t-transparent rounded-full animate-spin" />
+                              <span>Thinking...</span>
+                            </>
+                          ) : (
+                            <>
+                              <span className="inline-flex items-center justify-center text-[var(--n0-text-primary)]">
+                                <Lightbulb
+                                  className="h-5 w-5"
+                                  strokeWidth={2}
+                                />
+                              </span>
+                              <span className="text-[15px] font-medium tracking-[-0.01em] text-[var(--n0-text-secondary)]">
+                                {`Thought for ${
+                                  formatThoughtDurationShort(item.durationMs) ??
+                                  "a moment"
+                                }`}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      );
+                      break;
                     default:
                       renderedItem = null;
                   }
@@ -432,20 +510,6 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                   ) : null;
                 })}
               </div>
-
-              {/* Thinking Indicator - show when thinking or after thinking ends */}
-              {isThinking && (
-                <div className="flex items-center gap-2 text-[var(--n0-text-secondary)] text-sm">
-                  {!thinkingDuration && (
-                    <div className="w-4 h-4 border-2 border-[#435260] border-t-transparent rounded-full animate-spin" />
-                  )}
-                  <span>
-                    {thinkingDuration
-                      ? `Thought for ${Math.floor(thinkingDuration / 1000)}s`
-                      : "Thinking..."}
-                  </span>
-                </div>
-              )}
 
               {/* Bottom marker for auto-scroll */}
               <div ref={bottomMarkerRef} className="h-0" />

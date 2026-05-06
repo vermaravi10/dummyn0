@@ -54,6 +54,13 @@ export interface SuggestionEntry {
   timestamp: number;
 }
 
+export interface ThinkingEntry {
+  id: string;
+  timestamp: number;
+  durationMs: number | null;
+  isActive: boolean;
+}
+
 interface PlaygroundState {
   // Mobile view state
   mobileView: PlaygroundView;
@@ -144,6 +151,7 @@ interface PlaygroundState {
   // Thinking state
   isThinking: boolean;
   thinkingDuration: number | null;
+  thinkingEntries: ThinkingEntry[];
   setThinking: (thinking: boolean, duration?: number) => void;
 
   // Progress state - support multiple instances (one per prompt)
@@ -385,10 +393,63 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         // Thinking
         isThinking: false,
         thinkingDuration: null,
+        thinkingEntries: [],
         setThinking: (thinking, duration) =>
-          set({
-            isThinking: thinking,
-            thinkingDuration: duration || null,
+          set((state) => {
+            if (thinking) {
+              const nextEntry: ThinkingEntry = {
+                id: `thinking_${Date.now()}_${Math.random()
+                  .toString(36)
+                  .slice(2, 8)}`,
+                timestamp: Date.now(),
+                durationMs: null,
+                isActive: true,
+              };
+              return {
+                isThinking: true,
+                thinkingDuration: null,
+                thinkingEntries: [...state.thinkingEntries, nextEntry],
+              };
+            }
+
+            const lastActiveIndex = [...state.thinkingEntries]
+              .reverse()
+              .findIndex((entry) => entry.isActive);
+            const resolvedDuration =
+              typeof duration === "number" && Number.isFinite(duration)
+                ? Math.max(0, duration)
+                : null;
+
+            if (lastActiveIndex === -1) {
+              // If we receive thinking.end without a matching start, still render it
+              // as its own completed timeline entry to preserve real event history.
+              const nextEntry: ThinkingEntry = {
+                id: `thinking_${Date.now()}_${Math.random()
+                  .toString(36)
+                  .slice(2, 8)}`,
+                timestamp: Date.now(),
+                durationMs: resolvedDuration,
+                isActive: false,
+              };
+              return {
+                isThinking: false,
+                thinkingDuration: resolvedDuration,
+                thinkingEntries: [...state.thinkingEntries, nextEntry],
+              };
+            }
+
+            const actualIndex = state.thinkingEntries.length - 1 - lastActiveIndex;
+            const updatedEntries = state.thinkingEntries.map((entry, index) =>
+              index === actualIndex
+                ? { ...entry, isActive: false, durationMs: resolvedDuration }
+                : entry,
+            );
+
+            return {
+              isThinking: false,
+              thinkingDuration: resolvedDuration,
+              thinkingEntries: updatedEntries,
+            };
           }),
 
         // Progress - support multiple instances (one per prompt)
@@ -1060,6 +1121,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             isPreviewLoading: false,
             isThinking: false,
             thinkingDuration: null,
+            thinkingEntries: [],
             previewUrl: null,
             progressInstances: [],
             currentProgressBaseline: null,
@@ -1116,6 +1178,15 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             // Suggestions and errors
             suggestions: state.suggestions,
             errors: state.errors,
+            thinkingEntries: state.thinkingEntries,
+            thinkingDuration: state.thinkingDuration,
+            questions: state.questions,
+            questionAnswers: state.questionAnswers,
+            submittedQuestionIds: state.submittedQuestionIds,
+            streamState: state.streamState,
+            currentQuestionBatchId: state.currentQuestionBatchId,
+            multiselect: state.multiselect,
+            currentPromptValue: state.currentPromptValue,
 
             // Project/chat identifiers
             projectId: state.projectId,
@@ -1145,7 +1216,15 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             state.isGenerating = false;
             state.isPreviewLoading = false;
             state.isThinking = false;
-            state.thinkingDuration = null;
+            // Preserve past thinking timeline entries across reloads so repeated
+            // thinking.start/end cycles remain visible in chat history. Any
+            // active in-flight entries are finalized as inactive on rehydrate.
+            state.thinkingEntries = (state.thinkingEntries || []).map((entry) =>
+              entry.isActive ? { ...entry, isActive: false } : entry,
+            );
+            state.thinkingDuration =
+              state.thinkingEntries[state.thinkingEntries.length - 1]
+                ?.durationMs ?? null;
             state.inputValue = "";
             if (!state.modelFamily) {
               state.modelFamily = DEFAULT_MODEL_FAMILY;

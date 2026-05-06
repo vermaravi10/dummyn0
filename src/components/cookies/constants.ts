@@ -13,7 +13,7 @@ export type PreferenceItem = {
 export const COOKIE_COPY = {
   bannerTitle: "Cookies",
   bannerDescription:
-    "We use cookies to enhance your development experience and keep your data secure.",
+    "We use cookies to enhance your development experience and keep your data secure. Privacy Policy. Accept all OR ",
   privacyPolicyLabel: "Privacy Policy.",
   bannerPreferencesIntro:
     "Choose what you want to share. Your choices help us improve the product.",
@@ -22,8 +22,6 @@ export const COOKIE_COPY = {
   declineLabel: "Decline",
   acceptAllLabel: "Accept",
   storagePreferencesTitle: "Cookies",
-  storagePreferencesDescription:
-    'We use cookies to enhance your development experience and keep your data secure.',
   cookiePolicyLabel: "Cookie Policy.",
   manageCookiesLabel: "Manage Cookies",
 } as const;
@@ -57,57 +55,56 @@ export const COOKIE_PREFERENCE_ITEMS: PreferenceItem[] = [
 ];
 
 export const COOKIE_MODAL_CLASS_NAMES = {
-  contentBase: `
-  left-1/2 right-auto top-auto bottom-3 z-[10001] flex !w-[440px] !max-w-[440px]
-  max-h-[min(100dvh-24px,760px)] -translate-x-1/2 translate-y-0 flex-col items-end
-  justify-center gap-5 overflow-hidden rounded-[24px] border border-[#E8E9EA]
-  bg-white p-6 shadow-[0_10px_18px_-2px_rgba(16,25,40,0.07)]
-  data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:slide-in-from-bottom-4
-  dark:border-[#2A2A2A] dark:bg-[#171717]
-  dark:shadow-[0_18px_40px_rgba(0,0,0,0.38)]
+contentBase: `
+  z-[10001] flex
+  !w-[calc(100vw-40px)] !max-w-[440px]
+  max-h-[min(100dvh-40px,760px)]
 
-  max-[520px]:!w-[284px] max-[520px]:!max-w-[284px]
+  flex-col items-stretch justify-start
+  overflow-hidden
 
-  md:!w-[380px] md:!max-w-[380px]
-
-  lg:!w-[440px] lg:!max-w-[440px]
-  lg:left-auto lg:right-6 lg:translate-x-0
-  lg:data-[state=closed]:slide-out-to-right-6
-  lg:data-[state=open]:slide-in-from-right-6
+  !rounded-[24px]
+  border border-[var(--n0-border-primary)]
+  bg-[var(--n0-white)] p-6
+  shadow-[0_10px_18px_-2px_rgba(16,25,40,0.18)]
+  left-1/2 !top-auto bottom-[calc(env(safe-area-inset-bottom)+16px)] -translate-x-1/2 !translate-y-0
+  sm:left-auto sm:right-6 sm:bottom-6
+  sm:translate-x-0
+  !outline-none !ring-0 focus:!outline-none focus:!ring-0 focus-visible:!outline-none focus-visible:!ring-0
 `,
-  contentSummary: "",
-  contentPreferences: "",
-  overlay: "z-[10000] bg-black/22",
-  header: "w-full shrink-0 pb-4 text-left",
-  headerWithBorder: "border-b border-[#E8EDF4] dark:border-[#343434]",
+  contentBannerSpacing: "gap-6",
+  contentPreferencesSpacing: "gap-5",
+  overlay: "z-[10000] bg-[#8E9299]/68",
+  header: "w-full shrink-0 pb-0 text-left !space-y-0",
+  headerWithBorder: "",
   title:
-    "text-[15px] font-semibold tracking-[-0.02em] text-[#18202A] dark:text-[#F4F4F4]",
+    "text-[var(--font-size-xl)] font-semibold tracking-[-0.01em] leading-[1.25] text-[var(--n0-text-primary)]",
   description:
-    "max-w-[332px] text-[12px] leading-[1.75] text-[#5B6574] dark:text-[#B7BDC7]",
+    "text-[var(--font-size-sm)] font-normal leading-[1.45] text-[var(--n0-text-secondary)]",
   managePreferencesLink:
-    "text-left text-[13px] font-medium text-[#5B7FFF] underline underline-offset-2 transition-colors hover:text-[#355BEF] dark:text-[#78A2FF] dark:hover:text-[#ABC2FF]",
+  "m-0 p-0 border-0 bg-transparent appearance-none text-left text-[var(--font-size-sm)] font-normal leading-[1.45] !text-[hsl(var(--color-states-active-n0-color-active-text))] underline underline-offset-2 transition-colors hover:!text-[hsl(var(--color-states-active-n0-color-active-text))] active:!text-[hsl(var(--color-states-active-n0-color-active-text))] outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none",
   closeButton:
-    "mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[#6B7280] transition-colors hover:bg-[#F3F6FA] hover:text-[#192028] dark:text-[#B6BBC6] dark:hover:bg-[#232323] dark:hover:text-white",
+    "mt-0 inline-flex h-8 w-8 items-center justify-center rounded-full text-[hsl(var(--color-icon-n0-color-icon-primary))] transition-colors hover:bg-[#EEF2F8] active:bg-[#EEF2F8] hover:text-[hsl(var(--color-icon-n0-color-icon-primary))] active:text-[hsl(var(--color-icon-n0-color-icon-primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8C3D6]/70",
   body: "w-full min-h-0 flex-1 overflow-y-auto",
   preferenceSurface:
-    "max-h-[280px] overflow-y-auto rounded-[16px] bg-[#F7F9FF] px-4 py-4 sm:px-5 sm:py-5 dark:bg-[#202734] [scrollbar-width:thin] [scrollbar-color:#D5DCE7_transparent] dark:[scrollbar-color:#4A5360_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D5DCE7] [&::-webkit-scrollbar-thumb]:hover:bg-[#C5CEDC] dark:[&::-webkit-scrollbar-thumb]:bg-[#4A5360] dark:[&::-webkit-scrollbar-thumb]:hover:bg-[#5A6472]",
+    "max-h-[280px] overflow-y-auto rounded-[24px] bg-[#F7F9FF] px-4 py-4 sm:px-5 sm:py-5 dark:bg-[#202734] [scrollbar-width:thin] [scrollbar-color:#D5DCE7_transparent] dark:[scrollbar-color:#4A5360_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#D5DCE7] [&::-webkit-scrollbar-thumb]:hover:bg-[#C5CEDC] dark:[&::-webkit-scrollbar-thumb]:bg-[#4A5360] dark:[&::-webkit-scrollbar-thumb]:hover:bg-[#5A6472]",
   preferenceIntro:
-    "text-[13px] leading-[1.7] text-[#5B6574] dark:text-[#BFC7D4]",
+    "text-[14px] font-medium leading-[1.25] text-[hsl(var(--color-text-n0-color-text-secondary))]",
   preferenceList: "mt-4 space-y-4 sm:mt-5 sm:space-y-5",
   section:
-    "space-y-3 border-b border-[#EEF2F7] pb-4 last:border-b-0 last:pb-0 dark:border-[#3A3A3A]",
+    "space-y-3 pb-4",
   sectionContent: "space-y-2 pr-2",
   sectionTitle:
-    "text-[14px] font-semibold leading-5 text-[#192028] dark:text-[#F4F4F4]",
+    "text-[14px] font-medium leading-[1.25] text-[hsl(var(--color-text-n0-color-text-primary))]",
   sectionDescription:
-    "max-w-[286px] text-[12px] leading-[1.8] text-[#687283] dark:text-[#C0C5CE]",
-  footer: "w-full shrink-0 pt-4",
-  footerWithBorder: "border-t border-[#E8EDF4] dark:border-[#343434]",
-  footerActions: "grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3",
+    "max-w-[286px] text-[12px] font-medium leading-[1.25] text-[hsl(var(--color-text-n0-color-text-secondary))]",
+  footer: "w-full shrink-0 pt-0",
+  footerWithBorder: "",
+  footerActions: "grid w-full grid-cols-1 gap-3 sm:grid-cols-2",
   footerDeclineButton:
-    "h-10 rounded-full border border-[#E1E6EF] bg-white text-[13px] font-medium text-[#18202A] transition-colors hover:bg-[#F5F8FC] dark:border-[#414141] dark:bg-transparent dark:text-[#F4F6F8] dark:hover:bg-[#222222]",
+    "h-8 w-full rounded-full border border-[var(--n0-border-primary)] bg-[var(--n0-white)] text-[var(--font-size-sm)] font-medium text-[var(--n0-text-primary)] transition-colors duration-150 hover:bg-[var(--n0-bg-hover)] active:bg-[var(--n0-bg-hover)] hover:scale-100 active:scale-100",
   footerAcceptButton:
-    "h-10 rounded-full bg-[linear-gradient(180deg,#253240_0%,#0F1722_100%)] text-[13px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_8px_20px_rgba(15,23,34,0.28)] transition-transform hover:scale-[1.01] dark:bg-[linear-gradient(180deg,#2A3B4F_0%,#162230_100%)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_12px_28px_rgba(8,20,38,0.48)]",
+  "h-8 w-full rounded-full bg-[hsl(var(--component-buttons-sm-button-bg))] text-[var(--font-size-sm)] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_9px_20px_rgba(15,29,44,0.34)] transition-colors duration-150 hover:bg-[hsl(var(--component-buttons-sm-button-bg-hover))] active:bg-[hsl(var(--component-buttons-sm-button-bg-hover))] hover:scale-100 active:scale-100"
 } as const;
 
 export const COOKIE_TOGGLE_CLASS_NAMES = {

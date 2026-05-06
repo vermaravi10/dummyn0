@@ -27,7 +27,7 @@
 *   (runs: node transform-tokens.mjs && node generate-css.mjs)
 */
 
-@import "../../scripts/design-token.css";
+@import "../../tokens/design-token.css";
 
 @tailwind base;
 @tailwind components;
@@ -46,6 +46,87 @@
 
 .animate-shimmer {
   animation: shimmer 2s ease-in-out infinite;
+}
+
+/* Settings scrollbars: hidden by default, visible only during active scroll */
+.settings-scrollbar {
+  scrollbar-width: none;
+}
+
+.settings-scrollbar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.settings-scrollbar.is-scrolling {
+  scrollbar-width: thin;
+  scrollbar-color: var(--n0-border-scroll) transparent;
+}
+
+.settings-scrollbar.is-scrolling::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.settings-scrollbar.is-scrolling::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--n0-border-scroll);
+}
+
+.settings-scrollbar.is-scrolling::-webkit-scrollbar-thumb:hover {
+  background: var(--n0-border-scroll-hover);
+}
+
+.settings-scrollbar.is-scrolling::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Settings content scrollbar (always visible, styled like side panel) */
+.settings-content-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--n0-border-scroll) transparent;
+}
+
+.settings-content-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.settings-content-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--n0-border-scroll);
+}
+
+.settings-content-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--n0-border-scroll-hover);
+}
+
+.settings-content-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Onboarding scrollbar: thin and visible only when content overflows */
+.onboarding-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--n0-border-scroll) transparent;
+}
+
+.onboarding-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.onboarding-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--n0-border-scroll) 82%, transparent);
+}
+
+.onboarding-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--n0-border-scroll-hover);
+}
+
+.onboarding-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 /* ─── Base layer ─────────────────────────────────────────── */
@@ -111,14 +192,20 @@
     --n0-text-primary: hsl(
       var(--color-text-n0-color-text-primary)
     ); /* ✓ #192028 */
-    --n0-text-secondary: #6a6e72; /* ⚠ PENDING — closest: --color-text-n0-color-text-secondary (#656a6f, diff ~3) */
-    --n0-text-muted: #9ca3af; /* ⚠ PENDING — nearest: --color-text-n0-color-text-tertiary (#95989c) */
+    --n0-text-secondary: hsl(
+      var(--color-text-n0-color-text-secondary)
+    ); /* ✓ #656a6f */
+    --n0-text-muted: hsl(
+      var(--color-text-n0-color-text-tertiary)
+    ); /* ✓ #95989c */
     --n0-text-subtle: #48566a; /* ⚠ PENDING — no token in system */
     --n0-text-strong: #435260; /* ⚠ PENDING — no token in system */
     --n0-text-danger: hsl(
       var(--color-semantics-error-n0-color-error)
     ); /* ✓ #d32822 */
-    --n0-text-success: #16a34a; /* ⚠ PENDING — differs from token #33a258; confirm with design */
+    --n0-text-success: hsl(
+      var(--color-semantics-success-n0-color-success)
+    ); /* ✓ #33a258 */
 
     /* Backgrounds — used as: background: var(--n0-bg-*) */
     --n0-bg-hover: #f4f6f9; /* ⚠ PENDING — no token; close to bg-secondary #f7f9ff */
@@ -132,14 +219,199 @@
     --n0-bg-active: #4f6ef7; /* ⚠ PENDING — nearest: --color-states-active-n0-color-active (#5a8de6) */
 
     /* Borders — used as: border-color: var(--n0-border-*) */
-    --n0-border-primary: #e3ecf5; /* ⚠ PENDING — old border token; new token is #e8e9ea (changed in design) */
+    --n0-border-primary: hsl(
+      var(--color-border-n0-color-borderprimary)
+    ); /* ✓ #e8e9ea */
     --n0-border-secondary: #e5e7eb; /* ⚠ PENDING — no token in system */
     --n0-border-tertiary: #e6eef7; /* ⚠ PENDING — no token in system */
     --n0-border-danger: hsl(
       var(--color-semantics-error-n0-color-error)
     ); /* ✓ #d32822 */
+    --n0-input-border-active: hsl(
+      var(
+        --component-input-md-input-border-active,
+        var(
+          --palette-neutral-neutral-400,
+          var(--color-border-n0-color-borderprimary-active)
+        )
+      )
+    ); /* ✓ input/md/input-border-active (fallback aligned to design token: neutral-400) */
     --n0-border-scroll: #d9e2ec; /* ⚠ PENDING — no token in system */
-    --n0-border-scroll-hover: #bcc8d6; /* ⚠ PENDING — no token in system */
+    --n0-border-scroll-hover: #bcc8d6;
+    /* Button token bridge
+     * App aliases stay stable as --n0-btn-* while values come from
+     * generated component tokens --component-buttons-*.
+     */
+    --n0-btn-primary-bg: hsl(
+      var(
+        --component-buttons-primary-md-button-bg,
+        var(--component-buttons-md-button-bg)
+      )
+    );
+    --n0-btn-primary-bg-hover: hsl(
+      var(
+        --component-buttons-primary-md-button-bg-hover,
+        var(--component-buttons-md-button-bg-hover)
+      )
+    );
+    --n0-btn-primary-bg-active: hsl(
+      var(
+        --component-buttons-primary-md-button-bg-pressed,
+        var(--component-buttons-md-button-bg-pressed)
+      )
+    );
+    --n0-btn-primary-bg-disabled: hsl(
+      var(
+        --component-buttons-primary-md-button-bg-disable,
+        var(--component-buttons-md-button-bg-disable)
+      )
+    );
+    --n0-btn-primary-bg-loading: hsl(
+      var(
+        --component-buttons-primary-md-button-bg-buffer,
+        var(--component-buttons-md-button-bg-buffer)
+      )
+    );
+    --n0-btn-primary-text: hsl(
+      var(
+        --component-buttons-primary-md-button-text,
+        var(--component-buttons-md-button-text)
+      )
+    );
+    --n0-btn-primary-text-active: hsl(
+      var(
+        --component-buttons-primary-md-button-text-active,
+        var(--component-buttons-md-button-text-active)
+      )
+    );
+    --n0-btn-primary-text-disabled: hsl(
+      var(
+        --component-buttons-primary-md-button-text-disable,
+        var(--component-buttons-md-button-text-disable)
+      )
+    );
+    --n0-btn-primary-border: hsl(
+      var(
+        --component-buttons-primary-md-button-border-default,
+        var(--component-buttons-md-button-border-default)
+      )
+    );
+    --n0-btn-primary-border-hover: hsl(
+      var(
+        --component-buttons-primary-md-button-border-hover,
+        var(--component-buttons-md-button-border-hover)
+      )
+    );
+    --n0-btn-primary-border-disabled: hsl(
+      var(
+        --component-buttons-primary-md-button-border-disable,
+        var(--component-buttons-md-button-border-disable)
+      )
+    );
+
+    --n0-btn-secondary-bg: hsl(var(--component-buttons-secondary-md-button-bg));
+    --n0-btn-secondary-bg-hover: hsl(
+      var(--component-buttons-secondary-md-button-bg-hover)
+    );
+    --n0-btn-secondary-bg-active: hsl(
+      var(--component-buttons-secondary-md-button-bg-pressed)
+    );
+    --n0-btn-secondary-bg-disabled: hsl(
+      var(--component-buttons-secondary-md-button-bg-disable)
+    );
+    --n0-btn-secondary-bg-loading: hsl(
+      var(--component-buttons-secondary-md-button-bg-buffer)
+    );
+    --n0-btn-secondary-text: hsl(
+      var(--component-buttons-secondary-md-button-text)
+    );
+    --n0-btn-secondary-text-active: hsl(
+      var(--component-buttons-secondary-md-button-text-active)
+    );
+    --n0-btn-secondary-text-disabled: hsl(
+      var(--component-buttons-secondary-md-button-text-disable)
+    );
+    --n0-btn-secondary-border: hsl(
+      var(--component-buttons-secondary-md-button-border-default)
+    );
+    --n0-btn-secondary-border-hover: hsl(
+      var(--component-buttons-secondary-md-button-border-hover)
+    );
+    --n0-btn-secondary-border-disabled: hsl(
+      var(--component-buttons-secondary-md-button-border-disable)
+    );
+
+    --n0-btn-tertiary-bg: hsl(var(--component-buttons-tertiary-md-button-bg));
+    --n0-btn-tertiary-bg-hover: hsl(
+      var(--component-buttons-tertiary-md-button-bg-hover)
+    );
+    --n0-btn-tertiary-bg-active: hsl(
+      var(--component-buttons-tertiary-md-button-bg-pressed)
+    );
+    --n0-btn-tertiary-bg-disabled: hsl(
+      var(--component-buttons-tertiary-md-button-bg-disable)
+    );
+    --n0-btn-tertiary-bg-loading: hsl(
+      var(--component-buttons-tertiary-md-button-bg-buffer)
+    );
+    --n0-btn-tertiary-text: hsl(
+      var(--component-buttons-tertiary-md-button-text)
+    );
+    --n0-btn-tertiary-text-active: hsl(
+      var(--component-buttons-tertiary-md-button-text-active)
+    );
+    --n0-btn-tertiary-text-disabled: hsl(
+      var(--component-buttons-tertiary-md-button-text-disable)
+    );
+    --n0-btn-tertiary-border: hsl(
+      var(--component-buttons-tertiary-md-button-border-default)
+    );
+    --n0-btn-tertiary-border-hover: hsl(
+      var(--component-buttons-tertiary-md-button-border-hover)
+    );
+    --n0-btn-tertiary-border-disabled: hsl(
+      var(--component-buttons-tertiary-md-button-border-disable)
+    );
+
+    --n0-btn-danger-bg: hsl(var(--component-buttons-semantic-button-bg));
+    --n0-btn-danger-bg-hover: hsl(
+      var(--component-buttons-semantic-button-bg-hover)
+    );
+    --n0-btn-danger-bg-active: hsl(
+      var(--component-buttons-semantic-button-bg-pressed)
+    );
+    --n0-btn-danger-bg-disabled: hsl(
+      var(--component-buttons-semantic-button-bg-disable)
+    );
+    --n0-btn-danger-bg-loading: hsl(
+      var(--component-buttons-semantic-button-bg-buffer)
+    );
+    --n0-btn-danger-text: hsl(var(--component-buttons-semantic-button-text));
+    --n0-btn-danger-text-active: hsl(
+      var(--component-buttons-semantic-button-text-active)
+    );
+    --n0-btn-danger-text-disabled: hsl(
+      var(--component-buttons-semantic-button-text-disable)
+    );
+    --n0-btn-danger-border: hsl(
+      var(--component-buttons-semantic-button-border-default)
+    );
+    --n0-btn-danger-border-hover: hsl(
+      var(--component-buttons-semantic-button-border-hover)
+    );
+    --n0-btn-danger-border-disabled: hsl(
+      var(--component-buttons-semantic-button-border-disable)
+    );
+
+    --n0-btn-radius-sm: calc(var(--component-buttons-sm-button-radius) * 1px);
+    --n0-btn-radius-md: calc(var(--component-buttons-md-button-radius) * 1px);
+    --n0-btn-radius-lg: calc(var(--component-buttons-lg-button-radius) * 1px);
+    --n0-btn-px-sm: calc(var(--component-buttons-sm-button-padding-x) * 1px);
+    --n0-btn-px-md: calc(var(--component-buttons-md-button-padding-x) * 1px);
+    --n0-btn-px-lg: calc(var(--component-buttons-lg-button-padding-x) * 1px);
+    --n0-btn-py-sm: calc(var(--component-buttons-sm-button-padding-y) * 1px);
+    --n0-btn-py-md: calc(var(--component-buttons-md-button-padding-y) * 1px);
+    --n0-btn-py-lg: calc(var(--component-buttons-lg-button-padding-y) * 1px);
 
     /* ── Semantic toast tokens ─────────────────────────────
      * Used directly in CSS rules below as: background: var(--toast-*)
@@ -250,6 +522,9 @@
      *                    rgba(242,242,250,0.36) 100%)
      *   box-shadow:    0 4px 4px 0 #FFF inset,
      *                  0 4.879px 29.276px 0 rgba(255,255,255,0.24)
+     *
+     * Intentionally separate from --component-buttons-*:
+     * this is a decorative home surface style, not product button token system.
      * ─────────────────────────────────────────────────── */
     --home-pill-radius: 107.344px;
     --home-pill-border: 1px solid var(--Buttons-lg-buttonGlass-border, #c6d0d8);
@@ -263,6 +538,11 @@
     );
     --home-pill-shadow:
       0 4px 4px 0 #fff inset, 0 4.879px 29.276px 0 rgba(255, 255, 255, 0.24);
+    --Buttons-lg-buttonGlass-border: radial-gradient(
+      99.76% 110.56% at 89.93% 88.54%,
+      #c6d0d8 0%,
+      rgba(198, 208, 216, 0.15) 100%
+    );
 
     /* Navigation pill reuses glass tokens so everything aligns */
     --home-nav-bg: var(--home-pill-bg);
@@ -488,6 +768,37 @@
   }
 }
 
+/* Preview loading surface used behind "Building Your Idea" when no URL
+ * is available yet. Matches the light lavender + peach radial wash. */
+.preview-building-surface-bg {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(
+      circle 560px at 0% 0%,
+      rgba(215, 218, 236, 0.62) 0%,
+      rgba(215, 218, 236, 0.28) 34%,
+      rgba(215, 218, 236, 0) 68%
+    ),
+    radial-gradient(
+      circle 560px at 100% 0%,
+      rgba(215, 218, 236, 0.62) 0%,
+      rgba(215, 218, 236, 0.28) 34%,
+      rgba(215, 218, 236, 0) 68%
+    ),
+    radial-gradient(
+      circle 620px at 0% 100%,
+      rgba(255, 213, 206, 0.62) 0%,
+      rgba(255, 213, 206, 0.28) 34%,
+      rgba(255, 213, 206, 0) 68%
+    ),
+    radial-gradient(
+      circle 620px at 100% 100%,
+      rgba(255, 213, 206, 0.62) 0%,
+      rgba(255, 213, 206, 0.28) 34%,
+      rgba(255, 213, 206, 0) 68%
+    );
+}
+
 /* My Projects — Sort by / Created by controls.
  * On desktop they sit as compact auto-width buttons, on mobile they split the
  * available row 50/50 so they stay on a single line with equal visual weight. */
@@ -578,7 +889,7 @@
       rgba(255, 255, 255, 0.8) 0%,
       rgba(255, 255, 255, 0.55) 100%
     );
-    border-color: var(--Buttons-lg-buttonGlass-border, #c6d0d8);
+    border-color: var(--d, #c6d0d8);
   }
 }
 
@@ -824,6 +1135,225 @@
   }
 }
 
+@keyframes model-family-dropdown-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scaleY(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes model-family-dropdown-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-3px) scaleY(0.82);
+  }
+}
+
+.model-family-dropdown-content {
+  will-change: transform, opacity;
+  transform-origin: top center;
+  overflow: hidden;
+}
+
+.model-family-dropdown-content[data-state="open"] {
+  animation: model-family-dropdown-enter 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.model-family-dropdown-content[data-state="closed"] {
+  animation: model-family-dropdown-exit 200ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+@keyframes auth-feedback-text-fade {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-feedback-text-fade {
+  animation: auth-feedback-text-fade 300ms ease-out both;
+}
+
+@keyframes home-quick-prompts-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.home-quick-prompts-marquee {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: max-content;
+  padding: 0 0.5rem;
+  will-change: transform;
+  animation: home-quick-prompts-marquee 22s linear infinite;
+
+  &:hover {
+    animation-play-state: paused;
+  }
+}
+
+.playground-mobile-header {
+  position: relative;
+  overflow: hidden;
+  background: transparent;
+}
+
+.playground-mobile-header__progressive-blur {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.playground-mobile-header__progressive-blur > .blur-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.playground-mobile-header__progressive-blur > .blur-layer:nth-child(1) {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 25%,
+    rgba(0, 0, 0, 0) 37.5%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 25%,
+    rgba(0, 0, 0, 0) 37.5%
+  );
+}
+
+.playground-mobile-header__progressive-blur > .blur-layer:nth-child(2) {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 12.5%,
+    rgba(0, 0, 0, 1) 25%,
+    rgba(0, 0, 0, 1) 37.5%,
+    rgba(0, 0, 0, 0) 50%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 12.5%,
+    rgba(0, 0, 0, 1) 25%,
+    rgba(0, 0, 0, 1) 37.5%,
+    rgba(0, 0, 0, 0) 50%
+  );
+}
+
+.playground-mobile-header__progressive-blur > .blur-layer:nth-child(3) {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 25%,
+    rgba(0, 0, 0, 1) 37.5%,
+    rgba(0, 0, 0, 1) 50%,
+    rgba(0, 0, 0, 0) 62.5%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 25%,
+    rgba(0, 0, 0, 1) 37.5%,
+    rgba(0, 0, 0, 1) 50%,
+    rgba(0, 0, 0, 0) 62.5%
+  );
+}
+
+.playground-mobile-header__progressive-blur > .blur-layer:nth-child(4) {
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 37.5%,
+    rgba(0, 0, 0, 1) 50%,
+    rgba(0, 0, 0, 1) 62.5%,
+    rgba(0, 0, 0, 0) 75%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 37.5%,
+    rgba(0, 0, 0, 1) 50%,
+    rgba(0, 0, 0, 1) 62.5%,
+    rgba(0, 0, 0, 0) 75%
+  );
+}
+
+.playground-mobile-header__progressive-blur > .blur-layer:nth-child(5) {
+  backdrop-filter: blur(1px);
+  -webkit-backdrop-filter: blur(1px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 50%,
+    rgba(0, 0, 0, 1) 62.5%,
+    rgba(0, 0, 0, 1) 75%,
+    rgba(0, 0, 0, 0) 87.5%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 50%,
+    rgba(0, 0, 0, 1) 62.5%,
+    rgba(0, 0, 0, 1) 75%,
+    rgba(0, 0, 0, 0) 87.5%
+  );
+}
+
+.playground-mobile-header__progressive-blur > .blur-layer:nth-child(6) {
+  backdrop-filter: blur(0.5px);
+  -webkit-backdrop-filter: blur(0.5px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 62.5%,
+    rgba(0, 0, 0, 1) 75%,
+    rgba(0, 0, 0, 1) 87.5%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 62.5%,
+    rgba(0, 0, 0, 1) 75%,
+    rgba(0, 0, 0, 1) 87.5%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.playground-mobile-header__progressive-blur > .gradient-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0.32) 40%,
+    rgba(255, 255, 255, 0.12) 70%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .auth-resolver-loader {
     animation: none;
@@ -835,5 +1365,14 @@
     animation: none;
     width: 100%;
     opacity: 0.5;
+  }
+
+  .model-family-dropdown-content[data-state="open"],
+  .model-family-dropdown-content[data-state="closed"] {
+    animation-duration: 1ms;
+  }
+
+  .home-quick-prompts-marquee {
+    animation: none;
   }
 }

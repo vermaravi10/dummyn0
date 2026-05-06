@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { MODEL_FAMILY_VALUES, type ModelFamily } from "@/lib/model-family";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { ChevronDown } from "lucide-react";
+import { useState } from "react";
 
 interface ModelFamilySelectProps {
   disabled?: boolean;
@@ -24,11 +25,12 @@ export function ModelFamilySelect({
   size = "default",
   className,
 }: ModelFamilySelectProps) {
+  const [isOpen, setIsOpen] = useState(false);
   const modelFamily = usePlaygroundStore((s) => s.modelFamily);
   const setModelFamily = usePlaygroundStore((s) => s.setModelFamily);
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={setIsOpen}>
       <DropdownMenuTrigger asChild disabled={disabled}>
         <button
           type="button"
@@ -43,15 +45,20 @@ export function ModelFamilySelect({
           )}
         >
           <span className="font-medium tabular-nums">
-            {modelFamily.toUpperCase()}
+            {modelFamily?.toUpperCase()}
           </span>
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
+          <ChevronDown
+            className={cn(
+              "h-3.5 w-3.5 shrink-0 opacity-70 transition-transform duration-200 ease-out",
+              isOpen && "rotate-180",
+            )}
+          />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
         sideOffset={6}
-        className="z-[1600] min-w-[10rem] rounded-xl border border-[#E3ECF5] bg-white p-1 shadow-xl"
+        className="model-family-dropdown-content z-[1600] min-w-[10rem] rounded-xl border border-[#E3ECF5] bg-white p-1 shadow-xl"
       >
         <DropdownMenuRadioGroup
           value={modelFamily}

@@ -9,7 +9,10 @@ import { create } from "zustand";
 import { devtools, persist, createJSONStorage } from "zustand/middleware";
 import { webContainerService } from "@/lib/webcontainer-service";
 import { runAstPipeline } from "@/ast/pipeline/runAstPipeline";
-import { injectPreviewBridge, injectPreviewBridgeHtml } from "@/lib/preview-bridge";
+import {
+  injectPreviewBridge,
+  injectPreviewBridgeHtml,
+} from "@/lib/preview-bridge";
 import { isWebContainerFallbackEnabled } from "@/lib/preview-flags";
 import { usePlaygroundStore } from "@/stores/playground-store";
 
@@ -43,7 +46,7 @@ interface PreviewState {
   setPreviewForProject: (
     projectId: string,
     previewUrl: string | null,
-    rawPreviewUrl?: string | null
+    rawPreviewUrl?: string | null,
   ) => void;
   restorePreviewForProject: (projectId: string) => void;
   clearPreviewForProject: (projectId: string) => void;
@@ -51,7 +54,7 @@ interface PreviewState {
   // Build preview from filesystem snapshot (replay-aware)
   buildPreview: (
     filesystemSnapshot: Map<string, string>,
-    retryCount?: number
+    retryCount?: number,
   ) => Promise<void>;
 
   // Update file incrementally (for live generation)
@@ -130,7 +133,8 @@ export const usePreviewStore = create<PreviewState>()(
                 ...state.previewsByProject,
                 [activeProjectId]: {
                   previewUrl: url,
-                  rawPreviewUrl: currentRecord?.rawPreviewUrl ?? state.rawPreviewUrl,
+                  rawPreviewUrl:
+                    currentRecord?.rawPreviewUrl ?? state.rawPreviewUrl,
                   updatedAt: Date.now(),
                 },
               },
@@ -210,12 +214,12 @@ export const usePreviewStore = create<PreviewState>()(
             webContainerService.stopDevServer().catch((error) => {
               console.warn(
                 "[PreviewStore] Error stopping dev server during reset:",
-                error
+                error,
               );
             });
           } else {
             console.info(
-              "[PreviewStore] WebContainer fallback disabled; skipping dev server stop in reset"
+              "[PreviewStore] WebContainer fallback disabled; skipping dev server stop in reset",
             );
           }
 
@@ -229,11 +233,11 @@ export const usePreviewStore = create<PreviewState>()(
 
         buildPreview: async (
           filesystemSnapshot: Map<string, string>,
-          retryCount = 0
+          retryCount = 0,
         ) => {
           if (!isWebContainerFallbackEnabled()) {
             console.info(
-              "[PreviewStore] WebContainer fallback disabled; skipping buildPreview"
+              "[PreviewStore] WebContainer fallback disabled; skipping buildPreview",
             );
             return;
           }
@@ -247,7 +251,7 @@ export const usePreviewStore = create<PreviewState>()(
             state.status === "starting"
           ) {
             console.log(
-              "[PreviewStore] Build already in progress, skipping..."
+              "[PreviewStore] Build already in progress, skipping...",
             );
             return;
           }
@@ -259,7 +263,7 @@ export const usePreviewStore = create<PreviewState>()(
             retryCount === 0
           ) {
             console.log(
-              "[PreviewStore] Preview already ready, skipping build (use updateFile for changes)"
+              "[PreviewStore] Preview already ready, skipping build (use updateFile for changes)",
             );
             return;
           }
@@ -314,7 +318,7 @@ export const usePreviewStore = create<PreviewState>()(
                 console.log(
                   "[PreviewStore] Stopped dev server (attempt",
                   stopAttempts + 1,
-                  ")"
+                  ")",
                 );
                 // Wait longer for process to fully terminate
                 await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -323,7 +327,7 @@ export const usePreviewStore = create<PreviewState>()(
                 stopAttempts++;
                 console.warn(
                   `[PreviewStore] Error stopping dev server (attempt ${stopAttempts}):`,
-                  error
+                  error,
                 );
                 if (stopAttempts < MAX_STOP_ATTEMPTS) {
                   await new Promise((resolve) => setTimeout(resolve, 500));
@@ -350,7 +354,7 @@ export const usePreviewStore = create<PreviewState>()(
                 JSON.parse(packageJsonContent);
               } catch (error) {
                 throw new Error(
-                  "package.json contains invalid JSON. Please check the generated package.json file."
+                  "package.json contains invalid JSON. Please check the generated package.json file.",
                 );
               }
             }
@@ -380,7 +384,7 @@ export const usePreviewStore = create<PreviewState>()(
 
               if (openParens !== 0 || openBraces !== 0 || openBrackets !== 0) {
                 console.warn(
-                  "[PreviewStore] ⚠️ vite.config.ts may have syntax errors (unmatched brackets/parens)"
+                  "[PreviewStore] ⚠️ vite.config.ts may have syntax errors (unmatched brackets/parens)",
                 );
                 // Don't throw - let it fail during build and show error
               }
@@ -414,10 +418,10 @@ export const usePreviewStore = create<PreviewState>()(
                 // Verify package.json exists and is readable
                 const packageJsonContent = await container.fs.readFile(
                   "package.json",
-                  "utf-8"
+                  "utf-8",
                 );
                 console.log(
-                  "[PreviewStore] Files mounted successfully, package.json verified"
+                  "[PreviewStore] Files mounted successfully, package.json verified",
                 );
 
                 // Verify entry file exists (prevents blank previews)
@@ -438,7 +442,7 @@ export const usePreviewStore = create<PreviewState>()(
                       await container.fs.readFile(entryFile, "utf-8");
                       entryFileExists = true;
                       console.log(
-                        `[PreviewStore] Entry file verified: ${entryFile}`
+                        `[PreviewStore] Entry file verified: ${entryFile}`,
                       );
                       break;
                     }
@@ -449,7 +453,7 @@ export const usePreviewStore = create<PreviewState>()(
 
                 if (!entryFileExists) {
                   console.warn(
-                    "[PreviewStore] Warning: Entry file not found, preview might be blank"
+                    "[PreviewStore] Warning: Entry file not found, preview might be blank",
                   );
                 }
 
@@ -459,7 +463,7 @@ export const usePreviewStore = create<PreviewState>()(
             } catch (error) {
               console.warn(
                 "[PreviewStore] Warning: Could not verify mounted files:",
-                error
+                error,
               );
               // Still continue, but log the warning
             }
@@ -495,7 +499,7 @@ export const usePreviewStore = create<PreviewState>()(
               error instanceof Error ? error.message : "Unknown error";
             console.error(
               "[PreviewStore] Error building preview:",
-              errorMessage
+              errorMessage,
             );
 
             // Retry on dev server errors
@@ -506,7 +510,7 @@ export const usePreviewStore = create<PreviewState>()(
               console.log(
                 `[PreviewStore] Retrying build (attempt ${
                   retryCount + 1
-                }/${MAX_RETRIES})...`
+                }/${MAX_RETRIES})...`,
               );
 
               // Clean up before retry
@@ -516,7 +520,7 @@ export const usePreviewStore = create<PreviewState>()(
               } catch (cleanupError) {
                 console.warn(
                   "[PreviewStore] Cleanup error before retry:",
-                  cleanupError
+                  cleanupError,
                 );
               }
 
@@ -527,7 +531,7 @@ export const usePreviewStore = create<PreviewState>()(
               set({ status: "idle", error: null });
               return get().buildPreview(
                 filesystemSnapshot as Map<string, string>,
-                retryCount + 1
+                retryCount + 1,
               );
             }
 
@@ -551,7 +555,7 @@ export const usePreviewStore = create<PreviewState>()(
         updateFile: async (path: string, content: string) => {
           if (!isWebContainerFallbackEnabled()) {
             console.info(
-              "[PreviewStore] WebContainer fallback disabled; skipping updateFile"
+              "[PreviewStore] WebContainer fallback disabled; skipping updateFile",
             );
             return;
           }
@@ -579,7 +583,7 @@ export const usePreviewStore = create<PreviewState>()(
           } catch (error) {
             console.error(
               `[PreviewStore] Failed to update file ${path}:`,
-              error
+              error,
             );
             // Don't set error state for file update failures (non-critical)
           }
@@ -588,7 +592,7 @@ export const usePreviewStore = create<PreviewState>()(
         deleteFile: async (path: string) => {
           if (!isWebContainerFallbackEnabled()) {
             console.info(
-              "[PreviewStore] WebContainer fallback disabled; skipping deleteFile"
+              "[PreviewStore] WebContainer fallback disabled; skipping deleteFile",
             );
             return;
           }
@@ -604,7 +608,7 @@ export const usePreviewStore = create<PreviewState>()(
           } catch (error) {
             console.error(
               `[PreviewStore] Failed to delete file ${path}:`,
-              error
+              error,
             );
             // Don't set error state for file delete failures (non-critical)
           }
@@ -627,7 +631,8 @@ export const usePreviewStore = create<PreviewState>()(
               previewUrl: state.previewUrl,
               rawPreviewUrl: state.rawPreviewUrl,
               status: state.status,
-              persistedProjects: Object.keys(state.previewsByProject ?? {}).length,
+              persistedProjects: Object.keys(state.previewsByProject ?? {})
+                .length,
             });
 
             state.error = null;
@@ -638,8 +643,8 @@ export const usePreviewStore = create<PreviewState>()(
             }
           }
         },
-      }
+      },
     ),
-    { name: "preview-store" }
-  )
+    { name: "preview-store" },
+  ),
 );

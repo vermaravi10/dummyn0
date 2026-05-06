@@ -6,6 +6,7 @@ import {
 import type { HttpClient } from "@/lib/api/client/http-client";
 import { NEST_ENDPOINTS } from "@/lib/api/endpoints/endpoints";
 import { requireNonEmptyString, unwrapData } from "@/lib/api/services/nest/common";
+import { createReadDedupe } from "@/lib/api/services/nest/read-dedupe";
 
 type ProjectSummary = {
   id: string;
@@ -22,6 +23,10 @@ type PromptHistoryEntry = {
   created_at: string;
   updated_at: string;
 };
+const READ_DEDUPE_WINDOW_MS = 1200;
+const recentProjectsReadDedupe = createReadDedupe<ProjectSummary[]>(
+  READ_DEDUPE_WINDOW_MS
+);
 
 const normalizeProjectSummary = (value: unknown): ProjectSummary => {
   const row = (value ?? {}) as Record<string, unknown>;
@@ -109,13 +114,15 @@ export const createNestProjectHistoryService = (
     if (!workspaceId) {
       return [];
     }
-    const payload = await http.post<
-      ProjectSummary[] | { data?: ProjectSummary[]; records?: ProjectSummary[]; items?: ProjectSummary[] }
-    >(NEST_ENDPOINTS.projectHistory.userProjects, {
-      workspaceId,
+    return recentProjectsReadDedupe.run(workspaceId, async () => {
+      const payload = await http.post<
+        ProjectSummary[] | { data?: ProjectSummary[]; records?: ProjectSummary[]; items?: ProjectSummary[] }
+      >(NEST_ENDPOINTS.projectHistory.userProjects, {
+        workspaceId,
+      });
+      const data = unwrapData(payload);
+      return normalizeProjectSummaryListPayload(data);
     });
-    const data = unwrapData(payload);
-    return normalizeProjectSummaryListPayload(data);
   },
 
   async getProjectPromptHistory(projectId: string): Promise<PromptHistoryEntry[]> {
