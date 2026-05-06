@@ -106,7 +106,8 @@ export function AuthModal({
 
   const authContent = (
     <div className="flex min-h-0 w-full flex-1 flex-col">
-      <DialogHeader className="shrink-0 space-y-0">
+      {/* Same layout shell for login + signup; keep title centered at all breakpoints. */}
+      <DialogHeader className="shrink-0 space-y-0 text-center sm:text-center">
         <DialogTitle className="text-center text-[22px] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--n0-text-primary)] [font-family:var(--font-family-display)] sm:text-[24px] md:text-[26px]">
           {isSignup ? (
             <span>Create your account</span>
@@ -116,11 +117,11 @@ export function AuthModal({
         </DialogTitle>
       </DialogHeader>
 
-      <div className="mt-6 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-y-contain sm:mt-7 sm:gap-3.5">
-        <div className="grid min-h-0 min-w-0 shrink-0 grid-cols-2 gap-3 sm:gap-3.5">
+      <div className="mt-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-y-contain sm:mt-7 sm:gap-[18px]">
+        <div className="grid min-h-0 min-w-0 shrink-0 grid-cols-2 gap-3.5 sm:gap-4">
           <Button
             variant="secondary"
-            className="home-pill h-12 w-full min-w-0 shrink-0"
+            className="home-pill auth-modal-sso-btn h-12 w-full min-w-0 shrink-0"
             onClick={() => handleOAuth("google")}
             disabled={oauthLoading === "google"}
           >
@@ -142,7 +143,7 @@ export function AuthModal({
 
           <Button
             variant="secondary"
-            className="home-pill h-12 w-full min-w-0 shrink-0"
+            className="home-pill auth-modal-sso-btn h-12 w-full min-w-0 shrink-0"
           >
             <Image
               src={assetPath("/assets/Apple.svg")}
@@ -159,7 +160,7 @@ export function AuthModal({
 
         <Button
           variant="secondary"
-          className="home-pill h-12 w-full min-w-0 shrink-0"
+          className="home-pill auth-modal-sso-btn h-12 w-full min-w-0 shrink-0"
           onClick={() => handleOAuth("github")}
           disabled={oauthLoading === "github"}
         >
@@ -180,7 +181,7 @@ export function AuthModal({
         </Button>
 
         <div
-          className="my-2 h-px w-full shrink-0 bg-[#c6d0d8]/60 sm:my-2.5"
+          className="my-0.5 h-px w-full shrink-0 bg-[#c6d0d8]/60 sm:my-1"
           role="separator"
           aria-hidden
         />
@@ -190,7 +191,7 @@ export function AuthModal({
             router.push(currentMode === "signup" ? "/signup" : "/login")
           }
           variant="secondary"
-          className="home-pill h-12 w-full min-w-0 shrink-0"
+          className="home-pill auth-modal-sso-btn h-12 w-full min-w-0 shrink-0"
         >
           <Mail className="h-5 w-5 shrink-0" />
           <span className="text-[14px] font-medium leading-none sm:text-[15px]">
@@ -199,7 +200,7 @@ export function AuthModal({
         </Button>
       </div>
 
-      <div className="mt-5 shrink-0 text-center text-[14px] leading-relaxed sm:mt-6 sm:text-[15px]">
+      <div className="mt-6 shrink-0 text-center text-[14px] leading-relaxed sm:mt-8 sm:text-[15px]">
         {isSignup ? (
           <>
             <span className="text-[var(--n0-text-secondary)]">
@@ -230,7 +231,7 @@ export function AuthModal({
       </div>
 
       {isSignup && (
-        <p className="mt-4 shrink-0 px-1 text-center text-[10px] leading-[1.45] text-[var(--n0-text-secondary)] sm:mt-5 sm:px-2 sm:text-[11px] md:text-[12px]">
+        <p className="mt-4 shrink-0 px-0 text-center text-[10px] leading-[1.45] text-[var(--n0-text-secondary)] sm:mt-5 sm:text-[11px] md:text-[12px]">
           By continuing, you agree to the Terms of Service and Privacy Policy.
         </p>
       )}
@@ -244,7 +245,7 @@ export function AuthModal({
           <DrawerContent className="flex max-h-[min(88dvh,820px)] flex-col overflow-hidden rounded-t-[24px] border-none bg-transparent p-0 shadow-none">
             <AuthModalSurface
               className="flex min-h-0 flex-1 rounded-t-[24px]"
-              contentClassName="flex min-h-0 flex-1 flex-col px-5 pb-7 pt-4 sm:px-6 sm:pb-8 sm:pt-5"
+              contentClassName="flex min-h-0 flex-1 flex-col px-6 pb-8 pt-5 sm:px-8 sm:pb-10 sm:pt-6"
             >
               <div className="mx-auto flex min-h-0 w-full max-w-[min(100%,440px)] flex-1 flex-col">
                 {authContent}
@@ -257,11 +258,11 @@ export function AuthModal({
           <DialogContent
             overlayClassName="z-[1100] bg-black/35"
             showCloseButton={false}
-            className="z-[1101] flex max-h-[min(86dvh,640px)] w-full max-w-[min(440px,calc(100vw-1.25rem))] translate-x-[-50%] translate-y-[-50%] flex-col gap-0 overflow-hidden rounded-[24px] border-none bg-transparent p-0 shadow-[0_22px_72px_-14px_rgba(15,23,42,0.2)]"
+            className="z-[1101] flex max-h-[min(86dvh,640px)] w-full max-w-[min(460px,calc(100vw-2.5rem))] translate-x-[-50%] translate-y-[-50%] flex-col gap-0 overflow-hidden rounded-[24px] border-none bg-transparent p-0 shadow-[0_22px_72px_-14px_rgba(15,23,42,0.2)]"
           >
             <AuthModalSurface
               className="flex min-h-0 max-h-full flex-1 rounded-[24px]"
-              contentClassName="flex min-h-0 max-h-full flex-1 flex-col px-7 pb-7 pt-8 sm:px-8 sm:pb-8 sm:pt-9"
+              contentClassName="flex min-h-0 max-h-full flex-1 flex-col px-8 pb-8 pt-8 sm:px-10 sm:pb-10 sm:pt-9"
             >
               {authContent}
             </AuthModalSurface>
