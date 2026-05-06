@@ -4,7 +4,6 @@ import {
   useState,
   useRef,
   KeyboardEvent,
-  useMemo,
   useLayoutEffect,
 } from "react";
 import { Button } from "@/components/ui/button";
@@ -57,6 +56,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     (q) => q.type === "mcq" || q.type === "multi_select",
   );
   const isPromptTooLong = inputValue.length > MAX_PROMPT_LENGTH;
+  const isBusy = isStreaming || isGenerating;
 
   // Use projectId from props or generate one
   // Line 27 - Move to useMemo or useState
@@ -206,7 +206,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     }
 
     // Normal prompt submission
-    if (!inputValue.trim() || isGenerating) return;
+    if (!inputValue.trim() || isBusy) return;
 
     const prompt = inputValue.trim();
     const promptWithMentions = buildPromptWithMentions(prompt);
@@ -233,8 +233,10 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     clearMentionedFiles();
   };
 
-  const handleStop = () => {
-    stopStreaming();
+  const handleStop = async () => {
+    await stopStreaming();
+    usePlaygroundStore.getState().setIsStreaming(false);
+    usePlaygroundStore.getState().setIsGenerating(false);
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -429,7 +431,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
             </button>
 
             <ModelFamilySelect
-              disabled={isStreaming || isGenerating}
+              disabled={isBusy}
               className={cn(
                 "!h-8 !px-3 !text-sm max-w-[140px] truncate",
                 "hover:!text-[#192028]",
@@ -454,7 +456,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
             </button>
 
             {/* Submit/Stop Button */}
-            {isStreaming || isGenerating ? (
+            {isBusy ? (
               <Button
                 variant="icon-primary"
                 size="icon"
