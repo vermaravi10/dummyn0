@@ -16,6 +16,7 @@ import { BuildingPreviewModal } from "./BuildingPreviewModal";
 import { Tablet, Smartphone, X } from "lucide-react";
 import { VisualEditPanel } from "./VisualEditPanel";
 import { TimelineBuild } from "./TimelineBuild";
+import { MobileTimelineBuildDiffPreview } from "./MobileTimelineBuildDiffPreview";
 import {
   getSelectedNodeId,
   onSelectedNodeChange,
@@ -316,7 +317,7 @@ export function PlaygroundContentArea({
       {activeView === "preview" ? (
         <>
           {/* Device Toggle Bar - Only visible in preview mode on mobile */}
-          {isMobile && <DeviceToggleBar />}
+          {isMobile && previewMode !== "timelineBuild" && <DeviceToggleBar />}
           <div
             className={cn(
               "flex-1 overflow-hidden",
@@ -359,6 +360,7 @@ interface PreviewAreaProps {
       path: string;
       resolvedPath: string;
       content: string;
+      oldContent?: string;
     }>;
   } | null;
 }
@@ -458,10 +460,13 @@ function PreviewArea({
       >
         {previewMode === "timelineBuild" && timelineBuildSelection ? (
           <div className="w-full">
-            <TimelineBuild
-              selection={timelineBuildSelection}
-              showHeader={Boolean(isMobile)}
-            />
+            {isMobile ? (
+              <MobileTimelineBuildDiffPreview
+                selection={timelineBuildSelection}
+              />
+            ) : (
+              <TimelineBuild selection={timelineBuildSelection} />
+            )}
           </div>
         ) : showErrorInModal || showLoadingModal ? (
           <BuildingPreviewModal
