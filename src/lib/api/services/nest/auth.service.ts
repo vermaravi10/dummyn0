@@ -225,7 +225,8 @@ const persistSession = (
   session: Session | null,
   tokenType: "email" | "oauth" = "email",
 ) => {
-  const { setUser } = useUserStore.getState();
+  const prevState = useUserStore.getState();
+  const { setUser } = prevState;
   if (!session?.userId) {
     clearStoredSession();
     return;
@@ -254,11 +255,29 @@ const persistSession = (
     }
   }
 
+  const incomingEmail =
+    typeof session.email === "string" ? session.email.trim() : "";
+  const incomingName =
+    typeof session.profile?.full_name === "string"
+      ? session.profile.full_name.trim()
+      : "";
+  const incomingWorkspace =
+    typeof session.workspaceName === "string"
+      ? session.workspaceName.trim()
+      : "";
+
+  // Session responses from /auth/session often omit profile.full_name while
+  // still being valid — never clear a previously hydrated display name.
+  const mergedEmail = incomingEmail || prevState.email || null;
+  const mergedName = incomingName || prevState.name || null;
+  const mergedWorkspaceName =
+    incomingWorkspace || prevState.workspaceName || null;
+
   setUser({
     userId: session.userId,
-    email: session.email ?? null,
-    name: session.profile?.full_name ?? null,
-    workspaceName: session.workspaceName ?? null,
+    email: mergedEmail,
+    name: mergedName,
+    workspaceName: mergedWorkspaceName,
   });
   sessionBoundary.events.emitAuthChanged();
 };

@@ -1,6 +1,4 @@
-import {
-  PasswordRequirements as PasswordRequirementsType,
-} from "@/lib/validation";
+import { PasswordRequirements as PasswordRequirementsType } from "@/lib/validation";
 import { getPasswordStrength } from "@/lib/password-strength";
 import { OctagonAlert } from "lucide-react";
 
@@ -56,12 +54,19 @@ export function PasswordRequirementsMessage({
           ? 3
           : 4;
   const strengthColor =
-    strengthLevel === "weak" ? "bg-[#D32822]" : strengthLevel === "fair" ? "bg-[#CF9B1C]" : "bg-[#41B883]";
+    strengthLevel === "weak"
+      ? "bg-[#D32822]"
+      : strengthLevel === "fair"
+        ? "bg-[#CF9B1C]"
+        : "bg-[#41B883]";
   const helperText = (() => {
     const missingRequirements: string[] = [];
-    if (!requirements.hasMinLength) missingRequirements.push("at least 8 characters");
-    if (!requirements.hasUppercase) missingRequirements.push("uppercase letter");
-    if (!requirements.hasLowercase) missingRequirements.push("lowercase letter");
+    if (!requirements.hasMinLength)
+      missingRequirements.push("at least 8 characters");
+    if (!requirements.hasUppercase)
+      missingRequirements.push("uppercase letter");
+    if (!requirements.hasLowercase)
+      missingRequirements.push("lowercase letter");
     if (!requirements.hasNumber) missingRequirements.push("number");
     if (!requirements.hasSpecialChar)
       missingRequirements.push("special character like !@#$");
@@ -91,8 +96,8 @@ export function PasswordRequirementsMessage({
     strengthLevel === "weak"
       ? "text-[#B43531]"
       : strengthLevel === "fair"
-      ? "text-[var(--n0-text-secondary)]"
-      : "text-[#5F7D71]";
+        ? "text-[var(--n0-text-secondary)]"
+        : "text-[#5F7D71]";
 
   return (
     <div
@@ -135,7 +140,10 @@ export function PasswordRequirementsMessage({
                   aria-hidden
                 />
               ) : null}
-              <p key={helperText} className="auth-feedback-text-fade text-[12px] leading-relaxed">
+              <p
+                key={helperText}
+                className="auth-feedback-text-fade text-[12px] leading-relaxed"
+              >
                 {helperText}
               </p>
             </div>
@@ -145,4 +153,3 @@ export function PasswordRequirementsMessage({
     </div>
   );
 }
-

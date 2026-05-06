@@ -228,7 +228,9 @@ export function Header() {
           const userIdFromToken = payload?.sub || payload?.user_id;
 
           setUser({
-            name: fullName || null,
+            ...(fullName.trim()
+              ? { name: fullName.trim() }
+              : {}),
             email: emailFromToken || null,
             userId: userIdFromToken || null,
           });
