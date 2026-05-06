@@ -54,6 +54,27 @@ export interface SuggestionEntry {
   timestamp: number;
 }
 
+export type PreviewMode = "live" | "timelineBuild";
+
+export interface TimelineBuildFile {
+  id: string;
+  entryId: string;
+  path: string;
+  resolvedPath: string;
+  content: string;
+}
+
+export interface TimelineBuildSelection {
+  activeFileId: string | null;
+  expandedFileIds: string[];
+  files: TimelineBuildFile[];
+}
+
+export interface ChatMentionedFile {
+  path: string;
+  resolvedPath: string;
+  label: string;
+}
 export interface ThinkingEntry {
   id: string;
   timestamp: number;
@@ -81,6 +102,10 @@ interface PlaygroundState {
   setInputValue: (value: string) => void;
   isGenerating: boolean;
   setIsGenerating: (generating: boolean) => void;
+  mentionedFiles: ChatMentionedFile[];
+  addMentionedFile: (file: ChatMentionedFile) => void;
+  removeMentionedFile: (resolvedPath: string) => void;
+  clearMentionedFiles: () => void;
 
   /** Passed to generate/SSE as `model_family` and `requested_model` (case-sensitive). */
   modelFamily: ModelFamily;
@@ -91,6 +116,12 @@ interface PlaygroundState {
   setPreviewUrl: (url: string | null) => void;
   isPreviewLoading: boolean;
   setIsPreviewLoading: (loading: boolean) => void;
+  previewMode: PreviewMode;
+  timelineBuildSelection: TimelineBuildSelection | null;
+  openTimelineBuildPreview: (selection: TimelineBuildSelection) => void;
+  closeTimelineBuildPreview: () => void;
+  setTimelineBuildActiveFile: (fileId: string | null) => void;
+  toggleTimelineBuildFile: (fileId: string) => void;
 
   // Device view state (desktop/tablet/mobile)
   deviceView: DeviceView;
@@ -327,6 +358,22 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         setInputValue: (value) => set({ inputValue: value }),
         isGenerating: false,
         setIsGenerating: (generating) => set({ isGenerating: generating }),
+        mentionedFiles: [],
+        addMentionedFile: (file) =>
+          set((state) => {
+            const exists = state.mentionedFiles.some(
+              (item) => item.resolvedPath === file.resolvedPath,
+            );
+            if (exists) return state;
+            return { mentionedFiles: [...state.mentionedFiles, file] };
+          }),
+        removeMentionedFile: (resolvedPath) =>
+          set((state) => ({
+            mentionedFiles: state.mentionedFiles.filter(
+              (file) => file.resolvedPath !== resolvedPath,
+            ),
+          })),
+        clearMentionedFiles: () => set({ mentionedFiles: [] }),
         modelFamily: DEFAULT_MODEL_FAMILY,
         setModelFamily: (family) => set({ modelFamily: family }),
 
@@ -335,6 +382,53 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         setPreviewUrl: (url) => set({ previewUrl: url }),
         isPreviewLoading: false,
         setIsPreviewLoading: (loading) => set({ isPreviewLoading: loading }),
+        previewMode: "live",
+        timelineBuildSelection: null,
+        openTimelineBuildPreview: (selection) =>
+          set(() => ({
+            previewMode: "timelineBuild",
+            timelineBuildSelection: {
+              ...selection,
+              expandedFileIds: Array.from(new Set(selection.expandedFileIds)),
+            },
+            desktopContentView: "preview",
+            mobileView: "preview",
+          })),
+        closeTimelineBuildPreview: () =>
+          set({
+            previewMode: "live",
+            timelineBuildSelection: null,
+          }),
+        setTimelineBuildActiveFile: (fileId) =>
+          set((state) => {
+            if (!state.timelineBuildSelection) return state;
+            const expandedFileIds = new Set(
+              state.timelineBuildSelection.expandedFileIds,
+            );
+            if (fileId) {
+              expandedFileIds.add(fileId);
+            }
+            return {
+              timelineBuildSelection: {
+                ...state.timelineBuildSelection,
+                activeFileId: fileId,
+                expandedFileIds: Array.from(expandedFileIds),
+              },
+            };
+          }),
+        toggleTimelineBuildFile: (fileId) =>
+          set((state) => {
+            if (!state.timelineBuildSelection) return state;
+            const expanded = new Set(state.timelineBuildSelection.expandedFileIds);
+            if (expanded.has(fileId)) expanded.delete(fileId);
+            else expanded.add(fileId);
+            return {
+              timelineBuildSelection: {
+                ...state.timelineBuildSelection,
+                expandedFileIds: Array.from(expanded),
+              },
+            };
+          }),
 
         // Device view - defaults to desktop
         deviceView: "desktop",
@@ -1117,12 +1211,15 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             messages: [],
             inputValue: "",
             isGenerating: false,
+            mentionedFiles: [],
             isStreaming: false,
             isPreviewLoading: false,
             isThinking: false,
             thinkingDuration: null,
             thinkingEntries: [],
             previewUrl: null,
+            previewMode: "live",
+            timelineBuildSelection: null,
             progressInstances: [],
             currentProgressBaseline: null,
             progressMode: null,
@@ -1167,6 +1264,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
 
             // Messages and history
             messages: state.messages,
+            mentionedFiles: state.mentionedFiles,
             promptHistoryIds: state.promptHistoryIds,
             currentPromptId: state.currentPromptId,
             promptHistory: state.promptHistory,
@@ -1195,6 +1293,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
 
             // Preview URL (but status will be reset on rehydration)
             previewUrl: state.previewUrl,
+            previewMode: state.previewMode,
 
             // Legacy support fields (for backward compatibility)
             progressMode: state.progressMode,
@@ -1226,6 +1325,8 @@ export const usePlaygroundStore = create<PlaygroundState>()(
               state.thinkingEntries[state.thinkingEntries.length - 1]
                 ?.durationMs ?? null;
             state.inputValue = "";
+            state.previewMode = "live";
+            state.timelineBuildSelection = null;
             if (!state.modelFamily) {
               state.modelFamily = DEFAULT_MODEL_FAMILY;
             }
