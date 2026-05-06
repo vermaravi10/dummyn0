@@ -70,7 +70,7 @@ export function DiffPreview({
   height,
 }: DiffPreviewProps) {
   const hasOldContent = oldContent.trim().length > 0;
-  const editorHeight = height ?? (hasOldContent ? "118px" : "300px");
+  const editorHeight = height ?? (hasOldContent ? "118px" : "200px");
   const rows = useMemo(
     () => buildRows(oldContent, newContent, startLine),
     [oldContent, newContent, startLine],
@@ -196,6 +196,10 @@ export function DiffPreview({
 
         .timeline-static-diff-added {
           background: #d0f0da !important;
+        }
+
+        .buildPreview .monaco-editor .view-line {
+          padding-left: 5px;
         }
       `}</style>
     </>

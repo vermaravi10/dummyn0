@@ -3,19 +3,13 @@
 import {
   ArrowLeft,
   ChevronDown,
-  ChevronRight,
+  ChevronsUpDown,
   Copy,
   FileCode2,
   FileText,
   MessageCircleCode,
 } from "lucide-react";
-import { useMemo, useState } from "react";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerTitle,
-} from "@/components/ui/drawer";
+import { useMemo } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,7 +30,7 @@ interface MobileTimelineBuildDiffPreviewProps {
   title?: string;
 }
 
-const drawerHeightClass = "h-[min(96dvh,760px)]";
+const drawerHeightClass = "h-full";
 
 function getFileName(path: string) {
   const normalized = path.replace(/\\/g, "/");
@@ -66,18 +60,19 @@ function getLanguage(path: string) {
 
 export function MobileTimelineBuildDiffPreview({
   selection,
-  title = "Code Diff.",
+  title = "Architecture Platform UI Change.",
 }: MobileTimelineBuildDiffPreviewProps) {
   const {
     addMentionedFile,
     closeTimelineBuildPreview,
     isChatSidebarOpen,
+    openTimelineBuildPreview,
     setMobileView,
     setTimelineBuildActiveFile,
+    toggleTimelineBuildFile,
     toggleChatSidebar,
   } = usePlaygroundStore();
   const { openOnlyFile } = useCodeStore();
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const activeFile = useMemo(() => {
     return (
@@ -88,15 +83,38 @@ export function MobileTimelineBuildDiffPreview({
   }, [selection.activeFileId, selection.files]);
 
   const activePath = activeFile?.resolvedPath || activeFile?.path || "";
-  const activeLanguage = getLanguage(activePath);
+  const areAllFilesExpanded = useMemo(() => {
+    if (selection.files.length === 0) return false;
+    return selection.files.every((file) =>
+      selection.expandedFileIds.includes(file.id),
+    );
+  }, [selection.expandedFileIds, selection.files]);
+
+  const handleToggleAllFiles = () => {
+    const expandedFileIds = areAllFilesExpanded
+      ? []
+      : selection.files.map((file) => file.id);
+
+    openTimelineBuildPreview({
+      ...selection,
+      expandedFileIds,
+      activeFileId:
+        selection.activeFileId || selection.files[0]?.id || null,
+    });
+  };
 
   const handleSelectFile = (file: TimelineBuildFile) => {
     setTimelineBuildActiveFile(file.id);
-    setIsPreviewOpen(true);
   };
 
-  const handleOpenFile = (file: TimelineBuildFile) => {
-    handleSelectFile(file);
+  const handleToggleFile = (file: TimelineBuildFile) => {
+    const isExpanded = selection.expandedFileIds.includes(file.id);
+    if (isExpanded) {
+      toggleTimelineBuildFile(file.id);
+      return;
+    }
+
+    setTimelineBuildActiveFile(file.id);
   };
 
   const handleOpenInEditor = (file: TimelineBuildFile) => {
@@ -107,16 +125,6 @@ export function MobileTimelineBuildDiffPreview({
     openOnlyFile(filePath);
     setMobileView("code");
   };
-
-  const OLD_CODE = `
-function add(a, b) {
-  return a + b;
-}
-
-function greet(name) {
-  return "Hello " + name;
-}
-`;
 
   const handleMentionInChat = (file: TimelineBuildFile) => {
     const filePath = file.resolvedPath || file.path;
@@ -148,190 +156,152 @@ function greet(name) {
   };
 
   return (
-    <Drawer
-      open
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) closeTimelineBuildPreview();
-      }}
+    <div
+      className={cn(
+        "flex min-h-0 flex-col overflow-hidden bg-[#F1F2F4]",
+        drawerHeightClass,
+      )}
     >
-      <DrawerContent
-        className={cn(
-          "rounded-t-[18px] border border-[var(--n0-border-primary)] bg-white p-0 shadow-[0_-12px_36px_rgba(32,46,60,0.18)]",
-          drawerHeightClass,
-        )}
-      >
-        <DrawerTitle className="sr-only">Code Diff</DrawerTitle>
-        <DrawerDescription className="sr-only">
-          Mobile preview for edited files.
-        </DrawerDescription>
+      <div className="flex h-10 flex-shrink-0 items-center border-b border-[var(--n0-border-primary)] bg-[#F7F8FA] px-2">
+        <button
+          type="button"
+          onClick={closeTimelineBuildPreview}
+          className="flex h-8 w-8 items-center justify-center rounded-md text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+          aria-label="Back to live preview"
+        >
+          <ArrowLeft className="h-4 w-4 stroke-[1.8]" />
+        </button>
+        <div className="min-w-0 flex-1 px-2 text-center text-xs font-semibold text-[var(--n0-text-primary)]">
+          <span className="block truncate">{title}</span>
+        </div>
+        <button
+          type="button"
+          onClick={handleToggleAllFiles}
+          className="flex h-8 w-8 items-center justify-center rounded-full border-[var(--n0-border-primary)] bg-white text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+          title={areAllFilesExpanded ? "Hide all files" : "Show all files"}
+          aria-label={areAllFilesExpanded ? "Hide all files" : "Show all files"}
+        >
+          <ChevronsUpDown className="h-3.5 w-3.5" />
+        </button>
+      </div>
 
-        {isPreviewOpen && activeFile ? (
-          <div className="flex h-full min-h-0 flex-1 flex-col bg-white">
-            <div className="flex h-14 flex-shrink-0 items-center border-b border-[var(--n0-border-primary)] px-3">
-              <button
-                type="button"
-                onClick={() => setIsPreviewOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
-                aria-label="Back to changed files"
+      <div className="flex min-h-0 flex-1 flex-col px-3 pt-3">
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pb-3">
+          {selection.files.map((file) => {
+            const isExpanded = selection.expandedFileIds.includes(file.id);
+            const isActive = activeFile?.id === file.id;
+            const displayPath = file.resolvedPath || file.path;
+            const language = getLanguage(displayPath);
+
+            return (
+              <article
+                key={file.id}
+                className={cn(
+                  "overflow-hidden rounded-lg border border-[var(--n0-border-primary)] bg-white",
+                  isExpanded && "ring-1 ring-[#B6CBDD]",
+                )}
               >
-                <ArrowLeft className="h-4 w-4" />
-              </button>
-              <div className="min-w-0 flex-1 px-2 text-center text-sm font-semibold text-[var(--n0-text-primary)]">
-                <span className="block truncate">{title}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleCopyCode(activeFile)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--n0-text-secondary)] hover:bg-[var(--n0-bg-hover)] hover:text-[var(--n0-text-primary)]"
-                aria-label="Copy code"
-                title="Copy code"
-              >
-                <Copy className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="flex min-h-0 flex-1 flex-col px-3 pt-3">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className="mb-2 flex h-11 w-full items-center gap-2 rounded-lg border border-[var(--n0-border-primary)] bg-white px-3 text-left text-xs text-[var(--n0-text-primary)]"
-                  >
-                    <FileCode2 className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
-                    <span className="min-w-0 flex-1 truncate font-monoCustom">
-                      {activePath}
-                    </span>
-                    <ChevronDown className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  className="w-[calc(100vw-24px)] max-h-72 overflow-y-auto rounded-lg border border-[var(--n0-border-primary)] bg-white p-1"
-                >
-                  {selection.files.map((file) => {
-                    const displayPath = file.resolvedPath || file.path;
-                    return (
-                      <DropdownMenuItem
-                        key={file.id}
-                        onSelect={() => handleSelectFile(file)}
-                        className="cursor-pointer rounded-md px-2 py-2 text-xs"
-                      >
-                        <span className="truncate font-monoCustom">
-                          {displayPath}
-                        </span>
-                      </DropdownMenuItem>
-                    );
-                  })}
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              <div className="mb-2 grid flex-shrink-0 grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => handleOpenInEditor(activeFile)}
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--n0-border-primary)] bg-white px-2 text-xs font-medium text-[var(--n0-text-primary)]"
+                  onClick={() => handleToggleFile(file)}
+                  className="flex h-11 w-full items-center gap-2 px-3 text-left"
                 >
-                  <FileText className="h-3.5 w-3.5" />
-                  View File
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleMentionInChat(activeFile)}
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--n0-border-primary)] bg-white px-2 text-xs font-medium text-[var(--n0-text-primary)]"
-                >
-                  <MessageCircleCode className="h-3.5 w-3.5" />
-                  Mention in Chat
-                </button>
-              </div>
-
-              <div className="min-h-0 flex-1 overflow-hidden border border-[var(--n0-border-primary)]">
-                <DiffPreview
-                  key={activeFile.id}
-                  oldContent={activeFile.oldContent ?? ""}
-                  newContent={activeFile.content}
-                  language={activeLanguage}
-                  height="100%"
-                />
-              </div>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className="-mx-3 mt-0 flex h-12 flex-shrink-0 items-center gap-2 border-t border-[var(--n0-border-primary)] bg-white px-3 text-left"
+                  <FileCode2 className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
+                  <span
+                    className={cn(
+                      "min-w-0 flex-1 truncate font-monoCustom text-xs text-[var(--n0-text-primary)]",
+                      isActive && "font-medium",
+                    )}
                   >
-                    <span className="text-sm font-semibold text-[var(--n0-text-primary)]">
-                      Edited Files
-                    </span>
-                    <span className="ml-auto flex h-9 max-w-[58%] min-w-0 items-center gap-2 rounded-lg border border-[var(--n0-border-primary)] px-3 text-right">
-                      <span className="min-w-0 flex-1 truncate text-[11px] font-monoCustom text-[var(--n0-text-primary)]">
-                        {getFileName(activePath)}
-                      </span>
-                      <ChevronDown className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
-                    </span>
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="w-[calc(100vw-24px)] max-h-72 overflow-y-auto rounded-lg border border-[var(--n0-border-primary)] bg-white p-1"
-                >
-                  {selection.files.map((file) => {
-                    const displayPath = file.resolvedPath || file.path;
-                    return (
-                      <DropdownMenuItem
-                        key={file.id}
-                        onSelect={() => handleSelectFile(file)}
-                        className="cursor-pointer rounded-md px-2 py-2 text-xs"
+                    {displayPath}
+                  </span>
+                  <ChevronsUpDown className="h-3.5 w-3.5 flex-shrink-0 text-[var(--n0-text-secondary)]" />
+                </button>
+
+                {isExpanded ? (
+                  <div className="border-t border-[var(--n0-border-primary)]">
+                    <div className="flex items-center justify-between bg-white px-3 py-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenInEditor(file)}
+                          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[var(--n0-border-primary)] bg-white px-2.5 text-[11px] font-medium text-[var(--n0-text-primary)]"
+                        >
+                          <FileText className="h-3.5 w-3.5" />
+                          View File
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleMentionInChat(file)}
+                          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[var(--n0-border-primary)] bg-white px-2.5 text-[11px] font-medium text-[var(--n0-text-primary)]"
+                        >
+                          <MessageCircleCode className="h-3.5 w-3.5" />
+                          Mention in Chat
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyCode(file)}
+                        className="ml-2 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+                        aria-label="Copy code"
+                        title="Copy code"
                       >
-                        <span className="truncate font-monoCustom">
-                          {displayPath}
-                        </span>
-                      </DropdownMenuItem>
-                    );
-                  })}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
-        ) : (
-          <div className="flex h-full min-h-0 flex-1 flex-col px-4 pb-4">
-            <div className="flex h-14 flex-shrink-0 items-center border-b border-[var(--n0-border-primary)]">
-              <button
-                type="button"
-                onClick={closeTimelineBuildPreview}
-                className="flex items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-[#425466]"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Back
-              </button>
-              <div className="flex-1 text-center text-base font-semibold text-[var(--n0-text-primary)]">
-                Code Diff.
-              </div>
-              <div className="w-12" aria-hidden="true" />
-            </div>
+                        <Copy className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <div className="border-t border-[var(--n0-border-primary)]">
+                      <DiffPreview
+                        oldContent={file.oldContent ?? ""}
+                        newContent={file.content}
+                        language={language}
+                        height="calc(100dvh - 210px)"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
 
-            <div className="mt-4 min-h-0 flex-1 overflow-y-auto rounded-lg border-[var(--n0-border-primary)] bg-white">
-              {selection.files.map((file) => {
-                const displayPath = file.resolvedPath || file.path;
-                return (
-                  <button
-                    key={file.id}
-                    type="button"
-                    onClick={() => handleOpenFile(file)}
-                    className="flex h-[52px] w-full items-center gap-2 border-b border-[var(--n0-border-primary)] px-3 text-left last:border-b-0"
-                  >
-                    <FileCode2 className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
-                    <span className="min-w-0 flex-1 truncate font-monoCustom text-sm text-[var(--n0-text-primary)]">
-                      {getFileName(displayPath)}
-                    </span>
-                    <ChevronRight className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </DrawerContent>
-    </Drawer>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="-mx-3 flex h-10 flex-shrink-0 items-center gap-2 border-t border-[var(--n0-border-primary)] bg-white px-3 text-left"
+            >
+              <span className="text-xs font-semibold text-[var(--n0-text-primary)]">
+                Edited Files
+              </span>
+              <span className="ml-auto flex h-8 max-w-[58%] min-w-0 items-center gap-2 rounded-md border border-[var(--n0-border-primary)] px-3 text-right">
+                <span className="min-w-0 flex-1 truncate text-[11px] font-monoCustom text-[var(--n0-text-primary)]">
+                  {activePath ? getFileName(activePath) : "Select file"}
+                </span>
+                <ChevronDown className="h-4 w-4 flex-shrink-0 text-[var(--n0-text-secondary)]" />
+              </span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className="w-[calc(100vw-24px)] max-h-72 overflow-y-auto rounded-lg border border-[var(--n0-border-primary)] bg-white p-1"
+          >
+            {selection.files.map((file) => {
+              const displayPath = file.resolvedPath || file.path;
+              return (
+                <DropdownMenuItem
+                  key={file.id}
+                  onSelect={() => handleSelectFile(file)}
+                  className="cursor-pointer rounded-md px-2 py-2 text-xs"
+                >
+                  <span className="truncate font-monoCustom">
+                    {displayPath}
+                  </span>
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </div>
   );
 }

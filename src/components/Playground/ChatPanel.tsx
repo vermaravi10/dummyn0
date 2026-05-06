@@ -107,6 +107,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         questionType: string;
         label: string;
         isSkippable: boolean;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         content: any;
         eventType: "chat.question" | "chat.suggestion";
       }

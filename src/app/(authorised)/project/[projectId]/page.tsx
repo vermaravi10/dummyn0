@@ -129,6 +129,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     setPromptHistory,
     isStreaming,
     promptHistory,
+    previewMode,
   } = usePlaygroundStore();
   const restorePreviewForProject = usePreviewStore(
     (state) => state.restorePreviewForProject,
@@ -355,7 +356,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       {/* Headers */}
       {project && (
         <>
-          {isMobile ? (
+          {isMobile && previewMode === "timelineBuild" ? null : isMobile ? (
             <MobilePlaygroundHeader
               project={project}
               onConfigureGithub={() => {
@@ -418,8 +419,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
               </div>
             </div>
           </main>
-          {/* Mobile Footer - Always visible */}
-          <MobileProjectFooter />
+          {previewMode === "timelineBuild" ? null : <MobileProjectFooter />}
         </>
       ) : (
         // Desktop: Split layout with Chat on left, Content on right.

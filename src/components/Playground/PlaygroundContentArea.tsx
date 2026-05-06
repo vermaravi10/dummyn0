@@ -448,7 +448,9 @@ function PreviewArea({
             ? "flex-1 overflow-y-auto overflow-x-hidden"
             : "flex-1 flex items-center justify-center overflow-hidden",
           isMobile
-            ? "rounded-2xl mx-4 mb-4 bg-[var(--n0-bg-soft-2)]"
+            ? previewMode === "timelineBuild"
+              ? "bg-[#F1F2F4]"
+              : "rounded-2xl mx-4 mb-4 bg-[var(--n0-bg-soft-2)]"
             : // Desktop: iframe floats inside the warm cream container with
               // top radius and visible margin on the sides/top. Bottom extends
               // to the viewport edge (no bottom radius).
@@ -459,7 +461,7 @@ function PreviewArea({
         )}
       >
         {previewMode === "timelineBuild" && timelineBuildSelection ? (
-          <div className="w-full">
+          <div className="h-full w-full">
             {isMobile ? (
               <MobileTimelineBuildDiffPreview
                 selection={timelineBuildSelection}
