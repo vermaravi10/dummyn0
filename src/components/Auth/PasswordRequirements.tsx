@@ -110,20 +110,22 @@ export function PasswordRequirementsMessage({
     >
       <div className="overflow-hidden">
         <div className="space-y-2">
-          <div className="flex items-center gap-1.5">
-            {[0, 1, 2, 3].map((segment) => (
-              <span
-                key={segment}
-                className={`h-1.5 w-full rounded-full ${
-                  segment < filledSegments
-                    ? strengthColor
-                    : "bg-[var(--n0-border-primary)]"
-                }`}
-              />
-            ))}
+          <div className="flex min-w-0 items-center gap-1.5">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              {[0, 1, 2, 3].map((segment) => (
+                <span
+                  key={segment}
+                  className={`h-1.5 min-w-0 flex-1 rounded-full ${
+                    segment < filledSegments
+                      ? strengthColor
+                      : "bg-[var(--n0-border-primary)]"
+                  }`}
+                />
+              ))}
+            </div>
             <span
               key={normalizedStrengthLabel}
-              className="auth-feedback-text-fade ml-2 min-w-[36px] text-[14px] font-medium text-[var(--n0-text-primary)]"
+              className="auth-feedback-text-fade shrink-0 whitespace-nowrap text-[14px] font-medium text-[var(--n0-text-primary)]"
             >
               {normalizedStrengthLabel}
             </span>
