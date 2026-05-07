@@ -29,15 +29,18 @@ export function ChatMessage({ message }: ChatMessageProps) {
 
   return (
     <div
-      className={cn("flex w-full min-w-0", isUser ? "justify-end" : "justify-start")}
+      className={cn(
+        "flex w-full min-w-0",
+        isUser ? "justify-end" : "justify-start",
+      )}
     >
       <div
         className={cn(
           "max-w-[85%] min-w-0 rounded-2xl px-4 py-3",
           isBuildMessage ? "py-2" : "py-3",
           isUser
-            ? "bg-[#D4E4FF] text-[var(--n0-text-primary)]"
-            : "bg-transparent text-[var(--n0-text-primary)]"
+            ? "bg-[#E4E6F2] text-[var(--n0-text-primary)]"
+            : "bg-transparent text-[var(--n0-text-primary)]",
         )}
       >
         {isUser ? (
@@ -112,4 +115,3 @@ export function ChatMessage({ message }: ChatMessageProps) {
     </div>
   );
 }
-

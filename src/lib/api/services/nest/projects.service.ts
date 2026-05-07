@@ -141,7 +141,7 @@ const normalizeProjectKnowledge = (
 };
 
 export const createNestProjectService = (http: HttpClient) => ({
-  async getProjectChatId(projectId: string): Promise<string | null> {
+   async getProjectChatId(projectId: string): Promise<string | null> {
     const id = requireNonEmptyString(projectId, NEST_API_ERROR_MESSAGES.missingProjectId);
     const payload = await http.get<
       | { chatId: string | null }

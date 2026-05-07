@@ -39,14 +39,14 @@ export interface QuestionResponsePayload {
   q_type: QuestionType;
   content: {
     label: string;
-    answer?: string; // open_ended
-    selectedOption?: string; // mcq
-    selectedOptionId?: string; // mcq (backend contract-safe)
-    selected_option_id?: string; // mcq snake_case fallback
-    selectedOptions?: string[]; // multi_select / suggestion
-    selectedOptionIds?: string[]; // multi_select / suggestion
-    selected_option_ids?: string[]; // multi_select snake_case fallback
-    answers?: Array<{ label: string; answer: string | string[] }>; // form
+    answer?: string | null; // open_ended
+    selectedOption?: string | null; // mcq
+    selectedOptionId?: string | null; // mcq (backend contract-safe)
+    selected_option_id?: string | null; // mcq snake_case fallback
+    selectedOptions?: string[] | null; // multi_select / suggestion
+    selectedOptionIds?: string[] | null; // multi_select / suggestion
+    selected_option_ids?: string[] | null; // multi_select snake_case fallback
+    answers?: Array<{ label: string; answer: string | string[] }> | null; // form
   };
   skipped: boolean;
 }
@@ -76,30 +76,45 @@ export function buildQuestionResponse(
 
   switch (answer.type) {
     case "open_ended":
-      basePayload.content.answer = answer.answer;
+      basePayload.content.answer = answer.skipped ? null : answer.answer;
       break;
     case "mcq":
-      basePayload.content.selectedOption = answer.selectedOption;
-      if (answer.selectedOption && optionIdByLabel?.[answer.selectedOption]) {
-        const optionId = optionIdByLabel[answer.selectedOption];
-        basePayload.content.selectedOptionId = optionId;
-        basePayload.content.selected_option_id = optionId;
+      if (answer.skipped) {
+        basePayload.content.selectedOption = null;
+        basePayload.content.selectedOptionId = null;
+        basePayload.content.selected_option_id = null;
+      } else {
+        basePayload.content.selectedOption = answer.selectedOption;
+        if (
+          answer.selectedOption &&
+          optionIdByLabel?.[answer.selectedOption]
+        ) {
+          const optionId = optionIdByLabel[answer.selectedOption];
+          basePayload.content.selectedOptionId = optionId;
+          basePayload.content.selected_option_id = optionId;
+        }
       }
       break;
     case "multi_select":
-      basePayload.content.selectedOptions = answer.selectedOptions;
-      if (answer.selectedOptions.length > 0 && optionIdByLabel) {
-        const selectedOptionIds = answer.selectedOptions
-          .map((option) => optionIdByLabel[option])
-          .filter((id): id is string => Boolean(id));
-        if (selectedOptionIds.length > 0) {
-          basePayload.content.selectedOptionIds = selectedOptionIds;
-          basePayload.content.selected_option_ids = selectedOptionIds;
+      if (answer.skipped) {
+        basePayload.content.selectedOptions = null;
+        basePayload.content.selectedOptionIds = null;
+        basePayload.content.selected_option_ids = null;
+      } else {
+        basePayload.content.selectedOptions = answer.selectedOptions;
+        if (answer.selectedOptions.length > 0 && optionIdByLabel) {
+          const selectedOptionIds = answer.selectedOptions
+            .map((option) => optionIdByLabel[option])
+            .filter((id): id is string => Boolean(id));
+          if (selectedOptionIds.length > 0) {
+            basePayload.content.selectedOptionIds = selectedOptionIds;
+            basePayload.content.selected_option_ids = selectedOptionIds;
+          }
         }
       }
       break;
     case "form":
-      basePayload.content.answers = answer.answers;
+      basePayload.content.answers = answer.skipped ? null : answer.answers;
       break;
   }
 

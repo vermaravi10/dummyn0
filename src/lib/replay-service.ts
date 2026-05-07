@@ -32,7 +32,7 @@ export type PromptHistorySnapshot = {
  * Instantly restores UI state without SSE or streaming
  */
 export async function replaySnapshot(
-  snapshot: PromptHistorySnapshot
+  snapshot: PromptHistorySnapshot,
 ): Promise<void> {
   // Clear current UI state
   const playgroundStore = usePlaygroundStore.getState();
@@ -84,14 +84,14 @@ export async function replaySnapshot(
     // Process timeline items in order
     console.log(
       "[replay-service] Processing chat items:",
-      snapshot?.chat?.length || 0
+      snapshot?.chat?.length || 0,
     );
     for (const item of snapshot?.chat) {
       switch (item?.type) {
         case "message":
           console.log(
             "[replay-service] Restoring message:",
-            item?.message?.content?.substring(0, 50)
+            item?.message?.content?.substring(0, 50),
           );
           // Ensure message has isStreaming: false for replay
           messages.push({
@@ -106,12 +106,13 @@ export async function replaySnapshot(
             "[replay-service] Restoring progress:",
             item?.mode,
             "steps:",
-            item?.steps?.length || 0
+            item?.steps?.length || 0,
           );
           if (item?.mode === "inline") {
             inlineProgressSteps = item?.steps || [];
             progressMode = "inline";
-            // Only set timestamp if not already set (first progress item)
+            // Only set timestamp if not already set (first progress item
+
             if (!progressInitTimestamp) {
               progressInitTimestamp = item?.timestamp;
             }
@@ -155,20 +156,20 @@ export async function replaySnapshot(
       playgroundStore?.setProgress(
         "inline",
         inlineProgressSteps,
-        replayBaseline
+        replayBaseline,
       );
       // Set the initTimestamp for the instance
       if (progressInitTimestamp) {
         const instances = playgroundStore?.progressInstances || [];
         const instance = instances.find(
-          (inst) => inst.baselineTimestamp === replayBaseline
+          (inst) => inst.baselineTimestamp === replayBaseline,
         );
         if (instance) {
           // Update the instance's initTimestamp
           const updatedInstances = instances.map((inst) =>
             inst.baselineTimestamp === replayBaseline
               ? { ...inst, initTimestamp: progressInitTimestamp }
-              : inst
+              : inst,
           );
           usePlaygroundStore.setState({ progressInstances: updatedInstances });
         }
@@ -181,7 +182,7 @@ export async function replaySnapshot(
         const updatedInstances = instances.map((inst) =>
           inst.baselineTimestamp === replayBaseline
             ? { ...inst, initTimestamp: progressInitTimestamp }
-            : inst
+            : inst,
         );
         usePlaygroundStore.setState({ progressInstances: updatedInstances });
       }
@@ -271,7 +272,7 @@ export async function replaySnapshot(
     const entryFiles = snapshot?.code?.filter(
       (f) =>
         /^(src\/)?(main|index|App)\.(tsx?|jsx?)$/i.test(f.path) ||
-        /^index\.html$/i.test(f.path)
+        /^index\.html$/i.test(f.path),
     );
     if (entryFiles.length > 0) {
       codeStore.openFile(entryFiles[0].path);
@@ -299,9 +300,8 @@ export async function replaySnapshot(
       // Dev server is running, update files in WebContainer and use existing preview URL
       // Mount files to WebContainer so dev server picks up changes via HMR
       try {
-        const { webContainerService } = await import(
-          "@/lib/webcontainer-service"
-        );
+        const { webContainerService } =
+          await import("@/lib/webcontainer-service");
         const replayTransformer = trackableTransformer(
           "replay-debug",
           (ast, helpers) => {
@@ -310,7 +310,7 @@ export async function replaySnapshot(
                 helpers.markTransformed(path.node);
               },
             });
-          }
+          },
         );
         const previewFiles = new Map(filesystemMap);
         for (const [path, content] of previewFiles.entries()) {
@@ -324,13 +324,13 @@ export async function replaySnapshot(
               if (transformed.transformations.length > 0) {
                 console.log(
                   "[replay-service] Transformations:",
-                  transformed.transformations
+                  transformed.transformations,
                 );
               }
             } catch (error) {
               console.warn(
                 "[replay-service] AST transform failed for preview:",
-                error
+                error,
               );
             }
           }
@@ -344,33 +344,37 @@ export async function replaySnapshot(
         previewStore?.setPreviewUrl(resolvedPreviewUrl);
         previewStore?.setStatus("ready");
         console.log(
-          "[replay-service] Files mounted to WebContainer, using existing dev server with HMR"
+          "[replay-service] Files mounted to WebContainer, using existing dev server with HMR",
         );
       } catch (error) {
         console.error(
           "[replay-service] Failed to mount files to WebContainer:",
-          error
+          error,
         );
         // Fallback: rebuild preview
         console.log("[replay-service] Falling back to rebuild preview");
         previewStore?.buildPreview(filesystemMap).catch((rebuildError) => {
           console.error(
             "[replay-service] Failed to rebuild preview:",
-            rebuildError
+            rebuildError,
           );
         });
       }
     } else if (resolvedPreviewUrl) {
       // Preview URL exists but dev server is not running, set URL directly
       if (projectId) {
-        previewStore?.setPreviewForProject(projectId, resolvedPreviewUrl, rawPreviewUrl);
+        previewStore?.setPreviewForProject(
+          projectId,
+          resolvedPreviewUrl,
+          rawPreviewUrl,
+        );
       } else {
         previewStore?.setRawPreviewUrl(rawPreviewUrl);
         previewStore?.setPreviewUrl(resolvedPreviewUrl);
       }
       previewStore?.setStatus("ready");
       console.log(
-        "[replay-service] Preview URL restored (dev server not running)"
+        "[replay-service] Preview URL restored (dev server not running)",
       );
     } else if (filesystemMap.size > 0 && isFallbackEnabled) {
       // No preview URL but we have code, rebuild preview
@@ -381,7 +385,7 @@ export async function replaySnapshot(
     } else if (filesystemMap.size > 0) {
       previewStore?.setStatus("idle");
       console.log(
-        "[replay-service] No preview URL and WebContainer fallback disabled; staying idle"
+        "[replay-service] No preview URL and WebContainer fallback disabled; staying idle",
       );
     }
   } else {
@@ -395,7 +399,11 @@ export async function replaySnapshot(
     const resolvedPreviewUrl = rawPreviewUrl ?? snapshotPreviewUrl;
     if (resolvedPreviewUrl) {
       if (projectId) {
-        previewStore?.setPreviewForProject(projectId, resolvedPreviewUrl, rawPreviewUrl);
+        previewStore?.setPreviewForProject(
+          projectId,
+          resolvedPreviewUrl,
+          rawPreviewUrl,
+        );
       } else {
         previewStore?.setRawPreviewUrl(rawPreviewUrl);
         previewStore?.setPreviewUrl(resolvedPreviewUrl);
