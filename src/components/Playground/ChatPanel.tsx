@@ -147,6 +147,34 @@ function getFeedQuestionAnswer(question: ChatFeedQuestion) {
     : null;
 }
 
+function clearReloadFeedState() {
+  usePlaygroundStore.setState({
+    messages: [],
+    progressInstances: [],
+    currentProgressBaseline: null,
+    progressMode: null,
+    progressSteps: [],
+    currentStepId: null,
+    progressInitTimestamp: null,
+    inlineProgressSteps: [],
+    editTimelineInstances: [],
+    currentEditTimelineBaseline: null,
+    editTimeline: [],
+    editTimelineInitTimestamp: null,
+    suggestions: [],
+    errors: [],
+    thinkingEntries: [],
+    thinkingDuration: null,
+    questions: [],
+    questionAnswers: {},
+    submittedQuestionIds: {},
+    streamState: "completed",
+    currentQuestionBatchId: null,
+    previewMode: "live",
+    timelineBuildSelection: null,
+  });
+}
+
 export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   const {
     messages,
@@ -178,11 +206,17 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   const scrollAreaRef = useRef<React.ElementRef<typeof ScrollArea>>(null);
   const bottomMarkerRef = useRef<HTMLDivElement>(null);
   const requestedFeedKeyRef = useRef<string | null>(null);
+  const clearedFeedProjectRef = useRef<string | null>(null);
   const [isHydratingFeed, setIsHydratingFeed] = useState(false);
 
   useEffect(() => {
+    if (!isBrowserReload()) return;
     if (!projectId) return;
     if (isStreaming || isGenerating) return;
+    if (clearedFeedProjectRef.current !== projectId) {
+      clearReloadFeedState();
+      clearedFeedProjectRef.current = projectId;
+    }
 
     if (
       requestedFeedKeyRef.current?.startsWith(`${projectId}:`) &&
@@ -197,17 +231,17 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       requestedFeedKeyRef.current = `${projectId}:resolving`;
       setIsHydratingFeed(true);
 
-      const resolvedChatId = chatId
-        ? chatId
-        : await api.projects.getProjectChatId(projectId).then((result) => {
+      const resolvedChatId = await api.projects
+        .getProjectChatId(projectId)
+        .then((result) => {
             if (!result.ok) {
               console.warn(
                 "[ChatPanel] Failed to resolve chat id for feed hydration",
                 result.error,
               );
-              return null;
+              return chatId ?? null;
             }
-            return result.data;
+            return result.data ?? chatId ?? null;
           });
 
       if (!isActive) return;
@@ -231,11 +265,6 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         requestedFeedKeyRef.current = null;
         setIsHydratingFeed(false);
         console.warn("[ChatPanel] Failed to hydrate chat feed", feedResult.error);
-        return;
-      }
-
-      if (feedResult.data.length === 0) {
-        setIsHydratingFeed(false);
         return;
       }
 
@@ -337,6 +366,9 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                     : undefined,
                 status: group.status === "failed" ? "failed" as const : "passed" as const,
                 content: event.content || event.diffPreview.join("\n"),
+                oldContent: event.oldContent,
+                lineCount: event.lineCount,
+                fromFeed: true,
                 baselineTimestamp: group.timestamp,
               }));
 

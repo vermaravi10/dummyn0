@@ -42,6 +42,8 @@ export interface ChatFeedTimelineEvent {
   fileName: string;
   diffPreview: string[];
   content?: string;
+  oldContent?: string;
+  lineCount?: number;
 }
 
 export interface ChatFeedTimelineGroup {

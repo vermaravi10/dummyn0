@@ -29,25 +29,6 @@ const Editor = dynamic(
   }
 );
 
-// Simple time formatter
-const formatTimeAgo = (timestamp: number): string => {
-  const seconds = Math.floor((Date.now() - timestamp) / 1000);
-  if (seconds < 60) return `${seconds}s ago`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ${seconds % 60}s ago`;
-  const hours = Math.floor(minutes / 60);
-  return `${hours}h ${minutes % 60}m ago`;
-};
-
-const formatDuration = (durationMs: number): string => {
-  const seconds = Math.max(0, Math.floor(durationMs / 1000));
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ${seconds % 60}s`;
-  const hours = Math.floor(minutes / 60);
-  return `${hours}h ${minutes % 60}m`;
-};
-
 // Get Monaco language from file extension
 function getMonacoLanguage(path: string): string {
   const ext = path.split(".").pop()?.toLowerCase() || "";
@@ -106,6 +87,20 @@ function getFileName(path: string) {
 
 function normalizePath(path: string) {
   return path.replace(/\\/g, "/").replace(/^\.?\//, "");
+}
+
+function countLines(content?: string) {
+  if (typeof content !== "string" || content.length === 0) return 0;
+  return content.split(/\r\n|\r|\n/).length;
+}
+
+function getLineCountLabel(entry: EditTimelineEntry) {
+  const lineCount =
+    typeof entry.lineCount === "number" && Number.isFinite(entry.lineCount)
+      ? Math.max(0, Math.floor(entry.lineCount))
+      : countLines(entry.content);
+
+  return `${lineCount} line${lineCount === 1 ? "" : "s"}`;
 }
 
 // Typing animation component for code using Monaco Editor
@@ -260,6 +255,9 @@ interface EditTimelineProps {
     duration_ms?: number;
     status?: "passed" | "failed";
     content?: string;
+    oldContent?: string;
+    lineCount?: number;
+    fromFeed?: boolean;
   }>; // Optional: entries for this instance
 }
 
@@ -348,13 +346,20 @@ function EditTimelineContent({
       .filter((entry) => entry.type === "start" || entry.type === "end")
       .map((entry, index) => {
         const normalized = normalizePath(entry.path || "");
-        const matchedContent = byPath.get(normalized) || entry.content || "";
+        const matchedContent = entry.fromFeed
+          ? entry.content || ""
+          : entry.content || byPath.get(normalized) || "";
         return {
           id: `${entry.id}_${index}`,
           entryId: entry.id,
           path: entry.path || normalized,
           resolvedPath: normalized || entry.path || "",
           content: matchedContent,
+          oldContent: entry.oldContent,
+          lineCount:
+            typeof entry.lineCount === "number"
+              ? entry.lineCount
+              : countLines(matchedContent),
         };
       })
       .filter((file) => file.resolvedPath);
@@ -406,10 +411,7 @@ function EditTimelineContent({
               ? "border-[#334155] bg-[#334155]"
               : "border-[#E1E8F0] bg-white"
         );
-        const metaText =
-          typeof entry.duration_ms === "number"
-            ? formatDuration(entry.duration_ms)
-            : formatTimeAgo(entry.timestamp);
+        const lineCountLabel = getLineCountLabel(entry);
 
         return (
           <div key={entry.id} className="grid grid-cols-[14px_minmax(0,1fr)] gap-3">
@@ -441,7 +443,7 @@ function EditTimelineContent({
                     
                 </span>
                 <span className="ml-auto shrink-0 font-medium text-xs text-[var(--n0-text-muted)]">
-                  {metaText}
+                  {lineCountLabel}
                 </span>
               </button>
 

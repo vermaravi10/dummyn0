@@ -27,6 +27,13 @@ function getFileName(path: string) {
   return normalized.split("/").pop() || path;
 }
 
+function getLineCount(content: string, lineCount?: number) {
+  if (typeof lineCount === "number" && Number.isFinite(lineCount)) {
+    return Math.max(0, Math.floor(lineCount));
+  }
+  return content.length === 0 ? 0 : content.split(/\r\n|\r|\n/).length;
+}
+
 export function TimelineBuild({
   selection,
   showHeader = false,
@@ -112,6 +119,7 @@ export function TimelineBuild({
           const isExpanded = selection.expandedFileIds.includes(file.id);
           const isActive = activeFile?.id === file.id;
           const displayPath = file.resolvedPath || file.path;
+          const lineCount = getLineCount(file.content, file.lineCount);
 
           return (
             <article
@@ -139,6 +147,9 @@ export function TimelineBuild({
                   }`}
                 >
                   {displayPath}
+                </span>
+                <span className="flex-shrink-0 text-xs text-[var(--n0-text-muted)]">
+                  {lineCount} line{lineCount === 1 ? "" : "s"}
                 </span>
                 <ChevronsUpDown className="h-4 w-4 text-[var(--n0-text-secondary)] flex-shrink-0" />
                 {/* {isExpanded ? (

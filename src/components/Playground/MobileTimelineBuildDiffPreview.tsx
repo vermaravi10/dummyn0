@@ -58,6 +58,13 @@ function getLanguage(path: string) {
   }
 }
 
+function getLineCount(content: string, lineCount?: number) {
+  if (typeof lineCount === "number" && Number.isFinite(lineCount)) {
+    return Math.max(0, Math.floor(lineCount));
+  }
+  return content.length === 0 ? 0 : content.split(/\r\n|\r|\n/).length;
+}
+
 export function MobileTimelineBuildDiffPreview({
   selection,
   title = "Architecture Platform UI Change.",
@@ -192,6 +199,7 @@ export function MobileTimelineBuildDiffPreview({
             const isActive = activeFile?.id === file.id;
             const displayPath = file.resolvedPath || file.path;
             const language = getLanguage(displayPath);
+            const lineCount = getLineCount(file.content, file.lineCount);
 
             return (
               <article
@@ -214,6 +222,9 @@ export function MobileTimelineBuildDiffPreview({
                     )}
                   >
                     {displayPath}
+                  </span>
+                  <span className="flex-shrink-0 text-[11px] text-[var(--n0-text-muted)]">
+                    {lineCount} line{lineCount === 1 ? "" : "s"}
                   </span>
                   <ChevronsUpDown className="h-3.5 w-3.5 flex-shrink-0 text-[var(--n0-text-secondary)]" />
                 </button>

@@ -151,6 +151,7 @@ export const createNestProjectService = (http: HttpClient) => ({
       | { data?: Array<{ chatId?: string | null; id?: string | null; project_chat_id?: string | null }> }
     >(NEST_ENDPOINTS.projects.chatByProjectId(id), {
       headers: requireAuthorizationHeaders(),
+      query: { _t: Date.now() },
     });
     const payloadRecord = (payload ?? {}) as Record<string, unknown>;
     const data =

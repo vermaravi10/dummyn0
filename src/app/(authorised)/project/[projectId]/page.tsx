@@ -37,6 +37,13 @@ const isUuid = (value?: string | null) =>
     value.trim(),
   );
 
+function isBrowserReload() {
+  if (typeof window === "undefined") return false;
+  const [navigationEntry] =
+    performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+  return navigationEntry?.type === "reload";
+}
+
 // Floating Device Toggle Component for Mobile
 function FloatingDeviceToggle() {
   const { mobileView, deviceView, setDeviceView, previewUrl } =
@@ -211,6 +218,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   }, [effectiveProjectId]);
 
   useEffect(() => {
+    if (isBrowserReload()) return;
     if (!effectiveProjectId || isStreaming || currentPromptValue) return;
     if (hasReplayedHistoryRef.current) return;
     const hasLocalChatState =

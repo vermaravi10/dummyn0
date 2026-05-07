@@ -79,6 +79,36 @@ const extractNewContent = (diffPreview: string[]) =>
     .map((line) => line.slice(1))
     .join("\n");
 
+const normalizeOptionalString = (value: unknown): string | undefined =>
+  typeof value === "string" ? value : undefined;
+
+const normalizeOptionalNumber = (value: unknown): number | undefined => {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return undefined;
+};
+
+const readNestedString = (
+  row: Record<string, unknown>,
+  key: string,
+): string | undefined => {
+  const value = row[key];
+  if (typeof value === "string") return value;
+  if (value && typeof value === "object") {
+    const nested = value as Record<string, unknown>;
+    return normalizeOptionalString(nested.content) ??
+      normalizeOptionalString(nested.code) ??
+      normalizeOptionalString(nested.value);
+  }
+  return undefined;
+};
+
+const countLines = (content: string): number =>
+  content.length === 0 ? 0 : content.split(/\r\n|\r|\n/).length;
+
 const normalizeEvent = (
   value: unknown,
   fallbackContent: string,
@@ -258,6 +288,20 @@ const normalizeTimelineEvent = (
       : typeof row.file_name === "string"
         ? row.file_name
         : `file-${index + 1}`;
+  const content =
+    readNestedString(row, "buildPreview") ??
+    readNestedString(row, "build_preview") ??
+    normalizeOptionalString(row.content) ??
+    normalizeOptionalString(row.newContent) ??
+    normalizeOptionalString(row.new_content) ??
+    extractNewContent(diffPreview);
+  const oldContent =
+    normalizeOptionalString(row.oldContent) ??
+    normalizeOptionalString(row.old_content);
+  const lineCount =
+    normalizeOptionalNumber(row.lineCount) ??
+    normalizeOptionalNumber(row.line_count) ??
+    countLines(content);
 
   return {
     title:
@@ -266,7 +310,9 @@ const normalizeTimelineEvent = (
         : "Edited",
     fileName: extractDiffPath(fallbackFileName, diffPreview),
     diffPreview,
-    content: extractNewContent(diffPreview),
+    content,
+    oldContent,
+    lineCount,
   };
 };
 
@@ -337,6 +383,7 @@ export const createNestChatFeedService = (http: HttpClient) => ({
     const id = requireNonEmptyString(chatId, "chatId is required");
     const payload = await http.get<unknown>(NEST_ENDPOINTS.ai.chatFeed(id), {
       headers: requireAuthorizationHeaders(),
+      query: { _t: Date.now() },
     });
     return unwrapFeedList(payload)
       .map(normalizeFeedItem)

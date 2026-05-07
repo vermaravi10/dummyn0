@@ -26,6 +26,9 @@ export interface EditTimelineEntry {
   duration_ms?: number;
   status?: "passed" | "failed";
   content?: string;
+  oldContent?: string;
+  lineCount?: number;
+  fromFeed?: boolean;
   baselineTimestamp?: number; // Track which prompt this entry belongs to
 }
 
@@ -63,6 +66,7 @@ export interface TimelineBuildFile {
   resolvedPath: string;
   content: string;
   oldContent?: string;
+  lineCount?: number;
 }
 
 export interface TimelineBuildSelection {
