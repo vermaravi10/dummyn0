@@ -945,11 +945,25 @@ export function useSSE(projectId: string): {
               // Always force iframe refresh even if domain/path are identical.
               // Backend often reuses the same deployed URL while content changes.
               const refreshedPreviewUrl = withPreviewRefreshToken(deployedUrl);
-              if (projectId) {
+              const latestStoreProjectId = usePlaygroundStore.getState().projectId;
+              const eventProjectId =
+                typeof (event.payload as { project_id?: unknown })?.project_id ===
+                "string"
+                  ? ((event.payload as { project_id?: string }).project_id ?? null)
+                  : null;
+              const resolvedPreviewProjectId = isUuid(latestStoreProjectId)
+                ? latestStoreProjectId
+                : isUuid(eventProjectId)
+                  ? eventProjectId
+                  : isUuid(projectId)
+                    ? projectId
+                    : null;
+
+              if (resolvedPreviewProjectId) {
                 usePreviewStore
                   .getState()
                   .setPreviewForProject(
-                    projectId,
+                    resolvedPreviewProjectId,
                     refreshedPreviewUrl,
                     deployedUrl,
                   );

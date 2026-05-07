@@ -13,6 +13,7 @@ import {
 } from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import {
+  Brain,
   Ellipsis,
   Eye,
   History,
@@ -46,8 +47,9 @@ interface ChatPanelProps {
 
 function isBrowserReload() {
   if (typeof window === "undefined") return false;
-  const [navigationEntry] =
-    performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+  const [navigationEntry] = performance.getEntriesByType(
+    "navigation",
+  ) as PerformanceNavigationTiming[];
   return navigationEntry?.type === "reload";
 }
 
@@ -105,10 +107,10 @@ function getFeedQuestionAnswer(question: ChatFeedQuestion) {
         selectedOptions:
           selectedOptions.length > 0
             ? selectedOptions
-            : question.answer
+            : (question.answer
                 ?.split(",")
                 .map((item) => item.trim())
-                .filter(Boolean) ?? [],
+                .filter(Boolean) ?? []),
         skipped: false,
       };
     }
@@ -133,10 +135,10 @@ function getFeedQuestionAnswer(question: ChatFeedQuestion) {
 
   if (hasAnswer) {
     return {
-        type,
-        answer: question.answer ?? "",
-        skipped: false,
-      };
+      type,
+      answer: question.answer ?? "",
+      skipped: false,
+    };
   }
   return !question.required
     ? {
@@ -234,22 +236,24 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       const resolvedChatId = await api.projects
         .getProjectChatId(projectId)
         .then((result) => {
-            if (!result.ok) {
-              console.warn(
-                "[ChatPanel] Failed to resolve chat id for feed hydration",
-                result.error,
-              );
-              return chatId ?? null;
-            }
-            return result.data ?? chatId ?? null;
-          });
+          if (!result.ok) {
+            console.warn(
+              "[ChatPanel] Failed to resolve chat id for feed hydration",
+              result.error,
+            );
+            return chatId ?? null;
+          }
+          return result.data ?? chatId ?? null;
+        });
 
       if (!isActive) return;
 
       if (!resolvedChatId) {
         requestedFeedKeyRef.current = null;
         setIsHydratingFeed(false);
-        console.warn("[ChatPanel] Chat feed hydration skipped: missing chat id");
+        console.warn(
+          "[ChatPanel] Chat feed hydration skipped: missing chat id",
+        );
         return;
       }
 
@@ -264,12 +268,17 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       if (!feedResult.ok) {
         requestedFeedKeyRef.current = null;
         setIsHydratingFeed(false);
-        console.warn("[ChatPanel] Failed to hydrate chat feed", feedResult.error);
+        console.warn(
+          "[ChatPanel] Failed to hydrate chat feed",
+          feedResult.error,
+        );
         return;
       }
 
       const feedMessages = feedResult.data
-        .filter((item): item is ChatFeedMessage => item.itemType === "chat_message")
+        .filter(
+          (item): item is ChatFeedMessage => item.itemType === "chat_message",
+        )
         .filter((message) => {
           const hasContent =
             typeof message.content === "string" &&
@@ -355,22 +364,27 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         .filter((item) => item.itemType === "timeline_group")
         .map((group) => {
           const entries = group.events.map((event, index) => ({
-                id: `${group.id}_${index}`,
-                type: group.status === "in_progress" ? "start" as const : "end" as const,
-                path: event.fileName,
-                timestamp: group.timestamp + index,
-                duration_ms:
-                  typeof group.durationMs === "number" &&
-                  group.events.length > 0
-                    ? Math.floor(group.durationMs / group.events.length)
-                    : undefined,
-                status: group.status === "failed" ? "failed" as const : "passed" as const,
-                content: event.content || event.diffPreview.join("\n"),
-                oldContent: event.oldContent,
-                lineCount: event.lineCount,
-                fromFeed: true,
-                baselineTimestamp: group.timestamp,
-              }));
+            id: `${group.id}_${index}`,
+            type:
+              group.status === "in_progress"
+                ? ("start" as const)
+                : ("end" as const),
+            path: event.fileName,
+            timestamp: group.timestamp + index,
+            duration_ms:
+              typeof group.durationMs === "number" && group.events.length > 0
+                ? Math.floor(group.durationMs / group.events.length)
+                : undefined,
+            status:
+              group.status === "failed"
+                ? ("failed" as const)
+                : ("passed" as const),
+            content: event.content || event.diffPreview.join("\n"),
+            oldContent: event.oldContent,
+            lineCount: event.lineCount,
+            fromFeed: true,
+            baselineTimestamp: group.timestamp,
+          }));
 
           return {
             id: `edit_timeline_${group.timestamp}`,
@@ -411,13 +425,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       }
       setIsHydratingFeed(false);
     };
-  }, [
-    chatId,
-    isGenerating,
-    isStreaming,
-    projectId,
-    setChatId,
-  ]);
+  }, [chatId, projectId]);
 
   // Create unified timeline sorted by timestamp
   type TimelineItem =
@@ -841,7 +849,9 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                         <div className="my-1 py-2 flex items-center gap-1 text-[var(--n0-text-secondary)] text-sm">
                           {item.isActive ? (
                             <>
-                              <div className="w-4 h-4 border-2 border-[#435260] border-t-transparent rounded-full animate-spin" />
+                              <span className="inline-flex items-center justify-center text-[var(--n0-text-primary)]">
+                                <Brain className="h-4 w-4" strokeWidth={2} />
+                              </span>
                               <span>Thinking...</span>
                             </>
                           ) : (

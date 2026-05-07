@@ -141,11 +141,7 @@ export function ProgressPanel({
 
   // Inline mode: Normal chat response
   return (
-    <div
-      ref={containerRef}
-      tabIndex={-1}
-      className="mb-2  bg-white rounded-2xl border border-[var(--n0-border-primary)] focus:outline-none"
-    >
+    <div ref={containerRef} tabIndex={-1} className="mb-2   focus:outline-none">
       {/* Header */}
       <button
         onClick={() => setIsCollapsed(!isCollapsed)}
@@ -162,7 +158,7 @@ export function ProgressPanel({
             )}
           />
           <span className="text-sm font-medium text-[var(--n0-text-primary)]">
-            {activeStep ? `Plan: ${activeStep.label}` : "Progress"}
+            {activeStep ? `Progress: ${activeStep.label}` : "Progress"}
           </span>
         </div>
         <div className="flex items-center gap-2">

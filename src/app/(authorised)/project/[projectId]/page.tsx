@@ -141,6 +141,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   const restorePreviewForProject = usePreviewStore(
     (state) => state.restorePreviewForProject,
   );
+  const previewHasHydrated = usePreviewStore((state) => state.hasHydrated);
 
   // Track if we've already started the initial stream
   const hasStartedInitialStream = useRef(false);
@@ -168,7 +169,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       }
 
       setProjectId(currentProjectId);
-      if (currentProjectId) {
+      if (currentProjectId && previewHasHydrated) {
         restorePreviewForProject(currentProjectId);
       }
       setProject(createProjectFromId(currentProjectId));
@@ -181,6 +182,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     });
   }, [
     params,
+    previewHasHydrated,
     restorePreviewForProject,
     setStoreProjectId,
     setDesktopContentView,
