@@ -438,6 +438,7 @@ function EditTimelineContent({
                 </span>
                 <span className="min-w-0 truncate font-medium px-2 py-[2px] rounded-md text-xs font-geist font-[400] border border-gray-200 text-[var(--n0-text-primary)] hover:border-[#192028] transition-all duration-200">
                     {getFileName(entry.path)}
+                    
                 </span>
                 <span className="ml-auto shrink-0 font-medium text-xs text-[var(--n0-text-muted)]">
                   {metaText}

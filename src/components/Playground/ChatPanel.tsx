@@ -162,16 +162,10 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     editTimelineInstances,
     questions,
     submittedQuestionIds,
-    setMessages,
     chatId,
     setChatId,
     isStreaming,
     isGenerating,
-    addEditEntry,
-    clearEditTimeline,
-    clearSuggestions,
-    clearErrors,
-    clearQuestions,
   } = usePlaygroundStore();
 
   // Set projectId in store when available
@@ -202,27 +196,6 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     const hydrateFromFeed = async () => {
       requestedFeedKeyRef.current = `${projectId}:resolving`;
       setIsHydratingFeed(true);
-      setMessages([]);
-      clearEditTimeline();
-      clearSuggestions();
-      clearErrors();
-      clearQuestions();
-      usePlaygroundStore.setState({
-        progressInstances: [],
-        currentProgressBaseline: null,
-        progressMode: null,
-        progressSteps: [],
-        currentStepId: null,
-        progressInitTimestamp: null,
-        inlineProgressSteps: [],
-        thinkingEntries: [],
-        thinkingDuration: null,
-        isThinking: false,
-        questionAnswers: {},
-        submittedQuestionIds: {},
-        streamState: "completed",
-        currentQuestionBatchId: null,
-      });
 
       const resolvedChatId = chatId
         ? chatId
@@ -408,15 +381,10 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     };
   }, [
     chatId,
-    clearEditTimeline,
-    clearErrors,
-    clearQuestions,
-    clearSuggestions,
     isGenerating,
     isStreaming,
     projectId,
     setChatId,
-    setMessages,
   ]);
 
   // Create unified timeline sorted by timestamp
