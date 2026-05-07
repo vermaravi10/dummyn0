@@ -1414,9 +1414,11 @@ export function useSSE(projectId: string): {
       const sseEndpoint =
         (process.env.NEXT_PUBLIC_SSE_ENDPOINT ?? "").trim() ||
         DEFAULT_SSE_ENDPOINT;
+      const resolvedWorkspaceId = resolveWorkspaceId();
       const cancelPayload = {
-        project_id: storeState.projectId || projectId,
+        project_id : storeState.projectId || projectId,
         chat_id: convId,
+        workspace_id: resolvedWorkspaceId ?? undefined,
         type: "cancel",
         stream: false,
       };
@@ -1448,6 +1450,7 @@ export function useSSE(projectId: string): {
   }, [
     chatId,
     conversationId,
+    currentWorkspaceId,
     projectId,
     isStreaming,
     isGenerating,

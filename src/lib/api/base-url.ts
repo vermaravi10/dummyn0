@@ -22,12 +22,17 @@ export const resolveProjectsApiBaseUrl = () =>
   normalize(process.env.NEXT_PUBLIC_API_BASE_URL) ||
   resolveAuthApiBaseUrl();
 
+export const resolveAiApiBaseUrl = () =>
+  resolveProjectsApiBaseUrl().replace(/\/(?:api\/)?projects$/i, "");
+
 const normalizePathInput = (path: unknown) =>
   typeof path === "string" ? path.trim() : "";
 
 export const resolveApiBaseUrlForPath = (path: string) => {
   const normalizedPath = normalizePathInput(path);
   const isAccessPath = normalizedPath.startsWith("/access");
+  const isAiPath =
+    normalizedPath.startsWith("/api/ai") || normalizedPath.startsWith("/ai");
   const isWorkspacePath =
     normalizedPath.startsWith("/api/workspaces") ||
     normalizedPath.startsWith("/workspaces");
@@ -37,6 +42,10 @@ export const resolveApiBaseUrlForPath = (path: string) => {
 
   if (isAccessPath) {
     return resolveWorkspaceProjectsApiBaseUrl();
+  }
+
+  if (isAiPath) {
+    return resolveAiApiBaseUrl();
   }
 
   if (isWorkspacePath) {

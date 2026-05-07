@@ -2,6 +2,8 @@
 
 import { ChatMessage as ChatMessageType } from "@/components/Playground/types";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import type { ChatFeedMessage, ChatFeedQuestion } from "@/lib/api/chat-feed";
+import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useCodeStore } from "@/stores/code-store";
 import { SuggestionEntry, usePlaygroundStore } from "@/stores/playground-store";
@@ -28,10 +30,90 @@ import { ProgressPanel } from "./ProgressPanel";
 import { SuggestionChips } from "./SuggestionChips";
 import { QuestionComponent } from "./QuestionComponents";
 import { QuestionCarouselCard } from "./QuestionCarouselCard";
+import type {
+  QuestionContent,
+  QuestionType,
+} from "@/components/Playground/sse-types";
 
 interface ChatPanelProps {
   isMobile?: boolean;
   projectId?: string;
+}
+
+function isBrowserReload() {
+  if (typeof window === "undefined") return false;
+  const [navigationEntry] =
+    performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+  return navigationEntry?.type === "reload";
+}
+
+function mapFeedQuestionType(questionType: ChatFeedQuestion["questionType"]) {
+  if (questionType === "single_select") return "mcq" as const;
+  if (questionType === "multi_select") return "multi_select" as const;
+  if (questionType === "form") return "form" as const;
+  return "open_ended" as const;
+}
+
+function buildFeedQuestionContent(
+  type: QuestionType,
+  question: ChatFeedQuestion,
+): QuestionContent {
+  if (type === "mcq" || type === "multi_select") {
+    return {
+      options: question.options.map((option) => option.label),
+    };
+  }
+  if (type === "form") {
+    return {
+      fields: [],
+    };
+  }
+  return {};
+}
+
+function getFeedQuestionAnswer(question: ChatFeedQuestion) {
+  const type = mapFeedQuestionType(question.questionType);
+  const hasAnswer =
+    typeof question.answer === "string" && question.answer.trim().length > 0;
+  const selectedOptions = question.selectedOptions ?? [];
+
+  if (type === "mcq") {
+    return hasAnswer
+      ? {
+          type,
+          selectedOption: question.answer ?? "",
+          skipped: false,
+        }
+      : null;
+  }
+
+  if (type === "multi_select") {
+    return selectedOptions.length > 0 || hasAnswer
+      ? {
+          type,
+          selectedOptions:
+            selectedOptions.length > 0
+              ? selectedOptions
+              : question.answer
+                  ?.split(",")
+                  .map((item) => item.trim())
+                  .filter(Boolean) ?? [],
+          skipped: false,
+        }
+      : null;
+  }
+
+  if (type === "form") {
+    return null;
+  }
+
+  return hasAnswer
+    ? {
+        type,
+        answer: question.answer ?? "",
+        skipped: false,
+      }
+    : null;
 }
 
 export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
@@ -48,6 +130,15 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     progressInstances,
     editTimelineInstances,
     questions,
+    setMessages,
+    chatId,
+    isStreaming,
+    isGenerating,
+    addEditEntry,
+    clearEditTimeline,
+    clearSuggestions,
+    clearErrors,
+    clearQuestions,
   } = usePlaygroundStore();
 
   // Set projectId in store when available
@@ -59,6 +150,176 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<React.ElementRef<typeof ScrollArea>>(null);
   const bottomMarkerRef = useRef<HTMLDivElement>(null);
+  const requestedFeedKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isBrowserReload()) return;
+    if (!projectId) return;
+    if (!chatId) return;
+    if (isStreaming || isGenerating) return;
+
+    const feedKey = `${projectId}:${chatId}`;
+    if (requestedFeedKeyRef.current === feedKey) return;
+
+    let isActive = true;
+
+    const hydrateFromFeed = async () => {
+      requestedFeedKeyRef.current = feedKey;
+      const feedResult = await api.chatFeed.getChatFeed(chatId);
+      if (!isActive) return;
+
+      if (!feedResult.ok) {
+        requestedFeedKeyRef.current = null;
+        console.warn("[ChatPanel] Failed to hydrate chat feed", feedResult.error);
+        return;
+      }
+
+      if (feedResult.data.length === 0) return;
+
+      setMessages([]);
+      clearEditTimeline();
+      clearSuggestions();
+      clearErrors();
+      clearQuestions();
+      usePlaygroundStore.setState({
+        progressInstances: [],
+        currentProgressBaseline: null,
+        progressMode: null,
+        progressSteps: [],
+        currentStepId: null,
+        progressInitTimestamp: null,
+        inlineProgressSteps: [],
+        thinkingEntries: [],
+        thinkingDuration: null,
+        isThinking: false,
+        questionAnswers: {},
+        submittedQuestionIds: {},
+        streamState: "completed",
+        currentQuestionBatchId: null,
+      });
+
+      setMessages(
+        feedResult.data
+          .filter((item) => item.itemType === "chat_message")
+          .map((message) => ({
+            id: message.id,
+            role: message.role,
+            content: message.content,
+            events: message.events,
+            timestamp: message.timestamp,
+            isStreaming: false,
+          })),
+      );
+
+      const hydratedQuestions = feedResult.data
+        .filter(
+          (item): item is ChatFeedMessage => item.itemType === "chat_message",
+        )
+        .flatMap((message) => {
+          const batchId = `chat_feed_questions_${message.id}`;
+          return (message.questions ?? []).map((question, index) => {
+            const type = mapFeedQuestionType(question.questionType);
+            const optionIdByLabel = question.options.reduce<
+              Record<string, string>
+            >((acc, option) => {
+              if (option.optionId) acc[option.label] = option.optionId;
+              return acc;
+            }, {});
+            const qId = `${question.questionId}__${batchId}`;
+            return {
+              storeQuestion: {
+                q_id: qId,
+                backendQId: question.questionId,
+                type,
+                label: question.question,
+                isSkippable: !question.required,
+                content: buildFeedQuestionContent(type, question),
+                optionIdByLabel:
+                  Object.keys(optionIdByLabel).length > 0
+                    ? optionIdByLabel
+                    : undefined,
+                eventType: "chat.question" as const,
+                batchId,
+                timestamp: message.timestamp + index + 1,
+              },
+              answer: getFeedQuestionAnswer(question),
+            };
+          });
+        });
+
+      if (hydratedQuestions.length > 0) {
+        const questionAnswers = hydratedQuestions.reduce<
+          ReturnType<typeof usePlaygroundStore.getState>["questionAnswers"]
+        >((acc, item) => {
+          if (item.answer) {
+            acc[item.storeQuestion.q_id] = item.answer;
+          }
+          return acc;
+        }, {});
+        const submittedQuestionIds = hydratedQuestions.reduce<
+          ReturnType<typeof usePlaygroundStore.getState>["submittedQuestionIds"]
+        >((acc, item) => {
+          if (item.answer) {
+            acc[item.storeQuestion.q_id] = true;
+          }
+          return acc;
+        }, {});
+        const hasPendingQuestion = hydratedQuestions.some(
+          (item) => !item.answer && !item.storeQuestion.isSkippable,
+        );
+
+        usePlaygroundStore.setState({
+          questions: hydratedQuestions.map((item) => item.storeQuestion),
+          questionAnswers,
+          submittedQuestionIds,
+          currentQuestionBatchId: null,
+          streamState: hasPendingQuestion ? "awaiting_question" : "completed",
+        });
+      }
+
+      feedResult.data
+        .filter((item) => item.itemType === "timeline_group")
+        .forEach((group) => {
+          const baseline = group.timestamp;
+          group.events.forEach((event, index) => {
+            addEditEntry(
+              {
+                id: `${group.id}_${index}`,
+                type: "end",
+                path: event.fileName,
+                timestamp: group.timestamp + index,
+                duration_ms:
+                  typeof group.durationMs === "number" &&
+                  group.events.length > 0
+                    ? Math.floor(group.durationMs / group.events.length)
+                    : undefined,
+                status: group.status === "failed" ? "failed" : "passed",
+                content: event.content || event.diffPreview.join("\n"),
+                baselineTimestamp: baseline,
+              },
+              baseline,
+            );
+          });
+        });
+    };
+
+    hydrateFromFeed();
+
+    return () => {
+      isActive = false;
+    };
+  }, [
+    addEditEntry,
+    chatId,
+    clearEditTimeline,
+    clearErrors,
+    clearQuestions,
+    clearSuggestions,
+    isGenerating,
+    isStreaming,
+    projectId,
+    setMessages,
+  ]);
 
   // Create unified timeline sorted by timestamp
   type TimelineItem =
