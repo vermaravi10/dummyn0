@@ -55,7 +55,7 @@ function getMonacoLanguage(path: string): string {
 function getIcon(type: string) {
   switch (type) {
     case "read":
-      return <FileText className="w-4 h-4" />;
+      return <CodeXml className="w-4 h-4" />;
     case "start":
       return <CodeXml className="w-4 h-4" />;
     case "end":

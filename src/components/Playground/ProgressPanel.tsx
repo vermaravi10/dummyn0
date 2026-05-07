@@ -135,7 +135,7 @@ export function ProgressPanel({
 
   // Inline mode: Normal chat response
   return (
-    <div className="mb-2 bg-white rounded-lg border border-[var(--n0-border-primary)]">
+    <div className="mb-2 bg-white rounded-2xl border border-[var(--n0-border-primary)]">
       {/* Header */}
       <button
         onClick={() => setIsCollapsed(!isCollapsed)}

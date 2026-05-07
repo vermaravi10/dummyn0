@@ -141,27 +141,16 @@ const normalizeProjectKnowledge = (
 };
 
 export const createNestProjectService = (http: HttpClient) => ({
-  async getProjectChatId(projectId: string): Promise<string | null> {
+   async getProjectChatId(projectId: string): Promise<string | null> {
     const id = requireNonEmptyString(projectId, NEST_API_ERROR_MESSAGES.missingProjectId);
     const payload = await http.get<
       | { chatId: string | null }
       | { id: string | null }
-      | { project_chat_id?: string | null }
-      | { data?: { chatId?: string | null; id?: string | null; project_chat_id?: string | null } }
-      | { data?: Array<{ chatId?: string | null; id?: string | null; project_chat_id?: string | null }> }
-    >(NEST_ENDPOINTS.projects.chatByProjectId(id), {
-      headers: requireAuthorizationHeaders(),
-      query: { _t: Date.now() },
-    });
-    const payloadRecord = (payload ?? {}) as Record<string, unknown>;
-    const data =
-      "data" in payloadRecord && payloadRecord.data !== undefined
-        ? payloadRecord.data
-        : payload;
-    const row = Array.isArray(data) ? data[0] : data;
-    return (row as { chatId?: string | null; id?: string | null; project_chat_id?: string | null }).chatId ??
-      (row as { chatId?: string | null; id?: string | null; project_chat_id?: string | null }).project_chat_id ??
-      (row as { chatId?: string | null; id?: string | null; project_chat_id?: string | null }).id ??
+      | { data?: { chatId?: string | null; id?: string | null } }
+    >(NEST_ENDPOINTS.projects.chatByProjectId(id));
+    const data = unwrapData(payload);
+    return (data as { chatId?: string | null; id?: string | null }).chatId ??
+      (data as { chatId?: string | null; id?: string | null }).id ??
       null;
   },
 
