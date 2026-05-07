@@ -303,7 +303,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
     <div
       ref={containerRef}
       tabIndex={-1}
-      className="mb-2 bg-white rounded-lg border border-[var(--n0-border-primary)] focus:outline-none"
+      className="mb-2 bg-white rounded-xl border border-[var(--n0-border-primary)] focus:outline-none"
     >
       <button
         onClick={toggleEditTimeline}
