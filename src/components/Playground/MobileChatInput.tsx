@@ -2,8 +2,8 @@
 
 import { useSSE } from "@/hooks/useSSE";
 import { usePlaygroundStore } from "@/stores/playground-store";
-import { Mic, Plus } from "lucide-react";
-import { KeyboardEvent, useMemo, useRef, useState } from "react";
+import { Plus, Square } from "lucide-react";
+import { KeyboardEvent, useRef, useState } from "react";
 import { Button } from "../ui/button";
 import { ModelFamilySelect } from "@/components/Playground/ModelFamilySelect";
 interface MobileChatInputProps {
@@ -15,16 +15,15 @@ export function MobileChatInput({ projectId }: MobileChatInputProps) {
   const [isFocused, setIsFocused] = useState(false);
   const { inputValue, setInputValue, isGenerating, isStreaming } =
     usePlaygroundStore();
+  const isBusy = isStreaming || isGenerating;
 
   // Use projectId from props or generate one
-  const effectiveProjectId = useMemo(
-    () => projectId || `prj_${Date.now()}`,
-    [projectId]
-  );
+  const [generatedId] = useState(() => `prj_${Date.now()}`);
+  const effectiveProjectId = projectId || generatedId;
   const { startStream, stopStreaming } = useSSE(effectiveProjectId);
 
   const handleSubmit = async () => {
-    if (!inputValue.trim() || isGenerating) return;
+    if (!inputValue.trim() || isBusy) return;
 
     const prompt = inputValue.trim();
     setInputValue("");
@@ -48,14 +47,18 @@ export function MobileChatInput({ projectId }: MobileChatInputProps) {
     await startStream(prompt);
   };
 
-  const handleStop = () => {
-    stopStreaming();
+  const handleStop = async () => {
+    await stopStreaming();
+    usePlaygroundStore.getState().setIsStreaming(false);
+    usePlaygroundStore.getState().setIsGenerating(false);
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      handleSubmit();
+      if (!isBusy) {
+        handleSubmit();
+      }
     }
   };
 
@@ -77,7 +80,7 @@ export function MobileChatInput({ projectId }: MobileChatInputProps) {
         </Button>
 
         <ModelFamilySelect
-          disabled={isGenerating || isStreaming}
+          disabled={isBusy}
           size="compact"
           className="flex-shrink-0 max-w-[100px] truncate"
         />
@@ -93,16 +96,37 @@ export function MobileChatInput({ projectId }: MobileChatInputProps) {
           onBlur={() => setIsFocused(false)}
           placeholder="Ask NO, What changes you need ?"
           className="flex-1 h-12 px-3 rounded-2xl outline-none text-sm text-[var(--n0-text-primary)] placeholder:text-[var(--n0-text-muted)] bg-transparent"
-          disabled={isGenerating || isStreaming}
+          disabled={isBusy}
         />
 
-        {/* Right Button - Microphone Icon */}
+        {/* Right Button - Submit/Stop */}
         <Button
           variant={"icon-primary"}
+          onClick={isBusy ? handleStop : handleSubmit}
+          disabled={isBusy ? false : !inputValue.trim()}
           className="flex-shrink-0 mr-2 w-10 h-10 rounded-full bg-[#192028] flex items-center justify-center hover:bg-[#2D3748] transition-colors"
-          aria-label="Voice input"
+          aria-label={isBusy ? "Stop build" : "Send prompt"}
         >
-          <Mic className="w-5 h-5 text-white" strokeWidth={2.5} />
+          {isBusy ? (
+            <Square className="w-3.5 h-3.5 text-white fill-current" />
+          ) : (
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 14 14"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <path
+                d="M12.5 1.5L6.5 7.5M12.5 1.5L8.5 12.5L6.5 7.5M12.5 1.5L1.5 5.5L6.5 7.5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          )}
         </Button>
       </div>
     </div>

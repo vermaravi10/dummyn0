@@ -3,7 +3,7 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm install --strict-ssl=false
+RUN --mount=type=cache,target=/root/.npm npm install --strict-ssl=false
 
 COPY . .
 
@@ -36,7 +36,7 @@ ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
 COPY package.json package-lock.json ./
-RUN npm install --omit=dev --strict-ssl=false && npm cache clean --force
+RUN --mount=type=cache,target=/root/.npm npm install --omit=dev --strict-ssl=false
 
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public

@@ -5,6 +5,7 @@ import { createNestAuthService } from "@/lib/api/services/nest/auth.service";
 import { createNestProjectService } from "@/lib/api/services/nest/projects.service";
 import { createNestProjectHistoryService } from "@/lib/api/services/nest/project-history.service";
 import { createNestWorkspaceService } from "@/lib/api/services/nest/workspaces.service";
+import { createNestChatFeedService } from "@/lib/api/services/nest/chat-feed.service";
 import { err, ok } from "@/lib/api/result";
 import { toAppError, type ErrorScope } from "@/lib/errors/app-error";
 import {
@@ -26,6 +27,7 @@ const authService = createNestAuthService(http);
 const projectService = createNestProjectService(http);
 const projectHistoryService = createNestProjectHistoryService(http);
 const workspaceService = createNestWorkspaceService(http);
+const chatFeedService = createNestChatFeedService(http);
 
 const guard = async <T>(
   run: () => Promise<unknown>,
@@ -159,5 +161,9 @@ export const nestApi: ApiLayer = {
         parseWorkspaceKnowledge,
         "workspace"
       ),
+  },
+  chatFeed: {
+    getChatFeed: (chatId) =>
+      attempt(() => chatFeedService.getChatFeed(chatId), "project"),
   },
 };
