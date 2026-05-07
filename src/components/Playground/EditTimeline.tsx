@@ -13,7 +13,8 @@ import {
   Shield,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { useCollapsibleFocus } from "./use-collapsible-focus";
 import { useCodeStore } from "@/stores/code-store";
 import { cn } from "@/lib/utils";
 
@@ -279,6 +280,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
   const entries = instanceEntries 
     ? instanceEntries.map((e) => ({ ...e })) // Deep copy for isolation
     : currentInstance?.entries?.map((e) => ({ ...e })) || [];
+  const containerRef = useCollapsibleFocus(isEditTimelineOpen);
 
   useEffect(() => {
     const styleId = "typing-animations-style";
@@ -298,7 +300,11 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
   if (entries.length === 0) return null;
 
   return (
-    <div className="mb-2 bg-white rounded-2xl border border-[var(--n0-border-primary)]">
+    <div
+      ref={containerRef}
+      tabIndex={-1}
+      className="mb-2 bg-white rounded-lg border border-[var(--n0-border-primary)] focus:outline-none"
+    >
       <button
         onClick={toggleEditTimeline}
         className={cn(

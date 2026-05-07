@@ -207,10 +207,20 @@ export function usePreview() {
     status,
   ]);
 
-  // Reset on unmount or when filesystem is cleared
+  // Reset only when there's truly nothing to restore.
+  // In backend deployment mode, filesystem can stay null on reload while a
+  // persisted preview URL should still be shown in the iframe.
   useEffect(() => {
     if (!filesystem) {
-      reset();
+      const previewState = usePreviewStore.getState();
+      const hasRestorablePreview =
+        Boolean(previewState.previewUrl) ||
+        Boolean(previewState.rawPreviewUrl) ||
+        Object.keys(previewState.previewsByProject ?? {}).length > 0;
+
+      if (!hasRestorablePreview) {
+        reset();
+      }
       hasStartedBuildingRef.current = false;
       hasBootedEarlyRef.current = false; // Reset early boot flag
       lastSnapshotRef.current.clear();

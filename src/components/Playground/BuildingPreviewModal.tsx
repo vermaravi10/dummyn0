@@ -1,133 +1,177 @@
 "use client";
 
-import { CircleAlert, LoaderCircle, RefreshCw } from "lucide-react";
+import { useEffect, useMemo, useReducer } from "react";
+import { MousePointer2 } from "lucide-react";
 
-import { useEffect, useState } from "react";
+import { usePlaygroundStore } from "@/stores/playground-store";
+import {
+  buildErrorSlide,
+  buildFeatureSlides,
+  PreviewLoadingCarousel,
+  type PreviewErrorKind,
+} from "./PreviewLoadingCarousel";
 
 interface BuildingPreviewModalProps {
   status: "idle" | "booting" | "installing" | "starting" | "ready" | "error";
+  /**
+   * Accepted for backwards-compatibility with existing call sites but no
+   * longer drives the rendered state — the assistant streams during intent
+   * clarification too, so we now infer "generation started" from progress
+   * instances + preview status (see component body).
+   */
   isStreaming?: boolean;
   error?: string | null;
   onRetry?: () => void;
+  /** Optional: force a specific error illustration. Defaults to "backend". */
+  errorKind?: PreviewErrorKind;
+  /** Called when the user clicks "Connect with Team" on the error card. */
+  onConnectWithTeam?: () => void;
 }
 
+/**
+ * Orchestrates the three preview-panel placeholder states for the project
+ * route:
+ *
+ *   1. Pre-generation (intent clarification, idle, fresh-load)
+ *      → no progress instances yet, preview status === "idle", no error.
+ *      Important: `isStreaming` alone is NOT enough to leave this state — the
+ *      assistant streams during clarification Q&A too. We only consider
+ *      generation "started" once we've seen a progress instance from the
+ *      backend or the preview status moves off "idle".
+ *      Shows the centered "AI will create your app here.." card.
+ *
+ *   2. Generating
+ *      → active progress exists (pending/in_progress) OR
+ *        status ∈ {booting, installing, starting}
+ *      Shows the 8-slide auto-cycling carousel of product highlights so the
+ *      user has something to read while the backend builds and deploys.
+ *
+ *   3. Error
+ *      → status === "error" || error
+ *      Shows a single error slide (today: backend service issue) with a
+ *      "Connect with Team" CTA.
+ *
+ *   4. Preview ready
+ *      → handled outside this component (an iframe takes over).
+ *
+ * Note: progress instances are persisted in session storage. We intentionally
+ * do NOT use `progressInstances.length > 0` because historical completed runs
+ * would incorrectly force the carousel on a fresh page entry.
+ */
 export function BuildingPreviewModal({
   status,
-  isStreaming = false,
   error = null,
   onRetry,
+  errorKind = "backend",
+  onConnectWithTeam,
 }: BuildingPreviewModalProps) {
-  const [currentMessage, setCurrentMessage] = useState<string>("");
+  const [hasGenerationStartedOnce, markGenerationStarted] = useReducer(
+    () => true,
+    false,
+  );
 
-  // Determine message based on status and streaming state
-  useEffect(() => {
-    if (error) {
-      setCurrentMessage("Something went wrong");
-    } else if (isStreaming) {
-      setCurrentMessage("Getting your platform ready...");
-    } else if (status === "booting") {
-      setCurrentMessage("Getting your platform ready...");
-    } else if (status === "installing") {
-      setCurrentMessage("Preparing dependencies...");
-    } else if (status === "starting") {
-      setCurrentMessage("Setting up the environment...");
-    } else if (status === "ready") {
-      setCurrentMessage("Almost done...");
-    } else {
-      // When status is "idle" and not streaming, don't show any message
-      setCurrentMessage("");
+  const hasActiveGenerationProgress = usePlaygroundStore((state) => {
+    const currentBaseline = state.currentProgressBaseline;
+    const activeStatuses = new Set(["pending", "in_progress"]);
+
+    // Prefer the current baseline if available.
+    const currentInstance = state.progressInstances.find(
+      (instance) => instance.baselineTimestamp === currentBaseline,
+    );
+    if (currentInstance) {
+      return currentInstance.steps.some((step) =>
+        activeStatuses.has(step.status),
+      );
     }
-  }, [status, isStreaming, error]);
+
+    // Fallback: if baseline is not set yet, look for any in-flight instance.
+    return state.progressInstances.some((instance) =>
+      instance.steps.some((step) => activeStatuses.has(step.status)),
+    );
+  });
+
+  const isErrorState = status === "error" || Boolean(error);
+  const hasGenerationStartedSignal =
+    hasActiveGenerationProgress ||
+    status === "booting" ||
+    status === "installing" ||
+    status === "starting";
+  const hasGenerationStarted =
+    hasGenerationStartedOnce || hasGenerationStartedSignal;
+
+  useEffect(() => {
+    if (hasGenerationStartedSignal) {
+      markGenerationStarted();
+    }
+  }, [hasGenerationStartedSignal]);
+
+  const featureSlides = useMemo(() => buildFeatureSlides(), []);
+  const errorSlide = useMemo(() => buildErrorSlide(errorKind), [errorKind]);
+
+  if (isErrorState) {
+    return (
+      <div className="n0-preview-modal-root">
+        <PreviewLoadingCarousel
+          slides={[errorSlide]}
+          variant="error"
+          intervalMs={0}
+          onAction={onConnectWithTeam ?? onRetry}
+        />
+      </div>
+    );
+  }
+
+  if (!hasGenerationStarted) {
+    return <PreGenerationCard />;
+  }
 
   return (
-    <div className="flex flex-col items-center justify-center gap-8 p-8 min-h-full">
-      <div className="text-center space-y-2">
-        <h3 className="text-xl font-semibold text-[var(--n0-text-primary)]">
-          Building Your Idea
+    <div className="n0-preview-modal-root">
+      <PreviewLoadingCarousel
+        slides={featureSlides}
+        variant="feature"
+        intervalMs={5000}
+      />
+    </div>
+  );
+}
+
+/**
+ * Static visualisation shown before generation begins. Mirrors the design
+ * supplied by the team: title, subtitle, and a small stylised editor card
+ * with a cursor toolbar and a blue-bordered surface containing a search bar.
+ */
+function PreGenerationCard() {
+  return (
+    <div className="n0-preview-modal-root n0-preview-modal-root--pre-gen">
+      <div className="n0-preview-pregen">
+        <h3 className="n0-preview-pregen__title">
+          AI will create your app here..
         </h3>
-        <p className="text-sm text-[var(--n0-text-secondary)]">
-          We&apos;re setting everything up for you
+        <p className="n0-preview-pregen__sub">
+          Build your unique website or app right here.
         </p>
-      </div>
 
-      {/* Animated preview window */}
-      <div className="w-[320px] bg-white rounded-xl border border-[var(--n0-border-primary)] shadow-2xl overflow-hidden transform transition-all duration-500 hover:scale-105">
-        {/* Window header */}
-        <div className="flex items-center gap-1.5 px-4 py-2.5 bg-[var(--n0-bg-soft-2)] border-b border-[var(--n0-border-primary)]">
-          <div className="w-3 h-3 rounded-full bg-[#FF5F56] shadow-sm" />
-          <div className="w-3 h-3 rounded-full bg-[#FFBD2E] shadow-sm" />
-          <div className="w-3 h-3 rounded-full bg-[#27CA40] shadow-sm" />
-        </div>
-
-        {/* Window content - Animated skeleton UI */}
-        <div className="p-5 space-y-4 bg-gradient-to-b from-white to-[#F8FAFC]">
-          {/* Header skeleton with animation */}
-          <div className="space-y-2">
-            <div className="h-12 bg-gradient-to-r from-[#F4F6F9] via-[#E3ECF5] to-[#F4F6F9] rounded-lg animate-shimmer bg-[length:200%_100%]" />
-            <div className="h-3 w-2/3 bg-gradient-to-r from-[#F4F6F9] via-[#E3ECF5] to-[#F4F6F9] rounded-full animate-shimmer bg-[length:200%_100%]" />
-          </div>
-
-          {/* Two column grid with staggered animation */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="h-10 bg-gradient-to-r from-[#F4F6F9] via-[#E3ECF5] to-[#F4F6F9] rounded-lg animate-shimmer bg-[length:200%_100%] [animation-delay:0.1s]" />
-            <div className="h-10 bg-gradient-to-r from-[#F4F6F9] via-[#E3ECF5] to-[#F4F6F9] rounded-lg animate-shimmer bg-[length:200%_100%] [animation-delay:0.2s]" />
-          </div>
-
-          {/* Progress bars with animation */}
-          <div className="space-y-2">
-            <div className="h-4 bg-gradient-to-r from-[#D4E4FF] via-[#E8F0FF] to-[#D4E4FF] rounded-full animate-shimmer bg-[length:200%_100%] [animation-delay:0.3s]" />
-            <div className="h-4 w-3/4 bg-gradient-to-r from-[#D4E4FF] via-[#E8F0FF] to-[#D4E4FF] rounded-full animate-shimmer bg-[length:200%_100%] [animation-delay:0.4s]" />
-            <div className="h-4 w-1/2 bg-gradient-to-r from-[#D4E4FF] via-[#E8F0FF] to-[#D4E4FF] rounded-full animate-shimmer bg-[length:200%_100%] [animation-delay:0.5s]" />
-          </div>
-
-          {/* Card elements */}
-          <div className="grid grid-cols-3 gap-2 pt-2">
-            <div className="h-16 bg-gradient-to-br from-[#F4F6F9] to-[#E3ECF5] rounded-lg animate-pulse [animation-delay:0.6s]" />
-            <div className="h-16 bg-gradient-to-br from-[#F4F6F9] to-[#E3ECF5] rounded-lg animate-pulse [animation-delay:0.7s]" />
-            <div className="h-16 bg-gradient-to-br from-[#F4F6F9] to-[#E3ECF5] rounded-lg animate-pulse [animation-delay:0.8s]" />
-          </div>
-
-          {/* Status step inside the modal - only show when there's an active status or error */}
-          {(error || currentMessage) && (
-            <div className="pt-4 border-t border-[var(--n0-border-primary)]">
-              {error ? (
-                <div className="space-y-3">
-                  <div className="flex items-start gap-3 px-3 py-2.5 rounded-lg bg-red-50 border border-red-200 transition-all duration-500">
-                    <CircleAlert className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-red-800 mb-1">
-                        {currentMessage}
-                      </p>
-                      <p className="text-xs text-red-600 whitespace-pre-wrap">
-                        {typeof error === "string" ? error : String(error)}
-                      </p>
-                    </div>
-                  </div>
-
-                  {onRetry && (
-                    <button
-                      type="button"
-                      onClick={onRetry}
-                      className="w-full px-4 py-2.5 text-sm bg-[#435260] text-white rounded-lg hover:bg-[#2B3947] transition-colors flex items-center justify-center gap-2"
-                    >
-                      <RefreshCw className="w-4 h-4" />
-                      Retry
-                    </button>
-                  )}
+        <div className="n0-preview-pregen__card" aria-hidden>
+          <div className="n0-preview-pregen__surface flex items-center justify-center justify-center">
+            <div className="n0-vis-visual-edit p-8">
+              <div className="n0-vis-visual-edit__floater">
+                <span className="n0-vis-visual-edit__floater-active">
+                  <MousePointer2 className="n0-vis-icon" />
+                </span>
+                <span className="n0-vis-visual-edit__floater-pill" />
+                <span className="n0-vis-visual-edit__floater-pill" />
+              </div>
+              <div className="n0-vis-visual-edit__frame">
+                <div className="n0-vis-visual-edit__searchbar">
+                  <span className="n0-vis-visual-edit__search-line" />
                 </div>
-              ) : (
-                <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-[#D4E4FF] border border-[#435260] transition-all duration-500">
-                  <LoaderCircle className="w-5 h-5 text-[var(--n0-text-strong)] flex-shrink-0 animate-spin" />
-                  <span className="text-sm font-medium text-[var(--n0-text-primary)]">
-                    {currentMessage}
-                  </span>
-                </div>
-              )}
+                <MousePointer2 className="n0-vis-visual-edit__cursor" />
+              </div>
             </div>
-          )}
+          </div>
         </div>
       </div>
     </div>
   );
 }
-

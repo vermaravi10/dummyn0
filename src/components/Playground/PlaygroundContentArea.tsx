@@ -117,6 +117,27 @@ export function PlaygroundContentArea({
   // Track if we've already auto-switched to preview (to allow manual switching after)
   const hasAutoSwitchedRef = useRef(false);
   const { isStreaming } = usePlaygroundStore();
+  const hasSetMobileDefaultViewRef = useRef(false);
+  const hasActiveGenerationProgress = usePlaygroundStore((state) => {
+    const currentBaseline = state.currentProgressBaseline;
+    const activeStatuses = new Set(["pending", "in_progress"]);
+    const currentInstance = state.progressInstances.find(
+      (instance) => instance.baselineTimestamp === currentBaseline,
+    );
+    if (currentInstance) {
+      return currentInstance.steps.some((step) =>
+        activeStatuses.has(step.status),
+      );
+    }
+    return state.progressInstances.some((instance) =>
+      instance.steps.some((step) => activeStatuses.has(step.status)),
+    );
+  });
+  const isGenerationActive =
+    hasActiveGenerationProgress ||
+    status === "booting" ||
+    status === "installing" ||
+    status === "starting";
 
   // Sync preview URL to playground store for compatibility
   const { setPreviewUrl, setIsPreviewLoading } = usePlaygroundStore();
@@ -255,6 +276,28 @@ export function PlaygroundContentArea({
 
   // Auto-switch to preview when URL is ready (only once, after stream completes)
   // This allows manual switching after the initial auto-switch
+  useEffect(() => {
+    if (typeof view !== "undefined" || !isMobile) {
+      return;
+    }
+    if (!hasSetMobileDefaultViewRef.current && !isGenerationActive) {
+      hasSetMobileDefaultViewRef.current = true;
+      setMobileView("chat");
+    }
+  }, [isMobile, isGenerationActive, setMobileView, view]);
+
+  useEffect(() => {
+    if (typeof view !== "undefined" || !isMobile) {
+      return;
+    }
+    if (isGenerationActive) {
+      const currentMobileView = usePlaygroundStore.getState().mobileView;
+      if (currentMobileView !== "preview") {
+        setMobileView("preview");
+      }
+    }
+  }, [isMobile, isGenerationActive, setMobileView, view]);
+
   useEffect(() => {
     // If parent is controlling the view via the view prop, do not mutate the global store.
     if (typeof view !== "undefined") {
@@ -437,7 +480,9 @@ function PreviewArea({
   const showErrorInModal = status === "error" && error;
   const showNoUrlBuildingState = !url && !showErrorInModal;
   const showFrameBackdrop =
-    Boolean(url) && status === "ready" && (isMobile || deviceView !== "desktop");
+    Boolean(url) &&
+    status === "ready" &&
+    (isMobile || deviceView !== "desktop");
 
   return (
     <div className={cn("flex flex-col h-full", isMobile ? "" : "")}>
@@ -454,10 +499,9 @@ function PreviewArea({
             : // Desktop: iframe floats inside the warm cream container with
               // top radius and visible margin on the sides/top. Bottom extends
               // to the viewport edge (no bottom radius).
-              " bg-white border border-[var(--n0-border-primary)] border-b-0",
-          previewMode !== "timelineBuild" &&
-            (showNoUrlBuildingState || showFrameBackdrop) &&
-            "rounded-t-2xl mx-3 mt-3 preview-building-surface-bg"
+              "rounded-t-2xl mx-3 mt-3 bg-white border border-[var(--n0-border-primary)] border-b-0",
+          (showNoUrlBuildingState || showFrameBackdrop || showErrorInModal) &&
+            "preview-building-surface-bg",
         )}
       >
         {previewMode === "timelineBuild" && timelineBuildSelection ? (
