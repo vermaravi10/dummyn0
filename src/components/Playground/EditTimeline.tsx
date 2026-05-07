@@ -7,6 +7,7 @@ import {
 } from "@/stores/playground-store";
 import {
   CheckCircle,
+  CodeXml,
   Edit,
   FileText,
   Shield,
@@ -56,7 +57,7 @@ function getIcon(type: string) {
     case "read":
       return <FileText className="w-4 h-4" />;
     case "start":
-      return <Edit className="w-4 h-4" />;
+      return <CodeXml className="w-4 h-4" />;
     case "end":
       return <CheckCircle className="w-4 h-4" />;
     case "security_check":
@@ -294,7 +295,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
   if (entries.length === 0) return null;
 
   return (
-    <div className="mb-2 bg-white rounded-lg border border-[var(--n0-border-primary)]">
+    <div className="mb-2 bg-white rounded-2xl border border-[var(--n0-border-primary)]">
       <button
         onClick={toggleEditTimeline}
         className={cn(
