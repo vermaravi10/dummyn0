@@ -23,7 +23,6 @@ import { stripN0IdsFromCode } from "@/ast/strip-n0-ids";
 import { runReconciliationAfterEdit } from "@/ast-engine/reconciliation/reconciliationAdapter";
 import { notify } from "@/lib/notify";
 import { publishPreviewFromFilesystem } from "@/lib/preview-publish";
-import { useOutsidePointerDown } from "@/hooks/useOutsidePointerDown";
 
 // Shared Monaco light theme — VS Code Light+ inspired so TSX/JSX/CSS/JSON
 // render with the expected keyword / string / type color separation instead of
@@ -361,7 +360,6 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
   const [pendingAction, setPendingAction] = useState<
     | { type: "tab-close"; path: string }
     | { type: "tab-select"; path: string }
-    | { type: "outside-click" }
     | null
   >(null);
 
@@ -370,7 +368,6 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
   const editorContainerRef = useRef<HTMLDivElement | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const readOnlyNotifyTsRef = useRef(0);
-  const promptedReloadDirtyRef = useRef(false);
 
   // TODO: Wire this to membership/plan entitlement when paid editor access is enabled.
   const canEditFiles = true;
@@ -648,50 +645,18 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     };
   }, []);
 
-  useEffect(() => {
-    if (
-      !hasUnsavedChanges ||
-      !isBrowserReload() ||
-      promptedReloadDirtyRef.current
-    ) {
-      return;
-    }
-    promptedReloadDirtyRef.current = true;
-    setPendingAction({ type: "outside-click" });
-    setUnsavedDialogOpen(true);
-  }, [hasUnsavedChanges]);
-
-  const handleOutsidePointerDown = useCallback(
-  (event: PointerEvent) => {
-    if (unsavedDialogOpen) return;
-
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-
-    setPendingAction({ type: "outside-click" });
-    setUnsavedDialogOpen(true);
-  },
-  [unsavedDialogOpen],
-);
-
-  useOutsidePointerDown({
-    enabled: hasUnsavedChanges,
-    ignoreSelector: `
-    [data-unsaved-ignore="true"],
-    [data-file-explorer="true"],
-    [data-editor-tabs="true"],
-    [data-editor-sidebar="true"]
-  `,
-    ref: editorContainerRef,
-    onOutsidePointerDown: handleOutsidePointerDown,
-  });
-
 const executePendingAction = useCallback(
   (action: typeof pendingAction) => {
     if (!action) return;
+    if (action.type === "tab-close") {
+      closeTab(action.path);
+      return;
+    }
+    if (action.type === "tab-select") {
+      useCodeStore.getState().openFile(action.path);
+    }
   },
-  [],
+  [closeTab],
 );
 
 const requestUnsavedAction = useCallback(
@@ -709,20 +674,17 @@ const requestUnsavedAction = useCallback(
   // Handle tab close
 const handleTabClose = useCallback(
   (path: string) => {
-    if (useCodeStore.getState().hasDirtyVsBaseline()) {
-      discardUnsavedChanges(false);
-    }
-    closeTab(path);
+    requestUnsavedAction({ type: "tab-close", path });
   },
-  [closeTab, discardUnsavedChanges],
+  [requestUnsavedAction],
 );
 
 const handleTabSelect = useCallback(
   (path: string) => {
-    const { openFile } = useCodeStore.getState();
-    openFile(path);
+    if (path === activeTab) return;
+    requestUnsavedAction({ type: "tab-select", path });
   },
-  [],
+  [activeTab, requestUnsavedAction],
 );
 
   const handleSaveBuild = useCallback(async (): Promise<boolean> => {
@@ -786,8 +748,10 @@ const handleTabSelect = useCallback(
   ]);
 
  const handleUnsavedDiscard = useCallback(() => {
+  const action = pendingAction;
   discardUnsavedChanges(true);
-}, [discardUnsavedChanges]);
+  executePendingAction(action);
+}, [pendingAction, discardUnsavedChanges, executePendingAction]);
 
   const handleUnsavedSave = useCallback(async () => {
   const action = pendingAction;

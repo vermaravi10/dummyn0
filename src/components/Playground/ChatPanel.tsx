@@ -193,7 +193,6 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     questions,
     submittedQuestionIds,
     chatId,
-    setChatId,
     isStreaming,
     isGenerating,
   } = usePlaygroundStore();
@@ -214,55 +213,28 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   useEffect(() => {
     if (!isBrowserReload()) return;
     if (!projectId) return;
-    if (isStreaming || isGenerating) return;
-    if (clearedFeedProjectRef.current !== projectId) {
-      clearReloadFeedState();
-      clearedFeedProjectRef.current = projectId;
+    if (!chatId) {
+      console.warn("[ChatPanel] Feed hydration skipped: missing chat id");
+      return;
     }
+    if (isStreaming || isGenerating) return;
 
-    if (
-      requestedFeedKeyRef.current?.startsWith(`${projectId}:`) &&
-      requestedFeedKeyRef.current !== `${projectId}:resolving`
-    ) {
+    const feedKey = `${projectId}:${chatId}`;
+    if (requestedFeedKeyRef.current === feedKey) {
       return;
     }
 
     let isActive = true;
 
     const hydrateFromFeed = async () => {
-      requestedFeedKeyRef.current = `${projectId}:resolving`;
+      requestedFeedKeyRef.current = feedKey;
+      if (clearedFeedProjectRef.current !== feedKey) {
+        clearReloadFeedState();
+        clearedFeedProjectRef.current = feedKey;
+      }
       setIsHydratingFeed(true);
 
-      const resolvedChatId = await api.projects
-        .getProjectChatId(projectId)
-        .then((result) => {
-          if (!result.ok) {
-            console.warn(
-              "[ChatPanel] Failed to resolve chat id for feed hydration",
-              result.error,
-            );
-            return chatId ?? null;
-          }
-          return result.data ?? chatId ?? null;
-        });
-
-      if (!isActive) return;
-
-      if (!resolvedChatId) {
-        requestedFeedKeyRef.current = null;
-        setIsHydratingFeed(false);
-        console.warn(
-          "[ChatPanel] Chat feed hydration skipped: missing chat id",
-        );
-        return;
-      }
-
-      requestedFeedKeyRef.current = `${projectId}:${resolvedChatId}`;
-      if (resolvedChatId !== chatId) {
-        setChatId(resolvedChatId);
-      }
-
-      const feedResult = await api.chatFeed.getChatFeed(resolvedChatId);
+      const feedResult = await api.chatFeed.getChatFeed(chatId);
       if (!isActive) return;
 
       if (!feedResult.ok) {
@@ -420,14 +392,19 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
 
     return () => {
       isActive = false;
-      if (requestedFeedKeyRef.current === `${projectId}:resolving`) {
+      if (requestedFeedKeyRef.current === feedKey) {
         requestedFeedKeyRef.current = null;
       }
       setIsHydratingFeed(false);
     };
-  }, [chatId, projectId]);
+  }, [
+    chatId,
+    isGenerating,
+    isStreaming,
+    projectId,
+  ]);
 
-  // Create unified timeline sorted by timestamp
+  // Create unified timeline sorted by timestampchat
   type TimelineItem =
     | {
         type: "message";
