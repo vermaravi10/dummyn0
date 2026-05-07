@@ -135,12 +135,12 @@ export function ProgressPanel({
 
   // Inline mode: Normal chat response
   return (
-    <div className="mb-2">
+    <div className="mb-2 bg-white rounded-2xl border border-[var(--n0-border-primary)]">
       {/* Header */}
       <button
         onClick={() => setIsCollapsed(!isCollapsed)}
         className={cn(
-          "w-full flex items-center justify-between p-3 hover:bg-[var(--n0-bg-hover)] transition-colors",
+          "w-full flex items-center justify-between p-2  border-[var(--n0-border-primary)]",
           !isCollapsed && "border-b border-[var(--n0-border-primary)]"
         )}
       >
@@ -153,6 +153,11 @@ export function ProgressPanel({
           />
           <span className="text-sm font-medium text-[var(--n0-text-primary)]">
             {activeStep ? `Plan: ${activeStep.label}` : "Progress"}
+          </span>
+        </div>
+       <div className="flex items-center gap-2">
+          <span className="text-xs font-bold !text-[#476FB5]">
+            {!isCollapsed ? "Hide" : "Show"}
           </span>
         </div>
       </button>

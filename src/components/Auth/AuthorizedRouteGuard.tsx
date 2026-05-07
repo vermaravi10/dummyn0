@@ -41,12 +41,7 @@ export function AuthorizedRouteGuard({ children }: AuthorizedRouteGuardProps) {
         const verifiedUserId = sessionBoundary.auth.getEmailVerifiedUserId();
         const isLocallyVerifiedForUser =
           Boolean(verifiedUserId) && verifiedUserId === session.userId;
-        const tokenType = sessionBoundary.auth.getTokenType()?.toLowerCase();
-        const shouldEnforceEmailVerification = tokenType !== "oauth";
-        const isVerified =
-          !shouldEnforceEmailVerification ||
-          isSessionEmailVerified(session) ||
-          isLocallyVerifiedForUser;
+        const isVerified = isSessionEmailVerified(session) || isLocallyVerifiedForUser;
 
         if (!isVerified) {
           const email = getSessionEmail(session);
@@ -55,7 +50,9 @@ export function AuthorizedRouteGuard({ children }: AuthorizedRouteGuardProps) {
           );
           return;
         }
-        sessionBoundary.auth.markEmailVerifiedForUser(session.userId);
+        if (isSessionEmailVerified(session)) {
+          sessionBoundary.auth.markEmailVerifiedForUser(session.userId);
+        }
 
         let onboardingStatus: string | null = null;
         try {

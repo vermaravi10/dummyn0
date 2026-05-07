@@ -63,6 +63,8 @@ export function useSSE(projectId: string): {
     setPreviewUrl,
     addError,
     setIsGenerating,
+    isGenerating,
+    isStreaming,
     setDesktopContentView,
     setMobileView,
     chatId,
@@ -1393,10 +1395,69 @@ export function useSSE(projectId: string): {
   );
 
   const stopStreaming = useCallback(async () => {
-    sseService.disconnect();
-    setIsStreaming(false);
-    setIsGenerating(false);
-  }, [setIsStreaming, setIsGenerating]);
+    try {
+      const storeState = usePlaygroundStore.getState();
+      const busy = storeState.isStreaming || storeState.isGenerating;
+
+      if (!busy && !isStreaming && !isGenerating) {
+        console.warn("[useSSE] Nothing to cancel");
+        return;
+      }
+
+      console.log("[useSSE] Cancelling build...");
+
+      const convId =
+        storeState.chatId ||
+        storeState.conversationId ||
+        chatId ||
+        conversationId;
+      const sseEndpoint =
+        (process.env.NEXT_PUBLIC_SSE_ENDPOINT ?? "").trim() ||
+        DEFAULT_SSE_ENDPOINT;
+      const resolvedWorkspaceId = resolveWorkspaceId();
+      const cancelPayload = {
+        project_id : storeState.projectId || projectId,
+        chat_id: convId,
+        workspace_id: resolvedWorkspaceId ?? undefined,
+        type: "cancel",
+        stream: false,
+      };
+
+      console.log("[useSSE] Cancel payload:", cancelPayload);
+
+      await fetch(sseEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(sessionBoundary.auth.getAccessToken()
+            ? {
+                Authorization: `Bearer ${sessionBoundary.auth.getAccessToken()}`,
+              }
+            : {}),
+        },
+        body: JSON.stringify(cancelPayload),
+      });
+
+      console.log("[useSSE] Cancel request sent");
+    } catch (error) {
+      console.error("[useSSE] Cancel failed:", error);
+    } finally {
+      sseService.disconnect();
+      setIsStreaming(false);
+      setIsGenerating(false);
+      setStreamState("completed");
+    }
+  }, [
+    chatId,
+    conversationId,
+    currentWorkspaceId,
+    projectId,
+    isStreaming,
+    isGenerating,
+    setIsStreaming,
+    setIsGenerating,
+    setStreamState,
+  ]);
   // Cleanup on unmount
   useEffect(() => {
     return () => {
