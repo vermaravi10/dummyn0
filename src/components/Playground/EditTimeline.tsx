@@ -13,7 +13,7 @@ import {
   Shield,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useCodeStore } from "@/stores/code-store";
 import { cn } from "@/lib/utils";
 
@@ -95,11 +95,14 @@ function countLines(content?: string) {
   return content.split(/\r\n|\r|\n/).length;
 }
 
-function getLineCountLabel(entry: EditTimelineEntry) {
+function getLineCountLabel(entry: EditTimelineEntry, fallbackContent?: string) {
+  const content = entry.content || fallbackContent;
   const lineCount =
-    typeof entry.lineCount === "number" && Number.isFinite(entry.lineCount)
+    typeof entry.lineCount === "number" &&
+    Number.isFinite(entry.lineCount) &&
+    entry.lineCount > 0
       ? Math.max(0, Math.floor(entry.lineCount))
-      : countLines(entry.content);
+      : countLines(content);
 
   return `${lineCount} line${lineCount === 1 ? "" : "s"}`;
 }
@@ -335,21 +338,21 @@ function EditTimelineContent({
   const { getFilesystemSnapshot } = useCodeStore();
   const { openTimelineBuildPreview } = usePlaygroundStore();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-  const buildPreviewFiles = () => {
-    const snapshot = getFilesystemSnapshot();
+  const snapshotByPath = useMemo(() => {
     const byPath = new Map<string, string>();
-    snapshot.forEach((content, path) => {
+    getFilesystemSnapshot().forEach((content, path) => {
       byPath.set(normalizePath(path), content);
     });
+    return byPath;
+  }, [getFilesystemSnapshot, editTimeline]);
 
+  const buildPreviewFiles = () => {
     return editTimeline
       .filter((entry) => entry.type === "start" || entry.type === "end")
       .map((entry, index) => {
         const normalized = normalizePath(entry.path || "");
-        const matchedContent = entry.fromFeed
-          ? entry.content || ""
-          : entry.content || byPath.get(normalized) || "";
+        const matchedContent =
+          entry.content || snapshotByPath.get(normalized) || "";
         return {
           id: `${entry.id}_${index}`,
           entryId: entry.id,
@@ -358,7 +361,7 @@ function EditTimelineContent({
           content: matchedContent,
           oldContent: entry.oldContent,
           lineCount:
-            typeof entry.lineCount === "number"
+            typeof entry.lineCount === "number" && entry.lineCount > 0
               ? entry.lineCount
               : countLines(matchedContent),
         };
@@ -401,6 +404,8 @@ function EditTimelineContent({
         const isEditing = entry.type === "start";
         const renderContent =
           typeof entry.content === "string" ? entry.content : "";
+        const normalizedPath = normalizePath(entry.path || "");
+        const fallbackContent = snapshotByPath.get(normalizedPath);
         const hasRenderableContent = renderContent.trim().length > 0;
         const isFirstEntry = index === 0;
         const isLastEntry = index === editTimeline.length - 1;
@@ -412,7 +417,7 @@ function EditTimelineContent({
               ? "border-[#334155] bg-[#334155]"
               : "border-[#E1E8F0] bg-white"
         );
-        const lineCountLabel = getLineCountLabel(entry);
+        const lineCountLabel = getLineCountLabel(entry, fallbackContent);
 
         return (
           <div key={entry.id} className="grid grid-cols-[14px_minmax(0,1fr)] gap-3">

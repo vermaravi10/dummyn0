@@ -59,7 +59,11 @@ function getLanguage(path: string) {
 }
 
 function getLineCount(content: string, lineCount?: number) {
-  if (typeof lineCount === "number" && Number.isFinite(lineCount)) {
+  if (
+    typeof lineCount === "number" &&
+    Number.isFinite(lineCount) &&
+    lineCount > 0
+  ) {
     return Math.max(0, Math.floor(lineCount));
   }
   return content.length === 0 ? 0 : content.split(/\r\n|\r|\n/).length;
