@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { auth } from "@/lib/auth/auth-service";
 import {
   getSessionEmail,
@@ -21,22 +21,29 @@ export function UnauthorisedRouteGuard({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const verificationToken = searchParams.get("token");
-  const [canRender, setCanRender] = useState(false);
+  const accessToken = sessionBoundary.auth.getAccessToken();
+  const isAuthEntryRoute = pathname === "/login" || pathname === "/signup";
+  const shouldHardRedirectAuthedEntry = Boolean(accessToken) && isAuthEntryRoute;
+
+  useEffect(() => {
+    if (!shouldHardRedirectAuthedEntry) return;
+    window.location.replace("/");
+  }, [shouldHardRedirectAuthedEntry]);
 
   useEffect(() => {
     let cancelled = false;
 
     const enforceRouteAccess = async () => {
-      const accessToken = sessionBoundary.auth.getAccessToken();
+      if (shouldHardRedirectAuthedEntry) {
+        return;
+      }
       if (!accessToken) {
-        if (!cancelled) setCanRender(true);
         return;
       }
 
       // Always allow token-based verification links to be processed.
       const hasVerificationToken = Boolean(verificationToken);
       if (pathname === "/email-verification" && hasVerificationToken) {
-        if (!cancelled) setCanRender(true);
         return;
       }
 
@@ -45,7 +52,6 @@ export function UnauthorisedRouteGuard({
         const session = sessionRes?.data?.session ?? null;
         if (!session?.userId) {
           sessionBoundary.auth.logout();
-          if (!cancelled) setCanRender(true);
           return;
         }
 
@@ -61,7 +67,6 @@ export function UnauthorisedRouteGuard({
 
         if (!isVerified) {
           if (pathname === "/email-verification") {
-            if (!cancelled) setCanRender(true);
             return;
           }
           const email = getSessionEmail(session);
@@ -85,7 +90,6 @@ export function UnauthorisedRouteGuard({
         if (isExpiredSession) {
           sessionBoundary.auth.logout();
         }
-        if (!cancelled) setCanRender(true);
       }
     };
 
@@ -93,10 +97,21 @@ export function UnauthorisedRouteGuard({
     return () => {
       cancelled = true;
     };
-  }, [pathname, router, verificationToken]);
+  }, [
+    accessToken,
+    pathname,
+    router,
+    shouldHardRedirectAuthedEntry,
+    verificationToken,
+  ]);
 
-  if (!canRender) {
-    return null;
+  if (shouldHardRedirectAuthedEntry) {
+    return (
+      <div
+        className="min-h-dvh w-full bg-[var(--n0-white)]"
+        aria-label="Redirecting"
+      />
+    );
   }
 
   return <>{children}</>;

@@ -214,7 +214,15 @@ export function AuthForm({
         setLockedAccountBanner("");
         setSubmitError("");
 
-        if (placementBanner) {
+        const isCredentialFailure =
+          errorsLower === "failed" || messageLower === "failed";
+
+        if (isCredentialFailure) {
+          // Credential mismatch should be shown under password; email format errors
+          // are handled separately by validateEmailField ("Please enter a valid email ID").
+          setPasswordError(true);
+          setPasswordErrorMessage("Incorrect Email ID Or Password");
+        } else if (placementBanner) {
           setLockedAccountBanner(displayText);
         } else {
           setSubmitError(displayText);
@@ -252,7 +260,7 @@ export function AuthForm({
         sessionBoundary.auth.setAuthFlow("signup");
         setUser({ userId, email: email ?? null });
       }
-      router.replace(`/email-verification?email=${encodeURIComponent(email)}`);
+      router.push(`/email-verification?email=${encodeURIComponent(email)}`);
     } catch (err: unknown) {
       const normalized = toAppError(err, { scope: "auth" });
       if (normalized.code === "auth_profile_incomplete") {
@@ -267,7 +275,7 @@ export function AuthForm({
         if (userId && typeof window !== "undefined") {
           setUser({ userId, email });
           notifyKey("auth.signup.accountExists.completeProfile");
-          router.replace(
+          router.push(
             `/email-verification?email=${encodeURIComponent(email || "")}`,
           );
           setIsSubmitting(false);

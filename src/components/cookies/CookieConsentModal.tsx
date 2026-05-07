@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import type { OptionalConsentKey } from "@/lib/cookies/consent";
 import { useCookieStore } from "@/stores/useCookieStore";
 import { CookieToggle } from "./CookieToggle";
@@ -174,27 +175,31 @@ export default function CookieConsentModal() {
           )}
         >
           <div className={COOKIE_MODAL_CLASS_NAMES.footerActions}>
-            <button
+            <Button
               type="button"
+              variant="click-chip"
+              size="click-chip"
               onClick={declineAll}
-              className={COOKIE_MODAL_CLASS_NAMES.footerDeclineButton}
+              className="w-full min-w-0"
             >
               {COOKIE_COPY.declineLabel}
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="primary"
+              size="click-chip"
               onClick={() => {
                 if (preferencesOpen) {
                   acceptDraftPreferences();
                   return;
                 }
-              acceptAll();
+                acceptAll();
               }}
-              className={COOKIE_MODAL_CLASS_NAMES.footerAcceptButton}
+              className="w-full min-w-0"
             >
               {preferencesOpen ? "Accept All" : COOKIE_COPY.acceptAllLabel}
-            </button>
+            </Button>
           </div>
         </div>
       </DialogContent>
