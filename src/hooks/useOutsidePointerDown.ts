@@ -20,9 +20,15 @@ export function useOutsidePointerDown<T extends HTMLElement>({
 
     const handlePointerDownCapture = (event: PointerEvent) => {
       const target = event.target;
-      if (!(target instanceof HTMLElement)) return;
+      if (!(target instanceof Node)) return;
 
-      if (ignoreSelector && target.closest(ignoreSelector)) return;
+      if (
+        ignoreSelector &&
+        target instanceof Element &&
+        target.closest(ignoreSelector)
+      ) {
+        return;
+      }
 
       const container = ref.current;
       if (!container || container.contains(target)) return;

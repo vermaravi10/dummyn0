@@ -244,6 +244,8 @@ export function FileExplorer({ className }: FileExplorerProps) {
   if (!filesystem) {
     return (
       <div
+        data-file-explorer="true"
+        data-editor-sidebar="true"
         className={cn(
           "w-[280px] bg-[var(--n0-bg-soft-2)] border-r border-[var(--n0-border-primary)] flex flex-col h-full",
           "max-w-full",
@@ -266,6 +268,8 @@ export function FileExplorer({ className }: FileExplorerProps) {
 
   return (
     <div
+       data-file-explorer="true"
+       data-editor-sidebar="true"
       className={cn(
         "w-[280px] bg-white border-r border-[var(--n0-border-primary)] flex flex-col h-full",
         "max-w-full",

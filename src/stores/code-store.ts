@@ -250,6 +250,19 @@ function collectAllFileContents(root: FileNode | null): Map<string, string> {
   return snapshot;
 }
 
+function mapToJSON(map: Map<string, string> | null): Record<string, string> | null {
+  if (!map) return null;
+  return Object.fromEntries(map.entries());
+}
+
+function mapFromJSON(value: unknown): Map<string, string> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const entries = Object.entries(value as Record<string, unknown>).filter(
+    (entry): entry is [string, string] => typeof entry[1] === "string",
+  );
+  return new Map(entries);
+}
+
 export const useCodeStore = create<CodeState>()(
   devtools(
     persist(
@@ -982,6 +995,7 @@ export const useCodeStore = create<CodeState>()(
             openTabs: state.openTabs,
             activeTab: state.activeTab,
             expandedFolders: Array.from(state.expandedFolders), // Convert Set to Array for JSON
+            editorSaveBaseline: mapToJSON(state.editorSaveBaseline),
           };
         },
         // Handle rehydration - restore Set from Array, convert children objects to Maps, and clear streaming state
@@ -1055,12 +1069,9 @@ export const useCodeStore = create<CodeState>()(
             state.typingQueue = [];
             state.currentlyTyping = null;
 
-            // Treat rehydrated filesystem as the save baseline (no false "dirty").
-            if (state.filesystem) {
-              state.editorSaveBaseline = collectAllFileContents(state.filesystem);
-            } else {
-              state.editorSaveBaseline = null;
-            }
+            state.editorSaveBaseline =
+              mapFromJSON(state.editorSaveBaseline) ??
+              (state.filesystem ? collectAllFileContents(state.filesystem) : null);
           }
         },
       }

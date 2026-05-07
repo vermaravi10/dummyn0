@@ -3,13 +3,17 @@
  */
 import { normalizePreviewTargetUrl } from "@/lib/preview-proxy";
 
-const DEFAULT_BUILD_URL =
-  "http://13.126.159.245/realtime/project-runner/react-build-preview";
+const DEFAULT_BASE_URL = "https://uiapi-alpha.n0.dev";
+
+export function getBaseUrl(): string {
+  return (
+    process.env.NEXT_PUBLIC_API_BASE_URL?.trim() ||
+    DEFAULT_BASE_URL
+  );
+}
 
 export function getCodeSaveBuildUrl(): string {
-  return (
-    process.env.NEXT_PUBLIC_CODE_SAVE_BUILD_URL?.trim() || DEFAULT_BUILD_URL
-  );
+  return `${getBaseUrl()}/versioning/project-runner/react-build-preview`;
 }
 
 export interface CodeSaveBuildFile {
@@ -19,6 +23,7 @@ export interface CodeSaveBuildFile {
 
 export interface CodeSaveBuildRequest {
   project_id: string;
+  workspace_id: string;
   files: CodeSaveBuildFile[];
   commit_message?: string;
 }
@@ -46,6 +51,7 @@ export async function postCodeSaveBuild(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       project_id: body.project_id,
+      workspace_id: body.workspace_id,
       files,
       commit_message: body.commit_message ?? "Code Changes",
     }),
