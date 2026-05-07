@@ -1235,10 +1235,10 @@ const handleTabSelect = useCallback(
           }
         }}
       >
-      <DialogContent
+        <DialogContent
           data-unsaved-ignore="true"
           showCloseButton
-          className="w-[400px] max-w-[400px] rounded-full border border-[#E8E9EA] bg-white p-6 shadow-[0_10px_18px_-2px_rgba(16,25,40,0.07)] flex flex-col justify-center items-end gap-5"
+          className="w-[400px] max-w-[400px] rounded-2xl border border-[#E8E9EA] bg-white p-6 shadow-[0_10px_18px_-2px_rgba(16,25,40,0.07)] flex flex-col justify-center items-end gap-5"
         >
           <DialogTitle className="w-full text-left text-[18px] leading-tight font-semibold text-[var(--n0-text-primary)]">
             Sure! You want to go back?
@@ -1252,7 +1252,7 @@ const handleTabSelect = useCallback(
               type="button"
               data-unsaved-ignore="true"
               onClick={handleUnsavedDiscard}
-              className="h-8 flex-1 rounded-full border border-[var(--n0-border-secondary)] bg-white px-5 text-sm font-medium text-[#1F2937] hover:bg-[#F9FAFB]"
+              className="h-8 flex-1 rounded-full border border-[var(--n0-border-secondary)] bg-white px-5 text-sm font-medium text-[#1F2937] outline-none ring-0 hover:bg-[#F9FAFB] focus:border-[var(--n0-border-secondary)] focus:outline-none focus:ring-0 focus-visible:border-[var(--n0-border-secondary)] focus-visible:outline-none focus-visible:ring-0 active:border-[var(--n0-border-secondary)]"
             >
               Discard Changes
             </button>
