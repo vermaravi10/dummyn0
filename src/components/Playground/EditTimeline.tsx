@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import { useCollapsibleFocus } from "./use-collapsible-focus";
 
 // Dynamic import Monaco to avoid SSR issues
 const Editor = dynamic(
@@ -265,6 +266,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
   const entries = instanceEntries 
     ? instanceEntries.map((e) => ({ ...e })) // Deep copy for isolation
     : currentInstance?.entries?.map((e) => ({ ...e })) || [];
+  const containerRef = useCollapsibleFocus(isEditTimelineOpen);
 
   useEffect(() => {
     const styleId = "typing-animations-style";
@@ -284,7 +286,11 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
   if (entries.length === 0) return null;
 
   return (
-    <div className="mb-2 bg-white rounded-lg border border-[var(--n0-border-primary)]">
+    <div
+      ref={containerRef}
+      tabIndex={-1}
+      className="mb-2 bg-white rounded-lg border border-[var(--n0-border-primary)] focus:outline-none"
+    >
       <button
         onClick={toggleEditTimeline}
         className="w-full flex items-center justify-between p-3 border-b border-[var(--n0-border-primary)] hover:bg-[var(--n0-bg-hover)]"

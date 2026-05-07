@@ -8,6 +8,7 @@ import {
 import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { ProgressStep } from "./sse-types";
+import { useCollapsibleFocus } from "./use-collapsible-focus";
 
 interface ProgressPanelProps {
   mode: "modal" | "inline";
@@ -45,6 +46,7 @@ export function ProgressPanel({
     : modalInstance?.mode ?? null;
 
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const containerRef = useCollapsibleFocus(!isCollapsed);
 
   // For instances, check the instance mode; for legacy, check store mode
   if (mode === "inline") {
@@ -101,7 +103,11 @@ export function ProgressPanel({
   // Modal mode: Collapsible panel above chat input
   if (mode === "modal") {
     return (
-      <div className="rounded-t-lg border border-[var(--n0-border-primary)] border-b-0 bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] text-white overflow-hidden">
+      <div
+        ref={containerRef}
+        tabIndex={-1}
+        className="rounded-t-lg border border-[var(--n0-border-primary)] border-b-0 bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] text-white overflow-hidden focus:outline-none"
+      >
         {/* Header - Button fills the entire header div */}
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
@@ -135,7 +141,7 @@ export function ProgressPanel({
 
   // Inline mode: Normal chat response
   return (
-    <div className="mb-2">
+    <div ref={containerRef} tabIndex={-1} className="mb-2 focus:outline-none">
       {/* Header */}
       <button
         onClick={() => setIsCollapsed(!isCollapsed)}

@@ -30,6 +30,17 @@ const createIdempotencyKey = () =>
     ? `seed-${crypto.randomUUID()}`
     : `seed-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
+const withPreviewRefreshToken = (url: string): string => {
+  try {
+    const next = new URL(url);
+    next.searchParams.set("__n0_preview_refresh", Date.now().toString());
+    return next.toString();
+  } catch {
+    const separator = url.includes("?") ? "&" : "?";
+    return `${url}${separator}__n0_preview_refresh=${Date.now()}`;
+  }
+};
+
 export function useSSE(projectId: string): {
   startStream: (prompt: string) => Promise<void>;
   sendMessage: (input: {
@@ -91,9 +102,6 @@ export function useSSE(projectId: string): {
       null
     );
   };
-
-  // Track if we've already switched to code mode for this stream
-  const hasSwitchedToCodeRef = useRef(false);
 
   // Collect events for debugging or future use
   const collectedEventsRef = useRef<SSEEvent[]>([]);
@@ -170,6 +178,23 @@ export function useSSE(projectId: string): {
     }
     return extracted;
   }, []);
+
+  const reportErrorToChatAndPreview = useCallback(
+    ({
+      scope,
+      message,
+      details,
+    }: {
+      scope: string;
+      message: string;
+      details?: string;
+    }) => {
+      addError({ scope, message, details });
+      usePreviewStore.getState().setStatus("error");
+      usePreviewStore.getState().setError(message);
+    },
+    [addError],
+  );
 
   const refreshPromptHistory = useCallback(
     async (delayMs = 1500, maxAttempts = 6) => {
@@ -683,7 +708,7 @@ export function useSSE(projectId: string): {
             message?: unknown;
             details?: unknown;
           };
-          addError({
+          reportErrorToChatAndPreview({
             scope: (runtimeErrorPayload.scope as string) || "runtime",
             message: toUserFriendlyErrorMessage(
               runtimeErrorPayload.message ?? runtimeErrorPayload.details,
@@ -710,18 +735,6 @@ export function useSSE(projectId: string): {
           codeStore.handleFSWrite(path, content, language);
           // Keep only the actively written file open.
           codeStore.openOnlyFile(path);
-
-          // Auto-switch to code mode when first file is written
-          if (!hasSwitchedToCodeRef.current) {
-            const playgroundStore = usePlaygroundStore.getState();
-            if (playgroundStore.desktopContentView !== "code") {
-              setDesktopContentView("code");
-            }
-            if (playgroundStore.mobileView !== "code") {
-              setMobileView("code");
-            }
-            hasSwitchedToCodeRef.current = true;
-          }
 
           console.log(
             `${event.event_type}:`,
@@ -759,17 +772,6 @@ export function useSSE(projectId: string): {
             const codeStore = useCodeStore.getState();
             codeStore.handleFSWrite(path, content, language, true);
             codeStore.openOnlyFile(path);
-
-            if (!hasSwitchedToCodeRef.current) {
-              const playgroundStore = usePlaygroundStore.getState();
-              if (playgroundStore.desktopContentView !== "code") {
-                setDesktopContentView("code");
-              }
-              if (playgroundStore.mobileView !== "code") {
-                setMobileView("code");
-              }
-              hasSwitchedToCodeRef.current = true;
-            }
           } else if (operation.type === "delete_file") {
             useCodeStore.getState().handleFSDelete(path);
           }
@@ -822,7 +824,7 @@ export function useSSE(projectId: string): {
             message?: unknown;
             details?: unknown;
           };
-          addError({
+          reportErrorToChatAndPreview({
             scope: "build",
             message: toUserFriendlyErrorMessage(
               buildErrorPayload.message ?? buildErrorPayload.details,
@@ -909,7 +911,7 @@ export function useSSE(projectId: string): {
           }
 
           if (isFailed) {
-            addError({
+            reportErrorToChatAndPreview({
               scope: "runtime",
               message: "Stream ended with an error",
             });
@@ -921,14 +923,14 @@ export function useSSE(projectId: string): {
             }
             const deploymentError = streamEvent.deployment?.error;
             if (deploymentError && String(deploymentError).trim()) {
-              addError({
+              reportErrorToChatAndPreview({
                 scope: "build",
                 message: String(deploymentError),
               });
             }
 
             if (deployedUrl && !isValidPreviewTargetUrl(deployedUrl)) {
-              addError({
+              reportErrorToChatAndPreview({
                 scope: "build",
                 message:
                   "Preview URL from the server was invalid; check build output.",
@@ -938,17 +940,24 @@ export function useSSE(projectId: string): {
                 deployedUrl,
               );
             } else if (deployedUrl) {
+              // Always force iframe refresh even if domain/path are identical.
+              // Backend often reuses the same deployed URL while content changes.
+              const refreshedPreviewUrl = withPreviewRefreshToken(deployedUrl);
               if (projectId) {
                 usePreviewStore
                   .getState()
-                  .setPreviewForProject(projectId, deployedUrl, deployedUrl);
+                  .setPreviewForProject(
+                    projectId,
+                    refreshedPreviewUrl,
+                    deployedUrl,
+                  );
               } else {
                 usePreviewStore.getState().setRawPreviewUrl(deployedUrl);
-                usePreviewStore.getState().setPreviewUrl(deployedUrl);
+                usePreviewStore.getState().setPreviewUrl(refreshedPreviewUrl);
               }
               usePreviewStore.getState().setStatus("ready");
               usePreviewStore.getState().setError(null);
-              setPreviewUrl(deployedUrl);
+              setPreviewUrl(refreshedPreviewUrl);
             } else {
               console.warn(
                 "[useSSE] stream.complete received without deployed_url/deployment.url",
@@ -967,9 +976,8 @@ export function useSSE(projectId: string): {
                 setDesktopContentView("preview");
               }
               usePlaygroundStore.getState().setDeviceView("desktop");
-              if (currentMobileView !== "preview") {
-                usePlaygroundStore.getState().setMobileView("preview");
-              }
+              // Mobile should default to chat on route entry; preview auto-switch
+              // during active generation is handled in PlaygroundContentArea.
             }
 
             collectedEventsRef.current = [];
@@ -1027,7 +1035,7 @@ export function useSSE(projectId: string): {
           }
           setIsStreaming(false);
           setIsGenerating(false);
-          addError({
+          reportErrorToChatAndPreview({
             scope: "runtime",
             message: "Stream failed",
           });
@@ -1048,7 +1056,7 @@ export function useSSE(projectId: string): {
           }
           setIsStreaming(false);
           setIsGenerating(false);
-          addError({
+          reportErrorToChatAndPreview({
             scope: "runtime",
             message: toUserFriendlyErrorMessage(
               (event.payload as { message?: unknown; details?: unknown })
@@ -1076,6 +1084,7 @@ export function useSSE(projectId: string): {
       setMultiselect,
       setPreviewUrl,
       addError,
+      reportErrorToChatAndPreview,
       setIsStreaming,
       setIsGenerating,
       setDesktopContentView,
@@ -1090,8 +1099,6 @@ export function useSSE(projectId: string): {
       try {
         console.log("[useSSE] ≡ƒÜÇ Starting new stream for prompt:", prompt);
 
-        // Reset the code mode switch flag for new stream
-        hasSwitchedToCodeRef.current = false;
         // Reset collected events for new stream
         collectedEventsRef.current = [];
         // Clear streaming state to ensure files from history don't interfere with new stream typing animation
@@ -1179,7 +1186,7 @@ export function useSSE(projectId: string): {
               console.error("SSE error:", error);
               setIsStreaming(false);
               setIsGenerating(false);
-              addError({
+              reportErrorToChatAndPreview({
                 scope: "runtime",
                 message: "Connection error",
                 details: error.message,
@@ -1208,7 +1215,7 @@ export function useSSE(projectId: string): {
         console.error("Failed to start stream:", error);
         setIsStreaming(false);
         setIsGenerating(false);
-        addError({
+        reportErrorToChatAndPreview({
           scope: "runtime",
           message: "Failed to start stream",
           details: error instanceof Error ? error.message : "Unknown error",
@@ -1232,6 +1239,7 @@ export function useSSE(projectId: string): {
       updateInlineProgressStep,
       handleEvent,
       addError,
+      reportErrorToChatAndPreview,
       clearCurrentPrompt,
       setCurrentPromptValue,
     ],
@@ -1255,7 +1263,6 @@ export function useSSE(projectId: string): {
         });
 
         // Reset flags for new stream
-        hasSwitchedToCodeRef.current = false;
         collectedEventsRef.current = [];
         useCodeStore.getState().clearStreamingState();
 
@@ -1339,7 +1346,7 @@ export function useSSE(projectId: string): {
               console.error("SSE error:", error);
               setIsStreaming(false);
               setIsGenerating(false);
-              addError({
+              reportErrorToChatAndPreview({
                 scope: "runtime",
                 message: "Connection error",
                 details: error.message,
@@ -1368,7 +1375,7 @@ export function useSSE(projectId: string): {
         console.error("Failed to start follow-up stream:", error);
         setIsStreaming(false);
         setIsGenerating(false);
-        addError({
+        reportErrorToChatAndPreview({
           scope: "runtime",
           message: "Failed to start follow-up stream",
           details: error instanceof Error ? error.message : "Unknown error",
@@ -1385,6 +1392,7 @@ export function useSSE(projectId: string): {
       setIsStreaming,
       setStreamState,
       addError,
+      reportErrorToChatAndPreview,
       handleEvent,
       createNewEditTimelineInstance,
       createNewProgressInstance,
