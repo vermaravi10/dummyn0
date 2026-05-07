@@ -337,8 +337,6 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     activeTab,
     closeTab,
     getNode,
-    handleFSCreate,
-    handleFSDelete,
     handleFSWrite,
     streamingFiles,
     markStreamingComplete,
@@ -605,19 +603,50 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
   );
   const hasUnsavedChanges = hasDirty || hasLocalUnsavedEdit;
 
+  const discardUnsavedChanges = useCallback((showNotification: boolean) => {
+    const didRestore = useCodeStore.getState().restoreEditorSaveBaseline();
+    if (!didRestore) return;
+
+    const node = activeTab ? useCodeStore.getState().getNode(activeTab) : null;
+    const model = editorRef.current?.getModel();
+    if (model && node?.kind === "file") {
+      model.setValue(node.content ?? "");
+    }
+
+    setSaveValidationErrors([]);
+    setHasLocalUnsavedEdit(false);
+    setUnsavedDialogOpen(false);
+    setPendingAction(null);
+
+    if (showNotification) {
+      notify.success("Changes discarded");
+    }
+  }, [activeTab]);
+
   useEffect(() => {
     if (!hasUnsavedChanges) return;
 
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
+    const discardBeforeClose = () => {
+      if (useCodeStore.getState().hasDirtyVsBaseline()) {
+        useCodeStore.getState().restoreEditorSaveBaseline();
+      }
     };
 
-    window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("pagehide", discardBeforeClose);
+    window.addEventListener("beforeunload", discardBeforeClose);
     return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("pagehide", discardBeforeClose);
+      window.removeEventListener("beforeunload", discardBeforeClose);
     };
   }, [hasUnsavedChanges]);
+
+  useEffect(() => {
+    return () => {
+      if (useCodeStore.getState().hasDirtyVsBaseline()) {
+        useCodeStore.getState().restoreEditorSaveBaseline();
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (
@@ -680,9 +709,12 @@ const requestUnsavedAction = useCallback(
   // Handle tab close
 const handleTabClose = useCallback(
   (path: string) => {
+    if (useCodeStore.getState().hasDirtyVsBaseline()) {
+      discardUnsavedChanges(false);
+    }
     closeTab(path);
   },
-  [closeTab],
+  [closeTab, discardUnsavedChanges],
 );
 
 const handleTabSelect = useCallback(
@@ -754,82 +786,8 @@ const handleTabSelect = useCallback(
   ]);
 
  const handleUnsavedDiscard = useCallback(() => {
-  const store = useCodeStore.getState();
-  const baseline = store.editorSaveBaseline;
-
-  if (!baseline) return;
-
-  // Current filesystem files
-  const currentFiles: string[] = [];
-
-  const walk = (node: any) => {
-    if (!node) return;
-
-    if (node.kind === "file") {
-      currentFiles.push(node.path);
-    }
-
-    if (node.kind === "folder" && node.children) {
-      for (const child of node.children.values()) {
-        walk(child);
-      }
-    }
-  };
-
-  walk(store.filesystem);
-
-  // -----------------------------
-  // DELETE newly added files
-  // -----------------------------
-  for (const filePath of currentFiles) {
-    if (!baseline.has(filePath)) {
-      handleFSDelete(filePath);
-    }
-  }
-
-  // -----------------------------
-  // RESTORE existing baseline files
-  // -----------------------------
- for (const [filePath, baselineContent] of baseline.entries()) {
-  const existingNode = store.getNode(filePath);
-
-  if (!existingNode) {
-    handleFSCreate(filePath, "file");
-  }
-
-  const writeNode = store.getNode(filePath);
-
-  handleFSWrite(
-    filePath,
-    baselineContent,
-    writeNode?.language,
-    true
-  );
-
-  // FORCE MONACO REFRESH
-  if (filePath === activeTab && editorRef.current) {
-    const model = editorRef.current.getModel();
-
-    if (model) {
-      const currentValue = model.getValue();
-
-      if (currentValue !== baselineContent) {
-        model.setValue(baselineContent);
-      }
-    }
-  }
-}
-  setSaveValidationErrors([]);
-  setHasLocalUnsavedEdit(false);
-  setUnsavedDialogOpen(false);
-  setPendingAction(null);
-
-  notify.success("Changes discarded");
-}, [
-  handleFSCreate,
-  handleFSDelete,
-  handleFSWrite,
-]);
+  discardUnsavedChanges(true);
+}, [discardUnsavedChanges]);
 
   const handleUnsavedSave = useCallback(async () => {
   const action = pendingAction;
