@@ -46,7 +46,7 @@ export const NEST_ENDPOINTS = {
     promptHistory: (projectId: string) => `/projects/${projectId}/prompt-history`,
   },
   ai: {
-    chatFeed: (chatId: string) => `/ai/chats/${encodeURIComponent(chatId)}/feed`,
+    chatFeed: (chatId: string) => `/ai/chats/${chatId}/feed`,
   },
 } as const;
 
