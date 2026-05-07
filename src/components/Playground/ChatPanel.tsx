@@ -6,7 +6,11 @@ import type { ChatFeedMessage, ChatFeedQuestion } from "@/lib/api/chat-feed";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useCodeStore } from "@/stores/code-store";
-import { SuggestionEntry, usePlaygroundStore } from "@/stores/playground-store";
+import {
+  EditTimelineInstance,
+  SuggestionEntry,
+  usePlaygroundStore,
+} from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
 import {
   Ellipsis,
@@ -19,7 +23,7 @@ import {
   Tablet,
   Smartphone,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChatInput } from "./ChatInput";
 import { ChatMessage } from "./ChatMessage";
 import { EditTimeline } from "./EditTimeline";
@@ -78,40 +82,67 @@ function getFeedQuestionAnswer(question: ChatFeedQuestion) {
   const selectedOptions = question.selectedOptions ?? [];
 
   if (type === "mcq") {
-    return hasAnswer
+    if (hasAnswer) {
+      return {
+        type,
+        selectedOption: question.answer ?? "",
+        skipped: false,
+      };
+    }
+    return !question.required
       ? {
           type,
-          selectedOption: question.answer ?? "",
-          skipped: false,
+          selectedOption: "",
+          skipped: true,
         }
       : null;
   }
 
   if (type === "multi_select") {
-    return selectedOptions.length > 0 || hasAnswer
+    if (selectedOptions.length > 0 || hasAnswer) {
+      return {
+        type,
+        selectedOptions:
+          selectedOptions.length > 0
+            ? selectedOptions
+            : question.answer
+                ?.split(",")
+                .map((item) => item.trim())
+                .filter(Boolean) ?? [],
+        skipped: false,
+      };
+    }
+    return !question.required
       ? {
           type,
-          selectedOptions:
-            selectedOptions.length > 0
-              ? selectedOptions
-              : question.answer
-                  ?.split(",")
-                  .map((item) => item.trim())
-                  .filter(Boolean) ?? [],
-          skipped: false,
+          selectedOptions: [],
+          skipped: true,
         }
       : null;
   }
 
   if (type === "form") {
-    return null;
+    return !question.required
+      ? {
+          type,
+          answers: [],
+          skipped: true,
+        }
+      : null;
   }
 
-  return hasAnswer
-    ? {
+  if (hasAnswer) {
+    return {
         type,
         answer: question.answer ?? "",
         skipped: false,
+      };
+  }
+  return !question.required
+    ? {
+        type,
+        answer: "",
+        skipped: true,
       }
     : null;
 }
@@ -130,8 +161,10 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     progressInstances,
     editTimelineInstances,
     questions,
+    submittedQuestionIds,
     setMessages,
     chatId,
+    setChatId,
     isStreaming,
     isGenerating,
     addEditEntry,
@@ -151,31 +184,24 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   const scrollAreaRef = useRef<React.ElementRef<typeof ScrollArea>>(null);
   const bottomMarkerRef = useRef<HTMLDivElement>(null);
   const requestedFeedKeyRef = useRef<string | null>(null);
+  const [isHydratingFeed, setIsHydratingFeed] = useState(false);
 
   useEffect(() => {
-    if (!isBrowserReload()) return;
     if (!projectId) return;
-    if (!chatId) return;
     if (isStreaming || isGenerating) return;
 
-    const feedKey = `${projectId}:${chatId}`;
-    if (requestedFeedKeyRef.current === feedKey) return;
+    if (
+      requestedFeedKeyRef.current?.startsWith(`${projectId}:`) &&
+      requestedFeedKeyRef.current !== `${projectId}:resolving`
+    ) {
+      return;
+    }
 
     let isActive = true;
 
     const hydrateFromFeed = async () => {
-      requestedFeedKeyRef.current = feedKey;
-      const feedResult = await api.chatFeed.getChatFeed(chatId);
-      if (!isActive) return;
-
-      if (!feedResult.ok) {
-        requestedFeedKeyRef.current = null;
-        console.warn("[ChatPanel] Failed to hydrate chat feed", feedResult.error);
-        return;
-      }
-
-      if (feedResult.data.length === 0) return;
-
+      requestedFeedKeyRef.current = `${projectId}:resolving`;
+      setIsHydratingFeed(true);
       setMessages([]);
       clearEditTimeline();
       clearSuggestions();
@@ -198,18 +224,74 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
         currentQuestionBatchId: null,
       });
 
-      setMessages(
-        feedResult.data
-          .filter((item) => item.itemType === "chat_message")
-          .map((message) => ({
-            id: message.id,
-            role: message.role,
-            content: message.content,
-            events: message.events,
-            timestamp: message.timestamp,
-            isStreaming: false,
-          })),
-      );
+      const resolvedChatId = chatId
+        ? chatId
+        : await api.projects.getProjectChatId(projectId).then((result) => {
+            if (!result.ok) {
+              console.warn(
+                "[ChatPanel] Failed to resolve chat id for feed hydration",
+                result.error,
+              );
+              return null;
+            }
+            return result.data;
+          });
+
+      if (!isActive) return;
+
+      if (!resolvedChatId) {
+        requestedFeedKeyRef.current = null;
+        setIsHydratingFeed(false);
+        console.warn("[ChatPanel] Chat feed hydration skipped: missing chat id");
+        return;
+      }
+
+      requestedFeedKeyRef.current = `${projectId}:${resolvedChatId}`;
+      if (resolvedChatId !== chatId) {
+        setChatId(resolvedChatId);
+      }
+
+      const feedResult = await api.chatFeed.getChatFeed(resolvedChatId);
+      if (!isActive) return;
+
+      if (!feedResult.ok) {
+        requestedFeedKeyRef.current = null;
+        setIsHydratingFeed(false);
+        console.warn("[ChatPanel] Failed to hydrate chat feed", feedResult.error);
+        return;
+      }
+
+      if (feedResult.data.length === 0) {
+        setIsHydratingFeed(false);
+        return;
+      }
+
+      const feedMessages = feedResult.data
+        .filter((item): item is ChatFeedMessage => item.itemType === "chat_message")
+        .filter((message) => {
+          const hasContent =
+            typeof message.content === "string" &&
+            message.content.trim().length > 0;
+          const hasRenderableEvents = message.events.some(
+            (event) =>
+              typeof event.content === "string" &&
+              event.content.trim().length > 0,
+          );
+          const hasQuestions = (message.questions?.length ?? 0) > 0;
+          return hasContent || hasRenderableEvents || hasQuestions;
+        })
+        .map((message) => ({
+          id: message.id,
+          role: message.role,
+          content: message.content || "",
+          events: message.events.filter(
+            (event) =>
+              typeof event.content === "string" &&
+              event.content.trim().length > 0,
+          ),
+          timestamp: message.timestamp,
+          isStreaming: false,
+        }));
 
       const hydratedQuestions = feedResult.data
         .filter(
@@ -247,45 +329,32 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
           });
         });
 
-      if (hydratedQuestions.length > 0) {
-        const questionAnswers = hydratedQuestions.reduce<
-          ReturnType<typeof usePlaygroundStore.getState>["questionAnswers"]
-        >((acc, item) => {
-          if (item.answer) {
-            acc[item.storeQuestion.q_id] = item.answer;
-          }
-          return acc;
-        }, {});
-        const submittedQuestionIds = hydratedQuestions.reduce<
-          ReturnType<typeof usePlaygroundStore.getState>["submittedQuestionIds"]
-        >((acc, item) => {
-          if (item.answer) {
-            acc[item.storeQuestion.q_id] = true;
-          }
-          return acc;
-        }, {});
-        const hasPendingQuestion = hydratedQuestions.some(
-          (item) => !item.answer && !item.storeQuestion.isSkippable,
-        );
+      const questionAnswers = hydratedQuestions.reduce<
+        ReturnType<typeof usePlaygroundStore.getState>["questionAnswers"]
+      >((acc, item) => {
+        if (item.answer) {
+          acc[item.storeQuestion.q_id] = item.answer;
+        }
+        return acc;
+      }, {});
+      const submittedQuestionIds = hydratedQuestions.reduce<
+        ReturnType<typeof usePlaygroundStore.getState>["submittedQuestionIds"]
+      >((acc, item) => {
+        if (item.answer) {
+          acc[item.storeQuestion.q_id] = true;
+        }
+        return acc;
+      }, {});
+      const hasPendingQuestion = hydratedQuestions.some(
+        (item) => !item.answer && !item.storeQuestion.isSkippable,
+      );
 
-        usePlaygroundStore.setState({
-          questions: hydratedQuestions.map((item) => item.storeQuestion),
-          questionAnswers,
-          submittedQuestionIds,
-          currentQuestionBatchId: null,
-          streamState: hasPendingQuestion ? "awaiting_question" : "completed",
-        });
-      }
-
-      feedResult.data
+      const editTimelineInstances: EditTimelineInstance[] = feedResult.data
         .filter((item) => item.itemType === "timeline_group")
-        .forEach((group) => {
-          const baseline = group.timestamp;
-          group.events.forEach((event, index) => {
-            addEditEntry(
-              {
+        .map((group) => {
+          const entries = group.events.map((event, index) => ({
                 id: `${group.id}_${index}`,
-                type: "end",
+                type: group.status === "in_progress" ? "start" as const : "end" as const,
                 path: event.fileName,
                 timestamp: group.timestamp + index,
                 duration_ms:
@@ -293,23 +362,51 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                   group.events.length > 0
                     ? Math.floor(group.durationMs / group.events.length)
                     : undefined,
-                status: group.status === "failed" ? "failed" : "passed",
+                status: group.status === "failed" ? "failed" as const : "passed" as const,
                 content: event.content || event.diffPreview.join("\n"),
-                baselineTimestamp: baseline,
-              },
-              baseline,
-            );
-          });
+                baselineTimestamp: group.timestamp,
+              }));
+
+          return {
+            id: `edit_timeline_${group.timestamp}`,
+            baselineTimestamp: group.timestamp,
+            entries,
+            initTimestamp: entries[0]?.timestamp ?? group.timestamp,
+          };
         });
+
+      const allEditEntries = editTimelineInstances.flatMap(
+        (instance) => instance.entries,
+      );
+
+      usePlaygroundStore.setState({
+        messages: feedMessages,
+        questions: hydratedQuestions.map((item) => item.storeQuestion),
+        questionAnswers,
+        submittedQuestionIds,
+        currentQuestionBatchId: null,
+        streamState: hasPendingQuestion ? "awaiting_question" : "completed",
+        editTimelineInstances,
+        currentEditTimelineBaseline:
+          editTimelineInstances[editTimelineInstances.length - 1]
+            ?.baselineTimestamp ?? null,
+        editTimeline: allEditEntries,
+        editTimelineInitTimestamp:
+          editTimelineInstances[0]?.initTimestamp ?? null,
+      });
+      setIsHydratingFeed(false);
     };
 
     hydrateFromFeed();
 
     return () => {
       isActive = false;
+      if (requestedFeedKeyRef.current === `${projectId}:resolving`) {
+        requestedFeedKeyRef.current = null;
+      }
+      setIsHydratingFeed(false);
     };
   }, [
-    addEditEntry,
     chatId,
     clearEditTimeline,
     clearErrors,
@@ -318,6 +415,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     isGenerating,
     isStreaming,
     projectId,
+    setChatId,
     setMessages,
   ]);
 
@@ -642,7 +740,9 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
           (thinkingEntries?.length ?? 0) === 0 &&
           (questions?.length ?? 0) === 0 ? (
             <div className="flex-1 flex items-center justify-center text-[var(--n0-text-muted)] text-sm py-8">
-              Start a conversation to begin building...
+              {isHydratingFeed
+                ? "Loading chat history..."
+                : "Start a conversation to begin building..."}
             </div>
           ) : (
             <>
@@ -719,6 +819,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
                             isSkippable={item?.isSkippable}
                             content={item?.content}
                             eventType={item?.eventType}
+                            isSubmitted={!!submittedQuestionIds[item.q_id]}
                           />
                         </div>
                       );
