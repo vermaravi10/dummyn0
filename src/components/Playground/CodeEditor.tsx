@@ -23,6 +23,7 @@ import { stripN0IdsFromCode } from "@/ast/strip-n0-ids";
 import { runReconciliationAfterEdit } from "@/ast-engine/reconciliation/reconciliationAdapter";
 import { notify } from "@/lib/notify";
 import { publishPreviewFromFilesystem } from "@/lib/preview-publish";
+import { useOutsidePointerDown } from "@/hooks/useOutsidePointerDown";
 
 // Shared Monaco light theme — VS Code Light+ inspired so TSX/JSX/CSS/JSON
 // render with the expected keyword / string / type color separation instead of
@@ -127,13 +128,6 @@ const Editor = dynamic(
 interface CodeEditorProps {
   className?: string;
   isMobile?: boolean;
-}
-
-function isBrowserReload() {
-  if (typeof window === "undefined") return false;
-  const [navigationEntry] =
-    performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
-  return navigationEntry?.type === "reload";
 }
 
 // Get Monaco language from file extension or language prop
@@ -360,6 +354,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
   const [pendingAction, setPendingAction] = useState<
     | { type: "tab-close"; path: string }
     | { type: "tab-select"; path: string }
+    | { type: "desktop-view"; view: "preview" | "code" }
     | null
   >(null);
 
@@ -654,6 +649,10 @@ const executePendingAction = useCallback(
     }
     if (action.type === "tab-select") {
       useCodeStore.getState().openFile(action.path);
+      return;
+    }
+    if (action.type === "desktop-view") {
+      usePlaygroundStore.getState().setDesktopContentView(action.view);
     }
   },
   [closeTab],
@@ -671,20 +670,76 @@ const requestUnsavedAction = useCallback(
   [hasUnsavedChanges, executePendingAction],
 );
 
+  const handleOutsidePointerDown = useCallback(
+    (event: PointerEvent) => {
+      if (unsavedDialogOpen) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+
+      const clickableTarget = target.closest(
+        'button, a, [role="button"], [tabindex]:not([tabindex="-1"])',
+      );
+      const hasPointerCursor =
+        clickableTarget &&
+        window.getComputedStyle(clickableTarget).cursor === "pointer";
+
+      if (!clickableTarget && !hasPointerCursor) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      setPendingAction(null);
+      setUnsavedDialogOpen(true);
+    },
+    [unsavedDialogOpen],
+  );
+
+  useOutsidePointerDown({
+    enabled: hasUnsavedChanges,
+    ignoreSelector: `
+      [data-unsaved-ignore="true"],
+      [data-editor-tabs="true"],
+      [data-file-explorer="true"],
+      [data-editor-sidebar="true"],
+      [data-header-view-tools="true"]
+    `,
+    ref: editorContainerRef,
+    onOutsidePointerDown: handleOutsidePointerDown,
+  });
+
+  useEffect(() => {
+    const handleUnsavedViewRequest = (event: Event) => {
+      const view = (event as CustomEvent<{ view?: "preview" | "code" }>).detail
+        ?.view;
+      if (view !== "preview" && view !== "code") return;
+      requestUnsavedAction({ type: "desktop-view", view });
+    };
+
+    window.addEventListener(
+      "n0:code-editor-unsaved-view-request",
+      handleUnsavedViewRequest,
+    );
+    return () =>
+      window.removeEventListener(
+        "n0:code-editor-unsaved-view-request",
+        handleUnsavedViewRequest,
+      );
+  }, [requestUnsavedAction]);
+
   // Handle tab close
 const handleTabClose = useCallback(
   (path: string) => {
-    requestUnsavedAction({ type: "tab-close", path });
+    closeTab(path);
   },
-  [requestUnsavedAction],
+  [closeTab],
 );
 
 const handleTabSelect = useCallback(
   (path: string) => {
     if (path === activeTab) return;
-    requestUnsavedAction({ type: "tab-select", path });
+    useCodeStore.getState().openFile(path);
   },
-  [activeTab, requestUnsavedAction],
+  [activeTab],
 );
 
   const handleSaveBuild = useCallback(async (): Promise<boolean> => {
@@ -695,6 +750,9 @@ const handleTabSelect = useCallback(
     }
     const dirty = getDirtyFilesForSave();
     if (dirty.length === 0) {
+      setSaveValidationErrors([]);
+      setHasLocalUnsavedEdit(false);
+      establishEditorSaveBaseline();
       return true;
     }
     const monaco = monacoRef.current;
@@ -723,12 +781,15 @@ const handleTabSelect = useCallback(
         commit_message: "Project runner build preview sync",
       });
       usePlaygroundStore.getState().setPreviewUrl(url);
+      usePlaygroundStore.getState().setDesktopContentView("preview");
+      usePlaygroundStore.getState().setMobileView("preview");
       usePreviewStore.getState().setPreviewUrl(url);
       usePreviewStore.getState().setRawPreviewUrl(url);
       usePreviewStore.getState().setStatus("ready");
       usePreviewStore.getState().setError(null);
-      establishEditorSaveBaseline();
+      useCodeStore.getState().establishEditorSaveBaseline();
       setHasLocalUnsavedEdit(false);
+      setSaveValidationErrors([]);
       notify.success("Preview updated.");
       return true;
     } catch (e) {
@@ -755,20 +816,13 @@ const handleTabSelect = useCallback(
 
   const handleUnsavedSave = useCallback(async () => {
   const action = pendingAction;
+  const didSave = await handleSaveBuild();
 
-  try {
-    await handleSaveBuild();
-  } catch (error) {
-    console.error("Save failed:", error);
-  } finally {
-    // Modal hamesha close hoga
-    setUnsavedDialogOpen(false);
+  if (!didSave) return;
 
-    // Pending action clear
-    setPendingAction(null);
-    // Continue navigation/tab close/outside click
-    executePendingAction(action);
-  }
+  setUnsavedDialogOpen(false);
+  setPendingAction(null);
+  executePendingAction(action);
 }, [pendingAction, handleSaveBuild, executePendingAction]);
   useEffect(() => {
     const handleHeaderCommand = (event: Event) => {
