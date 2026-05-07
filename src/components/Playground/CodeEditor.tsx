@@ -263,11 +263,20 @@ function useTypingEffect(
       lastContentRef.current = targetContent;
       return;
     }
-
     // If content changed, animate the difference
     if (targetContent !== displayedContent) {
       const previousContent = displayedContent;
       const newContent = targetContent;
+
+      // DISCARD / RESET / FILE REPLACEMENT
+      if (
+        newContent.length < previousContent.length ||
+        !newContent.startsWith(previousContent)
+      ) {
+        setDisplayedContent(newContent);
+        lastContentRef.current = newContent;
+        return;
+      }
 
       // If new content is longer, animate the new part
       if (newContent.length > previousContent.length) {
@@ -781,23 +790,35 @@ const handleTabSelect = useCallback(
   // -----------------------------
   // RESTORE existing baseline files
   // -----------------------------
-  for (const [filePath, baselineContent] of baseline.entries()) {
-    const existingNode = store.getNode(filePath);
+ for (const [filePath, baselineContent] of baseline.entries()) {
+  const existingNode = store.getNode(filePath);
 
-    if (!existingNode) {
-      handleFSCreate(filePath, "file");
-    }
-
-    const writeNode = store.getNode(filePath);
-
-    handleFSWrite(
-      filePath,
-      baselineContent,
-      writeNode?.language,
-      true
-    );
+  if (!existingNode) {
+    handleFSCreate(filePath, "file");
   }
 
+  const writeNode = store.getNode(filePath);
+
+  handleFSWrite(
+    filePath,
+    baselineContent,
+    writeNode?.language,
+    true
+  );
+
+  // FORCE MONACO REFRESH
+  if (filePath === activeTab && editorRef.current) {
+    const model = editorRef.current.getModel();
+
+    if (model) {
+      const currentValue = model.getValue();
+
+      if (currentValue !== baselineContent) {
+        model.setValue(baselineContent);
+      }
+    }
+  }
+}
   setSaveValidationErrors([]);
   setHasLocalUnsavedEdit(false);
   setUnsavedDialogOpen(false);
