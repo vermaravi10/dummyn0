@@ -37,6 +37,8 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     isGenerating,
     isStreaming,
     progressMode,
+    progressSteps,
+    inlineProgressSteps,
     questions,
     questionAnswers,
     streamState,
@@ -57,6 +59,13 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
   );
   const isPromptTooLong = inputValue.length > MAX_PROMPT_LENGTH;
   const isBusy = isStreaming || isGenerating;
+  const buildStep =
+    inlineProgressSteps.find((step) => step.id === "build") ??
+    progressSteps.find((step) => step.id === "build");
+  const canCancelBuild =
+    isBusy &&
+    buildStep?.status !== "completed" &&
+    buildStep?.status !== "failed";
 
   // Use projectId from props or generate one
   // Line 27 - Move to useMemo or useState
@@ -490,7 +499,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
             </button>
 
             {/* Submit/Stop Button */}
-            {isBusy ? (
+            {canCancelBuild ? (
               <Button
                 variant="icon-primary"
                 size="icon"
@@ -505,6 +514,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
                 size="icon"
                 onClick={handleSubmit}
                 disabled={
+                  isBusy ||
                   isPromptTooLong ||
                   (isAwaitingQuestion
                     ? hasChoiceQuestions

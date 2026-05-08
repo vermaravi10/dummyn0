@@ -224,8 +224,6 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       return;
     }
 
-    let isActive = true;
-
     const hydrateFromFeed = async () => {
       requestedFeedKeyRef.current = feedKey;
       if (clearedFeedProjectRef.current !== feedKey) {
@@ -235,10 +233,8 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       setIsHydratingFeed(true);
 
       const feedResult = await api.chatFeed.getChatFeed(chatId);
-      if (!isActive) return;
 
       if (!feedResult.ok) {
-        requestedFeedKeyRef.current = null;
         setIsHydratingFeed(false);
         console.warn(
           "[ChatPanel] Failed to hydrate chat feed",
@@ -391,10 +387,6 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     hydrateFromFeed();
 
     return () => {
-      isActive = false;
-      if (requestedFeedKeyRef.current === feedKey) {
-        requestedFeedKeyRef.current = null;
-      }
       setIsHydratingFeed(false);
     };
   }, [
