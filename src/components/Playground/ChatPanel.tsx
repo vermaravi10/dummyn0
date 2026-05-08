@@ -208,15 +208,18 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   const bottomMarkerRef = useRef<HTMLDivElement>(null);
   const requestedFeedKeyRef = useRef<string | null>(null);
   const clearedFeedProjectRef = useRef<string | null>(null);
+  const checkedReloadFeedRef = useRef(false);
   const [isHydratingFeed, setIsHydratingFeed] = useState(false);
 
   useEffect(() => {
     if (!isBrowserReload()) return;
+    if (checkedReloadFeedRef.current) return;
     if (!projectId) return;
     if (!chatId) {
       console.warn("[ChatPanel] Feed hydration skipped: missing chat id");
       return;
     }
+    checkedReloadFeedRef.current = true;
     if (isStreaming || isGenerating) return;
 
     const feedKey = `${projectId}:${chatId}`;

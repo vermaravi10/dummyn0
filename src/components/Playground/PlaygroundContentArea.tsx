@@ -499,9 +499,10 @@ function PreviewArea({
             : // Desktop: iframe floats inside the warm cream container with
               // top radius and visible margin on the sides/top. Bottom extends
               // to the viewport edge (no bottom radius).
-              "rounded-t-2xl mx-3 mt-3 bg-white border border-[var(--n0-border-primary)] border-b-0",
-          (showNoUrlBuildingState || showFrameBackdrop || showErrorInModal) &&
-            "preview-building-surface-bg",
+             " bg-white border border-[var(--n0-border-primary)] border-b-0",
+             previewMode !== "timelineBuild" &&
+            (showNoUrlBuildingState || showFrameBackdrop || showErrorInModal) &&
+            "rounded-t-2xl mx-3 mt-3 preview-building-surface-bg",
         )}
       >
         {previewMode === "timelineBuild" && timelineBuildSelection ? (

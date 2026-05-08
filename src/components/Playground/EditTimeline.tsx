@@ -148,7 +148,7 @@ function TypingCode({
 
   return (
     <div
-      className="mt-3 bg-white border border-[var(--n0-border-primary)] rounded-lg overflow-hidden relative"
+      className="mt-3 bg-[#1E1E1E] border border-[var(--n0-border-primary)] rounded-lg overflow-hidden relative"
       style={{ pointerEvents: "none", userSelect: "none" }}
       onMouseDown={(e) => e.preventDefault()}
       onMouseMove={(e) => e.preventDefault()}
@@ -303,7 +303,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
     <div
       ref={containerRef}
       tabIndex={-1}
-      className="mb-2 bg-white rounded-xl border border-[var(--n0-border-primary)] focus:outline-none"
+      className="mb-2 bg-white rounded-xl border border-[var(--n0-border-primary)] focus:outline-none overflow-hidden"
     >
       <button
         onClick={toggleEditTimeline}
@@ -404,7 +404,7 @@ function EditTimelineContent({
   return (
     <div
       ref={scrollContainerRef}
-      className="p-2 max-h-[300px] overflow-y-auto"
+      className="p-2 h-auto overflow-visible"
     >
       {editTimeline.map((entry, index) => {
         const isEditing = entry.type === "start";
