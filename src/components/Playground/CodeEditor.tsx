@@ -1247,7 +1247,7 @@ const handleTabSelect = useCallback(
         <DialogContent
           data-unsaved-ignore="true"
           showCloseButton
-          className="w-[400px] max-w-[400px] rounded-2xl border border-[#E8E9EA] bg-white p-6 shadow-[0_10px_18px_-2px_rgba(16,25,40,0.07)] flex flex-col justify-center items-end gap-5"
+          className="w-[400px] max-w-[400px] !rounded-3xl bg-white p-6 shadow-[0_10px_18px_-2px_rgba(16,25,40,0.07)] flex flex-col justify-center items-end gap-5"
         >
           <DialogTitle className="w-full text-left text-[18px] leading-tight font-semibold text-[var(--n0-text-primary)]">
             Sure! You want to go back?
