@@ -601,8 +601,25 @@ export function useSSE(projectId: string): {
           const endPath = event.payload.path as string;
           const duration_ms = (event.payload as { duration_ms?: number })
             .duration_ms;
+          const totalLineCount = (() => {
+            const raw = (event.payload as { total_line?: unknown }).total_line;
+            if (typeof raw === "number" && Number.isFinite(raw)) {
+              return Math.max(0, Math.floor(raw));
+            }
+            if (typeof raw === "string" && raw.trim().length > 0) {
+              const parsed = Number(raw);
+              if (Number.isFinite(parsed)) {
+                return Math.max(0, Math.floor(parsed));
+              }
+            }
+            return undefined;
+          })();
 
-          console.log("edit.end event:", { path: endPath, duration_ms });
+          console.log("edit.end event:", {
+            path: endPath,
+            duration_ms,
+            total_line: totalLineCount,
+          });
 
           // TEMPORARY: Add delay for testing TypingCode functionality
           // TODO: Remove this delay after testing
@@ -641,6 +658,7 @@ export function useSSE(projectId: string): {
                 path: endPath,
                 timestamp: Date.now(),
                 duration_ms: duration_ms,
+                lineCount: totalLineCount,
               };
               // Find and update the instance for this baseline
               usePlaygroundStore.setState((state) => {
@@ -686,6 +704,7 @@ export function useSSE(projectId: string): {
                   path: endPath,
                   timestamp: Date.now(),
                   duration_ms: duration_ms,
+                  lineCount: totalLineCount,
                 };
                 return { editTimeline: filtered.concat(newEntry) };
               });

@@ -96,15 +96,6 @@ function countLines(content?: string) {
   return content.split(/\r\n|\r|\n/).length;
 }
 
-function formatTimeAgo(timestamp: number): string {
-  const seconds = Math.floor((Date.now() - timestamp) / 1000);
-  if (seconds < 60) return `${seconds}s ago`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ${seconds % 60}s ago`;
-  const hours = Math.floor(minutes / 60);
-  return `${hours}h ${minutes % 60}m ago`;
-}
-
 function getTimelineMetaLabel(entry: EditTimelineEntry) {
   const apiLineCount =
     typeof entry.lineCount === "number" &&
@@ -117,7 +108,8 @@ function getTimelineMetaLabel(entry: EditTimelineEntry) {
     return `${apiLineCount} line${apiLineCount === 1 ? "" : "s"}`;
   }
 
-  return formatTimeAgo(entry.timestamp ?? Date.now());
+  const inferredLineCount = countLines(entry.content || "");
+  return `${inferredLineCount} line${inferredLineCount === 1 ? "" : "s"}`;
 }
 
 // Typing animation component for code using Monaco Editor
@@ -157,6 +149,11 @@ function TypingCode({
   }
 
   const codeToDisplay = displayedContent || content;
+  const renderedLineCount = Math.max(1, countLines(codeToDisplay));
+  const visibleLineCount = Math.min(renderedLineCount, 4);
+  const editorLineHeight = 18;
+  const verticalPadding = 16;
+  const editorHeightPx = visibleLineCount * editorLineHeight + verticalPadding;
 
   return (
     <div
@@ -180,7 +177,7 @@ function TypingCode({
       )}
 
       <Editor
-        height="120px"
+        height={`${editorHeightPx}px`}
         language={getMonacoLanguage(filePath)}
         value={codeToDisplay}
         path={monacoPath}
@@ -231,6 +228,7 @@ function TypingCode({
           readOnly: true,
           minimap: { enabled: false },
           fontSize: 13,
+          lineHeight: editorLineHeight,
           lineNumbers: "off",
           scrollBeyondLastLine: false,
           automaticLayout: true,
@@ -246,7 +244,7 @@ function TypingCode({
             useShadows: false,
           },
           cursorBlinking: "solid",
-          padding: { top: 12, bottom: 12 },
+          padding: { top: 8, bottom: 8 },
           domReadOnly: true,
           contextmenu: false,
           links: false,
