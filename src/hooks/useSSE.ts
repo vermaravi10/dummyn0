@@ -25,6 +25,13 @@ const isUuid = (value?: string | null) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     value.trim(),
   );
+const normalizeRelativePath = (value: string): string | null => {
+  if (!value) return null;
+  const normalized = value.replace(/\\/g, "/").replace(/^\.\//, "").trim();
+  if (!normalized) return null;
+  if (normalized.startsWith("/") || /^[A-Za-z]:\//.test(normalized)) return null;
+  return normalized;
+};
 const createIdempotencyKey = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? `seed-${crypto.randomUUID()}`
@@ -103,6 +110,34 @@ export function useSSE(projectId: string): {
       store.workspaces[0]?.id ??
       null
     );
+  };
+  const resolveStableChatId = (candidate?: string | null): string => {
+    const state = usePlaygroundStore.getState();
+    const existing =
+      (isUuid(state.chatId) ? state.chatId : null) ??
+      (isUuid(state.conversationId) ? state.conversationId : null) ??
+      (isUuid(candidate) ? candidate : null);
+    if (existing) return existing;
+    const created =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `00000000-0000-4000-8000-${Date.now()
+            .toString()
+            .slice(-12)
+            .padStart(12, "0")}`;
+    setChatId(created);
+    setConversationId(created);
+    return created;
+  };
+  const getSelectedFiles = (): string[] => {
+    const { openTabs, activeTab } = useCodeStore.getState();
+    const candidates = activeTab ? [activeTab, ...openTabs] : openTabs;
+    const unique = new Set<string>();
+    for (const candidate of candidates) {
+      const normalized = normalizeRelativePath(candidate);
+      if (normalized) unique.add(normalized);
+    }
+    return Array.from(unique);
   };
 
   // Collect events for debugging or future use
@@ -1153,11 +1188,9 @@ export function useSSE(projectId: string): {
         setIsStreaming(true);
 
         // Get conversation ID or generate one
-        const convId = chatId || conversationId || `conversation_${Date.now()}`;
+        const convId = resolveStableChatId(chatId || conversationId);
         setConversationId(convId);
-        if (!chatId) {
-          setChatId(convId);
-        }
+        if (!chatId) setChatId(convId);
 
         // Single endpoint for stream + follow-up answer flows
         const sseEndpoint =
@@ -1165,26 +1198,53 @@ export function useSSE(projectId: string): {
           DEFAULT_SSE_ENDPOINT;
 
         const seedFlow = isEphemeralSeedProject(projectId);
-        const requestPayloadBase = {
-          prompt,
-          user_input: prompt,
-          model_family: modelFamily,
-          requested_model: modelFamily,
-          stream: true,
-        } as const;
+        const selectedFiles = getSelectedFiles();
         const resolvedWorkspaceId = resolveWorkspaceId();
+        const effectiveWorkspaceId = isUuid(resolvedWorkspaceId)
+          ? resolvedWorkspaceId
+          : undefined;
+        const effectiveProjectId = isUuid(projectId) ? projectId : undefined;
+        if (!seedFlow && (!effectiveProjectId || !effectiveWorkspaceId)) {
+          addError({
+            scope: "runtime",
+            message: "Missing project/workspace context for generation request.",
+          });
+          setIsStreaming(false);
+          setIsGenerating(false);
+          return;
+        }
         const requestPayload = seedFlow
           ? {
-              ...requestPayloadBase,
-              workspace_id: resolvedWorkspaceId ?? undefined,
+              project_id: projectId,
+              workspace_id: effectiveWorkspaceId,
+              chat_id: convId,
+              prompt,
+              user_input: prompt,
+              model_family: modelFamily,
+              model_name: modelFamily,
+              stream: true,
+              edit_type: "prompt",
               is_seed_prompt: true,
+              ...(selectedFiles.length > 0 ? { selected_files: selectedFiles } : {}),
             }
           : {
-              ...requestPayloadBase,
-              workspace_id: resolvedWorkspaceId ?? undefined,
-              project_id: isUuid(projectId) ? projectId : undefined,
-              chat_id: isUuid(convId) ? convId : undefined,
+              project_id: effectiveProjectId,
+              workspace_id: effectiveWorkspaceId,
+              chat_id: convId,
+              prompt,
+              user_input: prompt,
+              model_family: modelFamily,
+              model_name: modelFamily,
+              stream: true,
+              edit_type: "chat",
+              ...(selectedFiles.length > 0 ? { selected_files: selectedFiles } : {}),
             };
+        console.debug("[useSSE] /ai/generate payload summary", {
+          request_type: "generation",
+          chat_id: convId,
+          has_selected_files: selectedFiles.length > 0,
+          selected_file_count: selectedFiles.length,
+        });
         const requestHeaders = {
           "x-idempotency-key": createIdempotencyKey(),
           ...(sessionBoundary.auth.getAccessToken()
@@ -1294,8 +1354,7 @@ export function useSSE(projectId: string): {
         setIsStreaming(true);
         setStreamState("streaming");
 
-        const convId =
-          conversationId || input.chat_id || `conversation_${Date.now()}`;
+        const convId = resolveStableChatId(conversationId || input.chat_id);
         setConversationId(convId);
 
         const streamUrl =
@@ -1313,13 +1372,27 @@ export function useSSE(projectId: string): {
           : isUuid(input.project_id)
             ? input.project_id
             : undefined;
-        const effectiveChatId = isUuid(storeState.chatId)
-          ? (storeState.chatId as string)
-          : isUuid(storeState.conversationId)
-            ? (storeState.conversationId as string)
-            : isUuid(input.chat_id)
-              ? input.chat_id
-              : undefined;
+        const effectiveWorkspaceId = isUuid(resolvedWorkspaceId)
+          ? resolvedWorkspaceId
+          : undefined;
+        const effectiveChatId = resolveStableChatId(
+          isUuid(storeState.chatId)
+            ? (storeState.chatId as string)
+            : isUuid(storeState.conversationId)
+              ? (storeState.conversationId as string)
+              : isUuid(input.chat_id)
+                ? input.chat_id
+                : convId,
+        );
+        if (!effectiveProjectId || !effectiveWorkspaceId) {
+          addError({
+            scope: "runtime",
+            message: "Missing project/workspace context for clarification request.",
+          });
+          setIsStreaming(false);
+          setIsGenerating(false);
+          return;
+        }
         const normalizedResponses = input.responses.map((response) => {
           const responseRecord = response as Record<string, unknown>;
           const {
@@ -1339,12 +1412,19 @@ export function useSSE(projectId: string): {
           prompt: fallbackPrompt,
           user_input: fallbackPrompt,
           model_family: modelFamily,
-          requested_model: modelFamily,
+          model_name: modelFamily,
           stream: true,
-          workspace_id: resolvedWorkspaceId ?? undefined,
+          edit_type: "chat",
+          workspace_id: effectiveWorkspaceId,
           project_id: effectiveProjectId,
           chat_id: effectiveChatId,
         } as const;
+        console.debug("[useSSE] /ai/generate payload summary", {
+          request_type: "clarification_answer",
+          chat_id: effectiveChatId,
+          has_selected_files: false,
+          selected_file_count: 0,
+        });
         const requestHeaders = {
           "x-idempotency-key": createIdempotencyKey(),
           ...(sessionBoundary.auth.getAccessToken()
