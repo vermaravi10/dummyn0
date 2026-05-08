@@ -567,6 +567,7 @@ export const createNestAuthService = (http: HttpClient) => ({
           user.name ??
           null,
         email: user.email ?? data.email ?? null,
+        is_email_verified: true,
       },
       tokens: {
         accessToken:
@@ -581,6 +582,9 @@ export const createNestAuthService = (http: HttpClient) => ({
     });
 
     persistSession(session, "oauth");
+    // OAuth providers (Google/GitHub) return already-verified identities.
+    // Persist local verified marker so route guards don't force email verification.
+    sessionBoundary.auth.markEmailVerifiedForUser(session.userId);
     return { data: { session } } satisfies AuthResponse;
   },
 
