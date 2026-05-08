@@ -227,9 +227,9 @@ export function MobileTimelineBuildDiffPreview({
                   >
                     {displayPath}
                   </span>
-                  <span className="flex-shrink-0 text-[11px] text-[var(--n0-text-muted)]">
+                  {/* <span className="flex-shrink-0 text-[11px] text-[var(--n0-text-muted)]">
                     {lineCount} line{lineCount === 1 ? "" : "s"}
-                  </span>
+                  </span> */}
                   <ChevronsUpDown className="h-3.5 w-3.5 flex-shrink-0 text-[var(--n0-text-secondary)]" />
                 </button>
 
