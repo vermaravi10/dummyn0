@@ -59,6 +59,7 @@ export default function CookieConsentModal() {
     (state) => state.acceptDraftPreferences
   );
   const acceptAll = useCookieStore((state) => state.acceptAll);
+  const collapsePreferences = useCookieStore((state) => state.collapsePreferences);
   const closePreferences = useCookieStore((state) => state.closePreferences);
   const draftPreferences = useCookieStore((state) => state.draftPreferences);
   const declineAll = useCookieStore((state) => state.declineAll);
@@ -67,6 +68,14 @@ export default function CookieConsentModal() {
   const openPreferences = useCookieStore((state) => state.openPreferences);
   const setDraftPreference = useCookieStore((state) => state.setDraftPreference);
   const preferencesOpen = modalView === "preferences";
+  const handleAccept = () => {
+    const action = preferencesOpen ? acceptDraftPreferences : acceptAll;
+    void action().catch((error) => {
+      // Recover from optimistic-close failures by showing the summary banner again.
+      collapsePreferences();
+      console.error("[cookies] failed to persist consent", error);
+    });
+  };
 
   return (
     <Dialog open={modalOpen} onOpenChange={() => {}} modal={false}>
@@ -189,13 +198,7 @@ export default function CookieConsentModal() {
               type="button"
               variant="primary"
               size="click-chip"
-              onClick={() => {
-                if (preferencesOpen) {
-                  acceptDraftPreferences();
-                  return;
-                }
-                acceptAll();
-              }}
+              onClick={handleAccept}
               className="w-full min-w-0"
             >
               {preferencesOpen ? "Accept All" : COOKIE_COPY.acceptAllLabel}

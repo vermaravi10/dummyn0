@@ -23,20 +23,11 @@ export function UnauthorisedRouteGuard({
   const verificationToken = searchParams.get("token");
   const accessToken = sessionBoundary.auth.getAccessToken();
   const isAuthEntryRoute = pathname === "/login" || pathname === "/signup";
-  const shouldHardRedirectAuthedEntry = Boolean(accessToken) && isAuthEntryRoute;
-
-  useEffect(() => {
-    if (!shouldHardRedirectAuthedEntry) return;
-    window.location.replace("/");
-  }, [shouldHardRedirectAuthedEntry]);
 
   useEffect(() => {
     let cancelled = false;
 
     const enforceRouteAccess = async () => {
-      if (shouldHardRedirectAuthedEntry) {
-        return;
-      }
       if (!accessToken) {
         return;
       }
@@ -52,6 +43,11 @@ export function UnauthorisedRouteGuard({
         const session = sessionRes?.data?.session ?? null;
         if (!session?.userId) {
           sessionBoundary.auth.logout();
+          return;
+        }
+
+        if (isAuthEntryRoute) {
+          window.location.replace("/");
           return;
         }
 
@@ -94,20 +90,11 @@ export function UnauthorisedRouteGuard({
     };
   }, [
     accessToken,
+    isAuthEntryRoute,
     pathname,
     router,
-    shouldHardRedirectAuthedEntry,
     verificationToken,
   ]);
-
-  if (shouldHardRedirectAuthedEntry) {
-    return (
-      <div
-        className="min-h-dvh w-full bg-[var(--n0-white)]"
-        aria-label="Redirecting"
-      />
-    );
-  }
 
   return <>{children}</>;
 }
