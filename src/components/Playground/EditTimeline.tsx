@@ -96,16 +96,28 @@ function countLines(content?: string) {
   return content.split(/\r\n|\r|\n/).length;
 }
 
-function getLineCountLabel(entry: EditTimelineEntry, fallbackContent?: string) {
-  const content = entry.content || fallbackContent;
-  const lineCount =
+function formatTimeAgo(timestamp: number): string {
+  const seconds = Math.floor((Date.now() - timestamp) / 1000);
+  if (seconds < 60) return `${seconds}s ago`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ${seconds % 60}s ago`;
+  const hours = Math.floor(minutes / 60);
+  return `${hours}h ${minutes % 60}m ago`;
+}
+
+function getTimelineMetaLabel(entry: EditTimelineEntry) {
+  const apiLineCount =
     typeof entry.lineCount === "number" &&
     Number.isFinite(entry.lineCount) &&
     entry.lineCount > 0
       ? Math.max(0, Math.floor(entry.lineCount))
-      : countLines(content);
+      : null;
 
-  return `${lineCount} line${lineCount === 1 ? "" : "s"}`;
+  if (apiLineCount) {
+    return `${apiLineCount} line${apiLineCount === 1 ? "" : "s"}`;
+  }
+
+  return formatTimeAgo(entry.timestamp ?? Date.now());
 }
 
 // Typing animation component for code using Monaco Editor
@@ -300,11 +312,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
   if (entries.length === 0) return null;
 
   return (
-    <div
-      ref={containerRef}
-      tabIndex={-1}
-      className="mb-2 bg-white rounded-xl border border-[var(--n0-border-primary)] focus:outline-none overflow-hidden"
-    >
+   <div ref={containerRef} tabIndex={-1} className="mb-2 bg-white rounded-xl border border-[var(--n0-border-primary)] focus:outline-none" >
       <button
         onClick={toggleEditTimeline}
         className={cn(
@@ -404,7 +412,7 @@ function EditTimelineContent({
   return (
     <div
       ref={scrollContainerRef}
-      className="p-2 h-auto overflow-visible"
+      className="p-2 max-h-[300px] overflow-y-auto"
     >
       {editTimeline.map((entry, index) => {
         const isEditing = entry.type === "start";
@@ -423,7 +431,7 @@ function EditTimelineContent({
               ? "border-[#334155] bg-[#334155]"
               : "border-[#E1E8F0] bg-white"
         );
-        const lineCountLabel = getLineCountLabel(entry, fallbackContent);
+        const metaLabel = getTimelineMetaLabel(entry);
 
         return (
           <div key={entry.id} className="grid grid-cols-[14px_minmax(0,1fr)] gap-3">
@@ -455,7 +463,7 @@ function EditTimelineContent({
                     
                 </span>
                 <span className="ml-auto shrink-0 font-medium text-xs text-[var(--n0-text-muted)]">
-                  {lineCountLabel}
+                  {metaLabel}
                 </span>
               </button>
 
