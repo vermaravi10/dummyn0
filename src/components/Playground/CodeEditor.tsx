@@ -1261,6 +1261,7 @@ const handleTabSelect = useCallback(
               type="button"
               data-unsaved-ignore="true"
               onClick={handleUnsavedDiscard}
+              disabled={isSavingBuild}
               className="h-8 flex-1 rounded-full border border-[var(--n0-border-secondary)] bg-white px-5 text-sm font-medium text-[#1F2937] outline-none ring-0 hover:bg-[#F9FAFB] focus:border-[var(--n0-border-secondary)] focus:outline-none focus:ring-0 focus-visible:border-[var(--n0-border-secondary)] focus-visible:outline-none focus-visible:ring-0 active:border-[var(--n0-border-secondary)]"
             >
               Discard Changes
