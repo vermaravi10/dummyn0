@@ -595,7 +595,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     () => hasDirtyVsBaseline(),
     [filesystem, editorSaveBaseline, hasDirtyVsBaseline],
   );
-  const hasUnsavedChanges = hasDirty || hasLocalUnsavedEdit;
+  const hasUnsavedChanges = hasDirty;
 
   const discardUnsavedChanges = useCallback((showNotification: boolean) => {
     const didRestore = useCodeStore.getState().restoreEditorSaveBaseline();
