@@ -851,10 +851,10 @@ const handleTabSelect = useCallback(
   const action = pendingAction;
   const didSave = await handleSaveBuild();
 
-  if (!didSave) return;
-
   setUnsavedDialogOpen(false);
   setPendingAction(null);
+  if (!didSave) return;
+
   executePendingAction(action);
 }, [pendingAction, handleSaveBuild, executePendingAction]);
   useEffect(() => {
