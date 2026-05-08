@@ -20,6 +20,7 @@ import { useUserStore } from "@/stores/user.store";
 import { mergeWorkspaceDetails } from "@/components/Workspace/workspace-utils";
 import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
+import type { WorkspaceSummary } from "@/lib/api/workspaces";
 
 interface SettingsContentProps {
   selectedItemId?: SettingsMenuItemId | "workspace";
@@ -58,7 +59,7 @@ export function SettingsContent({
   const scrollClass = cn("settings-scrollbar", isScrolling && "is-scrolling");
 
   const router = useRouter();
-  const { setWorkspaces, workspaces } = useWorkspaceStore();
+  const { setWorkspaces } = useWorkspaceStore();
   const userId = useUserStore((state) => state.userId);
   const consent = useCookieStore((state) => state.consent);
 
@@ -68,6 +69,12 @@ export function SettingsContent({
     consent.advertising && "Advertising",
     consent.personalization && "Personalization",
   ].filter(Boolean) as string[];
+  const mapLatestWorkspaces = (
+    mapper: (entry: WorkspaceSummary) => WorkspaceSummary
+  ) => {
+    const latest = useWorkspaceStore.getState().workspaces;
+    setWorkspaces(latest.map(mapper));
+  };
   // Show workspace details when a workspace is selected
   if (selectedItemId === "workspace" && selectedWorkspace) {
     return (
@@ -91,15 +98,13 @@ export function SettingsContent({
                 };
                 image.src = url;
               });
-            setWorkspaces(
-              workspaces.map((entry) =>
-                entry.id === selectedWorkspace.id
-                  ? {
-                      ...entry,
-                      avatarUrl: optimisticAvatarUrl,
-                    }
-                  : entry
-              )
+            mapLatestWorkspaces((entry) =>
+              entry.id === selectedWorkspace.id
+                ? {
+                    ...entry,
+                    avatarUrl: optimisticAvatarUrl,
+                  }
+                : entry
             );
             onWorkspaceSelect?.({
               ...selectedWorkspace,
@@ -111,15 +116,13 @@ export function SettingsContent({
             });
             if (!updateResult.ok) {
               URL.revokeObjectURL(optimisticAvatarUrl);
-              setWorkspaces(
-                workspaces.map((entry) =>
-                  entry.id === selectedWorkspace.id
-                    ? {
-                        ...entry,
-                        avatarUrl: previousAvatarUrl,
-                      }
-                    : entry
-                )
+              mapLatestWorkspaces((entry) =>
+                entry.id === selectedWorkspace.id
+                  ? {
+                      ...entry,
+                      avatarUrl: previousAvatarUrl,
+                    }
+                  : entry
               );
               onWorkspaceSelect?.({
                 ...selectedWorkspace,
@@ -141,15 +144,13 @@ export function SettingsContent({
             const resolvedAvatarUrl = shouldSwapToBackend
               ? merged.iconUrl
               : optimisticAvatarUrl;
-            setWorkspaces(
-              workspaces.map((entry) =>
-                entry.id === merged.id
-                  ? {
-                      ...entry,
-                      avatarUrl: resolvedAvatarUrl ?? entry.avatarUrl,
-                    }
-                  : entry
-              )
+            mapLatestWorkspaces((entry) =>
+              entry.id === merged.id
+                ? {
+                    ...entry,
+                    avatarUrl: resolvedAvatarUrl ?? entry.avatarUrl,
+                  }
+                : entry
             );
             onWorkspaceSelect?.({
               ...merged,
@@ -176,17 +177,15 @@ export function SettingsContent({
               updateResult.data,
               userId
             );
-            setWorkspaces(
-              workspaces.map((entry) =>
-                entry.id === merged.id
-                  ? {
-                      ...entry,
-                      name: merged.name,
-                      description: merged.description ?? entry.description,
-                      avatarUrl: merged.iconUrl ?? entry.avatarUrl,
-                    }
-                  : entry
-              )
+            mapLatestWorkspaces((entry) =>
+              entry.id === merged.id
+                ? {
+                    ...entry,
+                    name: merged.name,
+                    description: merged.description ?? entry.description,
+                    avatarUrl: merged.iconUrl ?? entry.avatarUrl,
+                  }
+                : entry
             );
             onWorkspaceSelect?.(merged);
             notify.success("Workspace updated successfully");

@@ -23,6 +23,7 @@ import { useProjectStore } from "@/stores/project.store";
 import { api } from "@/lib/api";
 import { notify, notifyKey } from "@/lib/notify";
 import { appErrorMessage } from "@/lib/errors/app-error";
+import type { WorkspaceSummary } from "@/lib/api/workspaces";
 
 type DrawerView = "menu" | "workspace-details" | "people";
 
@@ -102,6 +103,12 @@ export function SettingsDrawer({
       : workspaceList ?? [];
   const latestWorkspaceRequestIdRef = useRef(0);
   const router = useRouter();
+  const mapLatestWorkspaces = (
+    mapper: (entry: WorkspaceSummary) => WorkspaceSummary
+  ) => {
+    const latest = useWorkspaceStore.getState().workspaces;
+    setWorkspaces(latest.map(mapper));
+  };
 
   useEffect(() => {
     const checkMobile = () => {
@@ -294,15 +301,13 @@ export function SettingsDrawer({
                   ? { ...previous, iconUrl: optimisticAvatarUrl }
                   : previous
               );
-              setWorkspaces(
-                workspaces.map((entry) =>
-                  entry.id === savingWorkspaceId
-                    ? {
-                        ...entry,
-                        avatarUrl: optimisticAvatarUrl,
-                      }
-                    : entry
-                )
+              mapLatestWorkspaces((entry) =>
+                entry.id === savingWorkspaceId
+                  ? {
+                      ...entry,
+                      avatarUrl: optimisticAvatarUrl,
+                    }
+                  : entry
               );
               const updateResult = await api.workspaces.updateWorkspace({
                 id: savingWorkspaceId,
@@ -315,15 +320,13 @@ export function SettingsDrawer({
                     ? { ...previous, iconUrl: previousAvatarUrl }
                     : previous
                 );
-                setWorkspaces(
-                  workspaces.map((entry) =>
-                    entry.id === savingWorkspaceId
-                      ? {
-                          ...entry,
-                          avatarUrl: previousAvatarUrl,
-                        }
-                      : entry
-                  )
+                mapLatestWorkspaces((entry) =>
+                  entry.id === savingWorkspaceId
+                    ? {
+                        ...entry,
+                        avatarUrl: previousAvatarUrl,
+                      }
+                    : entry
                 );
                 notify.error(appErrorMessage(updateResult.error, { scope: "workspace" }));
                 return false;
@@ -346,15 +349,13 @@ export function SettingsDrawer({
                   ? { ...merged, iconUrl: resolvedAvatarUrl }
                   : previous
               );
-              setWorkspaces(
-                workspaces.map((entry) =>
-                  entry.id === merged.id
-                    ? {
-                        ...entry,
-                        avatarUrl: resolvedAvatarUrl ?? entry.avatarUrl,
-                      }
-                    : entry
-                )
+              mapLatestWorkspaces((entry) =>
+                entry.id === merged.id
+                  ? {
+                      ...entry,
+                      avatarUrl: resolvedAvatarUrl ?? entry.avatarUrl,
+                    }
+                  : entry
               );
               if (shouldSwapToBackend) {
                 URL.revokeObjectURL(optimisticAvatarUrl);
@@ -382,17 +383,15 @@ export function SettingsDrawer({
               setSelectedWorkspace((previous) =>
                 previous?.id === savingWorkspaceId ? merged : previous
               );
-              setWorkspaces(
-                workspaces.map((entry) =>
-                  entry.id === merged.id
-                    ? {
-                        ...entry,
-                        name: merged.name,
-                        description: merged.description ?? entry.description,
-                        avatarUrl: merged.iconUrl ?? entry.avatarUrl,
-                      }
-                    : entry
-                )
+              mapLatestWorkspaces((entry) =>
+                entry.id === merged.id
+                  ? {
+                      ...entry,
+                      name: merged.name,
+                      description: merged.description ?? entry.description,
+                      avatarUrl: merged.iconUrl ?? entry.avatarUrl,
+                    }
+                  : entry
               );
               notify.success("Workspace updated successfully");
               return true;
