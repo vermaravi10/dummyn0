@@ -355,6 +355,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     | { type: "tab-close"; path: string }
     | { type: "tab-select"; path: string }
     | { type: "desktop-view"; view: "preview" | "code" }
+    | { type: "browser-refresh" }
     | null
   >(null);
 
@@ -363,6 +364,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
   const editorContainerRef = useRef<HTMLDivElement | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const readOnlyNotifyTsRef = useRef(0);
+  const suppressBeforeUnloadRef = useRef(false);
 
   // TODO: Wire this to membership/plan entitlement when paid editor access is enabled.
   const canEditFiles = true;
@@ -618,17 +620,23 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
   useEffect(() => {
     if (!hasUnsavedChanges) return;
 
-    const discardBeforeClose = () => {
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (suppressBeforeUnloadRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    const discardAfterPageHide = () => {
       if (useCodeStore.getState().hasDirtyVsBaseline()) {
         useCodeStore.getState().restoreEditorSaveBaseline();
       }
     };
 
-    window.addEventListener("pagehide", discardBeforeClose);
-    window.addEventListener("beforeunload", discardBeforeClose);
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    window.addEventListener("pagehide", discardAfterPageHide);
     return () => {
-      window.removeEventListener("pagehide", discardBeforeClose);
-      window.removeEventListener("beforeunload", discardBeforeClose);
+      window.removeEventListener("beforeunload", warnBeforeUnload);
+      window.removeEventListener("pagehide", discardAfterPageHide);
     };
   }, [hasUnsavedChanges]);
 
@@ -653,6 +661,11 @@ const executePendingAction = useCallback(
     }
     if (action.type === "desktop-view") {
       usePlaygroundStore.getState().setDesktopContentView(action.view);
+      return;
+    }
+    if (action.type === "browser-refresh") {
+      suppressBeforeUnloadRef.current = true;
+      window.location.reload();
     }
   },
   [closeTab],
@@ -706,6 +719,27 @@ const requestUnsavedAction = useCallback(
     ref: editorContainerRef,
     onOutsidePointerDown: handleOutsidePointerDown,
   });
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+
+    const handleRefreshShortcut = (event: KeyboardEvent) => {
+      const isRefreshShortcut =
+        event.key === "F5" ||
+        ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "r");
+
+      if (!isRefreshShortcut) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setPendingAction({ type: "browser-refresh" });
+      setUnsavedDialogOpen(true);
+    };
+
+    window.addEventListener("keydown", handleRefreshShortcut, true);
+    return () => {
+      window.removeEventListener("keydown", handleRefreshShortcut, true);
+    };
+  }, [hasUnsavedChanges]);
 
   useEffect(() => {
     const handleUnsavedViewRequest = (event: Event) => {
