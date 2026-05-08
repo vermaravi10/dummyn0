@@ -58,12 +58,7 @@ export function UnauthorisedRouteGuard({
         const verifiedUserId = sessionBoundary.auth.getEmailVerifiedUserId();
         const isLocallyVerifiedForUser =
           Boolean(verifiedUserId) && verifiedUserId === session.userId;
-        const tokenType = sessionBoundary.auth.getTokenType()?.toLowerCase();
-        const shouldEnforceEmailVerification = tokenType !== "oauth";
-        const isVerified =
-          !shouldEnforceEmailVerification ||
-          isSessionEmailVerified(session) ||
-          isLocallyVerifiedForUser;
+        const isVerified = isSessionEmailVerified(session) || isLocallyVerifiedForUser;
 
         if (!isVerified) {
           if (pathname === "/email-verification") {

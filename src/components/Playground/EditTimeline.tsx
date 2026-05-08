@@ -7,15 +7,16 @@ import {
 } from "@/stores/playground-store";
 import {
   CheckCircle,
-  ChevronDown,
-  ChevronUp,
+  CodeXml,
   Edit,
   FileText,
   Shield,
-  SquareDashedBottomCode,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import { useCollapsibleFocus } from "./use-collapsible-focus";
+import { useCodeStore } from "@/stores/code-store";
+import { cn } from "@/lib/utils";
 
 // Dynamic import Monaco to avoid SSR issues
 const Editor = dynamic(
@@ -29,16 +30,6 @@ const Editor = dynamic(
     ),
   }
 );
-
-// Simple time formatter
-const formatTimeAgo = (timestamp: number): string => {
-  const seconds = Math.floor((Date.now() - timestamp) / 1000);
-  if (seconds < 60) return `${seconds}s ago`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ${seconds % 60}s ago`;
-  const hours = Math.floor(minutes / 60);
-  return `${hours}h ${minutes % 60}m ago`;
-};
 
 // Get Monaco language from file extension
 function getMonacoLanguage(path: string): string {
@@ -65,9 +56,9 @@ function getMonacoLanguage(path: string): string {
 function getIcon(type: string) {
   switch (type) {
     case "read":
-      return <FileText className="w-4 h-4" />;
+      return <CodeXml className="w-4 h-4" />;
     case "start":
-      return <Edit className="w-4 h-4" />;
+      return <CodeXml className="w-4 h-4" />;
     case "end":
       return <CheckCircle className="w-4 h-4" />;
     case "security_check":
@@ -94,6 +85,24 @@ function getLabel(entry: EditTimelineEntry) {
 
 function getFileName(path: string) {
   return path.split("/").pop() || path;
+}
+
+function normalizePath(path: string) {
+  return path.replace(/\\/g, "/").replace(/^\.?\//, "");
+}
+
+function countLines(content?: string) {
+  if (typeof content !== "string" || content.length === 0) return 0;
+  return content.split(/\r\n|\r|\n/).length;
+}
+
+function getLineCountLabel(entry: EditTimelineEntry) {
+  const lineCount =
+    typeof entry.lineCount === "number" && Number.isFinite(entry.lineCount)
+      ? Math.max(0, Math.floor(entry.lineCount))
+      : countLines(entry.content);
+
+  return `${lineCount} line${lineCount === 1 ? "" : "s"}`;
 }
 
 // Typing animation component for code using Monaco Editor
@@ -248,6 +257,9 @@ interface EditTimelineProps {
     duration_ms?: number;
     status?: "passed" | "failed";
     content?: string;
+    oldContent?: string;
+    lineCount?: number;
+    fromFeed?: boolean;
   }>; // Optional: entries for this instance
 }
 
@@ -265,6 +277,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
   const entries = instanceEntries 
     ? instanceEntries.map((e) => ({ ...e })) // Deep copy for isolation
     : currentInstance?.entries?.map((e) => ({ ...e })) || [];
+  const containerRef = useCollapsibleFocus(isEditTimelineOpen);
 
   useEffect(() => {
     const styleId = "typing-animations-style";
@@ -284,26 +297,32 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
   if (entries.length === 0) return null;
 
   return (
-    <div className="mb-2 bg-white rounded-lg border border-[var(--n0-border-primary)]">
+    <div
+      ref={containerRef}
+      tabIndex={-1}
+      className="mb-2 bg-white rounded-lg border border-[var(--n0-border-primary)] focus:outline-none"
+    >
       <button
         onClick={toggleEditTimeline}
-        className="w-full flex items-center justify-between p-3 border-b border-[var(--n0-border-primary)] hover:bg-[var(--n0-bg-hover)]"
+        className={cn(
+          "w-full flex items-center justify-between p-2  border-[var(--n0-border-primary)]",
+          isEditTimelineOpen && "border-b border-[var(--n0-border-primary)]"
+        )}
       >
         <div className="flex items-center gap-2">
-          <SquareDashedBottomCode className="w-4 h-4 text-[var(--n0-text-secondary)]" />
-          <span className="text-sm font-bold text-[var(--n0-text-primary)]">
-            {entries.length} Edit Made
+          <span className="text-sm font-medium text-[var(--n0-text-primary)]">
+            {entries.length} Edits Made
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-[var(--n0-text-secondary)]">
-            {isEditTimelineOpen ? "Hide" : "Show all"}
+          <span className="text-xs font-bold !text-[#476FB5]">
+            {isEditTimelineOpen ? "Hide" : "Show"}
           </span>
-          {isEditTimelineOpen ? (
+          {/* {isEditTimelineOpen ? (
             <ChevronUp className="w-4 h-4 text-[var(--n0-text-secondary)]" />
           ) : (
             <ChevronDown className="w-4 h-4 text-[var(--n0-text-secondary)]" />
-          )}
+          )} */}
         </div>
       </button>
 
@@ -319,7 +338,56 @@ function EditTimelineContent({
 }: {
   editTimeline: EditTimelineEntry[];
 }) {
+  const { getFilesystemSnapshot } = useCodeStore();
+  const { openTimelineBuildPreview } = usePlaygroundStore();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const buildPreviewFiles = () => {
+    const snapshot = getFilesystemSnapshot();
+    const byPath = new Map<string, string>();
+    snapshot.forEach((content, path) => {
+      byPath.set(normalizePath(path), content);
+    });
+
+    return editTimeline
+      .filter((entry) => entry.type === "start" || entry.type === "end")
+      .map((entry, index) => {
+        const normalized = normalizePath(entry.path || "");
+        const matchedContent = entry.fromFeed
+          ? entry.content || ""
+          : entry.content || byPath.get(normalized) || "";
+        return {
+          id: `${entry.id}_${index}`,
+          entryId: entry.id,
+          path: entry.path || normalized,
+          resolvedPath: normalized || entry.path || "",
+          content: matchedContent,
+          oldContent: entry.oldContent,
+          lineCount:
+            typeof entry.lineCount === "number"
+              ? entry.lineCount
+              : countLines(matchedContent),
+        };
+      })
+      .filter((file) => file.resolvedPath);
+  };
+
+  const openBuildPreview = (entry: EditTimelineEntry) => {
+    const files = buildPreviewFiles();
+    if (files.length === 0) return;
+    const normalized = normalizePath(entry.path || "");
+    const activeFileId =
+      files.find((file) => file.resolvedPath === normalized)?.id ||
+      files.find((file) => file.path === entry.path)?.id ||
+      files[0]?.id ||
+      null;
+
+    openTimelineBuildPreview({
+      activeFileId,
+      expandedFileIds: activeFileId ? [activeFileId] : [],
+      files,
+    });
+  };
 
   useEffect(() => {
     requestAnimationFrame(() => {
@@ -333,33 +401,66 @@ function EditTimelineContent({
   return (
     <div
       ref={scrollContainerRef}
-      className="p-2 space-y-3 max-h-[300px] overflow-y-auto"
+      className="p-2 max-h-[300px] overflow-y-auto"
     >
-      {editTimeline.map((entry) => {
+      {editTimeline.map((entry, index) => {
         const isEditing = entry.type === "start";
         const renderContent =
           typeof entry.content === "string" ? entry.content : "";
         const hasRenderableContent = renderContent.trim().length > 0;
+        const isFirstEntry = index === 0;
+        const isLastEntry = index === editTimeline.length - 1;
+        const timelineDotClassName = cn(
+          "relative z-10 block h-3 w-3 rounded-full border",
+          isLastEntry
+            ? "border-[#6F9BEF] bg-[#6F9BEF]"
+            : isFirstEntry
+              ? "border-[#334155] bg-[#334155]"
+              : "border-[#E1E8F0] bg-white"
+        );
+        const lineCountLabel = getLineCountLabel(entry);
 
         return (
-          <div key={entry.id} className="space-y-2">
-            <div className="flex items-center gap-3 text-sm text-[var(--n0-text-secondary)]">
-              {getIcon(entry.type)}
-              <span className="text-[var(--n0-text-primary)]">{getLabel(entry)}</span>
-              <span className="ml-2 bg-[#E3ECF5] px-1 rounded text-xs font-mono">
-                {getFileName(entry.path)}
-              </span>
-              <span className="ml-auto text-xs text-[var(--n0-text-muted)]">
-                {formatTimeAgo(entry.timestamp)}
+          <div key={entry.id} className="grid grid-cols-[14px_minmax(0,1fr)] gap-3">
+            <div className="relative flex justify-center">
+              {!isLastEntry && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-1/2 top-[23px] bottom-[-10px] -translate-x-1/2 border-l border-dashed border-[#D8E1EC]"
+                />
+              )}
+              <span aria-hidden="true" className="absolute top-[12px]">
+                <span className={timelineDotClassName} />
               </span>
             </div>
+            <div className="min-w-0">
+              <button
+                type="button"
+                onClick={() => openBuildPreview(entry)}
+                className="w-full flex items-center gap-2 text-sm text-[var(--n0-text-secondary)] rounded-md py-2"
+              >
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[var(--n0-text-primary)]">
+                  {getIcon(entry.type)}
+                </span>
+                <span className="shrink-0 font-medium text-[var(--n0-text-primary)]">
+                  {getLabel(entry)}
+                </span>
+                <span className="min-w-0 truncate font-medium px-2 py-[2px] rounded-md text-xs font-geist font-[400] border border-gray-200 text-[var(--n0-text-primary)] hover:border-[#192028] transition-all duration-200">
+                    {getFileName(entry.path)}
+                    
+                </span>
+                <span className="ml-auto shrink-0 font-medium text-xs text-[var(--n0-text-muted)]">
+                  {lineCountLabel}
+                </span>
+              </button>
 
-            {isEditing && hasRenderableContent && (
-              <TypingCode
-                content={renderContent}
-                filePath={entry.path || ""}
-              />
-            )}
+              {isEditing && hasRenderableContent && (
+                <TypingCode
+                  content={renderContent}
+                  filePath={entry.path || ""}
+                />
+              )}
+            </div>
           </div>
         );
       })}

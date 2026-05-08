@@ -37,6 +37,13 @@ const isUuid = (value?: string | null) =>
     value.trim(),
   );
 
+function isBrowserReload() {
+  if (typeof window === "undefined") return false;
+  const [navigationEntry] =
+    performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+  return navigationEntry?.type === "reload";
+}
+
 // Floating Device Toggle Component for Mobile
 function FloatingDeviceToggle() {
   const { mobileView, deviceView, setDeviceView, previewUrl } =
@@ -129,10 +136,12 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     setPromptHistory,
     isStreaming,
     promptHistory,
+    previewMode,
   } = usePlaygroundStore();
   const restorePreviewForProject = usePreviewStore(
     (state) => state.restorePreviewForProject,
   );
+  const previewHasHydrated = usePreviewStore((state) => state.hasHydrated);
 
   // Track if we've already started the initial stream
   const hasStartedInitialStream = useRef(false);
@@ -160,7 +169,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       }
 
       setProjectId(currentProjectId);
-      if (currentProjectId) {
+      if (currentProjectId && previewHasHydrated) {
         restorePreviewForProject(currentProjectId);
       }
       setProject(createProjectFromId(currentProjectId));
@@ -173,6 +182,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     });
   }, [
     params,
+    previewHasHydrated,
     restorePreviewForProject,
     setStoreProjectId,
     setDesktopContentView,
@@ -210,6 +220,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   }, [effectiveProjectId]);
 
   useEffect(() => {
+    if (isBrowserReload()) return;
     if (!effectiveProjectId || isStreaming || currentPromptValue) return;
     if (hasReplayedHistoryRef.current) return;
     const hasLocalChatState =
@@ -355,7 +366,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       {/* Headers */}
       {project && (
         <>
-          {isMobile ? (
+          {isMobile && previewMode === "timelineBuild" ? null : isMobile ? (
             <MobilePlaygroundHeader
               project={project}
               onConfigureGithub={() => {
@@ -418,8 +429,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
               </div>
             </div>
           </main>
-          {/* Mobile Footer - Always visible */}
-          <MobileProjectFooter />
+          {previewMode === "timelineBuild" ? null : <MobileProjectFooter />}
         </>
       ) : (
         // Desktop: Split layout with Chat on left, Content on right.
