@@ -23,6 +23,7 @@ import { useProjectStore } from "@/stores/project.store";
 import { api } from "@/lib/api";
 import { notify, notifyKey } from "@/lib/notify";
 import { appErrorMessage } from "@/lib/errors/app-error";
+import type { WorkspaceSummary } from "@/lib/api/workspaces";
 
 type DrawerView = "menu" | "workspace-details" | "people";
 
@@ -102,6 +103,12 @@ export function SettingsDrawer({
       : workspaceList ?? [];
   const latestWorkspaceRequestIdRef = useRef(0);
   const router = useRouter();
+  const mapLatestWorkspaces = (
+    mapper: (entry: WorkspaceSummary) => WorkspaceSummary
+  ) => {
+    const latest = useWorkspaceStore.getState().workspaces;
+    setWorkspaces(latest.map(mapper));
+  };
 
   useEffect(() => {
     const checkMobile = () => {
@@ -273,11 +280,54 @@ export function SettingsDrawer({
             workspace={selectedWorkspace}
             onAvatarUpload={async (file) => {
               const savingWorkspaceId = selectedWorkspace.id;
+              const previousAvatarUrl = selectedWorkspace.iconUrl ?? undefined;
+              const optimisticAvatarUrl = URL.createObjectURL(file);
+              const canRenderImageUrl = (url: string) =>
+                new Promise<boolean>((resolve) => {
+                  const image = new Image();
+                  const timeout = window.setTimeout(() => resolve(false), 3000);
+                  image.onload = () => {
+                    clearTimeout(timeout);
+                    resolve(true);
+                  };
+                  image.onerror = () => {
+                    clearTimeout(timeout);
+                    resolve(false);
+                  };
+                  image.src = url;
+                });
+              setSelectedWorkspace((previous) =>
+                previous?.id === savingWorkspaceId
+                  ? { ...previous, iconUrl: optimisticAvatarUrl }
+                  : previous
+              );
+              mapLatestWorkspaces((entry) =>
+                entry.id === savingWorkspaceId
+                  ? {
+                      ...entry,
+                      avatarUrl: optimisticAvatarUrl,
+                    }
+                  : entry
+              );
               const updateResult = await api.workspaces.updateWorkspace({
                 id: savingWorkspaceId,
                 avatar: file,
               });
               if (!updateResult.ok) {
+                URL.revokeObjectURL(optimisticAvatarUrl);
+                setSelectedWorkspace((previous) =>
+                  previous?.id === savingWorkspaceId
+                    ? { ...previous, iconUrl: previousAvatarUrl }
+                    : previous
+                );
+                mapLatestWorkspaces((entry) =>
+                  entry.id === savingWorkspaceId
+                    ? {
+                        ...entry,
+                        avatarUrl: previousAvatarUrl,
+                      }
+                    : entry
+                );
                 notify.error(appErrorMessage(updateResult.error, { scope: "workspace" }));
                 return false;
               }
@@ -286,19 +336,30 @@ export function SettingsDrawer({
                 updateResult.data,
                 userId
               );
+              const backendAvatarUrl = (merged.iconUrl ?? "").trim();
+              const shouldSwapToBackend =
+                backendAvatarUrl.length > 0 &&
+                backendAvatarUrl !== optimisticAvatarUrl &&
+                (await canRenderImageUrl(backendAvatarUrl));
+              const resolvedAvatarUrl = shouldSwapToBackend
+                ? merged.iconUrl
+                : optimisticAvatarUrl;
               setSelectedWorkspace((previous) =>
-                previous?.id === savingWorkspaceId ? merged : previous
+                previous?.id === savingWorkspaceId
+                  ? { ...merged, iconUrl: resolvedAvatarUrl }
+                  : previous
               );
-              setWorkspaces(
-                workspaces.map((entry) =>
-                  entry.id === merged.id
-                    ? {
-                        ...entry,
-                        avatarUrl: merged.iconUrl ?? entry.avatarUrl,
-                      }
-                    : entry
-                )
+              mapLatestWorkspaces((entry) =>
+                entry.id === merged.id
+                  ? {
+                      ...entry,
+                      avatarUrl: resolvedAvatarUrl ?? entry.avatarUrl,
+                    }
+                  : entry
               );
+              if (shouldSwapToBackend) {
+                URL.revokeObjectURL(optimisticAvatarUrl);
+              }
               notify.success("Workspace thumbnail updated successfully");
               return true;
             }}
@@ -322,17 +383,15 @@ export function SettingsDrawer({
               setSelectedWorkspace((previous) =>
                 previous?.id === savingWorkspaceId ? merged : previous
               );
-              setWorkspaces(
-                workspaces.map((entry) =>
-                  entry.id === merged.id
-                    ? {
-                        ...entry,
-                        name: merged.name,
-                        description: merged.description ?? entry.description,
-                        avatarUrl: merged.iconUrl ?? entry.avatarUrl,
-                      }
-                    : entry
-                )
+              mapLatestWorkspaces((entry) =>
+                entry.id === merged.id
+                  ? {
+                      ...entry,
+                      name: merged.name,
+                      description: merged.description ?? entry.description,
+                      avatarUrl: merged.iconUrl ?? entry.avatarUrl,
+                    }
+                  : entry
               );
               notify.success("Workspace updated successfully");
               return true;

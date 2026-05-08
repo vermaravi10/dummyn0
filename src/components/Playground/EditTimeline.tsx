@@ -13,7 +13,7 @@ import {
   Shield,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { useCollapsibleFocus } from "./use-collapsible-focus";
 import { useCodeStore } from "@/stores/code-store";
 import { cn } from "@/lib/utils";
@@ -96,13 +96,20 @@ function countLines(content?: string) {
   return content.split(/\r\n|\r|\n/).length;
 }
 
-function getLineCountLabel(entry: EditTimelineEntry) {
-  const lineCount =
-    typeof entry.lineCount === "number" && Number.isFinite(entry.lineCount)
+function getTimelineMetaLabel(entry: EditTimelineEntry) {
+  const apiLineCount =
+    typeof entry.lineCount === "number" &&
+    Number.isFinite(entry.lineCount) &&
+    entry.lineCount > 0
       ? Math.max(0, Math.floor(entry.lineCount))
-      : countLines(entry.content);
+      : null;
 
-  return `${lineCount} line${lineCount === 1 ? "" : "s"}`;
+  if (apiLineCount) {
+    return `${apiLineCount} line${apiLineCount === 1 ? "" : "s"}`;
+  }
+
+  const inferredLineCount = countLines(entry.content || "");
+  return `${inferredLineCount} line${inferredLineCount === 1 ? "" : "s"}`;
 }
 
 // Typing animation component for code using Monaco Editor
@@ -142,10 +149,15 @@ function TypingCode({
   }
 
   const codeToDisplay = displayedContent || content;
+  const renderedLineCount = Math.max(1, countLines(codeToDisplay));
+  const visibleLineCount = Math.min(renderedLineCount, 4);
+  const editorLineHeight = 18;
+  const verticalPadding = 16;
+  const editorHeightPx = visibleLineCount * editorLineHeight + verticalPadding;
 
   return (
     <div
-      className="mt-3 bg-white border border-[var(--n0-border-primary)] rounded-lg overflow-hidden relative"
+      className="mt-3 bg-[#1E1E1E] border border-[var(--n0-border-primary)] rounded-lg overflow-hidden relative"
       style={{ pointerEvents: "none", userSelect: "none" }}
       onMouseDown={(e) => e.preventDefault()}
       onMouseMove={(e) => e.preventDefault()}
@@ -165,7 +177,7 @@ function TypingCode({
       )}
 
       <Editor
-        height="120px"
+        height={`${editorHeightPx}px`}
         language={getMonacoLanguage(filePath)}
         value={codeToDisplay}
         path={monacoPath}
@@ -216,6 +228,7 @@ function TypingCode({
           readOnly: true,
           minimap: { enabled: false },
           fontSize: 13,
+          lineHeight: editorLineHeight,
           lineNumbers: "off",
           scrollBeyondLastLine: false,
           automaticLayout: true,
@@ -231,7 +244,7 @@ function TypingCode({
             useShadows: false,
           },
           cursorBlinking: "solid",
-          padding: { top: 12, bottom: 12 },
+          padding: { top: 8, bottom: 8 },
           domReadOnly: true,
           contextmenu: false,
           links: false,
@@ -297,11 +310,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
   if (entries.length === 0) return null;
 
   return (
-    <div
-      ref={containerRef}
-      tabIndex={-1}
-      className="mb-2 bg-white rounded-lg border border-[var(--n0-border-primary)] focus:outline-none"
-    >
+   <div ref={containerRef} tabIndex={-1} className="mb-2 bg-white rounded-xl border border-[var(--n0-border-primary)] focus:outline-none" >
       <button
         onClick={toggleEditTimeline}
         className={cn(
@@ -341,21 +350,21 @@ function EditTimelineContent({
   const { getFilesystemSnapshot } = useCodeStore();
   const { openTimelineBuildPreview } = usePlaygroundStore();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-  const buildPreviewFiles = () => {
-    const snapshot = getFilesystemSnapshot();
+  const snapshotByPath = useMemo(() => {
     const byPath = new Map<string, string>();
-    snapshot.forEach((content, path) => {
+    getFilesystemSnapshot().forEach((content, path) => {
       byPath.set(normalizePath(path), content);
     });
+    return byPath;
+  }, [getFilesystemSnapshot, editTimeline]);
 
+  const buildPreviewFiles = () => {
     return editTimeline
       .filter((entry) => entry.type === "start" || entry.type === "end")
       .map((entry, index) => {
         const normalized = normalizePath(entry.path || "");
-        const matchedContent = entry.fromFeed
-          ? entry.content || ""
-          : entry.content || byPath.get(normalized) || "";
+        const matchedContent =
+          entry.content || snapshotByPath.get(normalized) || "";
         return {
           id: `${entry.id}_${index}`,
           entryId: entry.id,
@@ -364,7 +373,7 @@ function EditTimelineContent({
           content: matchedContent,
           oldContent: entry.oldContent,
           lineCount:
-            typeof entry.lineCount === "number"
+            typeof entry.lineCount === "number" && entry.lineCount > 0
               ? entry.lineCount
               : countLines(matchedContent),
         };
@@ -407,6 +416,8 @@ function EditTimelineContent({
         const isEditing = entry.type === "start";
         const renderContent =
           typeof entry.content === "string" ? entry.content : "";
+        const normalizedPath = normalizePath(entry.path || "");
+        const fallbackContent = snapshotByPath.get(normalizedPath);
         const hasRenderableContent = renderContent.trim().length > 0;
         const isFirstEntry = index === 0;
         const isLastEntry = index === editTimeline.length - 1;
@@ -418,7 +429,7 @@ function EditTimelineContent({
               ? "border-[#334155] bg-[#334155]"
               : "border-[#E1E8F0] bg-white"
         );
-        const lineCountLabel = getLineCountLabel(entry);
+        const metaLabel = getTimelineMetaLabel(entry);
 
         return (
           <div key={entry.id} className="grid grid-cols-[14px_minmax(0,1fr)] gap-3">
@@ -450,7 +461,7 @@ function EditTimelineContent({
                     
                 </span>
                 <span className="ml-auto shrink-0 font-medium text-xs text-[var(--n0-text-muted)]">
-                  {lineCountLabel}
+                  {metaLabel}
                 </span>
               </button>
 

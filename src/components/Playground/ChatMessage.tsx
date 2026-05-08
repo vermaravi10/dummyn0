@@ -26,6 +26,9 @@ function ThinkingIndicator({ event }: { event: ChatMessageEvent }) {
 export function ChatMessage({ message }: ChatMessageProps) {
   const isUser = message?.role === "user";
   const isBuildMessage = message?.id?.startsWith("msg_build_");
+  const isBuildCancelPrompt = message?.id?.startsWith(
+    "msg_user_build_cancel_",
+  );
 
   return (
     <div
@@ -38,14 +41,22 @@ export function ChatMessage({ message }: ChatMessageProps) {
         className={cn(
           "max-w-[85%] min-w-0 rounded-2xl px-4 py-3",
           isBuildMessage ? "py-2" : "py-3",
+          isBuildCancelPrompt && "rounded-full border border-[#E3ECF5] bg-white px-3 py-1.5 shadow-sm",
           isUser
-            ? "bg-[#E4E6F2] text-[var(--n0-text-primary)]"
+            ? isBuildCancelPrompt
+              ? "text-[var(--n0-text-primary)]"
+              : "bg-[#E4E6F2] text-[var(--n0-text-primary)]"
             : "bg-transparent text-[var(--n0-text-primary)]",
         )}
       >
         {isUser ? (
           // User messages: Simple text display
-          <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+          <p
+            className={cn(
+              "text-sm leading-relaxed whitespace-pre-wrap break-words",
+              isBuildCancelPrompt && "text-xs leading-5",
+            )}
+          >
             {message?.content}
           </p>
         ) : (

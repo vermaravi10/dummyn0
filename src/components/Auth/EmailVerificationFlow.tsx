@@ -179,6 +179,25 @@ export function EmailVerificationFlow() {
   const [statusMessage, setStatusMessage] = useState("");
   const [linkStatus, setLinkStatus] = useState<AuthLinkStatus | null>(null);
   const [usedLinkMessage, setUsedLinkMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const enforceLoggedOutVerificationRedirect = () => {
+      const accessToken = sessionBoundary.auth.getAccessToken();
+      // Logged-out users reopening /email-verification from browser Forward
+      // should be sent to a safe auth entry page unless a token link is present.
+      if (!accessToken && !verificationToken) {
+        window.location.replace("/login");
+      }
+    };
+
+    enforceLoggedOutVerificationRedirect();
+    window.addEventListener("pageshow", enforceLoggedOutVerificationRedirect);
+    return () =>
+      window.removeEventListener("pageshow", enforceLoggedOutVerificationRedirect);
+  }, [verificationToken]);
+
   const handleLogoClick = () => {
     sessionBoundary.auth.logout();
     router.push("/");
@@ -220,6 +239,30 @@ export function EmailVerificationFlow() {
       "",
       window.location.pathname + window.location.search,
     );
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const state =
+      window.history.state && typeof window.history.state === "object"
+        ? (window.history.state as Record<string, unknown>)
+        : {};
+
+    // Add one guard entry so the first browser-back stays interceptable here.
+    window.history.pushState(
+      { ...state, __n0EmailVerificationBackGuard: true },
+      "",
+      currentUrl,
+    );
+
+    const handlePopState = () => {
+      sessionBoundary.auth.logout();
+      window.location.replace("/");
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
   useEffect(() => {

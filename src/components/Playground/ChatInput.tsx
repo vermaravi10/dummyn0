@@ -37,6 +37,8 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
     isGenerating,
     isStreaming,
     progressMode,
+    progressSteps,
+    inlineProgressSteps,
     questions,
     questionAnswers,
     streamState,
@@ -57,6 +59,13 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
   );
   const isPromptTooLong = inputValue.length > MAX_PROMPT_LENGTH;
   const isBusy = isStreaming || isGenerating;
+  const buildStep =
+    inlineProgressSteps.find((step) => step.id === "build") ??
+    progressSteps.find((step) => step.id === "build");
+  const canCancelBuild =
+    isBusy &&
+    buildStep?.status !== "completed" &&
+    buildStep?.status !== "failed";
 
   // Use projectId from props or generate one
   // Line 27 - Move to useMemo or useState
@@ -234,9 +243,44 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
   };
 
   const handleStop = async () => {
-    await stopStreaming();
-    usePlaygroundStore.getState().setIsStreaming(false);
-    usePlaygroundStore.getState().setIsGenerating(false);
+    const cancelResult = await stopStreaming();
+    const timestamp = Date.now();
+    const store = usePlaygroundStore.getState();
+    const apiMessage = cancelResult.message?.trim();
+    const cancelPrompt = "Build Cancelled";
+    const cancelMessage = apiMessage
+      ? `${apiMessage}`
+      : cancelPrompt;
+    store.setIsStreaming(false);
+    store.setIsGenerating(false);
+    store.setStreamState("completed");
+    store.addMessage({
+      id: `msg_user_build_cancel_${timestamp}`,
+      role: "user",
+      content: cancelPrompt,
+      events: [
+        {
+          type: "text",
+          content: cancelPrompt,
+          timestamp,
+        },
+      ],
+      timestamp,
+    });
+    store.addMessage({
+      id: `msg_assistant_build_cancel_${timestamp}`,
+      role: "assistant",
+      content: cancelPrompt,
+      events: [
+        {
+          type: "text",
+          content: cancelMessage,
+          timestamp,
+        },
+      ],
+      timestamp,
+      isStreaming: false,
+    });
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -456,7 +500,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
             </button>
 
             {/* Submit/Stop Button */}
-            {isBusy ? (
+            {canCancelBuild ? (
               <Button
                 variant="icon-primary"
                 size="icon"
@@ -471,6 +515,7 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
                 size="icon"
                 onClick={handleSubmit}
                 disabled={
+                  isBusy ||
                   isPromptTooLong ||
                   (isAwaitingQuestion
                     ? hasChoiceQuestions

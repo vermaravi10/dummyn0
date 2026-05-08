@@ -728,6 +728,27 @@ export function DesktopPlaygroundHeader({
   }, [timelineBuildSelection]);
 
   const handleHeaderToolSelect = (toolId: HeaderToolId) => {
+    const targetView =
+      toolId === "code"
+        ? "code"
+        : toolId === "preview" || toolId === "visual"
+          ? "preview"
+          : null;
+
+    if (
+      targetView &&
+      desktopContentView === "code" &&
+      targetView !== "code" &&
+      hasDirtyVsBaseline()
+    ) {
+      window.dispatchEvent(
+        new CustomEvent("n0:code-editor-unsaved-view-request", {
+          detail: { view: targetView },
+        }),
+      );
+      return;
+    }
+
     setActiveHeaderTool(toolId);
     if (toolId === "preview") {
       setDesktopContentView("preview");
@@ -1009,6 +1030,7 @@ export function DesktopPlaygroundHeader({
           <>
             {visibleHeaderTools.length > 0 ? (
               <div
+                data-header-view-tools="true"
                 className="flex items-center h-9 ml-6 rounded-full p-1 gap-0.5 border border-[#D6E1EE] shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
                 style={{
                   background:
@@ -1346,6 +1368,7 @@ export function DesktopPlaygroundHeader({
             <>
               <button
                 type="button"
+                data-unsaved-ignore="true"
                 onClick={handleUndo}
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[var(--n0-text-primary)] shadow-[0_1px_2px_rgba(16,24,40,0.08)] transition-colors hover:bg-[var(--n0-bg-hover)]"
                 aria-label="Undo"
@@ -1355,6 +1378,7 @@ export function DesktopPlaygroundHeader({
               </button>
               <button
                 type="button"
+                data-unsaved-ignore="true"
                 onClick={handleRedo}
                 disabled={desktopContentView !== "code"}
                 className={cn(
@@ -1373,6 +1397,7 @@ export function DesktopPlaygroundHeader({
               </button>
               <button
                 type="button"
+                data-unsaved-ignore="true"
                 onClick={handleSaveFromHeader}
                 disabled={desktopContentView !== "code"}
                 className={cn(
