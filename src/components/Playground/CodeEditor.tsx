@@ -393,7 +393,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     activeTab === currentlyTyping && streamingState
       ? !streamingState.isComplete
       : false;
-  const isEditorReadOnly = isStreaming || !canEditFiles;
+  const isEditorReadOnly = isStreaming || isSavingBuild || !canEditFiles;
 
   // Get content - prioritize streaming content
   // If file is currently typing, always use streaming content (even if empty initially)
