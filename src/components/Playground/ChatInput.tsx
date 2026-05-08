@@ -234,9 +234,43 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
   };
 
   const handleStop = async () => {
-    await stopStreaming();
-    usePlaygroundStore.getState().setIsStreaming(false);
-    usePlaygroundStore.getState().setIsGenerating(false);
+    const cancelResult = await stopStreaming();
+    const timestamp = Date.now();
+    const store = usePlaygroundStore.getState();
+    const apiMessage = cancelResult.message?.trim();
+    const cancelMessage = apiMessage
+      ? `${apiMessage}`
+      : "Build Canceled";
+    store.setIsStreaming(false);
+    store.setIsGenerating(false);
+    store.setStreamState("completed");
+    store.addMessage({
+      id: `msg_user_build_cancel_${timestamp}`,
+      role: "user",
+      content: "build canceled",
+      events: [
+        {
+          type: "text",
+          content: "build canceled",
+          timestamp,
+        },
+      ],
+      timestamp,
+    });
+    store.addMessage({
+      id: `msg_assistant_build_cancel_${timestamp}`,
+      role: "assistant",
+      content: "Build Canceled",
+      events: [
+        {
+          type: "text",
+          content: cancelMessage,
+          timestamp,
+        },
+      ],
+      timestamp,
+      isStreaming: false,
+    });
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {

@@ -54,7 +54,7 @@ export function useSSE(projectId: string): {
     }>;
     prompt?: string;
   }) => Promise<void>;
-  stopStreaming: () => Promise<void>;
+  stopStreaming: () => Promise<{ message: string | null }>;
   isConnected: boolean;
 } {
   const {
@@ -1416,14 +1416,15 @@ export function useSSE(projectId: string): {
     ],
   );
 
-  const stopStreaming = useCallback(async () => {
+  const stopStreaming = useCallback(async (): Promise<{ message: string | null }> => {
+    let cancelMessage: string | null = null;
     try {
       const storeState = usePlaygroundStore.getState();
       const busy = storeState.isStreaming || storeState.isGenerating;
 
       if (!busy && !isStreaming && !isGenerating) {
         console.warn("[useSSE] Nothing to cancel");
-        return;
+        return { message: null };
       }
 
       console.log("[useSSE] Cancelling build...");
@@ -1447,7 +1448,7 @@ export function useSSE(projectId: string): {
 
       console.log("[useSSE] Cancel payload:", cancelPayload);
 
-      await fetch(sseEndpoint, {
+      const response = await fetch(sseEndpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1459,6 +1460,23 @@ export function useSSE(projectId: string): {
         },
         body: JSON.stringify(cancelPayload),
       });
+      try {
+        const payload = (await response.json()) as {
+          message?: string;
+          msg?: string;
+          payload?: { message?: string };
+          data?: { message?: string; msg?: string };
+        };
+        cancelMessage =
+          payload.payload?.message ??
+          payload.data?.message ??
+          payload.data?.msg ??
+          payload.msg ??
+          payload.message ??
+          null;
+      } catch {
+        cancelMessage = null;
+      }
 
       console.log("[useSSE] Cancel request sent");
     } catch (error) {
@@ -1469,6 +1487,7 @@ export function useSSE(projectId: string): {
       setIsGenerating(false);
       setStreamState("completed");
     }
+    return { message: cancelMessage };
   }, [
     chatId,
     conversationId,
