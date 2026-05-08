@@ -33,6 +33,15 @@ export interface CodeSaveBuildResponse {
   error?: string;
 }
 
+interface CodeSaveBuildApiResponse {
+  url?: string;
+  error?: string;
+  message?: string;
+  data?: {
+    url?: string;
+  };
+}
+
 export async function postCodeSaveBuild(
   body: CodeSaveBuildRequest,
 ): Promise<CodeSaveBuildResponse> {
@@ -77,20 +86,24 @@ export async function postCodeSaveBuild(
     throw new Error(errorMessage || `Build failed (${res.status})`);
   }
 
-  const data = (await res.json()) as CodeSaveBuildResponse;
-  if (!data?.url || typeof data.url !== "string") {
+  const data = (await res.json()) as CodeSaveBuildApiResponse;
+  const previewUrl = data.data?.url ?? data.url;
+  if (!previewUrl || typeof previewUrl !== "string") {
     throw new Error(
       typeof data.error === "string" && data.error.trim()
         ? data.error
         : "Invalid response: missing url",
     );
   }
-  if (!normalizePreviewTargetUrl(data.url)) {
+  if (!normalizePreviewTargetUrl(previewUrl)) {
     throw new Error(
       typeof data.error === "string" && data.error.trim()
         ? data.error
         : "Build response was not a valid preview URL",
     );
   }
-  return data;
+  return {
+    url: previewUrl,
+    error: data.error,
+  };
 }

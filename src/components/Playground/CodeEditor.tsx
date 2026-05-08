@@ -817,8 +817,7 @@ const handleTabSelect = useCallback(
       usePlaygroundStore.getState().setPreviewUrl(url);
       usePlaygroundStore.getState().setDesktopContentView("preview");
       usePlaygroundStore.getState().setMobileView("preview");
-      usePreviewStore.getState().setPreviewUrl(url);
-      usePreviewStore.getState().setRawPreviewUrl(url);
+      usePreviewStore.getState().setPreviewForProject(projectId, url, url);
       usePreviewStore.getState().setStatus("ready");
       usePreviewStore.getState().setError(null);
       useCodeStore.getState().establishEditorSaveBaseline();
