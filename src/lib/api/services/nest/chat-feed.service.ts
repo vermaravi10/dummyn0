@@ -7,9 +7,12 @@ import { ApiError } from "@/lib/api/client";
 import type { HttpClient } from "@/lib/api/client/http-client";
 import type {
   ChatFeedItem,
+  ChatFeedCodeFile,
   ChatFeedMessage,
   ChatFeedQuestion,
   ChatFeedQuestionOption,
+  ChatFeedResponse,
+  ChatFeedSnapshot,
   ChatFeedQuestionType,
   ChatFeedTimelineEvent,
   ChatFeedTimelineGroup,
@@ -380,13 +383,143 @@ const unwrapFeedList = (value: unknown): unknown[] => {
   });
 };
 
+const isSnapshotPayload = (value: unknown): value is Record<string, unknown> => {
+  if (!value || typeof value !== "object") return false;
+  const record = value as Record<string, unknown>;
+  return Array.isArray(record.chat);
+};
+
+const normalizeSnapshotCodeFile = (value: unknown): ChatFeedCodeFile | null => {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  const path = typeof row.path === "string" ? row.path : "";
+  const content = typeof row.content === "string" ? row.content : "";
+  if (!path) return null;
+  return {
+    path,
+    content,
+    language: typeof row.language === "string" ? row.language : undefined,
+  };
+};
+
+const normalizeSnapshot = (value: unknown): ChatFeedSnapshot => {
+  const unwrapped = unwrapData(value as { data?: unknown });
+  const record = (unwrapped ?? {}) as Record<string, unknown>;
+  const metadata =
+    record.metadata && typeof record.metadata === "object"
+      ? (record.metadata as Record<string, unknown>)
+      : {};
+  const deployment =
+    record.deployment && typeof record.deployment === "object"
+      ? (record.deployment as Record<string, unknown>)
+      : null;
+  const deployedUrl =
+    typeof deployment?.deployed_url === "string"
+      ? deployment.deployed_url
+      : typeof deployment?.url === "string"
+        ? deployment.url
+        : null;
+  const preview = Array.isArray(record.preview)
+    ? record.preview
+        .map((entry) => {
+          if (!entry || typeof entry !== "object") return null;
+          const url = (entry as Record<string, unknown>).url;
+          return typeof url === "string" && url ? { url } : null;
+        })
+        .filter((entry): entry is { url: string } => Boolean(entry))
+    : deployedUrl
+      ? [{ url: deployedUrl }]
+      : null;
+
+  return {
+    metadata: {
+      project_id:
+        typeof metadata.project_id === "string" ? metadata.project_id : undefined,
+      chat_id: typeof metadata.chat_id === "string" ? metadata.chat_id : undefined,
+      conversation_id:
+        typeof metadata.conversation_id === "string"
+          ? metadata.conversation_id
+          : undefined,
+      workspace_id:
+        typeof metadata.workspace_id === "string" ? metadata.workspace_id : undefined,
+      input_prompt:
+        typeof metadata.input_prompt === "string"
+          ? metadata.input_prompt
+          : typeof metadata.last_input_prompt === "string"
+            ? metadata.last_input_prompt
+            : undefined,
+      last_input_prompt:
+        typeof metadata.last_input_prompt === "string"
+          ? metadata.last_input_prompt
+          : undefined,
+      current_prompt_value:
+        typeof metadata.current_prompt_value === "string" ||
+        metadata.current_prompt_value === null
+          ? metadata.current_prompt_value
+          : undefined,
+      model_family:
+        typeof metadata.model_family === "string" ? metadata.model_family : undefined,
+      created_at:
+        typeof metadata.created_at === "string" ? metadata.created_at : undefined,
+      updated_at:
+        typeof metadata.updated_at === "string" ? metadata.updated_at : undefined,
+    },
+    chat: Array.isArray(record.chat)
+      ? (record.chat as Array<Record<string, unknown>>)
+      : [],
+    code: Array.isArray(record.code)
+      ? record.code
+          .map(normalizeSnapshotCodeFile)
+          .filter((file): file is ChatFeedCodeFile => Boolean(file))
+      : null,
+    preview,
+    deployment: deployment
+      ? {
+          deployed_url: deployedUrl ?? undefined,
+          status:
+            typeof deployment.status === "string" ? deployment.status : undefined,
+          error:
+            typeof deployment.error === "string" || deployment.error === null
+              ? deployment.error
+              : undefined,
+        }
+      : null,
+    questionAnswers:
+      record.questionAnswers && typeof record.questionAnswers === "object"
+        ? (record.questionAnswers as Record<string, unknown>)
+        : undefined,
+    submittedQuestionIds:
+      Array.isArray(record.submittedQuestionIds) ||
+      (record.submittedQuestionIds &&
+        typeof record.submittedQuestionIds === "object")
+        ? (record.submittedQuestionIds as string[] | Record<string, boolean>)
+        : undefined,
+    currentQuestionBatchId:
+      typeof record.currentQuestionBatchId === "string" ||
+      record.currentQuestionBatchId === null
+        ? record.currentQuestionBatchId
+        : undefined,
+    multiselect: record.multiselect ?? null,
+    streamState:
+      record.streamState === "streaming" ||
+      record.streamState === "awaiting_question" ||
+      record.streamState === "completed"
+        ? record.streamState
+        : "completed",
+  };
+};
+
 export const createNestChatFeedService = (http: HttpClient) => ({
-  async getChatFeed(chatId: string): Promise<ChatFeedItem[]> {
+  async getChatFeed(chatId: string): Promise<ChatFeedResponse> {
     const id = requireNonEmptyString(chatId, "chatId is required");
     const payload = await http.get<unknown>(NEST_ENDPOINTS.ai.chatFeed(id), {
       headers: requireAuthorizationHeaders(),
       query: { _t: Date.now() },
     });
+    const unwrapped = unwrapData(payload as { data?: unknown });
+    if (isSnapshotPayload(unwrapped)) {
+      return normalizeSnapshot(payload);
+    }
     return unwrapFeedList(payload)
       .map(normalizeFeedItem)
       .sort((a, b) => a.timestamp - b.timestamp);
