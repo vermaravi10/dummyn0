@@ -30,6 +30,7 @@ export function AuthForm({
   isMobile = false,
   showEmailSection = false,
 }: AuthFormProps) {
+  const SIGNUP_EMAIL_MAX_LENGTH = 50;
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -66,35 +67,63 @@ export function AuthForm({
     router.prefetch("/login");
   }, [router]);
 
-  const validateEmailField = () => {
-    if (!email.trim()) {
-      setEmailError(true);
-      setEmailErrorMessage("Please enter an email ID");
+  const validateEmailField = (
+    value: string = email,
+    showErrors: boolean = true,
+  ) => {
+    const trimmedEmail = value.trim();
+
+    if (!trimmedEmail) {
+      if (showErrors) {
+        setEmailError(true);
+        setEmailErrorMessage("Please enter an email ID");
+      }
       return false;
     }
-    if (!validateEmail(email)) {
-      setEmailError(true);
-      setEmailErrorMessage("Please enter a valid email ID");
+    if (isSignup && trimmedEmail.length > SIGNUP_EMAIL_MAX_LENGTH) {
+      if (showErrors) {
+        setEmailError(true);
+        setEmailErrorMessage("Email ID cannot exceed 50 characters");
+      }
       return false;
     }
-    setEmailError(false);
-    setEmailErrorMessage("");
+    if (!validateEmail(value)) {
+      if (showErrors) {
+        setEmailError(true);
+        setEmailErrorMessage("Please enter a valid email ID");
+      }
+      return false;
+    }
+    if (showErrors) {
+      setEmailError(false);
+      setEmailErrorMessage("");
+    }
     return true;
   };
 
-  const validatePasswordField = (isLoginFlow: boolean) => {
-    if (!password) {
-      setPasswordError(true);
-      setPasswordErrorMessage("Please enter a password");
+  const validatePasswordField = (
+    value: string = password,
+    isLoginFlow: boolean,
+    showErrors: boolean = true,
+  ) => {
+    if (!value) {
+      if (showErrors) {
+        setPasswordError(true);
+        setPasswordErrorMessage("Please enter a password");
+      }
       return false;
     }
-    if (!isLoginFlow && !passesPasswordExitGate(password)) {
-      setPasswordError(true);
+    if (!isLoginFlow && !passesPasswordExitGate(value)) {
+      if (showErrors) {
+        setPasswordError(true);
+        setPasswordErrorMessage("");
+      }
+      return false;
+    }
+    if (showErrors) {
+      setPasswordError(false);
       setPasswordErrorMessage("");
-      return false;
     }
-    setPasswordError(false);
-    setPasswordErrorMessage("");
     return true;
   };
 
@@ -124,8 +153,8 @@ export function AuthForm({
     setLockedAccountBanner("");
 
     if (!isSignup) {
-      const validEmail = validateEmailField();
-      const validPassword = validatePasswordField(true);
+      const validEmail = validateEmailField(email, false);
+      const validPassword = validatePasswordField(password, true, false);
       if (!validEmail || !validPassword) return;
 
       setIsSubmitting(true);
@@ -233,8 +262,8 @@ export function AuthForm({
       return;
     }
 
-    if (!validateEmailField()) return;
-    if (!validatePasswordField(false)) return;
+    if (!validateEmailField(email, false)) return;
+    if (!validatePasswordField(password, false, false)) return;
 
     setIsSubmitting(true);
     try {
@@ -290,15 +319,15 @@ export function AuthForm({
   };
 
   const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setEmail(e.target.value);
-    setEmailError(false);
-    setEmailErrorMessage("");
+    const value = e.target.value;
+    setEmail(value);
+    validateEmailField(value, true);
   };
 
   const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setPassword(e.target.value);
-    setPasswordError(false);
-    setPasswordErrorMessage("");
+    const value = e.target.value;
+    setPassword(value);
+    validatePasswordField(value, !isSignup, true);
   };
 
   const googleLabel = isMobile
@@ -451,6 +480,7 @@ export function AuthForm({
                   type="email"
                   value={email}
                   onChange={handleEmailChange}
+                  maxLength={isSignup ? SIGNUP_EMAIL_MAX_LENGTH : undefined}
                   placeholder="johndave@email.com"
                   className={`h-11 rounded-[12px] border bg-white px-3.5 text-[15px] shadow-none sm:h-[50px] sm:rounded-[16px] sm:px-4 sm:text-[16px] [@media(max-height:820px)]:h-10 ${
                     emailError

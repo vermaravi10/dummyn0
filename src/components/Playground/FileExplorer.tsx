@@ -109,7 +109,7 @@ interface TreeNodeProps {
 }
 
 function TreeNode({ node, level, searchQuery }: TreeNodeProps) {
-  const { expandedFolders, activeTab, toggleFolder, openFile } = useCodeStore();
+  const { expandedFolders, activeTab, toggleFolder } = useCodeStore();
 
   const isExpanded = expandedFolders?.has(node.path);
   const isActive = activeTab === node?.path;
@@ -121,7 +121,11 @@ function TreeNode({ node, level, searchQuery }: TreeNodeProps) {
     if (isFolder) {
       toggleFolder(node?.path || "");
     } else {
-      openFile(node?.path);
+      window.dispatchEvent(
+        new CustomEvent("n0:code-editor-unsaved-file-request", {
+          detail: { path: node.path },
+        }),
+      );
       // On mobile, clicking a file should switch to editor tab
       // This will be handled by the parent component
     }
