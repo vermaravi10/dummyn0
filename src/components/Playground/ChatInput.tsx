@@ -243,17 +243,9 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
   };
 
   const handleStop = async () => {
-    const cancelResult = await stopStreaming();
     const timestamp = Date.now();
     const store = usePlaygroundStore.getState();
-    const apiMessage = cancelResult.message?.trim();
     const cancelPrompt = "Build Cancelled";
-    const cancelMessage = apiMessage
-      ? `${apiMessage}`
-      : cancelPrompt;
-    store.setIsStreaming(false);
-    store.setIsGenerating(false);
-    store.setStreamState("completed");
     store.addMessage({
       id: `msg_user_build_cancel_${timestamp}`,
       role: "user",
@@ -267,6 +259,15 @@ export function ChatInput({ isMobile = false, projectId }: ChatInputProps) {
       ],
       timestamp,
     });
+
+    const cancelResult = await stopStreaming();
+    const apiMessage = cancelResult.message?.trim();
+    const cancelMessage = apiMessage
+      ? `${apiMessage}`
+      : cancelPrompt;
+    store.setIsStreaming(false);
+    store.setIsGenerating(false);
+    store.setStreamState("completed");
     store.addMessage({
       id: `msg_assistant_build_cancel_${timestamp}`,
       role: "assistant",
