@@ -760,20 +760,38 @@ const requestUnsavedAction = useCallback(
       );
   }, [requestUnsavedAction]);
 
+  useEffect(() => {
+    const handleUnsavedFileRequest = (event: Event) => {
+      const path = (event as CustomEvent<{ path?: string }>).detail?.path;
+      if (!path || path === activeTab) return;
+      requestUnsavedAction({ type: "tab-select", path });
+    };
+
+    window.addEventListener(
+      "n0:code-editor-unsaved-file-request",
+      handleUnsavedFileRequest,
+    );
+    return () =>
+      window.removeEventListener(
+        "n0:code-editor-unsaved-file-request",
+        handleUnsavedFileRequest,
+      );
+  }, [activeTab, requestUnsavedAction]);
+
   // Handle tab close
 const handleTabClose = useCallback(
   (path: string) => {
-    closeTab(path);
+    requestUnsavedAction({ type: "tab-close", path });
   },
-  [closeTab],
+  [requestUnsavedAction],
 );
 
 const handleTabSelect = useCallback(
   (path: string) => {
     if (path === activeTab) return;
-    useCodeStore.getState().openFile(path);
+    requestUnsavedAction({ type: "tab-select", path });
   },
-  [activeTab],
+  [activeTab, requestUnsavedAction],
 );
 
   const handleSaveBuild = useCallback(async (): Promise<boolean> => {
@@ -1203,6 +1221,7 @@ const handleTabSelect = useCallback(
                 }}
                 options={{
                   readOnly: isEditorReadOnly,
+                  readOnlyMessage: { value: "" },
                   minimap: { enabled: false },
                   fontSize: 14,
                   lineNumbers: "on",
