@@ -2,8 +2,13 @@
 
 import { ChatMessage as ChatMessageType } from "@/components/Playground/types";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import type { ChatFeedMessage, ChatFeedQuestion } from "@/lib/api/chat-feed";
+import {
+  isChatFeedSnapshot,
+  type ChatFeedMessage,
+  type ChatFeedQuestion,
+} from "@/lib/api/chat-feed";
 import { api } from "@/lib/api";
+import { replaySnapshot } from "@/lib/replay-service";
 import { cn } from "@/lib/utils";
 import { useCodeStore } from "@/stores/code-store";
 import {
@@ -243,6 +248,14 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
           "[ChatPanel] Failed to hydrate chat feed",
           feedResult.error,
         );
+        return;
+      }
+
+      if (isChatFeedSnapshot(feedResult.data)) {
+        await replaySnapshot(
+          feedResult.data as Parameters<typeof replaySnapshot>[0],
+        );
+        setIsHydratingFeed(false);
         return;
       }
 
