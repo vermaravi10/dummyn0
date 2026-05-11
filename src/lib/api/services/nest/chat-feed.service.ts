@@ -301,6 +301,8 @@ const normalizeTimelineEvent = (
   const lineCount =
     normalizeOptionalNumber(row.lineCount) ??
     normalizeOptionalNumber(row.line_count) ??
+    normalizeOptionalNumber(row.total_line) ??
+    normalizeOptionalNumber(row.totalLine) ??
     countLines(content);
 
   return {
