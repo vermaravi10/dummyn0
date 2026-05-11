@@ -161,9 +161,9 @@ export async function replaySnapshot(
     currentProgressBaseline: null,
   });
 
-  codeStore.clearFilesystem();
-  // Don't reset preview completely - we'll handle it based on whether dev server is running
-  // Only reset if we need to rebuild
+  // Don't reset code/preview until the feed snapshot actually includes code.
+  // Feed responses without code should hydrate chat only and leave the current
+  // editor state untouched.
 
   // Use a single baseline for the entire replayed snapshot (all from one prompt)
   const replayBaseline = Date.now();
@@ -218,7 +218,9 @@ export async function replaySnapshot(
 
         case "progress":
         case "plan":
-          // Handle both inline and modal progress - preserve the mode
+          // Feed chat items should render in the chat section; keep modal
+          // progress only for live generation, not restored feed snapshots.
+          const restoredMode = "inline";
           console.log(
             "[replay-service] Restoring progress:",
             item?.mode,
@@ -228,25 +230,14 @@ export async function replaySnapshot(
           progressInstancesFromSnapshot.push({
             id: item.id || `progress_${item.timestamp}`,
             baselineTimestamp: item.baselineTimestamp ?? item.timestamp,
-            mode: item.mode ?? "inline",
+            mode: restoredMode,
             steps: (item.steps || []).map((step) => ({ ...step })),
             initTimestamp: item.timestamp,
           });
-          if ((item?.mode ?? "inline") === "inline") {
-            inlineProgressSteps = item?.steps || [];
-            progressMode = "inline";
-            // Only set timestamp if not already set (first progress item
-
-            if (!progressInitTimestamp) {
-              progressInitTimestamp = item?.timestamp;
-            }
-          } else if (item?.mode === "modal") {
-            progressSteps = item?.steps || [];
-            progressMode = "modal";
-            // Only set timestamp if not already set (first progress item)
-            if (!progressInitTimestamp) {
-              progressInitTimestamp = item?.timestamp;
-            }
+          inlineProgressSteps = item?.steps || [];
+          progressMode = restoredMode;
+          if (!progressInitTimestamp) {
+            progressInitTimestamp = item?.timestamp;
           }
           break;
 
@@ -408,22 +399,6 @@ export async function replaySnapshot(
           usePlaygroundStore.setState({ progressInstances: updatedInstances });
         }
       }
-    } else if (
-      progressInstancesFromSnapshot.length === 0 &&
-      progressMode === "modal" &&
-      progressSteps?.length > 0
-    ) {
-      playgroundStore?.setProgress("modal", progressSteps, replayBaseline);
-      // Set the initTimestamp for the instance
-      if (progressInitTimestamp) {
-        const instances = playgroundStore?.progressInstances || [];
-        const updatedInstances = instances.map((inst) =>
-          inst.baselineTimestamp === replayBaseline
-            ? { ...inst, initTimestamp: progressInitTimestamp }
-            : inst,
-        );
-        usePlaygroundStore.setState({ progressInstances: updatedInstances });
-      }
     }
 
     // Restore edit timeline - create instance with baseline
@@ -487,18 +462,18 @@ export async function replaySnapshot(
 
     // Then create all files
     for (const file of snapshot?.code) {
-      // Extract language from file extension if needed
+      // Prefer backend language from feed, fallback to extension detection.
       const ext = file?.path?.split(".")?.pop()?.toLowerCase();
-      let language: string | undefined;
-      if (ext === "ts" || ext === "tsx") {
+      let language = file.language;
+      if (!language && (ext === "ts" || ext === "tsx")) {
         language = "typescript";
-      } else if (ext === "js" || ext === "jsx") {
+      } else if (!language && (ext === "js" || ext === "jsx")) {
         language = "javascript";
-      } else if (ext === "json") {
+      } else if (!language && ext === "json") {
         language = "json";
-      } else if (ext === "html") {
+      } else if (!language && ext === "html") {
         language = "html";
-      } else if (ext === "css") {
+      } else if (!language && ext === "css") {
         language = "css";
       }
 
