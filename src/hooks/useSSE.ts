@@ -158,6 +158,7 @@ export function useSSE(projectId: string): {
   const cancelStopWaitersRef = useRef<Array<(message: string | null) => void>>(
     [],
   );
+  const streamRunIdRef = useRef(0);
 
   const resolveCancelStopMessage = useCallback((message: string | null) => {
     if (!isCancellingRef.current || cancelFinalizedRef.current) return;
@@ -169,6 +170,9 @@ export function useSSE(projectId: string): {
   }, []);
 
   const clearCancelledBuildUi = useCallback(() => {
+    collectedEventsRef.current = [];
+    currentPromptBaselineRef.current = null;
+    currentPromptValueRef.current = null;
     useCodeStore.getState().clearStreamingState();
     const previewStore = usePreviewStore.getState();
     if (previewStore.status !== "ready") {
@@ -195,6 +199,27 @@ export function useSSE(projectId: string): {
       streamState: "completed",
       multiselect: null,
       currentQuestionBatchId: null,
+      currentPromptValue: null,
+    });
+  }, []);
+
+  const clearErroredStreamState = useCallback(() => {
+    collectedEventsRef.current = [];
+    currentPromptBaselineRef.current = null;
+    currentPromptValueRef.current = null;
+    useCodeStore.getState().clearStreamingState();
+    cancelStopWaitersRef.current.forEach((resolve) => resolve(null));
+    cancelStopWaitersRef.current = [];
+    isCancellingRef.current = false;
+    cancelFinalizedRef.current = false;
+    cancelStreamMessageRef.current = null;
+    usePlaygroundStore.setState({
+      isStreaming: false,
+      isGenerating: false,
+      isPreviewLoading: false,
+      isThinking: false,
+      thinkingDuration: null,
+      streamState: "completed",
       currentPromptValue: null,
     });
   }, []);
@@ -1237,6 +1262,8 @@ export function useSSE(projectId: string): {
       try {
         console.log("[useSSE] ≡ƒÜÇ Starting new stream for prompt:", prompt);
 
+        const runId = ++streamRunIdRef.current;
+
         // Reset collected events for new stream
         collectedEventsRef.current = [];
         // Clear streaming state to ensure files from history don't interfere with new stream typing animation
@@ -1346,9 +1373,13 @@ export function useSSE(projectId: string): {
           {
             onEvent: handleEvent,
             onError: (error) => {
+              if (streamRunIdRef.current !== runId) return;
               console.error("SSE error:", error);
-              setIsStreaming(false);
-              setIsGenerating(false);
+              if (isCancellingRef.current) {
+                resolveCancelStopMessage(null);
+                return;
+              }
+              clearErroredStreamState();
               reportErrorToChatAndPreview({
                 scope: "runtime",
                 message: "Connection error",
@@ -1356,13 +1387,18 @@ export function useSSE(projectId: string): {
               });
             },
             onComplete: () => {
+              if (streamRunIdRef.current !== runId) return;
               setIsStreaming(false);
               setIsGenerating(false);
             },
             onOpen: () => {
+              if (streamRunIdRef.current !== runId) return;
               console.log("SSE connection opened");
+              setIsGenerating(true);
+              setIsStreaming(true);
             },
             onClose: () => {
+              if (streamRunIdRef.current !== runId) return;
               console.log("SSE connection closed");
               setIsStreaming(false);
               setIsGenerating(false);
@@ -1374,10 +1410,13 @@ export function useSSE(projectId: string): {
           requestPayload as unknown as Record<string, unknown>,
           requestHeaders,
         );
+        if (streamRunIdRef.current === runId) {
+          setIsGenerating(true);
+          setIsStreaming(true);
+        }
       } catch (error) {
         console.error("Failed to start stream:", error);
-        setIsStreaming(false);
-        setIsGenerating(false);
+        clearErroredStreamState();
         reportErrorToChatAndPreview({
           scope: "runtime",
           message: "Failed to start stream",
@@ -1405,6 +1444,8 @@ export function useSSE(projectId: string): {
       reportErrorToChatAndPreview,
       clearCurrentPrompt,
       setCurrentPromptValue,
+      clearErroredStreamState,
+      resolveCancelStopMessage,
     ],
   );
 
@@ -1424,6 +1465,8 @@ export function useSSE(projectId: string): {
         console.log("[useSSE] 🚀 Starting follow-up stream", {
           responses: input.responses.length,
         });
+
+        const runId = ++streamRunIdRef.current;
 
         // Reset flags for new stream
         collectedEventsRef.current = [];
@@ -1526,9 +1569,13 @@ export function useSSE(projectId: string): {
           {
             onEvent: handleEvent,
             onError: (error) => {
+              if (streamRunIdRef.current !== runId) return;
               console.error("SSE error:", error);
-              setIsStreaming(false);
-              setIsGenerating(false);
+              if (isCancellingRef.current) {
+                resolveCancelStopMessage(null);
+                return;
+              }
+              clearErroredStreamState();
               reportErrorToChatAndPreview({
                 scope: "runtime",
                 message: "Connection error",
@@ -1536,13 +1583,18 @@ export function useSSE(projectId: string): {
               });
             },
             onComplete: () => {
+              if (streamRunIdRef.current !== runId) return;
               setIsStreaming(false);
               setIsGenerating(false);
             },
             onOpen: () => {
+              if (streamRunIdRef.current !== runId) return;
               console.log("SSE follow-up connection opened");
+              setIsGenerating(true);
+              setIsStreaming(true);
             },
             onClose: () => {
+              if (streamRunIdRef.current !== runId) return;
               console.log("SSE follow-up connection closed");
               setIsStreaming(false);
               setIsGenerating(false);
@@ -1554,10 +1606,13 @@ export function useSSE(projectId: string): {
           bodyOverride as unknown as Record<string, unknown>,
           requestHeaders,
         );
+        if (streamRunIdRef.current === runId) {
+          setIsGenerating(true);
+          setIsStreaming(true);
+        }
       } catch (error) {
         console.error("Failed to start follow-up stream:", error);
-        setIsStreaming(false);
-        setIsGenerating(false);
+        clearErroredStreamState();
         reportErrorToChatAndPreview({
           scope: "runtime",
           message: "Failed to start follow-up stream",
@@ -1581,6 +1636,7 @@ export function useSSE(projectId: string): {
       createNewProgressInstance,
       setProjectId,
       resolveCancelStopMessage,
+      clearErroredStreamState,
     ],
   );
 
@@ -1597,6 +1653,7 @@ export function useSSE(projectId: string): {
       }
 
       console.log("[useSSE] Cancelling build...");
+      streamRunIdRef.current += 1;
       isCancellingRef.current = true;
       cancelFinalizedRef.current = false;
       cancelStreamMessageRef.current = null;

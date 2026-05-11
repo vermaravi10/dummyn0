@@ -246,7 +246,7 @@ export class SSEService {
         throw new Error("Response body is null");
       }
 
-      this.callbacks.onOpen?.();
+      callbacks.onOpen?.();
 
       // Read the stream
       const reader = response.body.getReader();
@@ -257,7 +257,7 @@ export class SSEService {
         const { done, value } = await reader.read();
 
         if (done) {
-          this.callbacks.onComplete?.();
+          callbacks.onComplete?.();
           break;
         }
 
@@ -296,7 +296,7 @@ export class SSEService {
               const event = this.parseEvent(envelope);
               if (event) {
                 console.log("SSE Event parsed:", event.event_type, event);
-                this.callbacks.onEvent?.(event);
+                callbacks.onEvent?.(event);
               } else {
                 console.warn("Failed to parse event from envelope:", envelope);
               }
@@ -317,7 +317,7 @@ export class SSEService {
       console.log(error);
       if (error instanceof Error && error.name === "AbortError") {
         // User cancelled - this is expected
-        this.callbacks.onClose?.();
+        callbacks.onClose?.();
       } else {
         this.isConnected = false;
         const errorMessage =
@@ -328,13 +328,13 @@ export class SSEService {
           errorMessage.includes("Failed to fetch") ||
           errorMessage.includes("NetworkError")
         ) {
-          this.callbacks.onError?.(
+          callbacks.onError?.(
             new Error(
               `Network error: Cannot connect to ${url}. Check CORS configuration and ensure backend is running.`,
             ),
           );
         } else {
-          this.callbacks.onError?.(
+          callbacks.onError?.(
             error instanceof Error ? error : new Error(errorMessage),
           );
         }

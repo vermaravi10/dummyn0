@@ -158,13 +158,13 @@ export default function ProjectPage({ params }: ProjectPageProps) {
         prevProjectIdRef.current !== null &&
         prevProjectIdRef.current !== currentProjectId
       ) {
-        console.log(
-          "[ProjectPage] Project changed, clearing previous project stores",
-          {
-            previous: prevProjectIdRef.current,
-            current: currentProjectId,
-          },
-        );
+        // console.log(
+        //   "[ProjectPage] Project changed, clearing previous project stores",
+        //   {
+        //     previous: prevProjectIdRef.current,
+        //     current: currentProjectId,
+        //   },
+        // );
         clearPlaygroundStores(prevProjectIdRef.current);
       }
 
