@@ -346,9 +346,9 @@ export function AuthForm({
     : true;
   const ssoIconWrapClassName =
     "flex h-[18px] w-[18px] shrink-0 items-center justify-center";
-  const googleIconClassName = "h-[20px] w-[20px]";
-  const appleIconClassName = "h-[16px] w-[16px]";
-  const githubIconClassName = "h-[16px] w-[16px]";
+  const googleIconClassName = "h-[16px] w-[16px]";
+  const appleIconClassName = "h-[22px] w-[22px]";
+  const githubIconClassName = "h-[22px] w-[22px]";
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[420px] px-0">
@@ -380,8 +380,8 @@ export function AuthForm({
                 <Image
                   src={assetPath("/assets/Google.png")}
                   alt="Google"
-                  width={20}
-                  height={20}
+                  width={16}
+                  height={16}
                   className={googleIconClassName}
                 />
               </span>
@@ -404,8 +404,8 @@ export function AuthForm({
               <Image
                 src={assetPath("/assets/Apple.svg")}
                 alt="Apple"
-                width={17}
-                height={17}
+                width={22}
+                height={22}
                 className={appleIconClassName}
               />
             </span>
@@ -428,8 +428,8 @@ export function AuthForm({
               <Image
                 src={assetPath("/assets/Github.svg")}
                 alt="Github"
-                width={16}
-                height={16}
+                width={22}
+                height={22}
                 className={githubIconClassName}
               />
             </span>
