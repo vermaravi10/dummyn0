@@ -105,8 +105,8 @@ export function AuthModal({
   const githubLabel = isSignup ? "Sign Up with Github" : "Log In with Github";
   const ssoIconWrapClassName =
     "flex h-[18px] w-[18px] shrink-0 items-center justify-center";
-  const googleIconClassName = "h-[15px] w-[15px]";
-  const appleIconClassName = "h-[17px] w-[17px]";
+  const googleIconClassName = "h-[14px] w-[14px]";
+  const appleIconClassName = "h-[16px] w-[16px]";
   const githubIconClassName = "h-[16px] w-[16px]";
 
   const authContent = (
@@ -143,7 +143,7 @@ export function AuthModal({
                 />
               </span>
             )}
-            <span className="whitespace-nowrap text-[14px] font-medium leading-none tracking-tight sm:text-[15px]">
+            <span className="whitespace-nowrap text-[13px] font-medium leading-none tracking-tight sm:text-[14px]">
               {googleLabel}
             </span>
           </Button>
@@ -161,7 +161,7 @@ export function AuthModal({
                 className={appleIconClassName}
               />
             </span>
-            <span className="whitespace-nowrap text-[14px] font-medium leading-none tracking-tight sm:text-[15px]">
+            <span className="whitespace-nowrap text-[13px] font-medium leading-none tracking-tight sm:text-[14px]">
               {appleLabel}
             </span>
           </Button>
@@ -186,7 +186,7 @@ export function AuthModal({
               />
             </span>
           )}
-          <span className="text-[14px] font-medium leading-none sm:text-[15px]">
+          <span className="text-[13px] font-medium leading-none sm:text-[14px]">
             {githubLabel}
           </span>
         </Button>
@@ -204,8 +204,8 @@ export function AuthModal({
           variant="secondary"
           className="home-pill auth-modal-sso-btn h-12 w-full min-w-0 shrink-0"
         >
-          <Mail className="h-4 w-4 shrink-0" />
-          <span className="text-[14px] font-medium leading-none sm:text-[15px]">
+          <Mail className="h-[15px] w-[15px] shrink-0" />
+          <span className="text-[13px] font-medium leading-none sm:text-[14px]">
             Continue with Email
           </span>
         </Button>
