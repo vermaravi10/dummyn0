@@ -1,27 +1,116 @@
-name: n0-ui (dev) - Manual Deploy 
+name: n0-ui (dev) - Manual Deploy
 
 on:
   workflow_dispatch:
 
+env:
+  AWS_REGION: ap-south-1
+  EKS_CLUSTER: N0-Dev-eks
+  NAMESPACE: dev
+  SERVICE_DIR: .
+  MANIFEST_FILE: k8s/deployment-alpha.yaml
+  ACCOUNT_ID: '378855385062'
+  ECR_REPO: n0/ui
+  AWS_ROLE_ARN: arn:aws:iam::378855385062:role/GitHubActionsEKSRole
+
 jobs:
-  deploy:
+  setup:
+    name: Setup & AWS Login
     # HARD ENFORCEMENT: Only allow runs when the selected ref is the develop branch
     if: ${{ github.ref == 'refs/heads/develop' }}
-    runs-on: [self-hosted, linux]
+    runs-on: [self-hosted, Linux, ARM64]
     permissions:
       id-token: write
       contents: read
 
-    env:
-      AWS_REGION: ap-south-1
-      EKS_CLUSTER: N0-Dev-eks
-      NAMESPACE: dev
+    outputs:
+      image_tag: ${{ steps.vars.outputs.image_tag }}
+      image_uri: ${{ steps.vars.outputs.image_uri }}
 
-      SERVICE_DIR: .
-      MANIFEST_FILE: k8s/deployment-alpha.yaml
-      ACCOUNT_ID: '378855385062'
-      ECR_REPO: n0/ui
-      AWS_ROLE_ARN: arn:aws:iam::378855385062:role/GitHubActionsEKSRole
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Amazon ECR
+        shell: bash
+        run: |
+          aws ecr get-login-password --region $AWS_REGION | \
+            docker login --username AWS --password-stdin \
+              $ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
+
+      - name: Set image URI output
+        id: vars
+        shell: bash
+        run: |
+          IMAGE_TAG=${NAMESPACE}-${GITHUB_SHA}
+          IMAGE_URI=$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$IMAGE_TAG
+          echo "image_tag=$IMAGE_TAG" >> $GITHUB_OUTPUT
+          echo "image_uri=$IMAGE_URI" >> $GITHUB_OUTPUT
+          echo "Runner architecture: $(uname -m)"
+          echo ">> image_tag=$IMAGE_TAG"
+          docker version
+
+  build:
+    name: Build & Push Image
+    needs: setup
+    runs-on: [self-hosted, Linux, ARM64]
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Amazon ECR
+        shell: bash
+        run: |
+          aws ecr get-login-password --region $AWS_REGION | \
+            docker login --username AWS --password-stdin \
+              $ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
+
+      - name: Build and push Docker image
+        shell: bash
+        run: |
+          IMAGE_URI=${{ needs.setup.outputs.image_uri }}
+          docker build -f Dockerfile \
+            --build-arg NEXT_PUBLIC_API_BASE_URL=https://uiapi-alpha.n0.dev \
+            --build-arg NEXT_PUBLIC_AUTH_API_BASE_URL=https://uiapi-alpha.n0.dev/auth \
+            --build-arg NEXT_PUBLIC_PROJECTS_API_BASE_URL=https://uiapi-alpha.n0.dev/projects \
+            --build-arg NEXT_PUBLIC_WORKSPACE_API_BASE_URL=https://uiapi-alpha.n0.dev/access \
+            --build-arg NEXT_PUBLIC_SITE_URL=https://ui-alpha.n0.dev/ \
+            --build-arg NEXT_PUBLIC_SSE_ENDPOINT=https://uiapi-alpha.n0.dev/ai/generate \
+            --build-arg NEXT_PUBLIC_CONSOLE_ENABLED=true \
+            --build-arg NEXT_PUBLIC_CONSOLE_LEVEL=log \
+            -t "$IMAGE_URI" "$SERVICE_DIR"
+          docker push "$IMAGE_URI"
+          echo "Pushed image: $IMAGE_URI"
+
+  deploy:
+    name: Deploy to EKS
+    needs: [setup, build]
+    runs-on: [self-hosted, Linux, ARM64]
+    permissions:
+      id-token: write
+      contents: read
 
     steps:
       - name: Checkout
@@ -53,39 +142,6 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           kubectl version --client
 
-      - name: Set image tag and validate docker
-        shell: bash
-        run: |
-          echo "IMAGE_TAG=${GITHUB_SHA}" >> $GITHUB_ENV
-          echo "Runner architecture: $(uname -m)"
-          docker version
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login to Amazon ECR
-        shell: bash
-        run: |
-          aws ecr get-login-password --region $AWS_REGION | \
-            docker login --username AWS --password-stdin \
-              $ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
-
-      - name: Build and push Docker image (native arm64)
-        shell: bash
-        run: | 
-          IMAGE_URI=$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$GITHUB_SHA
-          docker buildx build -f Dockerfile \
-            --build-arg NEXT_PUBLIC_API_BASE_URL=https://uiapi-alpha.n0.dev \
-            --build-arg NEXT_PUBLIC_AUTH_API_BASE_URL=https://uiapi-alpha.n0.dev/auth \
-            --build-arg NEXT_PUBLIC_PROJECTS_API_BASE_URL=https://uiapi-alpha.n0.dev/projects \
-            --build-arg NEXT_PUBLIC_WORKSPACE_API_BASE_URL=https://uiapi-alpha.n0.dev/access \
-            --build-arg NEXT_PUBLIC_SITE_URL=https://ui-alpha.n0.dev/ \
-            --build-arg NEXT_PUBLIC_SSE_ENDPOINT=https://uiapi-alpha.n0.dev/ai/generate \
-            --build-arg NEXT_PUBLIC_CONSOLE_ENABLED=true \
-            --build-arg NEXT_PUBLIC_CONSOLE_LEVEL=log \
-            -t "$IMAGE_URI" --push "$SERVICE_DIR"  --provenance=false --sbom=false 
-          echo "Pushed image: $IMAGE_URI"
-
       - name: Configure kubectl for EKS
         shell: bash
         run: |
@@ -96,9 +152,10 @@ jobs:
       - name: Patch manifest with commit SHA
         shell: bash
         run: |
-          sed -i "s/IMAGE_TAG_PLACEHOLDER/${GITHUB_SHA}/g" "$MANIFEST_FILE"
-          echo "Patched manifest with image tag: ${GITHUB_SHA}"
+          IMAGE_TAG=${{ needs.setup.outputs.image_tag }}
+          sed -i "s/IMAGE_TAG_PLACEHOLDER/${IMAGE_TAG}/g" "$MANIFEST_FILE"
           grep -n "image:" "$MANIFEST_FILE" || true
+          echo "Patched manifest with image tag: ${IMAGE_TAG}"
 
       - name: Apply manifest
         shell: bash
@@ -112,3 +169,9 @@ jobs:
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           kubectl -n $NAMESPACE rollout status deployment/n0-ui --timeout=120s
+
+      - name: Pod status
+        shell: bash
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          kubectl -n $NAMESPACE get pods
