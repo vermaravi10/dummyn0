@@ -105,7 +105,7 @@ export function AuthModal({
   const githubLabel = isSignup ? "Sign Up with Github" : "Log In with Github";
   const ssoIconWrapClassName =
     "flex h-[18px] w-[18px] shrink-0 items-center justify-center";
-  const googleIconClassName = "h-[16px] w-[16px]";
+  const googleIconClassName = "h-[15px] w-[15px]";
   const appleIconClassName = "h-[22px] w-[22px]";
   const githubIconClassName = "h-[22px] w-[22px]";
 
@@ -137,8 +137,8 @@ export function AuthModal({
                 <Image
                   src={assetPath("/assets/Google.png")}
                   alt="Google"
-                  width={16}
-                  height={16}
+                  width={15}
+                  height={15}
                   className={googleIconClassName}
                 />
               </span>
