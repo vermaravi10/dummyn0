@@ -345,10 +345,10 @@ export function AuthForm({
     ? passesPasswordExitGate(password)
     : true;
   const ssoIconWrapClassName =
-    "flex h-[20px] w-[20px] shrink-0 items-center justify-center";
-  const googleIconClassName = "h-[17px] w-[17px]";
-  const appleIconClassName = "h-[19px] w-[19px]";
-  const githubIconClassName = "h-[18px] w-[18px]";
+    "flex h-[18px] w-[18px] shrink-0 items-center justify-center";
+  const googleIconClassName = "h-[15px] w-[15px]";
+  const appleIconClassName = "h-[17px] w-[17px]";
+  const githubIconClassName = "h-[16px] w-[16px]";
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[420px] px-0">
