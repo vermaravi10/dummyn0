@@ -4,4 +4,10 @@ import { nestApi } from "./providers/http-provider";
 const api: ApiLayer = nestApi;
 
 export { api };
-export type { ApiLayer, AuthApi, ProjectApi, ProjectHistoryApi } from "./contracts";
+export type {
+  ApiLayer,
+  AuthApi,
+  ChatFeedApi,
+  ProjectApi,
+  ProjectHistoryApi,
+} from "./contracts";

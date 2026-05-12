@@ -47,3 +47,7 @@ Thumbs.db
 *.wmv
 *.env
 .env*
+# Next.js / TypeScript generated files
+.next/
+next-env.d.ts
+*.tsbuildinfo

@@ -56,6 +56,7 @@ interface CodeState {
   editorSaveBaseline: Map<string, string> | null;
   establishEditorSaveBaseline: () => void;
   clearEditorSaveBaseline: () => void;
+  restoreEditorSaveBaseline: () => boolean;
   hasDirtyVsBaseline: () => boolean;
   getDirtyFilesForSave: () => Array<{ path: string; content: string }>;
 }
@@ -250,6 +251,67 @@ function collectAllFileContents(root: FileNode | null): Map<string, string> {
   return snapshot;
 }
 
+function buildFilesystemFromContents(contents: Map<string, string>): FileNode {
+  const root: FileNode = {
+    path: "",
+    kind: "folder",
+    children: new Map(),
+  };
+
+  for (const [path, content] of contents.entries()) {
+    const segments = splitPath(path);
+    if (segments.length === 0) continue;
+
+    let current = root;
+    segments.forEach((segment, index) => {
+      if (!current.children) {
+        current.children = new Map();
+      }
+
+      const isFile = index === segments.length - 1;
+      const nodePath = segments.slice(0, index + 1).join("/");
+      const existing = current.children.get(segment);
+
+      if (isFile) {
+        current.children.set(segment, {
+          path: nodePath,
+          kind: "file",
+          content,
+        });
+        return;
+      }
+
+      if (!existing || existing.kind !== "folder") {
+        const nextFolder: FileNode = {
+          path: nodePath,
+          kind: "folder",
+          children: new Map(),
+        };
+        current.children.set(segment, nextFolder);
+        current = nextFolder;
+        return;
+      }
+
+      current = existing;
+    });
+  }
+
+  return root;
+}
+
+function mapToJSON(map: Map<string, string> | null): Record<string, string> | null {
+  if (!map) return null;
+  return Object.fromEntries(map.entries());
+}
+
+function mapFromJSON(value: unknown): Map<string, string> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const entries = Object.entries(value as Record<string, unknown>).filter(
+    (entry): entry is [string, string] => typeof entry[1] === "string",
+  );
+  return new Map(entries);
+}
+
 export const useCodeStore = create<CodeState>()(
   devtools(
     persist(
@@ -270,6 +332,31 @@ export const useCodeStore = create<CodeState>()(
         },
 
         clearEditorSaveBaseline: () => set({ editorSaveBaseline: null }),
+
+        restoreEditorSaveBaseline: () => {
+          const baseline = get().editorSaveBaseline;
+          if (!baseline) return false;
+
+          set((state) => {
+            const openTabs = state.openTabs.filter((path) =>
+              baseline.has(path),
+            );
+            const activeTab = state.activeTab && baseline.has(state.activeTab)
+              ? state.activeTab
+              : openTabs[0] ?? null;
+
+            return {
+              filesystem: buildFilesystemFromContents(baseline),
+              openTabs,
+              activeTab,
+              streamingFiles: new Map(),
+              typingQueue: [],
+              currentlyTyping: null,
+            };
+          });
+
+          return true;
+        },
 
         hasDirtyVsBaseline: () => {
           const state = get();
@@ -982,6 +1069,7 @@ export const useCodeStore = create<CodeState>()(
             openTabs: state.openTabs,
             activeTab: state.activeTab,
             expandedFolders: Array.from(state.expandedFolders), // Convert Set to Array for JSON
+            editorSaveBaseline: mapToJSON(state.editorSaveBaseline),
           };
         },
         // Handle rehydration - restore Set from Array, convert children objects to Maps, and clear streaming state
@@ -1055,12 +1143,9 @@ export const useCodeStore = create<CodeState>()(
             state.typingQueue = [];
             state.currentlyTyping = null;
 
-            // Treat rehydrated filesystem as the save baseline (no false "dirty").
-            if (state.filesystem) {
-              state.editorSaveBaseline = collectAllFileContents(state.filesystem);
-            } else {
-              state.editorSaveBaseline = null;
-            }
+            state.editorSaveBaseline =
+              mapFromJSON(state.editorSaveBaseline) ??
+              (state.filesystem ? collectAllFileContents(state.filesystem) : null);
           }
         },
       }

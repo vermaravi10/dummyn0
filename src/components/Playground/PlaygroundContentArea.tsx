@@ -15,6 +15,8 @@ import { MobileFrame, TabletFrame, SafeIframe } from "./DeviceFrames";
 import { BuildingPreviewModal } from "./BuildingPreviewModal";
 import { Tablet, Smartphone, X } from "lucide-react";
 import { VisualEditPanel } from "./VisualEditPanel";
+import { TimelineBuild } from "./TimelineBuild";
+import { MobileTimelineBuildDiffPreview } from "./MobileTimelineBuildDiffPreview";
 import {
   getSelectedNodeId,
   onSelectedNodeChange,
@@ -41,6 +43,8 @@ export function PlaygroundContentArea({
     mobileView,
     setMobileView,
     isVisualEditEnabled,
+    previewMode,
+    timelineBuildSelection,
   } = usePlaygroundStore();
   const { previewUrl, status, error } = usePreview();
   const { status: previewStatus } = usePreviewStore();
@@ -113,6 +117,27 @@ export function PlaygroundContentArea({
   // Track if we've already auto-switched to preview (to allow manual switching after)
   const hasAutoSwitchedRef = useRef(false);
   const { isStreaming } = usePlaygroundStore();
+  const hasSetMobileDefaultViewRef = useRef(false);
+  const hasActiveGenerationProgress = usePlaygroundStore((state) => {
+    const currentBaseline = state.currentProgressBaseline;
+    const activeStatuses = new Set(["pending", "in_progress"]);
+    const currentInstance = state.progressInstances.find(
+      (instance) => instance.baselineTimestamp === currentBaseline,
+    );
+    if (currentInstance) {
+      return currentInstance.steps.some((step) =>
+        activeStatuses.has(step.status),
+      );
+    }
+    return state.progressInstances.some((instance) =>
+      instance.steps.some((step) => activeStatuses.has(step.status)),
+    );
+  });
+  const isGenerationActive =
+    hasActiveGenerationProgress ||
+    status === "booting" ||
+    status === "installing" ||
+    status === "starting";
 
   // Sync preview URL to playground store for compatibility
   const { setPreviewUrl, setIsPreviewLoading } = usePlaygroundStore();
@@ -252,6 +277,28 @@ export function PlaygroundContentArea({
   // Auto-switch to preview when URL is ready (only once, after stream completes)
   // This allows manual switching after the initial auto-switch
   useEffect(() => {
+    if (typeof view !== "undefined" || !isMobile) {
+      return;
+    }
+    if (!hasSetMobileDefaultViewRef.current && !isGenerationActive) {
+      hasSetMobileDefaultViewRef.current = true;
+      setMobileView("chat");
+    }
+  }, [isMobile, isGenerationActive, setMobileView, view]);
+
+  useEffect(() => {
+    if (typeof view !== "undefined" || !isMobile) {
+      return;
+    }
+    if (isGenerationActive) {
+      const currentMobileView = usePlaygroundStore.getState().mobileView;
+      if (currentMobileView !== "preview") {
+        setMobileView("preview");
+      }
+    }
+  }, [isMobile, isGenerationActive, setMobileView, view]);
+
+  useEffect(() => {
     // If parent is controlling the view via the view prop, do not mutate the global store.
     if (typeof view !== "undefined") {
       return;
@@ -313,7 +360,7 @@ export function PlaygroundContentArea({
       {activeView === "preview" ? (
         <>
           {/* Device Toggle Bar - Only visible in preview mode on mobile */}
-          {isMobile && <DeviceToggleBar />}
+          {isMobile && previewMode !== "timelineBuild" && <DeviceToggleBar />}
           <div
             className={cn(
               "flex-1 overflow-hidden",
@@ -327,6 +374,8 @@ export function PlaygroundContentArea({
               isMobile={isMobile}
               deviceView={deviceView}
               isVisualEditEnabled={isVisualEditEnabled}
+              previewMode={previewMode}
+              timelineBuildSelection={timelineBuildSelection}
             />
           </div>
         </>
@@ -344,6 +393,19 @@ interface PreviewAreaProps {
   isMobile?: boolean;
   deviceView: "desktop" | "tablet" | "mobile";
   isVisualEditEnabled: boolean;
+  previewMode: "live" | "timelineBuild";
+  timelineBuildSelection: {
+    activeFileId: string | null;
+    expandedFileIds: string[];
+    files: Array<{
+      id: string;
+      entryId: string;
+      path: string;
+      resolvedPath: string;
+      content: string;
+      oldContent?: string;
+    }>;
+  } | null;
 }
 
 function PreviewArea({
@@ -353,6 +415,8 @@ function PreviewArea({
   isMobile,
   deviceView,
   isVisualEditEnabled,
+  previewMode,
+  timelineBuildSelection,
 }: PreviewAreaProps) {
   const { getFilesystemSnapshot } = useCodeStore();
   const { isStreaming } = usePlaygroundStore();
@@ -416,25 +480,42 @@ function PreviewArea({
   const showErrorInModal = status === "error" && error;
   const showNoUrlBuildingState = !url && !showErrorInModal;
   const showFrameBackdrop =
-    Boolean(url) && status === "ready" && (isMobile || deviceView !== "desktop");
+    Boolean(url) &&
+    status === "ready" &&
+    (isMobile || deviceView !== "desktop");
 
   return (
     <div className={cn("flex flex-col h-full", isMobile ? "" : "")}>
       {/* Preview Content */}
       <div
         className={cn(
-          "flex-1 flex items-center justify-center overflow-hidden",
+          previewMode === "timelineBuild"
+            ? "flex-1 overflow-y-auto overflow-x-hidden"
+            : "flex-1 flex items-center justify-center overflow-hidden",
           isMobile
-            ? "rounded-2xl mx-4 mb-4 bg-[var(--n0-bg-soft-2)]"
+            ? previewMode === "timelineBuild"
+              ? "bg-[#F1F2F4]"
+              : "rounded-2xl mx-4 mb-4 bg-[var(--n0-bg-soft-2)]"
             : // Desktop: iframe floats inside the warm cream container with
               // top radius and visible margin on the sides/top. Bottom extends
               // to the viewport edge (no bottom radius).
-              "rounded-t-2xl mx-3 mt-3 bg-white border border-[var(--n0-border-primary)] border-b-0",
-          (showNoUrlBuildingState || showFrameBackdrop) &&
-            "preview-building-surface-bg",
+             " bg-white border border-[var(--n0-border-primary)] border-b-0",
+             previewMode !== "timelineBuild" &&
+            (showNoUrlBuildingState || showFrameBackdrop || showErrorInModal) &&
+            "rounded-t-2xl mx-3 mt-3 preview-building-surface-bg",
         )}
       >
-        {showErrorInModal || showLoadingModal ? (
+        {previewMode === "timelineBuild" && timelineBuildSelection ? (
+          <div className="h-full w-full">
+            {isMobile ? (
+              <MobileTimelineBuildDiffPreview
+                selection={timelineBuildSelection}
+              />
+            ) : (
+              <TimelineBuild selection={timelineBuildSelection} />
+            )}
+          </div>
+        ) : showErrorInModal || showLoadingModal ? (
           <BuildingPreviewModal
             status={status}
             isStreaming={isStreaming}

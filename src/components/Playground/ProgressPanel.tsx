@@ -8,6 +8,7 @@ import {
 import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { ProgressStep } from "./sse-types";
+import { useCollapsibleFocus } from "./use-collapsible-focus";
 
 interface ProgressPanelProps {
   mode: "modal" | "inline";
@@ -23,7 +24,7 @@ export function ProgressPanel({
   instanceMode,
 }: ProgressPanelProps) {
   const progressInstances = usePlaygroundStore(
-    (state) => state.progressInstances
+    (state) => state.progressInstances,
   );
   const modalInstance = usePlaygroundStore(selectCurrentModalProgressInstance);
 
@@ -34,17 +35,18 @@ export function ProgressPanel({
   const steps = isUsingInstance
     ? (instanceSteps || []).map((s) => ({ ...s })) // Deep copy for isolation
     : mode === "inline"
-    ? progressInstances
-        .filter((inst) => inst.mode === "inline" && inst.steps.length > 0)
-        .sort((a, b) => b.initTimestamp - a.initTimestamp)[0]?.steps || []
-    : modalInstance?.steps || [];
+      ? progressInstances
+          .filter((inst) => inst.mode === "inline" && inst.steps.length > 0)
+          .sort((a, b) => b.initTimestamp - a.initTimestamp)[0]?.steps || []
+      : modalInstance?.steps || [];
   const effectiveMode = isUsingInstance
     ? instanceMode
     : mode === "inline"
-    ? "inline"
-    : modalInstance?.mode ?? null;
+      ? "inline"
+      : (modalInstance?.mode ?? null);
 
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const containerRef = useCollapsibleFocus(!isCollapsed);
 
   // For instances, check the instance mode; for legacy, check store mode
   if (mode === "inline") {
@@ -89,7 +91,7 @@ export function ProgressPanel({
             isDone && "text-[var(--n0-text-primary)] font-medium",
             isInProgress && "text-[var(--n0-text-primary)] font-medium",
             isPending && "text-[var(--n0-text-secondary)]",
-            isFailed && "text-red-600"
+            isFailed && "text-red-600",
           )}
         >
           {step.label}
@@ -101,7 +103,11 @@ export function ProgressPanel({
   // Modal mode: Collapsible panel above chat input
   if (mode === "modal") {
     return (
-      <div className="rounded-t-lg border border-[var(--n0-border-primary)] border-b-0 bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] text-white overflow-hidden">
+      <div
+        ref={containerRef}
+        tabIndex={-1}
+        className="rounded-t-lg border border-[var(--n0-border-primary)] border-b-0 bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] text-white overflow-hidden focus:outline-none"
+      >
         {/* Header - Button fills the entire header div */}
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
@@ -111,7 +117,7 @@ export function ProgressPanel({
             <ChevronDown
               className={cn(
                 "w-4 h-4 text-white transition-transform duration-200",
-                isCollapsed ? "rotate-[-90deg]" : "rotate-0"
+                isCollapsed ? "rotate-[-90deg]" : "rotate-0",
               )}
             />
             <span className="text-sm font-medium text-white">
@@ -135,24 +141,29 @@ export function ProgressPanel({
 
   // Inline mode: Normal chat response
   return (
-    <div className="mb-2">
+    <div ref={containerRef} tabIndex={-1} className="mb-2   focus:outline-none">
       {/* Header */}
       <button
         onClick={() => setIsCollapsed(!isCollapsed)}
         className={cn(
-          "w-full flex items-center justify-between p-3 hover:bg-[var(--n0-bg-hover)] transition-colors",
-          !isCollapsed && "border-b border-[var(--n0-border-primary)]"
+          "w-full flex items-center justify-between p-2  border-[var(--n0-border-primary)]",
+          !isCollapsed && "border-b border-[var(--n0-border-primary)]",
         )}
       >
         <div className="flex items-center gap-2">
           <ChevronDown
             className={cn(
               "w-4 h-4 text-[var(--n0-text-secondary)] transition-transform duration-200",
-              isCollapsed ? "rotate-[-90deg]" : "rotate-0"
+              isCollapsed ? "rotate-[-90deg]" : "rotate-0",
             )}
           />
           <span className="text-sm font-medium text-[var(--n0-text-primary)]">
-            {activeStep ? `Plan: ${activeStep.label}` : "Progress"}
+            {activeStep ? `Progress: ${activeStep.label}` : "Progress"}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold !text-[#476FB5]">
+            {!isCollapsed ? "Hide" : "Show"}
           </span>
         </div>
       </button>
@@ -164,4 +175,3 @@ export function ProgressPanel({
     </div>
   );
 }
-

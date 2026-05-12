@@ -17,6 +17,7 @@ import { Loader2, OctagonAlert } from "lucide-react";
 import { useUserStore } from "@/stores/user.store";
 import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
+import { ApiError } from "@/lib/api/client";
 
 interface AuthFormProps {
   mode: "login" | "signup";
@@ -29,6 +30,7 @@ export function AuthForm({
   isMobile = false,
   showEmailSection = false,
 }: AuthFormProps) {
+  const SIGNUP_EMAIL_MAX_LENGTH = 50;
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -37,6 +39,8 @@ export function AuthForm({
   const [passwordError, setPasswordError] = useState(false);
   const [passwordErrorMessage, setPasswordErrorMessage] = useState("");
   const [submitError, setSubmitError] = useState("");
+  /** Shown in the red card above email/password when API signals account locked. */
+  const [lockedAccountBanner, setLockedAccountBanner] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<"google" | "github" | null>(
     null,
@@ -52,6 +56,7 @@ export function AuthForm({
     setPasswordError(false);
     setPasswordErrorMessage("");
     setSubmitError("");
+    setLockedAccountBanner("");
     setIsSubmitting(false);
   }, [mode]);
 
@@ -62,41 +67,70 @@ export function AuthForm({
     router.prefetch("/login");
   }, [router]);
 
-  const validateEmailField = () => {
-    if (!email.trim()) {
-      setEmailError(true);
-      setEmailErrorMessage("Please enter an email ID");
+  const validateEmailField = (
+    value: string = email,
+    showErrors: boolean = true,
+  ) => {
+    const trimmedEmail = value.trim();
+
+    if (!trimmedEmail) {
+      if (showErrors) {
+        setEmailError(true);
+        setEmailErrorMessage("Please enter an email ID");
+      }
       return false;
     }
-    if (!validateEmail(email)) {
-      setEmailError(true);
-      setEmailErrorMessage("Please enter a valid email ID");
+    if (isSignup && trimmedEmail.length > SIGNUP_EMAIL_MAX_LENGTH) {
+      if (showErrors) {
+        setEmailError(true);
+        setEmailErrorMessage("Email ID cannot exceed 50 characters");
+      }
       return false;
     }
-    setEmailError(false);
-    setEmailErrorMessage("");
+    if (!validateEmail(value)) {
+      if (showErrors) {
+        setEmailError(true);
+        setEmailErrorMessage("Please enter a valid email ID");
+      }
+      return false;
+    }
+    if (showErrors) {
+      setEmailError(false);
+      setEmailErrorMessage("");
+    }
     return true;
   };
 
-  const validatePasswordField = (isLoginFlow: boolean) => {
-    if (!password) {
-      setPasswordError(true);
-      setPasswordErrorMessage("Please enter a password");
+  const validatePasswordField = (
+    value: string = password,
+    isLoginFlow: boolean,
+    showErrors: boolean = true,
+  ) => {
+    if (!value) {
+      if (showErrors) {
+        setPasswordError(true);
+        setPasswordErrorMessage("Please enter a password");
+      }
       return false;
     }
-    if (!isLoginFlow && !passesPasswordExitGate(password)) {
-      setPasswordError(true);
+    if (!isLoginFlow && !passesPasswordExitGate(value)) {
+      if (showErrors) {
+        setPasswordError(true);
+        setPasswordErrorMessage("");
+      }
+      return false;
+    }
+    if (showErrors) {
+      setPasswordError(false);
       setPasswordErrorMessage("");
-      return false;
     }
-    setPasswordError(false);
-    setPasswordErrorMessage("");
     return true;
   };
 
   const handleOAuth = async (provider: "google" | "github") => {
     if (oauthLoading) return;
     setSubmitError("");
+    setLockedAccountBanner("");
     setOauthLoading(provider);
     try {
       const res = await auth.oauthLogin(provider);
@@ -107,6 +141,7 @@ export function AuthForm({
       window.location.href = url;
     } catch (err) {
       setSubmitError(appErrorMessage(err, { scope: "auth" }));
+      setLockedAccountBanner("");
     } finally {
       setOauthLoading(null);
     }
@@ -115,10 +150,11 @@ export function AuthForm({
   const handleContinue = async () => {
     if (isSubmitting) return;
     setSubmitError("");
+    setLockedAccountBanner("");
 
     if (!isSignup) {
-      const validEmail = validateEmailField();
-      const validPassword = validatePasswordField(true);
+      const validEmail = validateEmailField(email, false);
+      const validPassword = validatePasswordField(password, true, false);
       if (!validEmail || !validPassword) return;
 
       setIsSubmitting(true);
@@ -158,15 +194,76 @@ export function AuthForm({
           onboardingStatus === "in_progress";
         router.replace(needsOnboarding ? "/on-boarding" : "/");
       } catch (err: unknown) {
-        setSubmitError(appErrorMessage(err, { scope: "auth" }));
+        const normalized = toAppError(err, { scope: "auth" });
+        const payloadRecord =
+          err instanceof ApiError &&
+          err.payload &&
+          typeof err.payload === "object" &&
+          !Array.isArray(err.payload)
+            ? (err.payload as Record<string, unknown>)
+            : normalized.details &&
+                typeof normalized.details === "object" &&
+                !Array.isArray(normalized.details)
+              ? (normalized.details as Record<string, unknown>)
+              : null;
+
+        const rawMessage =
+          typeof payloadRecord?.message === "string"
+            ? payloadRecord.message.trim()
+            : "";
+        const rawErrors =
+          typeof payloadRecord?.errors === "string"
+            ? payloadRecord.errors.trim()
+            : "";
+
+        const messageLower = rawMessage.toLowerCase();
+        const errorsLower = rawErrors.toLowerCase();
+
+        // `errors` selects placement only. User-facing copy always comes from `message`
+        // when present; fall back to `errors` body when `message` is empty or API uses
+        // sentinel values with prose only in `errors`.
+        const isBareSentinelMessage =
+          Boolean(rawMessage) &&
+          rawMessage.length < 48 &&
+          /^(locked|failed)$/i.test(rawMessage.trim());
+
+        const displayText =
+          (rawMessage && !isBareSentinelMessage ? rawMessage : "") ||
+          rawErrors ||
+          rawMessage ||
+          appErrorMessage(normalized, { scope: "auth" });
+
+        const placementBanner =
+          errorsLower === "locked" ||
+          // Legacy payloads: message "Locked" plus prose in errors (errors not a placement token).
+          (!["locked", "failed"].includes(errorsLower) &&
+            messageLower === "locked" &&
+            Boolean(rawErrors));
+
+        setLockedAccountBanner("");
+        setSubmitError("");
+
+        const isCredentialFailure =
+          errorsLower === "failed" || messageLower === "failed";
+
+        if (isCredentialFailure) {
+          // Credential mismatch should be shown under password; email format errors
+          // are handled separately by validateEmailField ("Please enter a valid email ID").
+          setPasswordError(true);
+          setPasswordErrorMessage("Incorrect Email ID Or Password");
+        } else if (placementBanner) {
+          setLockedAccountBanner(displayText);
+        } else {
+          setSubmitError(displayText);
+        }
       } finally {
         setIsSubmitting(false);
       }
       return;
     }
 
-    if (!validateEmailField()) return;
-    if (!validatePasswordField(false)) return;
+    if (!validateEmailField(email, false)) return;
+    if (!validatePasswordField(password, false, false)) return;
 
     setIsSubmitting(true);
     try {
@@ -192,7 +289,7 @@ export function AuthForm({
         sessionBoundary.auth.setAuthFlow("signup");
         setUser({ userId, email: email ?? null });
       }
-      router.replace(`/email-verification?email=${encodeURIComponent(email)}`);
+      router.push(`/email-verification?email=${encodeURIComponent(email)}`);
     } catch (err: unknown) {
       const normalized = toAppError(err, { scope: "auth" });
       if (normalized.code === "auth_profile_incomplete") {
@@ -207,7 +304,7 @@ export function AuthForm({
         if (userId && typeof window !== "undefined") {
           setUser({ userId, email });
           notifyKey("auth.signup.accountExists.completeProfile");
-          router.replace(
+          router.push(
             `/email-verification?email=${encodeURIComponent(email || "")}`,
           );
           setIsSubmitting(false);
@@ -222,15 +319,15 @@ export function AuthForm({
   };
 
   const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setEmail(e.target.value);
-    setEmailError(false);
-    setEmailErrorMessage("");
+    const value = e.target.value;
+    setEmail(value);
+    validateEmailField(value, true);
   };
 
   const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setPassword(e.target.value);
-    setPasswordError(false);
-    setPasswordErrorMessage("");
+    const value = e.target.value;
+    setPassword(value);
+    validatePasswordField(value, !isSignup, true);
   };
 
   const googleLabel = isMobile
@@ -263,11 +360,11 @@ export function AuthForm({
         )}
       </h1>
 
-      <div className="flex flex-col gap-2.5 sm:gap-3 [@media(max-height:820px)]:gap-2">
-        <div className="grid min-w-0 grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 sm:gap-3 [@media(max-height:820px)]:gap-2">
+      <div className="flex flex-col gap-4 sm:gap-[18px] [@media(max-height:820px)]:gap-3">
+        <div className="grid min-w-0 grid-cols-1 gap-3.5 min-[420px]:grid-cols-2 sm:gap-4 [@media(max-height:820px)]:gap-3">
           <Button
             variant="secondary"
-            className="home-pill h-12 w-full min-w-0 shrink-0 [@media(max-height:820px)]:h-11"
+            className="home-pill auth-modal-sso-btn h-12 w-full min-w-0 shrink-0 [@media(max-height:820px)]:h-11"
             onClick={() => handleOAuth("google")}
             disabled={oauthLoading === "google" || isSubmitting}
           >
@@ -289,7 +386,7 @@ export function AuthForm({
 
           <Button
             variant="secondary"
-            className="home-pill h-12 w-full min-w-0 shrink-0 [@media(max-height:820px)]:h-11"
+            className="home-pill auth-modal-sso-btn h-12 w-full min-w-0 shrink-0 [@media(max-height:820px)]:h-11"
             // Apple OAuth isn't wired up yet, but we still want the button
             // to match Google/GitHub's disabled visual state while any other
             // auth flow is in progress — otherwise it looks like it's the
@@ -311,7 +408,7 @@ export function AuthForm({
 
         <Button
           variant="secondary"
-          className="home-pill h-12 w-full min-w-0 shrink-0 [@media(max-height:820px)]:h-11"
+          className="home-pill auth-modal-sso-btn h-12 w-full min-w-0 shrink-0 [@media(max-height:820px)]:h-11"
           onClick={() => handleOAuth("github")}
           disabled={oauthLoading === "github" || isSubmitting}
         >
@@ -334,13 +431,43 @@ export function AuthForm({
         {showEmailSection && (
           <>
             <div
-              className="my-2 h-px w-full shrink-0 bg-[#c6d0d8]/60 sm:my-2.5"
+              className="my-0.5 h-px w-full shrink-0 bg-[#c6d0d8]/60 sm:my-1"
               role="separator"
               aria-hidden
             />
 
             {/* Email Section */}
             <div className="space-y-4 sm:space-y-5 [@media(max-height:820px)]:space-y-3">
+              <div
+                className={`grid overflow-hidden transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  !isSignup && lockedAccountBanner
+                    ? "grid-rows-[1fr] opacity-100 translate-y-0"
+                    : "grid-rows-[0fr] opacity-0 -translate-y-1 pointer-events-none"
+                }`}
+                aria-hidden={!(!isSignup && lockedAccountBanner)}
+              >
+                <div className="overflow-hidden">
+                  <div
+                    role="alert"
+                    className="rounded-[12px] border border-[rgba(211,40,34,0.38)] bg-[rgba(255,245,245,0.92)] px-3 py-2.5 sm:rounded-[14px] sm:px-3.5 sm:py-3"
+                  >
+                    <div className="flex items-start gap-2 text-left">
+                      <OctagonAlert
+                        className="mt-0.5 h-4 w-4 shrink-0 text-[var(--n0-text-danger)]"
+                        strokeWidth={2}
+                        aria-hidden
+                      />
+                      <span
+                        key={lockedAccountBanner}
+                        className="auth-feedback-text-fade min-w-0 flex-1 text-[12px] leading-snug text-[var(--n0-text-danger)] sm:text-[13px]"
+                      >
+                        {lockedAccountBanner}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div className="space-y-2">
                 <label
                   htmlFor="email"
@@ -353,6 +480,7 @@ export function AuthForm({
                   type="email"
                   value={email}
                   onChange={handleEmailChange}
+                  maxLength={isSignup ? SIGNUP_EMAIL_MAX_LENGTH : undefined}
                   placeholder="johndave@email.com"
                   className={`h-11 rounded-[12px] border bg-white px-3.5 text-[15px] shadow-none sm:h-[50px] sm:rounded-[16px] sm:px-4 sm:text-[16px] [@media(max-height:820px)]:h-10 ${
                     emailError

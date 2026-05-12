@@ -30,6 +30,8 @@ import {
   Monitor,
   Tablet,
   Smartphone,
+  ArrowLeft,
+  ChevronsUpDown,
   Undo2,
 } from "lucide-react";
 import Image from "next/image";
@@ -43,17 +45,11 @@ import { api } from "@/lib/api";
 import { useWorkspaceStore } from "@/stores/workspace.store";
 import { useProjectStore } from "@/stores/project.store";
 import type { PromptHistorySnapshot as ApiPromptHistorySnapshot } from "@/lib/api/prompts-history";
-import type {
-  ChatTimelineItem as ApiChatTimelineItem,
-  PreviewEntry as ApiPreviewEntry,
-} from "@/lib/api/prompts-history-types";
+
 import type {
   ChatTimelineItem as BuilderChatTimelineItem,
   PreviewEntry as BuilderPreviewEntry,
 } from "@/lib/snapshot-builder";
-import { ChatMessage } from "@/components/Playground/types";
-import { EditTimelineEntry, SuggestionEntry } from "@/stores/playground-store";
-import { ProgressStep } from "@/components/Playground/sse-types";
 import { replaySnapshot } from "@/lib/replay-service";
 import { notify } from "@/lib/notify";
 import { DesktopGitIntegration } from "./GitIntegrationUI";
@@ -84,6 +80,7 @@ function transformApiToBuilderSnapshot(
   const isBuilderSnapshot =
     Array.isArray(apiSnapshot?.chat) &&
     apiSnapshot.chat.some(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (item: any) =>
         item &&
         typeof item === "object" &&
@@ -279,9 +276,15 @@ export function DesktopPlaygroundHeader({
     isVisualEditEnabled,
     setVisualEditEnabled,
     projectId: generatedProjectId,
+    previewMode,
+    timelineBuildSelection,
+    closeTimelineBuildPreview,
+    openTimelineBuildPreview,
+    setMobileView,
   } = usePlaygroundStore();
   const {
     filesystem,
+    openOnlyFile,
     editorSaveBaseline,
     getFilesystemSnapshot,
     hasDirtyVsBaseline,
@@ -705,8 +708,47 @@ export function DesktopPlaygroundHeader({
   // Check if filesystem has at least one file/folder node
   const isFilesystemEmpty =
     !filesystem || !filesystem.children || filesystem.children.size === 0;
+  const activeTimelineBuildFile = useMemo(() => {
+    if (!timelineBuildSelection) return null;
+    return (
+      timelineBuildSelection.files.find(
+        (file) => file.id === timelineBuildSelection.activeFileId,
+      ) ||
+      timelineBuildSelection.files[0] ||
+      null
+    );
+  }, [timelineBuildSelection]);
+  const areAllTimelineFilesExpanded = useMemo(() => {
+    if (!timelineBuildSelection || timelineBuildSelection.files.length === 0) {
+      return false;
+    }
+    return timelineBuildSelection.files.every((file) =>
+      timelineBuildSelection.expandedFileIds.includes(file.id),
+    );
+  }, [timelineBuildSelection]);
 
   const handleHeaderToolSelect = (toolId: HeaderToolId) => {
+    const targetView =
+      toolId === "code"
+        ? "code"
+        : toolId === "preview" || toolId === "visual"
+          ? "preview"
+          : null;
+
+    if (
+      targetView &&
+      desktopContentView === "code" &&
+      targetView !== "code" &&
+      hasDirtyVsBaseline()
+    ) {
+      window.dispatchEvent(
+        new CustomEvent("n0:code-editor-unsaved-view-request", {
+          detail: { view: targetView },
+        }),
+      );
+      return;
+    }
+
     setActiveHeaderTool(toolId);
     if (toolId === "preview") {
       setDesktopContentView("preview");
@@ -973,342 +1015,413 @@ export function DesktopPlaygroundHeader({
 
       {/* Center Section - View Toggle + context controls */}
       <div className="relative flex items-center gap-2 justify-start">
-        {visibleHeaderTools.length > 0 ? (
-          <div
-            className="flex items-center h-9 ml-6 rounded-full p-1 gap-0.5 border border-[#D6E1EE] shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
-            style={{
-              background:
-                "var(--button-Glassbg-low-opacity, rgba(255, 255, 255, 0.60))",
-              backdropFilter: "blur(12px)",
-              WebkitBackdropFilter: "blur(12px)",
-            }}
-          >
-            {visibleHeaderTools.map((tool) => {
-              const ToolIcon = tool.icon;
-              const isSelected = activeHeaderTool === tool.id;
-              const isDisabled = tool.id === "code" && isFilesystemEmpty;
-              return (
-                <button
-                  key={tool.id}
-                  type="button"
-                  onClick={() => handleHeaderToolSelect(tool.id)}
-                  disabled={isDisabled}
-                  title={
-                    isDisabled
-                      ? "Restricted: No code files available"
-                      : tool.label
-                  }
-                  aria-label={tool.label}
-                  className={cn(
-                    "flex items-center justify-center w-7 h-7 rounded-full transition-all relative",
-                    isSelected
-                      ? "bg-[#0E1C29] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(16,24,40,0.25)]"
-                      : "text-[var(--n0-text-secondary)] hover:bg-white/60 hover:text-[var(--n0-text-primary)]",
-                    isDisabled &&
-                      "opacity-50 cursor-not-allowed hover:bg-transparent hover:text-[var(--n0-text-secondary)]",
-                  )}
-                >
-                  <ToolIcon className="w-4 h-4" />
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        {previewMode === "timelineBuild" ? (
+          <div className="flex items-center justify-between w-full">
             <button
               type="button"
-              title="Add sections"
-              aria-label="Add sections"
-              className="flex items-center justify-center w-9 h-9 text-[var(--n0-text-primary)] transition-all"
-              style={{
-                background:
-                  "var(--button-Glassbg-low-opacity, rgba(255, 255, 255, 0.60))",
-                backdropFilter: "blur(12px)",
-                WebkitBackdropFilter: "blur(12px)",
-              }}
+              onClick={closeTimelineBuildPreview}
+              className="h-7 px-3 inline-flex items-center gap-1 rounded-full border border-[var(--n0-border-primary)]  text-sm font-medium text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
             >
-              <Plus className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4" />
+              Back to preview
             </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            alignOffset={-8}
-            sideOffset={-28}
-            className="w-[236px] rounded-[12px] border border-[#E8E9EA] bg-white p-1.5 shadow-[0_10px_18px_-2px_rgba(16,25,40,0.07)]"
-          >
-            <div className="space-y-1">
-              {HEADER_TOOLS?.map((tool) => {
-                const ToolIcon = tool.icon;
-                const isPinned = pinnedHeaderTools.includes(tool.id);
-                return (
-                  <button
-                    key={tool.id}
-                    type="button"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      togglePinnedHeaderTool(tool.id);
-                    }}
-                    className="flex h-9 w-full items-center justify-between rounded-[8px] px-2.5 text-left text-[#192028] transition-colors hover:bg-[var(--n0-bg-hover)]"
-                  >
-                    <span className="flex items-center gap-2 text-[13px] font-normal leading-5">
-                      <ToolIcon className="h-4 w-4 stroke-[1.9]" />
-                      {tool.label}
-                    </span>
-                    <Pin
+          </div>
+        ) : (
+          <>
+            {visibleHeaderTools.length > 0 ? (
+              <div
+                data-header-view-tools="true"
+                className="flex items-center h-9 ml-6 rounded-full p-1 gap-0.5 border border-[#D6E1EE] shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
+                style={{
+                  background:
+                    "var(--button-Glassbg-low-opacity, rgba(255, 255, 255, 0.60))",
+                  backdropFilter: "blur(12px)",
+                  WebkitBackdropFilter: "blur(12px)",
+                }}
+              >
+                {visibleHeaderTools.map((tool) => {
+                  const ToolIcon = tool.icon;
+                  const isSelected = activeHeaderTool === tool.id;
+                  const isDisabled = tool.id === "code" && isFilesystemEmpty;
+                  return (
+                    <button
+                      key={tool.id}
+                      type="button"
+                      onClick={() => handleHeaderToolSelect(tool.id)}
+                      disabled={isDisabled}
+                      title={
+                        isDisabled
+                          ? "Restricted: No code files available"
+                          : tool.label
+                      }
+                      aria-label={tool.label}
                       className={cn(
-                        "h-4 w-4 stroke-[1.9]",
-                        isPinned
-                          ? "fill-[#192028] text-[#192028]"
-                          : "rotate-45 text-[#192028]",
+                        "flex items-center justify-center w-7 h-7 rounded-full transition-all relative",
+                        isSelected
+                          ? "bg-[#0E1C29] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(16,24,40,0.25)]"
+                          : "text-[var(--n0-text-secondary)] hover:bg-white/60 hover:text-[var(--n0-text-primary)]",
+                        isDisabled &&
+                          "opacity-50 cursor-not-allowed hover:bg-transparent hover:text-[var(--n0-text-secondary)]",
+                      )}
+                    >
+                      <ToolIcon className="w-4 h-4" />
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  title="Add sections"
+                  aria-label="Add sections"
+                  className="flex items-center justify-center w-9 h-9 text-[var(--n0-text-primary)] transition-all"
+                  style={{
+                    background:
+                      "var(--button-Glassbg-low-opacity, rgba(255, 255, 255, 0.60))",
+                    backdropFilter: "blur(12px)",
+                    WebkitBackdropFilter: "blur(12px)",
+                  }}
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                alignOffset={-8}
+                sideOffset={-28}
+                className="w-[236px] rounded-[12px] border border-[#E8E9EA] bg-white p-1.5 shadow-[0_10px_18px_-2px_rgba(16,25,40,0.07)]"
+              >
+                <div className="space-y-1">
+                  {HEADER_TOOLS?.map((tool) => {
+                    const ToolIcon = tool.icon;
+                    const isPinned = pinnedHeaderTools.includes(tool.id);
+                    return (
+                      <button
+                        key={tool.id}
+                        type="button"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          togglePinnedHeaderTool(tool.id);
+                        }}
+                        className="flex h-9 w-full items-center justify-between rounded-[8px] px-2.5 text-left text-[#192028] transition-colors hover:bg-[var(--n0-bg-hover)]"
+                      >
+                        <span className="flex items-center gap-2 text-[13px] font-normal leading-5">
+                          <ToolIcon className="h-4 w-4 stroke-[1.9]" />
+                          {tool.label}
+                        </span>
+                        <Pin
+                          className={cn(
+                            "h-4 w-4 stroke-[1.9]",
+                            isPinned
+                              ? "fill-[#192028] text-[#192028]"
+                              : "rotate-45 text-[#192028]",
+                          )}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {showPreviewControls ? (
+              <div className="ml-10 flex items-center gap-2">
+                <div
+                  className="flex h-9 items-center gap-1 rounded-[28px] border px-2"
+                  style={{
+                    background:
+                      "linear-gradient(90deg, rgba(240, 240, 255, 0.60) 0%, rgba(242, 242, 250, 0.36) 100%)",
+                    boxShadow:
+                      "inset 0 4px 4px 0 #FFF, 0 4.879px 29.276px 0 rgba(255, 255, 255, 0.24)",
+                  }}
+                >
+                  {/* Page Dropdown */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="flex items-center gap-1.5 px-2 py-1 rounded-md text-sm font-medium text-[var(--n0-text-primary)] hover:bg-white/50 transition-colors"
+                      >
+                        <span>Home</span>
+                        <ChevronDown className="w-3.5 h-3.5 text-[var(--n0-text-secondary)]" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="start"
+                      sideOffset={6}
+                      className="w-48"
+                    >
+                      <DropdownMenuItem>
+                        <span>Home</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <span>Dashboard</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <span>Settings</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  {/* Vertical Separator */}
+                  <div className="h-5 w-px bg-[#E3ECF5]" />
+
+                  {/* Refresh Button */}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!webContainerFallbackEnabled) {
+                        console.info(
+                          "[DesktopPlaygroundHeader] WebContainer fallback disabled; rebuild is unavailable",
+                        );
+                        return;
+                      }
+                      if (!filesystem) {
+                        console.warn(
+                          "[DesktopPlaygroundHeader] No filesystem available for rebuild",
+                        );
+                        return;
+                      }
+
+                      const snapshot = getFilesystemSnapshot();
+                      if (!snapshot || snapshot.size === 0) {
+                        console.warn(
+                          "[DesktopPlaygroundHeader] No files in filesystem for rebuild",
+                        );
+                        return;
+                      }
+
+                      console.log(
+                        "[DesktopPlaygroundHeader] Rebuilding preview...",
+                      );
+                      // Force rebuild by passing retryCount > 0 to bypass the "already ready" check
+                      await buildPreview(snapshot, 1);
+                    }}
+                    disabled={
+                      !webContainerFallbackEnabled ||
+                      status === "booting" ||
+                      status === "installing" ||
+                      status === "starting" ||
+                      !filesystem
+                    }
+                    className={cn(
+                      "w-7 h-7 flex items-center justify-center rounded-md transition-colors",
+                      status === "booting" ||
+                        status === "installing" ||
+                        status === "starting" ||
+                        !webContainerFallbackEnabled ||
+                        !filesystem
+                        ? "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50"
+                        : "text-[var(--n0-text-secondary)] hover:bg-white/50 hover:text-[var(--n0-text-primary)]",
+                    )}
+                    title={
+                      !webContainerFallbackEnabled
+                        ? "WebContainer fallback is disabled"
+                        : !filesystem
+                          ? "No filesystem available"
+                          : status === "booting" ||
+                              status === "installing" ||
+                              status === "starting"
+                            ? "Rebuilding preview..."
+                            : "Rebuild preview (restart webcontainer and regenerate)"
+                    }
+                  >
+                    <RefreshCw
+                      className={cn(
+                        "w-4 h-4",
+                        (status === "booting" ||
+                          status === "installing" ||
+                          status === "starting") &&
+                          "animate-spin",
                       )}
                     />
                   </button>
-                );
-              })}
-            </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
 
-        {showPreviewControls ? (
-          <div className="ml-10 flex items-center gap-2">
-            <div
-              className="flex h-9 items-center gap-1 rounded-[28px] border px-2"
-              style={{
-                background:
-                  "linear-gradient(90deg, rgba(240, 240, 255, 0.60) 0%, rgba(242, 242, 250, 0.36) 100%)",
-                boxShadow:
-                  "inset 0 4px 4px 0 #FFF, 0 4.879px 29.276px 0 rgba(255, 255, 255, 0.24)",
-              }}
-            >
-              {/* Page Dropdown */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className="flex items-center gap-1.5 px-2 py-1 rounded-md text-sm font-medium text-[var(--n0-text-primary)] hover:bg-white/50 transition-colors"
-                  >
-                    <span>Home</span>
-                    <ChevronDown className="w-3.5 h-3.5 text-[var(--n0-text-secondary)]" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  sideOffset={6}
-                  className="w-48"
-                >
-                  <DropdownMenuItem>
-                    <span>Home</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem>
-                    <span>Dashboard</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem>
-                    <span>Settings</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                  {/* URL Path */}
+                  <div className="flex items-center justify-between gap-1.5 text-sm min-w-[80px] w-32 md:w-40 lg:w-48 text-[var(--n0-text-secondary)] px-2">
+                    <span className="truncate">{previewPathLabel}</span>
+                    <button
+                      type="button"
+                      onClick={openPreviewInNewTab}
+                      className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-[var(--n0-text-secondary)] transition-colors hover:text-[var(--n0-text-primary)]"
+                      aria-label="Open preview in new tab"
+                      title="Open preview in new tab"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
 
-              {/* Vertical Separator */}
-              <div className="h-5 w-px bg-[#E3ECF5]" />
-
-              {/* Refresh Button */}
-              <button
-                type="button"
-                onClick={async () => {
-                  if (!webContainerFallbackEnabled) {
-                    console.info(
-                      "[DesktopPlaygroundHeader] WebContainer fallback disabled; rebuild is unavailable",
-                    );
-                    return;
-                  }
-                  if (!filesystem) {
-                    console.warn(
-                      "[DesktopPlaygroundHeader] No filesystem available for rebuild",
-                    );
-                    return;
-                  }
-
-                  const snapshot = getFilesystemSnapshot();
-                  if (!snapshot || snapshot.size === 0) {
-                    console.warn(
-                      "[DesktopPlaygroundHeader] No files in filesystem for rebuild",
-                    );
-                    return;
-                  }
-
-                  console.log(
-                    "[DesktopPlaygroundHeader] Rebuilding preview...",
-                  );
-                  // Force rebuild by passing retryCount > 0 to bypass the "already ready" check
-                  await buildPreview(snapshot, 1);
-                }}
-                disabled={
-                  !webContainerFallbackEnabled ||
-                  status === "booting" ||
-                  status === "installing" ||
-                  status === "starting" ||
-                  !filesystem
-                }
-                className={cn(
-                  "w-7 h-7 flex items-center justify-center rounded-md transition-colors",
-                  status === "booting" ||
-                    status === "installing" ||
-                    status === "starting" ||
-                    !webContainerFallbackEnabled ||
-                    !filesystem
-                    ? "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50"
-                    : "text-[var(--n0-text-secondary)] hover:bg-white/50 hover:text-[var(--n0-text-primary)]",
-                )}
-                title={
-                  !webContainerFallbackEnabled
-                    ? "WebContainer fallback is disabled"
-                    : !filesystem
-                      ? "No filesystem available"
-                      : status === "booting" ||
-                          status === "installing" ||
-                          status === "starting"
-                        ? "Rebuilding preview..."
-                        : "Rebuild preview (restart webcontainer and regenerate)"
-                }
-              >
-                <RefreshCw
-                  className={cn(
-                    "w-4 h-4",
-                    (status === "booting" ||
-                      status === "installing" ||
-                      status === "starting") &&
-                      "animate-spin",
-                  )}
-                />
-              </button>
-
-              {/* URL Path */}
-              <div className="flex items-center justify-between gap-1.5 text-sm min-w-[80px] w-32 md:w-40 lg:w-48 text-[var(--n0-text-secondary)] px-2">
-                <span className="truncate">{previewPathLabel}</span>
+                {/* Device View Toggle (outside pill; visible only with preview controls) */}
                 <button
                   type="button"
-                  onClick={openPreviewInNewTab}
-                  className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-[var(--n0-text-secondary)] transition-colors hover:text-[var(--n0-text-primary)]"
-                  aria-label="Open preview in new tab"
-                  title="Open preview in new tab"
+                  onClick={toggleDeviceView}
+                  disabled={!isPreviewReady}
+                  className={cn(
+                    "relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-[28px] border transition-colors",
+                    isPreviewReady
+                      ? "text-[var(--n0-text-primary)] hover:bg-white/50 cursor-pointer"
+                      : "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50",
+                  )}
+                  style={{
+                    background:
+                      "var(--Buttons-lg-button-bgGlass-default, linear-gradient(90deg, rgba(240, 240, 255, 0.60) 0%, rgba(242, 242, 250, 0.36) 100%))",
+                    boxShadow:
+                      "inset 0 4px 4px 0 #FFF, 0 4.879px 29.276px 0 rgba(255, 255, 255, 0.24)",
+                    backdropFilter: "blur(12px)",
+                    WebkitBackdropFilter: "blur(12px)",
+                  }}
+                  title={
+                    isPreviewReady
+                      ? `Current: ${deviceView}. Click to switch to ${
+                          deviceView === "desktop"
+                            ? "tablet"
+                            : deviceView === "tablet"
+                              ? "mobile"
+                              : "desktop"
+                        } view`
+                      : "Preview not ready"
+                  }
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Device View Toggle (outside pill; visible only with preview controls) */}
-            <button
-              type="button"
-              onClick={toggleDeviceView}
-              disabled={!isPreviewReady}
-              className={cn(
-                "relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-[28px] border transition-colors",
-                isPreviewReady
-                  ? "text-[var(--n0-text-primary)] hover:bg-white/50 cursor-pointer"
-                  : "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50",
-              )}
-              style={{
-                background:
-                  "var(--Buttons-lg-button-bgGlass-default, linear-gradient(90deg, rgba(240, 240, 255, 0.60) 0%, rgba(242, 242, 250, 0.36) 100%))",
-                boxShadow:
-                  "inset 0 4px 4px 0 #FFF, 0 4.879px 29.276px 0 rgba(255, 255, 255, 0.24)",
-                backdropFilter: "blur(12px)",
-                WebkitBackdropFilter: "blur(12px)",
-              }}
-              title={
-                isPreviewReady
-                  ? `Current: ${deviceView}. Click to switch to ${
-                      deviceView === "desktop"
-                        ? "tablet"
-                        : deviceView === "tablet"
-                          ? "mobile"
-                          : "desktop"
-                    } view`
-                  : "Preview not ready"
-              }
-            >
-              {deviceView === "desktop" && (
-                <Monitor className="w-4 h-4 text-[var(--n0-text-strong)]" />
-              )}
-              {deviceView === "tablet" && (
-                <Tablet className="w-4 h-4 text-[var(--n0-text-strong)]" />
-              )}
-              {deviceView === "mobile" && (
-                <Smartphone className="w-4 h-4 text-[var(--n0-text-strong)]" />
-              )}
-              {/* {isPreviewReady && (
+                  {deviceView === "desktop" && (
+                    <Monitor className="w-4 h-4 text-[var(--n0-text-strong)]" />
+                  )}
+                  {deviceView === "tablet" && (
+                    <Tablet className="w-4 h-4 text-[var(--n0-text-strong)]" />
+                  )}
+                  {deviceView === "mobile" && (
+                    <Smartphone className="w-4 h-4 text-[var(--n0-text-strong)]" />
+                  )}
+                  {/* {isPreviewReady && (
                 <div className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#435260]" />
               )} */}
-            </button>
-          </div>
-        ) : showCloudLabel || showSecurityLabel ? (
-          <div className="absolute left-[56%] -translate-x-1/2 text-sm font-semibold text-[var(--n0-text-primary)]">
-            {showCloudLabel ? "Cloud Management" : "Security"}
-          </div>
-        ) : null}
+                </button>
+              </div>
+            ) : showCloudLabel || showSecurityLabel ? (
+              <div className="absolute left-[56%] -translate-x-1/2 text-sm font-semibold text-[var(--n0-text-primary)]">
+                {showCloudLabel ? "Cloud Management" : "Security"}
+              </div>
+            ) : null}
+          </>
+        )}
       </div>
 
       {/* Right Section */}
-      <div className="flex items-center gap-2 justify-self-end">
-        {showRevisionActions ? (
-          <>
-            <button
-              type="button"
-              onClick={handleUndo}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[var(--n0-text-primary)] shadow-[0_1px_2px_rgba(16,24,40,0.08)] transition-colors hover:bg-[var(--n0-bg-hover)]"
-              aria-label="Undo"
-              title="Undo"
-            >
-              <Undo2 className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleRedo}
-              disabled={desktopContentView !== "code"}
-              className={cn(
-                "flex h-8 w-8 items-center justify-center rounded-full bg-white text-[var(--n0-text-primary)] shadow-[0_1px_2px_rgba(16,24,40,0.08)] transition-colors hover:bg-[var(--n0-bg-hover)]",
-                desktopContentView !== "code" &&
-                  "cursor-not-allowed opacity-50 hover:bg-white",
-              )}
-              aria-label="Redo"
-              title={
-                desktopContentView === "code"
-                  ? "Redo"
-                  : "Redo is not available for visual edits yet"
-              }
-            >
-              <Redo2 className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleSaveFromHeader}
-              disabled={desktopContentView !== "code"}
-              className={cn(
-                "flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium shadow-[0_1px_2px_rgba(16,24,40,0.08)] transition-colors",
-                desktopContentView === "code"
-                  ? "bg-white text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
-                  : "cursor-not-allowed bg-white text-[var(--n0-text-muted)] opacity-50",
-              )}
-              aria-label="Save changes"
-              title={
-                desktopContentView === "code"
-                  ? "Save changes"
-                  : "Save visual edits from the visual editor panel"
-              }
-            >
-              <Save className="h-4 w-4" />
-              Save
-            </button>
-          </>
-        ) : (
-          <>
-            <DesktopShareProject />
+      {previewMode === "timelineBuild" ? (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (!timelineBuildSelection) return;
+              const expandedFileIds = areAllTimelineFilesExpanded
+                ? []
+                : timelineBuildSelection.files.map((file) => file.id);
+              openTimelineBuildPreview({
+                ...timelineBuildSelection,
+                expandedFileIds,
+                activeFileId:
+                  timelineBuildSelection.activeFileId ||
+                  timelineBuildSelection.files[0]?.id ||
+                  null,
+              });
+            }}
+            className="h-7 w-9 inline-flex items-center justify-center    rounded-2xl border border-[var(--n0-border-primary)] text-[var(--n0-text-primary)]"
+            title={
+              areAllTimelineFilesExpanded ? "Hide all files" : "Show all files"
+            }
+            aria-label={
+              areAllTimelineFilesExpanded ? "Hide all files" : "Show all files"
+            }
+          >
+            {/* {areAllTimelineFilesExpanded ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronsUpDown  className="w-4 h-4" />
+                )} */}
+            <ChevronsUpDown className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const filePath =
+                activeTimelineBuildFile?.resolvedPath ||
+                activeTimelineBuildFile?.path;
+              if (!filePath) return;
+              // closeTimelineBuildPreview();
+              // openOnlyFile(filePath);
+              // setDesktopContentView("code");
+              // setMobileView("code");
+            }}
+            className="h-7 px-3 inline-flex items-center gap-1 text-sm rounded-2xl border border-[var(--n0-border-primary)] transition-colors"
+          >
+            <Code2 className="w-4 h-4" />
+            Code Diff.
+          </button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 justify-self-end">
+          {showRevisionActions ? (
+            <>
+              <button
+                type="button"
+                data-unsaved-ignore="true"
+                onClick={handleUndo}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[var(--n0-text-primary)] shadow-[0_1px_2px_rgba(16,24,40,0.08)] transition-colors hover:bg-[var(--n0-bg-hover)]"
+                aria-label="Undo"
+                title="Undo"
+              >
+                <Undo2 className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                data-unsaved-ignore="true"
+                onClick={handleRedo}
+                disabled={desktopContentView !== "code"}
+                className={cn(
+                  "flex h-8 w-8 items-center justify-center rounded-full bg-white text-[var(--n0-text-primary)] shadow-[0_1px_2px_rgba(16,24,40,0.08)] transition-colors hover:bg-[var(--n0-bg-hover)]",
+                  desktopContentView !== "code" &&
+                    "cursor-not-allowed opacity-50 hover:bg-white",
+                )}
+                aria-label="Redo"
+                title={
+                  desktopContentView === "code"
+                    ? "Redo"
+                    : "Redo is not available for visual edits yet"
+                }
+              >
+                <Redo2 className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                data-unsaved-ignore="true"
+                onClick={handleSaveFromHeader}
+                disabled={desktopContentView !== "code"}
+                className={cn(
+                  "flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium shadow-[0_1px_2px_rgba(16,24,40,0.08)] transition-colors",
+                  desktopContentView === "code"
+                    ? "bg-white text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)]"
+                    : "cursor-not-allowed bg-white text-[var(--n0-text-muted)] opacity-50",
+                )}
+                aria-label="Save changes"
+                title={
+                  desktopContentView === "code"
+                    ? "Save changes"
+                    : "Save visual edits from the visual editor panel"
+                }
+              >
+                <Save className="h-4 w-4" />
+                Save
+              </button>
+            </>
+          ) : (
+            <>
+              <DesktopShareProject />
 
-            <DesktopGitIntegration onConnect={onConnectGithub} />
+              <DesktopGitIntegration onConnect={onConnectGithub} />
 
             {/* Publish Button */}
             <Button
@@ -1326,19 +1439,20 @@ export function DesktopPlaygroundHeader({
               Publish
             </Button>
 
-            {/* Static (non-interactive) profile avatar.
-             * Clicking should do nothing while the user is inside the project
-             * route — no ProfileDropdown, no ProfileDrawer. Rendered as a plain
-             * div so there's no button semantics or hover affordance. */}
-            {/* <div
+              {/* Static (non-interactive) profile avatar.
+               * Clicking should do nothing while the user is inside the project
+               * route — no ProfileDropdown, no ProfileDrawer. Rendered as a plain
+               * div so there's no button semantics or hover affordance. */}
+              {/* <div
               aria-label={userProfile?.name ?? "Profile"}
               className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#435260] text-sm font-medium text-white select-none"
             >
               {userProfile?.initials || "U"}
             </div> */}
-          </>
-        )}
-      </div>
+            </>
+          )}
+        </div>
+      )}
     </header>
   );
 }

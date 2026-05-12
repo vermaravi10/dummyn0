@@ -799,6 +799,1311 @@
     );
 }
 
+/* ───────────────────────────────────────────────────────────────────────────
+ * Preview panel placeholders — pre-generation hint, generation carousel and
+ * the failure card. All states share a single visual language: a soft white
+ * surface with a tinted illustration canvas on top and metadata below.
+ *
+ * Used by:
+ *   • src/components/Playground/BuildingPreviewModal.tsx  (orchestrator)
+ *   • src/components/Playground/PreviewLoadingCarousel.tsx (carousel + slides)
+ * ─────────────────────────────────────────────────────────────────────────── */
+
+.n0-preview-modal-root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+}
+
+/* ── Pre-generation hint (intent clarification step) ───────────────────── */
+
+.n0-preview-modal-root--pre-gen {
+  padding: 32px 24px;
+}
+
+.n0-preview-pregen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 450px;
+  width: 100%;
+}
+
+.n0-preview-pregen__title {
+  font-family: var(--font-family-display), var(--font-family-fallback);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #14171f;
+  margin: 0;
+}
+
+.n0-preview-pregen__sub {
+  font-family: var(--font-family-base), var(--font-family-fallback);
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #6a6e72;
+}
+
+/* Outer card — exact Figma spec: 450 × 269, 20px radius, xx-small shadow.
+ * `max-width: 100%` keeps it sane on narrow screens; the toolbar pill is
+ * absolutely positioned over the top edge so it remains visible regardless. */
+.n0-preview-pregen__card {
+  position: relative;
+  display: flex;
+  width: 450px;
+  max-width: 100%;
+  height: 269px;
+  margin-top: 28px;
+  padding: 16px;
+  justify-content: center;
+  align-items: center;
+  border-radius: 20px;
+  border: 1px solid var(--n0-border-primary, #e8e9ea);
+  background: var(--n0-white, #ffffff);
+  box-shadow: 0 1.5px 4px -1px rgba(16, 25, 40, 0.07);
+}
+
+.n0-preview-pregen__surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+  background: #f1f3f8;
+  padding: 24px 20px 16px;
+}
+
+.n0-preview-pregen__visual-edit {
+  width: 100%;
+  height: 100%;
+}
+
+.n0-preview-pregen__visual-edit .n0-vis-visual-edit__floater {
+  top: -4px;
+  left: -4px;
+}
+
+.n0-preview-pregen__visual-edit .n0-vis-visual-edit__frame {
+  background: #f7f8fc;
+  padding: 34px 30px 24px;
+  border-width: 1.5px;
+}
+
+.n0-preview-pregen__visual-edit .n0-vis-visual-edit__searchbar {
+  height: 34px;
+}
+
+.n0-preview-pregen__visual-edit .n0-vis-visual-edit__cursor {
+  bottom: 14px;
+  right: 20px;
+  width: 28px;
+  height: 28px;
+}
+
+/* ── Carousel shell (used for both feature & error cards) ──────────────── */
+
+.n0-preview-card {
+  width: 100%;
+  max-width: 422px;
+  background: #ffffff;
+  border-radius: 20px;
+  border: 1px solid #eceef3;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 12px 28px rgba(15, 23, 42, 0.08);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  container-type: inline-size;
+  container-name: n0-preview;
+}
+
+.n0-preview-card__canvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9.2;
+  border-radius: 14px;
+  background: #f7f9ff;
+  overflow: hidden;
+}
+
+.n0-preview-card__canvas--error {
+  position: relative;
+  background: rgba(220, 38, 38, 0.025);
+}
+
+.n0-preview-card__canvas--error::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      45deg,
+      rgba(220, 38, 38, 0.05) 25%,
+      rgba(220, 38, 38, 0.02) 25%,
+      rgba(220, 38, 38, 0.02) 75%,
+      rgba(220, 38, 38, 0.05) 75%,
+      rgba(220, 38, 38, 0.05) 100%
+    ),
+    linear-gradient(
+      45deg,
+      rgba(220, 38, 38, 0.05) 25%,
+      rgba(220, 38, 38, 0.02) 25%,
+      rgba(220, 38, 38, 0.02) 75%,
+      rgba(220, 38, 38, 0.05) 75%,
+      rgba(220, 38, 38, 0.05) 100%
+    );
+  background-size: 100% 100%;
+  background-position:
+    0 0,
+    50% 50%;
+  pointer-events: none;
+}
+
+.n0-preview-card__slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  opacity: 0;
+  transform: translateX(18px) scale(0.985);
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+.n0-preview-card__slide--active {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+  pointer-events: auto;
+}
+
+.n0-preview-card__slide--exit-forward {
+  opacity: 0;
+  transform: translateX(-18px) scale(0.985);
+}
+
+.n0-preview-card__slide--exit-backward {
+  opacity: 0;
+  transform: translateX(18px) scale(0.985);
+}
+
+.n0-preview-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 4px;
+}
+
+.n0-preview-card__body--animated {
+  animation: n0PreviewBodyIn 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes n0PreviewBodyIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.n0-preview-card__title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #14171f;
+}
+
+.n0-preview-card__desc {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 17px;
+  color: #6a6e72;
+}
+
+.n0-preview-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+}
+
+/* ── Pagination dots ───────────────────────────────────────────────────── */
+
+.n0-preview-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.n0-preview-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #d8dce4;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    width 220ms ease,
+    background-color 220ms ease;
+}
+
+.n0-preview-dot:hover {
+  background: #b9bfca;
+}
+
+.n0-preview-dot--active {
+  width: 22px;
+  background: #14171f;
+}
+
+/* Primary CTA (Next / Connect with Team) is the shared `<Button>` from
+ * `src/components/ui/button.tsx` rendered with `variant="default"`. No bespoke
+ * styles are defined here so the design-system token chain stays the single
+ * source of truth for button visuals. */
+
+/* ── Shared illustration helpers ───────────────────────────────────────── */
+
+.n0-vis-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.n0-vis-icon--lg {
+  width: 20px;
+  height: 20px;
+}
+
+.n0-vis-card {
+  width: 86%;
+  max-width: 320px;
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid #eceef3;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 20px rgba(15, 23, 42, 0.06);
+  padding: clamp(10px, 3.5cqi, 14px) clamp(12px, 4cqi, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 2.5cqi, 10px);
+}
+
+.n0-vis-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: #14171f;
+}
+
+.n0-vis-card__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #192028;
+}
+
+.n0-vis-card__divider {
+  height: 1px;
+  background: #eceef3;
+  margin: 0 -4px;
+}
+
+/* ── Slide 1 · Control Center ──────────────────────────────────────────── */
+
+/* Two-tone canvas: ~20% blank left section, ~80% lavender right section. */
+.n0-vis-control {
+  position: relative;
+  width: 96%;
+  height: 92%;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 20%,
+    #e4e6f2 20%,
+    #e4e6f2 100%
+  );
+}
+
+/* Floating white toolbar pinned near top of the right section. */
+.n0-vis-control__toolbar {
+  position: absolute;
+  top: clamp(8px, 3cqi, 14px);
+  left: 23%;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(4px, 1.2cqi, 6px);
+  padding: clamp(5px, 1.5cqi, 7px);
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid #e8e9ea;
+  box-shadow: 0 8px 14px rgba(16, 25, 40, 0.14);
+}
+
+.n0-vis-control__pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(24px, 7.5cqi, 36px);
+  height: clamp(24px, 7.5cqi, 36px);
+  border-radius: 8px;
+  background: #eceef1;
+  color: #72767d;
+}
+
+.n0-vis-control__pill--active {
+  background: #14171f;
+  color: #ffffff;
+}
+
+/* Label is visually centered in the right section only. */
+.n0-vis-control__label {
+  position: absolute;
+  inset: 0 0 0 20%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-family-base), var(--font-family-fallback);
+  font-size: clamp(12px, 4cqi, 16px);
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  color: #6a7079;
+}
+
+/* ── Slide 2 · Database ────────────────────────────────────────────────── */
+
+.n0-vis-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.n0-vis-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px;
+  border-radius: 6px;
+  background: #f7f9ff;
+}
+
+.n0-vis-row__bullet {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #14171f;
+  flex-shrink: 0;
+}
+
+.n0-vis-row__bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: #e6e9ef;
+}
+
+/* ── Slide 3 · Code Mode ───────────────────────────────────────────────── */
+
+.n0-vis-card--code {
+  position: relative;
+  gap: 12px;
+  padding-bottom: 26px;
+}
+
+.n0-vis-code__toggle {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 999px;
+  border: 1px solid #eceef3;
+  background: #f7f9ff;
+  font-size: 12px;
+  font-weight: 600;
+  color: #14171f;
+}
+
+.n0-vis-code__toggle-dot {
+  position: relative;
+  width: 24px;
+  height: 14px;
+  border-radius: 999px;
+  background: white;
+  flex-shrink: 0;
+}
+
+.n0-vis-code__toggle-dot::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #53585e;
+  box-shadow: 0 1px 2px rgba(16, 25, 40, 0.18);
+}
+
+.n0-vis-code__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.n0-vis-code__rows li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.n0-vis-code__num {
+  font-size: 12px;
+  color: #6a6e72;
+  width: 12px;
+  text-align: right;
+}
+
+.n0-vis-code__bar {
+  height: 10px;
+  border-radius: 999px;
+}
+
+.n0-vis-code__bar--blue {
+  width: 38%;
+  background: #2f80ff;
+}
+
+.n0-vis-code__bar--rust {
+  width: 22%;
+  background: #c97a5d;
+}
+
+.n0-vis-code__bar--olive {
+  width: 30%;
+  background: #c9c374;
+}
+
+.n0-vis-code__bar--sky {
+  width: 26%;
+  background: #8ac4f4;
+}
+
+.n0-vis-code__glyph {
+  position: absolute;
+  bottom: 12px;
+  right: 14px;
+  width: 22px;
+  height: 22px;
+  color: #d8dce4;
+}
+
+/* ── Slide 4 · Visual Edit ─────────────────────────────────────────────── */
+
+.n0-vis-visual-edit {
+  position: relative;
+  width: 88%;
+  aspect-ratio: 16 / 10;
+}
+
+/* All inner pixel values scale with the carousel container width via `cqi`
+ * so the floater offset, frame padding, search bar height, and cursor inset
+ * stay proportional whether the carousel is 240px or 720px wide. */
+.n0-vis-visual-edit__floater {
+  position: absolute;
+  top: clamp(-14px, -2.5cqi, -8px);
+  left: clamp(-14px, -2.5cqi, -8px);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(4px, 1.2cqi, 6px);
+  padding: clamp(3px, 1cqi, 4px) clamp(5px, 1.4cqi, 6px);
+  background: #ffffff;
+  border-radius: 10px;
+  border: 1px solid #eceef3;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.n0-vis-visual-edit__floater-active {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(16px, 5cqi, 22px);
+  height: clamp(16px, 5cqi, 22px);
+  border-radius: 6px;
+  background: #14171f;
+  color: #ffffff;
+}
+
+.n0-vis-visual-edit__floater-pill {
+  display: inline-block;
+  width: clamp(16px, 5cqi, 22px);
+  height: clamp(16px, 5cqi, 22px);
+  border-radius: 6px;
+  background: #eef0f4;
+}
+
+.n0-vis-visual-edit__frame {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  border: 2px solid #2f80ff;
+  background: #ffffff;
+  padding: clamp(10px, 4cqi, 18px);
+}
+
+.n0-vis-visual-edit__searchbar {
+  width: 100%;
+  height: clamp(26px, 8cqi, 36px);
+  border-radius: 10px;
+  background: #f4f6fa;
+  border: 1.5px solid #2f80ff;
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(8px, 3cqi, 12px);
+}
+
+.n0-vis-visual-edit__search-line {
+  display: inline-block;
+  width: 56%;
+  height: clamp(6px, 2cqi, 8px);
+  border-radius: 999px;
+  background: #d6d9df;
+}
+
+.n0-vis-visual-edit__cursor {
+  position: absolute;
+  bottom: clamp(8px, 3cqi, 14px);
+  right: clamp(8px, 3cqi, 14px);
+  width: clamp(18px, 5cqi, 22px);
+  height: clamp(18px, 5cqi, 22px);
+  color: #2f80ff;
+}
+
+/* ── Slide 5 · Publish ─────────────────────────────────────────────────── */
+
+/* Desktop spec is preserved exactly (width 370 + 41/114 padding). The
+ * `width: 100%; max-width` pair lets it shrink in narrow carousel slots, and
+ * the `@container n0-preview` block below relaxes the chunky horizontal
+ * padding when the carousel itself becomes < 380px wide. */
+.n0-vis-publish {
+  display: flex;
+  width: 100%;
+  max-width: 370px;
+  padding: 41px 114.031px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  border-radius: 10px;
+  border: 1px solid #e8e9ea;
+  background: #ffffff;
+  box-shadow:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0 4px 6px -4px rgba(0, 0, 0, 0.1);
+}
+
+.n0-vis-publish__btn {
+  font-size: clamp(16px, 5cqi, 22px);
+  font-weight: 700;
+  color: #ffffff;
+  background: #14171f;
+  border-radius: 16px;
+  padding: clamp(12px, 4cqi, 18px) clamp(28px, 9cqi, 40px);
+  box-shadow: 0 12px 24px rgba(20, 23, 31, 0.18);
+  white-space: nowrap;
+}
+
+.n0-vis-publish__chips {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 10px;
+}
+
+.n0-vis-publish__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #f0f0f0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #656a6f;
+}
+
+.n0-vis-publish__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #2bc24a;
+}
+
+/* ── Slide 6 · Domain ──────────────────────────────────────────────────── */
+
+.n0-vis-card--domain {
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  min-height: 0;
+  padding: clamp(14px, 4.5cqi, 22px);
+  gap: clamp(10px, 3cqi, 16px);
+  justify-content: flex-start;
+}
+
+.n0-vis-card--domain .n0-vis-card__title {
+  font-size: clamp(13px, 3.4cqi, 16px);
+}
+
+.n0-vis-domain__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.n0-vis-domain__row {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2.5cqi, 12px);
+  padding: clamp(10px, 3cqi, 14px) clamp(12px, 3.5cqi, 16px);
+  font-size: clamp(12px, 3cqi, 14px);
+  min-height: 0;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  border: 2px solid #e8e9ea;
+}
+
+.n0-vis-domain__row--filled {
+  background: #f1f3fb;
+}
+
+.n0-vis-domain__row--outline {
+  border-radius: 10px;
+  border: 2px solid #e8e9ea;
+  color: #6a6e72;
+  justify-content: flex-start;
+}
+
+.n0-vis-domain__col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.n0-vis-domain__label {
+  font-size: clamp(12px, 3cqi, 14px);
+  font-weight: 600;
+  color: #14171f;
+}
+
+.n0-vis-domain__sub {
+  font-size: clamp(10px, 2.5cqi, 12px);
+  color: #6a6e72;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ── Slide 7 · Attachments ─────────────────────────────────────────────── */
+
+.n0-vis-attach {
+  width: 96%;
+  height: 92%;
+  border: 2px solid #4a9eff;
+  border-radius: 10px;
+  background: #fff;
+  padding: clamp(14px, 5cqi, 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 5.8cqi, 28px);
+}
+
+.n0-vis-attach__chips {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(8px, 3cqi, 14px);
+}
+
+.n0-vis-attach__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(44px, 13cqi, 64px);
+  height: clamp(44px, 13cqi, 64px);
+  border-radius: 10px;
+  background: #eef0f4;
+  font-size: clamp(10px, 2.7cqi, 13px);
+  font-weight: 400;
+  color: #656a6f;
+  letter-spacing: 0.04em;
+}
+
+.n0-vis-attach__upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.n0-vis-attach__icon {
+  width: clamp(20px, 6cqi, 28px);
+  height: clamp(20px, 6cqi, 28px);
+  color: #2f80ff;
+}
+
+.n0-vis-attach__title {
+  font-size: clamp(12px, 3cqi, 14px);
+  font-weight: 500;
+  color: #192028;
+}
+
+.n0-vis-attach__hint {
+  font-size: clamp(10px, 2.7cqi, 13px);
+  color: #6a6e72;
+}
+
+/* ── Slide 8 · Version History ─────────────────────────────────────────── */
+
+.n0-vis-card--history {
+  gap: 8px;
+}
+
+.n0-vis-history__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.n0-vis-history__list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.n0-vis-history__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  position: relative;
+  padding-left: 4px;
+}
+
+.n0-vis-history__item::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 14px;
+  bottom: -10px;
+  width: 1px;
+  background: #e8e9ea;
+}
+
+.n0-vis-history__item--last::before {
+  display: none;
+}
+
+.n0-vis-history__dot {
+  width: 9px;
+  height: 9px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: #e8e9ea;
+  flex-shrink: 0;
+  z-index: 1;
+}
+
+.n0-vis-history__item--active .n0-vis-history__dot {
+  background: #192028;
+}
+
+.n0-vis-history__item--active .n0-vis-history__label {
+  color: #192028;
+}
+
+.n0-vis-history__col {
+  display: flex;
+  flex-direction: column;
+}
+
+.n0-vis-history__label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #656a6f;
+}
+
+.n0-vis-history__time {
+  font-size: 10px;
+  color: #656a6f;
+}
+
+/* ── Error visuals ─────────────────────────────────────────────────────── */
+
+.n0-vis-error-card {
+  width: 86%;
+  max-width: 320px;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 20px rgba(15, 23, 42, 0.06);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.n0-vis-error-card--bordered {
+  border: 1.5px solid #e54f4f;
+  box-shadow: none;
+}
+
+.n0-vis-error-card__halo {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: #fde0dd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.n0-vis-error-card__glyph {
+  width: 30px;
+  height: 30px;
+  color: #e54f4f;
+}
+
+.n0-vis-error-card__glyph--lg {
+  width: 38px;
+  height: 38px;
+}
+
+.n0-vis-error-card__title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #e54f4f;
+}
+
+.n0-vis-error-card__sub {
+  font-size: 12px;
+  color: #6a6e72;
+}
+
+.n0-vis-error-card__codes {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.n0-vis-error-card__code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: #fde0dd;
+  color: #e54f4f;
+  font-size: 12px;
+  font-weight: 700;
+  font-family:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.n0-vis-error-card__progress {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #fde0dd;
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.n0-vis-error-card__progress-fill {
+  display: block;
+  width: 70%;
+  height: 100%;
+  background: #e54f4f;
+}
+
+.n0-vis-error-plain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.n0-vis-error-plain__glyph-wrap {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.n0-vis-error-plain__glyph {
+  width: 56px;
+  height: 56px;
+  color: #f4adac;
+}
+
+.n0-vis-error-plain__monitor {
+  width: 64px;
+  height: 48px;
+  border-radius: 8px;
+  border: 3px solid #f4adac;
+}
+
+.n0-vis-error-plain__warning {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #e54f4f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e54f4f;
+}
+
+.n0-vis-error-plain__warning--lg {
+  width: 36px;
+  height: 36px;
+}
+
+.n0-vis-error-plain__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #f4adac;
+  color: #e54f4f;
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.n0-vis-error-preview {
+  position: relative;
+  width: 150px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.n0-vis-error-preview__monitor {
+  position: relative;
+  width: 86px;
+  height: 60px;
+  border-radius: 16px;
+  background: #f3c8cc;
+  box-shadow: 0 6px 14px rgba(16, 25, 40, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.58;
+  z-index: 1;
+}
+
+.n0-vis-error-preview__screen {
+  width: 68px;
+  height: 44px;
+  border-radius: 10px;
+  background: #fbe5e5;
+}
+
+.n0-vis-error-preview__stand {
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 32px;
+  height: 10px;
+  border-radius: 999px;
+  background: #eeb8b8;
+}
+
+.n0-vis-error-preview__warning {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  top: 15;
+}
+
+.n0-vis-error-preview__warning-inner {
+  width: 55px;
+  height: 55px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 3px solid #dc2626;
+  color: #dc2626;
+  box-shadow: 0 10px 18px rgba(16, 25, 40, 0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.n0-vis-error-preview__warning-inner .n0-vis-icon {
+  width: 12px;
+  height: 12px;
+}
+
+/* ── Responsive overrides ──────────────────────────────────────────────────
+ * The desktop sizes above are calibrated to ~480px-wide carousel cards. When
+ * the preview pane is split, docked, or rendered on mobile, the same fixed
+ * pixel paddings/widths can overflow. We use a CSS container query rooted on
+ * `.n0-preview-card` so these compact tweaks fire whenever the carousel
+ * itself becomes narrow, regardless of viewport size.
+ * ─────────────────────────────────────────────────────────────────────── */
+
+@container n0-preview (max-width: 380px) {
+  .n0-preview-card {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .n0-preview-card__slide {
+    padding: 14px;
+  }
+
+  .n0-preview-card__title {
+    font-size: 17px;
+    line-height: 22px;
+  }
+
+  .n0-preview-card__desc {
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  .n0-preview-dot--active {
+    width: 18px;
+  }
+
+  /* Slide 1 · Control Center */
+  .n0-vis-control__toolbar {
+    top: 10px;
+    left: 22%;
+    padding: 5px;
+    gap: 4px;
+  }
+
+  .n0-vis-control__pill {
+    width: 26px;
+    height: 26px;
+  }
+
+  .n0-vis-control__label {
+    font-size: clamp(15px, 5cqi, 22px);
+  }
+
+  /* Shared visual cards (Slides 2 & 3) */
+  .n0-vis-card {
+    width: 100%;
+    max-width: 100%;
+    padding: 12px 14px;
+  }
+
+  .n0-vis-card__title {
+    font-size: 13px;
+  }
+
+  /* Slide 5 · Publish */
+  .n0-vis-publish {
+    width: 100%;
+    padding: 24px 16%;
+    gap: 12px;
+  }
+
+  .n0-vis-publish__btn {
+    font-size: 16px;
+    padding: 12px 26px;
+    border-radius: 12px;
+  }
+
+  .n0-vis-publish__chip {
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+
+  /* Slide 6 · Domain */
+  .n0-vis-card--domain {
+    max-width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 16px;
+    gap: 12px;
+    justify-content: flex-start;
+  }
+
+  .n0-vis-card--domain .n0-vis-card__title {
+    font-size: 14px;
+  }
+
+  .n0-vis-domain__row {
+    padding: 10px 12px;
+    min-height: 0;
+    font-size: 13px;
+    flex: 0 0 auto;
+  }
+
+  .n0-vis-domain__row--outline {
+    min-height: 0;
+  }
+
+  .n0-vis-domain__label {
+    font-size: 13px;
+  }
+
+  .n0-vis-domain__sub {
+    font-size: 11px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Slide 8 · Version History */
+  .n0-vis-card--history {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: 0;
+    gap: 10px;
+    justify-content: flex-start;
+  }
+
+  .n0-vis-history__list {
+    gap: 8px;
+  }
+
+  .n0-vis-history__item {
+    gap: 8px;
+    padding-left: 2px;
+  }
+
+  .n0-vis-history__item::before {
+    left: 6px;
+    top: 12px;
+    bottom: -8px;
+  }
+
+  .n0-vis-history__dot {
+    width: 8px;
+    height: 8px;
+    margin-top: 3px;
+  }
+
+  .n0-vis-history__col {
+    min-width: 0;
+  }
+
+  .n0-vis-history__label {
+    font-size: 11px;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .n0-vis-history__time {
+    font-size: 10px;
+    line-height: 1.2;
+  }
+
+  /* Slide 7 · Attachments */
+  .n0-vis-attach {
+    padding: 14px;
+    gap: 18px;
+  }
+
+  .n0-vis-attach__chips {
+    gap: 10px;
+  }
+
+  .n0-vis-attach__chip {
+    width: 48px;
+    height: 48px;
+    font-size: 11px;
+    border-radius: 8px;
+  }
+
+  .n0-vis-attach__icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .n0-vis-attach__title {
+    font-size: 14px;
+  }
+
+  .n0-vis-attach__hint {
+    font-size: 11px;
+  }
+}
+
+/* The pre-generation card lives outside the carousel container, so it scales
+ * via a viewport media query. Drop the hard 269px height in favour of an
+ * aspect-ratio so it shrinks proportionally when the modal is narrow. */
+@media (max-width: 480px) {
+  .n0-preview-pregen__card {
+    height: auto;
+    aspect-ratio: 450 / 269;
+    padding: 14px;
+  }
+
+  .n0-preview-pregen__surface {
+    padding: 18px 16px 14px;
+  }
+
+  .n0-preview-pregen__title {
+    font-size: 16px;
+  }
+
+  .n0-preview-pregen__sub {
+    font-size: 12px;
+  }
+}
+
 /* My Projects — Sort by / Created by controls.
  * On desktop they sit as compact auto-width buttons, on mobile they split the
  * available row 50/50 so they stay on a single line with equal visual weight. */
@@ -890,6 +2195,18 @@
       rgba(255, 255, 255, 0.55) 100%
     );
     border-color: var(--d, #c6d0d8);
+  }
+}
+
+/* Auth modal, drawer, and /login · /signup (AuthForm): extra horizontal padding
+   inside glass SSO pills so controls aren’t flush with the card edge. */
+.auth-modal-sso-btn.home-pill {
+  padding-left: 1.125rem;
+  padding-right: 1.125rem;
+
+  @media (min-width: 640px) {
+    padding-left: 1.375rem;
+    padding-right: 1.375rem;
   }
 }
 
@@ -1376,3 +2693,15 @@
     animation: none;
   }
 }
+
+.timeline-build {
+  background: var(--timeline-build-bg);
+  color:#192028;
+  font-family: Geist;  
+}
+
+.buildPreview .monaco-editor .margin {
+  border-right: 3px solid rgba(21, 127, 60, 0.80);
+}
+
+

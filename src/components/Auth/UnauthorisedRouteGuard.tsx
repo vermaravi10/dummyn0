@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { auth } from "@/lib/auth/auth-service";
 import {
   getSessionEmail,
@@ -21,22 +21,20 @@ export function UnauthorisedRouteGuard({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const verificationToken = searchParams.get("token");
-  const [canRender, setCanRender] = useState(false);
+  const accessToken = sessionBoundary.auth.getAccessToken();
+  const isAuthEntryRoute = pathname === "/login" || pathname === "/signup";
 
   useEffect(() => {
     let cancelled = false;
 
     const enforceRouteAccess = async () => {
-      const accessToken = sessionBoundary.auth.getAccessToken();
       if (!accessToken) {
-        if (!cancelled) setCanRender(true);
         return;
       }
 
       // Always allow token-based verification links to be processed.
       const hasVerificationToken = Boolean(verificationToken);
       if (pathname === "/email-verification" && hasVerificationToken) {
-        if (!cancelled) setCanRender(true);
         return;
       }
 
@@ -45,23 +43,21 @@ export function UnauthorisedRouteGuard({
         const session = sessionRes?.data?.session ?? null;
         if (!session?.userId) {
           sessionBoundary.auth.logout();
-          if (!cancelled) setCanRender(true);
+          return;
+        }
+
+        if (isAuthEntryRoute) {
+          window.location.replace("/");
           return;
         }
 
         const verifiedUserId = sessionBoundary.auth.getEmailVerifiedUserId();
         const isLocallyVerifiedForUser =
           Boolean(verifiedUserId) && verifiedUserId === session.userId;
-        const tokenType = sessionBoundary.auth.getTokenType()?.toLowerCase();
-        const shouldEnforceEmailVerification = tokenType !== "oauth";
-        const isVerified =
-          !shouldEnforceEmailVerification ||
-          isSessionEmailVerified(session) ||
-          isLocallyVerifiedForUser;
+        const isVerified = isSessionEmailVerified(session) || isLocallyVerifiedForUser;
 
         if (!isVerified) {
           if (pathname === "/email-verification") {
-            if (!cancelled) setCanRender(true);
             return;
           }
           const email = getSessionEmail(session);
@@ -85,7 +81,6 @@ export function UnauthorisedRouteGuard({
         if (isExpiredSession) {
           sessionBoundary.auth.logout();
         }
-        if (!cancelled) setCanRender(true);
       }
     };
 
@@ -93,11 +88,13 @@ export function UnauthorisedRouteGuard({
     return () => {
       cancelled = true;
     };
-  }, [pathname, router, verificationToken]);
-
-  if (!canRender) {
-    return null;
-  }
+  }, [
+    accessToken,
+    isAuthEntryRoute,
+    pathname,
+    router,
+    verificationToken,
+  ]);
 
   return <>{children}</>;
 }

@@ -25,6 +25,7 @@ export type PreviewStatus =
   | "error";
 
 interface PreviewState {
+  hasHydrated: boolean;
   status: PreviewStatus;
   previewUrl: string | null;
   rawPreviewUrl: string | null;
@@ -113,6 +114,7 @@ export const usePreviewStore = create<PreviewState>()(
   devtools(
     persist(
       (set, get) => ({
+        hasHydrated: false,
         status: "idle",
         previewUrl: null,
         rawPreviewUrl: null,
@@ -641,6 +643,7 @@ export const usePreviewStore = create<PreviewState>()(
             } else {
               state.status = "idle";
             }
+            state.hasHydrated = true;
           }
         },
       },

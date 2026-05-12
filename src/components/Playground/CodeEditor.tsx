@@ -5,10 +5,12 @@ import dynamic from "next/dynamic";
 import { useCodeStore } from "@/stores/code-store";
 import { usePlaygroundStore } from "@/stores/playground-store";
 import { usePreviewStore } from "@/stores/preview-store";
+import { useWorkspaceStore } from "@/stores/workspace.store";
 import { X, FileCode, Loader2, FileText, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { postCodeSaveBuild } from "@/lib/api/code-save-build";
 import { validateDirtyFilesWithMonaco } from "@/lib/monaco-validate";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 
 import {
@@ -21,6 +23,7 @@ import { stripN0IdsFromCode } from "@/ast/strip-n0-ids";
 import { runReconciliationAfterEdit } from "@/ast-engine/reconciliation/reconciliationAdapter";
 import { notify } from "@/lib/notify";
 import { publishPreviewFromFilesystem } from "@/lib/preview-publish";
+import { useOutsidePointerDown } from "@/hooks/useOutsidePointerDown";
 
 // Shared Monaco light theme — VS Code Light+ inspired so TSX/JSX/CSS/JSON
 // render with the expected keyword / string / type color separation instead of
@@ -114,7 +117,7 @@ const Editor = dynamic(
     loading: () => (
       <div className="flex items-center justify-center h-full bg-white">
         <div className="flex flex-col items-center gap-3 text-[var(--n0-text-primary)]">
-          <div className="w-6 h-6 border-2 border-[var(--n0-border-primary)] border-t-[#192028] rounded-full animate-spin" />
+          <div className="w-6 h-6 border-2 border-[var(--n0-border-primary)] border-t-[var(--n0-text-primary)] rounded-full animate-spin" />
           <span className="text-sm">Loading editor...</span>
         </div>
       </div>
@@ -215,7 +218,7 @@ function FileTab({
       )}
       <span className="truncate max-w-[200px]">{fileName}</span>
       {isStreaming && (
-        <span className="w-1.5 h-1.5 rounded-full bg-[#192028] animate-pulse" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[var(--n0-text-primary)] animate-pulse" />
       )}
       <button
         onClick={(e) => {
@@ -253,11 +256,20 @@ function useTypingEffect(
       lastContentRef.current = targetContent;
       return;
     }
-
     // If content changed, animate the difference
     if (targetContent !== displayedContent) {
       const previousContent = displayedContent;
       const newContent = targetContent;
+
+      // DISCARD / RESET / FILE REPLACEMENT
+      if (
+        newContent.length < previousContent.length ||
+        !newContent.startsWith(previousContent)
+      ) {
+        setDisplayedContent(newContent);
+        lastContentRef.current = newContent;
+        return;
+      }
 
       // If new content is longer, animate the new part
       if (newContent.length > previousContent.length) {
@@ -330,18 +342,32 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     establishEditorSaveBaseline,
   } = useCodeStore();
   const { isStreaming: isGlobalStreaming, projectId } = usePlaygroundStore();
+  const currentWorkspaceId = useWorkspaceStore(
+    (state) => state.currentWorkspaceId,
+  );
   const [saveValidationErrors, setSaveValidationErrors] = useState<string[]>(
     [],
   );
   const [isSavingBuild, setIsSavingBuild] = useState(false);
+  const [unsavedDialogOpen, setUnsavedDialogOpen] = useState(false);
+  const [hasLocalUnsavedEdit, setHasLocalUnsavedEdit] = useState(false);
+  const [pendingAction, setPendingAction] = useState<
+    | { type: "tab-close"; path: string }
+    | { type: "tab-select"; path: string }
+    | { type: "desktop-view"; view: "preview" | "code" }
+    | { type: "browser-refresh" }
+    | null
+  >(null);
 
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
+  const editorContainerRef = useRef<HTMLDivElement | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const readOnlyNotifyTsRef = useRef(0);
+  const suppressBeforeUnloadRef = useRef(false);
 
   // TODO: Wire this to membership/plan entitlement when paid editor access is enabled.
-  const canEditFiles = false;
+  const canEditFiles = true;
 
   const notifyReadOnlyLocked = useCallback(() => {
     const now = Date.now();
@@ -367,7 +393,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     activeTab === currentlyTyping && streamingState
       ? !streamingState.isComplete
       : false;
-  const isEditorReadOnly = isStreaming || !canEditFiles;
+  const isEditorReadOnly = isStreaming || isSavingBuild || !canEditFiles;
 
   // Get content - prioritize streaming content
   // If file is currently typing, always use streaming content (even if empty initially)
@@ -565,29 +591,226 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     markStreamingComplete,
   ]);
 
-  // Handle tab close
-  const handleTabClose = useCallback(
-    (path: string) => {
-      closeTab(path);
-    },
-    [closeTab],
-  );
-
   const hasDirty = useMemo(
     () => hasDirtyVsBaseline(),
     [filesystem, editorSaveBaseline, hasDirtyVsBaseline],
   );
+  const hasUnsavedChanges = hasDirty;
 
-  const handleSaveBuild = useCallback(async () => {
-    if (!projectId || isSavingBuild || isGlobalStreaming) return;
+  const discardUnsavedChanges = useCallback((showNotification: boolean) => {
+    const didRestore = useCodeStore.getState().restoreEditorSaveBaseline();
+    if (!didRestore) return;
+
+    const node = activeTab ? useCodeStore.getState().getNode(activeTab) : null;
+    const model = editorRef.current?.getModel();
+    if (model && node?.kind === "file") {
+      model.setValue(node.content ?? "");
+    }
+
+    setSaveValidationErrors([]);
+    setHasLocalUnsavedEdit(false);
+    setUnsavedDialogOpen(false);
+    setPendingAction(null);
+
+    if (showNotification) {
+      notify.success("Changes discarded");
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (suppressBeforeUnloadRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    const discardAfterPageHide = () => {
+      if (useCodeStore.getState().hasDirtyVsBaseline()) {
+        useCodeStore.getState().restoreEditorSaveBaseline();
+      }
+    };
+
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    window.addEventListener("pagehide", discardAfterPageHide);
+    return () => {
+      window.removeEventListener("beforeunload", warnBeforeUnload);
+      window.removeEventListener("pagehide", discardAfterPageHide);
+    };
+  }, [hasUnsavedChanges]);
+
+  useEffect(() => {
+    return () => {
+      if (useCodeStore.getState().hasDirtyVsBaseline()) {
+        useCodeStore.getState().restoreEditorSaveBaseline();
+      }
+    };
+  }, []);
+
+const executePendingAction = useCallback(
+  (action: typeof pendingAction) => {
+    if (!action) return;
+    if (action.type === "tab-close") {
+      closeTab(action.path);
+      return;
+    }
+    if (action.type === "tab-select") {
+      useCodeStore.getState().openFile(action.path);
+      return;
+    }
+    if (action.type === "desktop-view") {
+      usePlaygroundStore.getState().setDesktopContentView(action.view);
+      return;
+    }
+    if (action.type === "browser-refresh") {
+      suppressBeforeUnloadRef.current = true;
+      window.location.reload();
+    }
+  },
+  [closeTab],
+);
+
+const requestUnsavedAction = useCallback(
+  (action: NonNullable<typeof pendingAction>) => {
+    if (!hasUnsavedChanges) {
+      executePendingAction(action);
+      return;
+    }
+    setPendingAction(action);
+    setUnsavedDialogOpen(true);
+  },
+  [hasUnsavedChanges, executePendingAction],
+);
+
+  const handleOutsidePointerDown = useCallback(
+    (event: PointerEvent) => {
+      if (unsavedDialogOpen) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+
+      const clickableTarget = target.closest(
+        'button, a, [role="button"], [tabindex]:not([tabindex="-1"])',
+      );
+      const hasPointerCursor =
+        clickableTarget &&
+        window.getComputedStyle(clickableTarget).cursor === "pointer";
+
+      if (!clickableTarget && !hasPointerCursor) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      setPendingAction(null);
+      setUnsavedDialogOpen(true);
+    },
+    [unsavedDialogOpen],
+  );
+
+  useOutsidePointerDown({
+    enabled: hasUnsavedChanges,
+    ignoreSelector: `
+      [data-unsaved-ignore="true"],
+      [data-editor-tabs="true"],
+      [data-file-explorer="true"],
+      [data-editor-sidebar="true"],
+      [data-header-view-tools="true"]
+    `,
+    ref: editorContainerRef,
+    onOutsidePointerDown: handleOutsidePointerDown,
+  });
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+
+    const handleRefreshShortcut = (event: KeyboardEvent) => {
+      const isRefreshShortcut =
+        event.key === "F5" ||
+        ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "r");
+
+      if (!isRefreshShortcut) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setPendingAction({ type: "browser-refresh" });
+      setUnsavedDialogOpen(true);
+    };
+
+    window.addEventListener("keydown", handleRefreshShortcut, true);
+    return () => {
+      window.removeEventListener("keydown", handleRefreshShortcut, true);
+    };
+  }, [hasUnsavedChanges]);
+
+  useEffect(() => {
+    const handleUnsavedViewRequest = (event: Event) => {
+      const view = (event as CustomEvent<{ view?: "preview" | "code" }>).detail
+        ?.view;
+      if (view !== "preview" && view !== "code") return;
+      requestUnsavedAction({ type: "desktop-view", view });
+    };
+
+    window.addEventListener(
+      "n0:code-editor-unsaved-view-request",
+      handleUnsavedViewRequest,
+    );
+    return () =>
+      window.removeEventListener(
+        "n0:code-editor-unsaved-view-request",
+        handleUnsavedViewRequest,
+      );
+  }, [requestUnsavedAction]);
+
+  useEffect(() => {
+    const handleUnsavedFileRequest = (event: Event) => {
+      const path = (event as CustomEvent<{ path?: string }>).detail?.path;
+      if (!path || path === activeTab) return;
+      requestUnsavedAction({ type: "tab-select", path });
+    };
+
+    window.addEventListener(
+      "n0:code-editor-unsaved-file-request",
+      handleUnsavedFileRequest,
+    );
+    return () =>
+      window.removeEventListener(
+        "n0:code-editor-unsaved-file-request",
+        handleUnsavedFileRequest,
+      );
+  }, [activeTab, requestUnsavedAction]);
+
+  // Handle tab close
+const handleTabClose = useCallback(
+  (path: string) => {
+    requestUnsavedAction({ type: "tab-close", path });
+  },
+  [requestUnsavedAction],
+);
+
+const handleTabSelect = useCallback(
+  (path: string) => {
+    if (path === activeTab) return;
+    requestUnsavedAction({ type: "tab-select", path });
+  },
+  [activeTab, requestUnsavedAction],
+);
+
+  const handleSaveBuild = useCallback(async (): Promise<boolean> => {
+    if (!projectId || isSavingBuild || isGlobalStreaming) return false;
+    if (!currentWorkspaceId) {
+      notify.error("Workspace id is required to save changes.");
+      return false;
+    }
     const dirty = getDirtyFilesForSave();
     if (dirty.length === 0) {
-      return;
+      setSaveValidationErrors([]);
+      setHasLocalUnsavedEdit(false);
+      establishEditorSaveBaseline();
+      return true;
     }
     const monaco = monacoRef.current;
     if (!monaco) {
       notify.error("Editor is not ready.");
-      return;
+      return false;
     }
 
     setSaveValidationErrors([]);
@@ -600,35 +823,58 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
       if (validationErrors.length > 0) {
         setSaveValidationErrors(validationErrors.map((e) => e.message));
         notify.error("Fix syntax errors before saving.");
-        return;
+        return false;
       }
 
       const { url } = await postCodeSaveBuild({
         project_id: projectId,
+        workspace_id: currentWorkspaceId,
         files: dirty,
-        commit_message: "Code Changes",
+        commit_message: "Project runner build preview sync",
       });
       usePlaygroundStore.getState().setPreviewUrl(url);
-      usePreviewStore.getState().setPreviewUrl(url);
-      usePreviewStore.getState().setRawPreviewUrl(url);
+      usePlaygroundStore.getState().setDesktopContentView("preview");
+      usePlaygroundStore.getState().setMobileView("preview");
+      usePreviewStore.getState().setPreviewForProject(projectId, url, url);
       usePreviewStore.getState().setStatus("ready");
       usePreviewStore.getState().setError(null);
-      establishEditorSaveBaseline();
+      useCodeStore.getState().establishEditorSaveBaseline();
+      setHasLocalUnsavedEdit(false);
+      setSaveValidationErrors([]);
       notify.success("Preview updated.");
+      return true;
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Save failed";
       notify.error(msg);
+      return false;
     } finally {
       setIsSavingBuild(false);
     }
   }, [
     projectId,
+    currentWorkspaceId,
     isSavingBuild,
     isGlobalStreaming,
     getDirtyFilesForSave,
     establishEditorSaveBaseline,
   ]);
 
+ const handleUnsavedDiscard = useCallback(() => {
+  const action = pendingAction;
+  discardUnsavedChanges(true);
+  executePendingAction(action);
+}, [pendingAction, discardUnsavedChanges, executePendingAction]);
+
+  const handleUnsavedSave = useCallback(async () => {
+  const action = pendingAction;
+  const didSave = await handleSaveBuild();
+
+  setUnsavedDialogOpen(false);
+  setPendingAction(null);
+  if (!didSave) return;
+
+  executePendingAction(action);
+}, [pendingAction, handleSaveBuild, executePendingAction]);
   useEffect(() => {
     const handleHeaderCommand = (event: Event) => {
       const command = (event as CustomEvent<{ command?: string }>).detail
@@ -687,6 +933,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
 
   return (
     <div
+      ref={editorContainerRef}
       className={cn(
         "flex flex-col min-w-0",
         isMobile ? "h-full" : "flex-1",
@@ -703,7 +950,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
               : openTabs || [];
 
           return tabsToShow.length > 0 ? (
-            <div className="flex bg-white border-b border-[var(--n0-border-primary)] overflow-x-auto">
+            <div  data-editor-tabs="true" className="flex bg-white border-b border-[var(--n0-border-primary)] overflow-x-auto">
               {tabsToShow.map((path) => {
                 // Only show streaming indicator for currently typing file
                 const tabStreaming =
@@ -715,10 +962,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                     path={path}
                     isActive={path === activeTab}
                     isStreaming={tabStreaming}
-                    onSelect={() => {
-                      const { openFile } = useCodeStore.getState();
-                      openFile(path);
-                    }}
+                    onSelect={() => handleTabSelect(path)}
                     onClose={() => handleTabClose(path)}
                   />
                 );
@@ -739,15 +983,16 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
             {/* File Path Header Bar */}
             <div className="flex items-center justify-between gap-2 px-3 py-2 border-b bg-white">
               <div className="flex items-center gap-2 min-w-0">
-                <FileText className="w-4 h-4 text-[#192028] flex-shrink-0" />
+                <FileText className="w-4 h-4 text-[var(--n0-text-primary)] flex-shrink-0" />
                 <span className="text-sm text-black font-mono truncate">
                   {activeTab}
                 </span>
               </div>
-              {hasDirty && (
+              {hasUnsavedChanges && (
                 <button
                   type="button"
                   onClick={handleSaveBuild}
+                  data-unsaved-ignore="true"
                   disabled={
                     isSavingBuild ||
                     isGlobalStreaming ||
@@ -755,7 +1000,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                     !projectId
                   }
                   className={cn(
-                    "inline-flex items-center gap-1.5 shrink-0 rounded-full border border-[#192028] bg-[#192028] px-3 py-1 text-xs font-medium text-white",
+                    "inline-flex items-center gap-1.5 shrink-0 rounded-full border border-[var(--n0-text-primary)] bg-[var(--n0-text-primary)] px-3 py-1 text-xs font-medium text-white",
                     "hover:bg-[#2d3748] disabled:opacity-50 disabled:pointer-events-none",
                   )}
                 >
@@ -971,10 +1216,12 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
                   const node = getNode(activeTab);
                   const next = value ?? "";
                   if (next === (node?.content ?? "")) return;
+                  setHasLocalUnsavedEdit(true);
                   handleFSWrite(activeTab, next, node?.language, true);
                 }}
                 options={{
                   readOnly: isEditorReadOnly,
+                  readOnlyMessage: { value: "" },
                   minimap: { enabled: false },
                   fontSize: 14,
                   lineNumbers: "on",
@@ -1007,6 +1254,49 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
           </div>
         )}
       </div>
+      <Dialog
+        open={unsavedDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setUnsavedDialogOpen(false);
+            setPendingAction(null);
+          }
+        }}
+      >
+        <DialogContent
+          data-unsaved-ignore="true"
+          showCloseButton
+          className="w-[400px] max-w-[400px] !rounded-3xl bg-white p-6 shadow-[0_10px_18px_-2px_rgba(16,25,40,0.07)] flex flex-col justify-center items-end gap-5"
+        >
+          <DialogTitle className="w-full text-left text-[18px] leading-tight font-semibold text-[var(--n0-text-primary)]">
+            Sure! You want to go back?
+          </DialogTitle>
+          <p className="w-full text-left text-[14px] text-[#656A6F]">
+            If you want to exit the code editor, You&apos;ll be losing your
+            unsaved changes.
+          </p>
+          <div className="w-full flex items-center gap-3">
+            <button
+              type="button"
+              data-unsaved-ignore="true"
+              onClick={handleUnsavedDiscard}
+              disabled={isSavingBuild}
+              className="h-8 flex-1 rounded-full border border-[var(--n0-border-secondary)] bg-white px-5 text-sm font-medium text-[#1F2937] outline-none ring-0 hover:bg-[#F9FAFB] focus:border-[var(--n0-border-secondary)] focus:outline-none focus:ring-0 focus-visible:border-[var(--n0-border-secondary)] focus-visible:outline-none focus-visible:ring-0 active:border-[var(--n0-border-secondary)]"
+            >
+              Discard Changes
+            </button>
+            <button
+              type="button"
+              data-unsaved-ignore="true"
+              onClick={handleUnsavedSave}
+              disabled={isSavingBuild}
+              className="h-8 flex-1 rounded-full bg-[var(--n0-text-primary)] px-5 text-sm font-medium text-white hover:bg-[#2D3748] disabled:opacity-60"
+            >
+              {isSavingBuild ? "Saving..." : "Save Changes"}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
