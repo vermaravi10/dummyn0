@@ -3,6 +3,10 @@ name: n0-ui (dev) - Manual Deploy
 on:
   workflow_dispatch:
 
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
 env:
   AWS_REGION: ap-south-1
   EKS_CLUSTER: N0-Dev-eks
@@ -26,6 +30,7 @@ jobs:
     outputs:
       image_tag: ${{ steps.vars.outputs.image_tag }}
       image_uri: ${{ steps.vars.outputs.image_uri }}
+      skip: ${{ steps.check.outputs.skip }}
 
     steps:
       - name: Checkout
@@ -37,10 +42,46 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
+      - name: Verify required tools (kubectl, docker, aws)
+        shell: bash
+        run: |
+          missing=()
+          command -v kubectl >/dev/null 2>&1 || missing+=("kubectl")
+          command -v docker  >/dev/null 2>&1 || missing+=("docker")
+          command -v aws     >/dev/null 2>&1 || missing+=("aws")
+          if [ ${#missing[@]} -ne 0 ]; then
+            echo "::error::Required tools missing on runner: ${missing[*]}"
+            exit 1
+          fi
+          echo "== kubectl ==" && kubectl version --client
+          echo "== docker  ==" && docker --version
+          echo "== aws     ==" && aws --version
+
+      - name: Check if deployment already at this commit
+        id: check
+        shell: bash
+        run: |
+          aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER >/dev/null
+          CURRENT_IMAGE=$(kubectl -n $NAMESPACE get deployment n0-ui \
+            -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || echo "")
+          CURRENT_TAG="${CURRENT_IMAGE##*:}"
+          CURRENT_SHA="${CURRENT_TAG#${NAMESPACE}-}"
+          echo "Deployed tag : ${CURRENT_TAG:-<none>}"
+          echo "Deployed SHA : ${CURRENT_SHA:-<none>}"
+          echo "Commit SHA   : $GITHUB_SHA"
+          if [ -n "$CURRENT_SHA" ] && [ "$CURRENT_SHA" = "$GITHUB_SHA" ]; then
+            echo "::notice::No new code committed since last deploy — skipping build & deploy"
+            echo "skip=true" >> $GITHUB_OUTPUT
+          else
+            echo "skip=false" >> $GITHUB_OUTPUT
+          fi
+
       - name: Set up Docker Buildx
+        if: steps.check.outputs.skip != 'true'
         uses: docker/setup-buildx-action@v3
 
       - name: Login to Amazon ECR
+        if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
           aws ecr get-login-password --region $AWS_REGION | \
@@ -49,6 +90,7 @@ jobs:
 
       - name: Set image URI output
         id: vars
+        if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
           IMAGE_TAG=${NAMESPACE}-${GITHUB_SHA}
@@ -56,12 +98,12 @@ jobs:
           echo "image_tag=$IMAGE_TAG" >> $GITHUB_OUTPUT
           echo "image_uri=$IMAGE_URI" >> $GITHUB_OUTPUT
           echo "Runner architecture: $(uname -m)"
-          echo ">> image_tag=$IMAGE_TAG"
           docker version
 
   build:
     name: Build & Push Image
     needs: setup
+    if: ${{ needs.setup.outputs.skip != 'true' }}
     runs-on: [self-hosted, Linux, ARM64]
     permissions:
       id-token: write
@@ -107,6 +149,7 @@ jobs:
   deploy:
     name: Deploy to EKS
     needs: [setup, build]
+    if: ${{ needs.setup.outputs.skip != 'true' }}
     runs-on: [self-hosted, Linux, ARM64]
     permissions:
       id-token: write
@@ -122,30 +165,24 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Install kubectl
+      - name: Verify required tools (kubectl, docker, aws)
         shell: bash
         run: |
-          if ! command -v kubectl &>/dev/null; then
-            echo "kubectl not found, installing..."
-            mkdir -p "$HOME/.local/bin"
-            ARCH=$(uname -m)
-            case "$ARCH" in
-              x86_64) KUBECTL_ARCH=amd64 ;;
-              aarch64|arm64) KUBECTL_ARCH=arm64 ;;
-              *) echo "::error::Unsupported architecture: $ARCH"; exit 1 ;;
-            esac
-            KUBECTL_VERSION=$(curl -Ls https://dl.k8s.io/release/stable.txt)
-            curl -Lo "$HOME/.local/bin/kubectl" "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${KUBECTL_ARCH}/kubectl"
-            chmod +x "$HOME/.local/bin/kubectl"
-            echo "$HOME/.local/bin" >> $GITHUB_PATH
+          missing=()
+          command -v kubectl >/dev/null 2>&1 || missing+=("kubectl")
+          command -v docker  >/dev/null 2>&1 || missing+=("docker")
+          command -v aws     >/dev/null 2>&1 || missing+=("aws")
+          if [ ${#missing[@]} -ne 0 ]; then
+            echo "::error::Required tools missing on runner: ${missing[*]}"
+            exit 1
           fi
-          export PATH="$HOME/.local/bin:$PATH"
-          kubectl version --client
+          echo "== kubectl ==" && kubectl version --client
+          echo "== docker  ==" && docker --version
+          echo "== aws     ==" && aws --version
 
       - name: Configure kubectl for EKS
         shell: bash
         run: |
-          export PATH="$HOME/.local/bin:$PATH"
           aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER
           echo "Kubeconfig updated for cluster: $EKS_CLUSTER"
 
@@ -160,18 +197,15 @@ jobs:
       - name: Apply manifest
         shell: bash
         run: |
-          export PATH="$HOME/.local/bin:$PATH"
           kubectl -n $NAMESPACE apply -f "$MANIFEST_FILE" --validate=false
           echo "Manifest applied to namespace: $NAMESPACE"
 
       - name: Rollout status
         shell: bash
         run: |
-          export PATH="$HOME/.local/bin:$PATH"
           kubectl -n $NAMESPACE rollout status deployment/n0-ui --timeout=120s
 
       - name: Pod status
         shell: bash
         run: |
-          export PATH="$HOME/.local/bin:$PATH"
           kubectl -n $NAMESPACE get pods
