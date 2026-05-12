@@ -346,7 +346,7 @@ export function AuthForm({
     : true;
   const ssoIconWrapClassName =
     "flex h-[18px] w-[18px] shrink-0 items-center justify-center";
-  const googleIconClassName = "h-[14px] w-[14px]";
+  const googleIconClassName = "h-[20px] w-[20px]";
   const appleIconClassName = "h-[16px] w-[16px]";
   const githubIconClassName = "h-[16px] w-[16px]";
 
@@ -380,8 +380,8 @@ export function AuthForm({
                 <Image
                   src={assetPath("/assets/Google.png")}
                   alt="Google"
-                  width={15}
-                  height={15}
+                  width={20}
+                  height={20}
                   className={googleIconClassName}
                 />
               </span>
