@@ -1,10 +1,19 @@
-name: n0-ui (dev) - Manual Deploy
+name: n0-ui (dev) - Manual & Scheduled Deploy
 
 on:
   workflow_dispatch:
+  # Scheduled deploys (UTC). IST is UTC+5:30.
+  schedule:
+    - cron: '30 3 * * *'   # 09:00 IST
+    - cron: '0 6 * * *'    # 11:30 IST
+    - cron: '30 7 * * *'   # 13:00 IST
+    - cron: '30 11 * * *'  # 17:00 IST
+    - cron: '30 15 * * *'  # 21:00 IST
 
+# UI-specific group so backend microservice workflows on the same runner
+# do not contend with us for the lock — they should use their own groups.
 concurrency:
-  group: deploy-dev
+  group: n0-ui-deploy-dev
   cancel-in-progress: false
 
 env:
@@ -18,23 +27,21 @@ env:
   AWS_ROLE_ARN: arn:aws:iam::378855385062:role/GitHubActionsEKSRole
 
 jobs:
-  setup:
-    name: Setup & AWS Login
-    # HARD ENFORCEMENT: Only allow runs when the selected ref is the develop branch
-    if: ${{ github.ref == 'refs/heads/develop' }}
+  deploy:
+    name: Build & Deploy
+    # Allow manual triggers from develop and scheduled triggers (which run
+    # from the default branch — we explicitly check out develop below).
+    if: ${{ github.event_name == 'schedule' || github.ref == 'refs/heads/develop' }}
     runs-on: [self-hosted, Linux, ARM64]
     permissions:
       id-token: write
       contents: read
 
-    outputs:
-      image_tag: ${{ steps.vars.outputs.image_tag }}
-      image_uri: ${{ steps.vars.outputs.image_uri }}
-      skip: ${{ steps.check.outputs.skip }}
-
     steps:
-      - name: Checkout
+      - name: Checkout develop
         uses: actions/checkout@v4
+        with:
+          ref: develop
 
       - name: Configure AWS credentials via OIDC
         uses: aws-actions/configure-aws-credentials@v4
@@ -57,10 +64,24 @@ jobs:
           echo "== docker  ==" && docker --version
           echo "== aws     ==" && aws --version
 
+      - name: Resolve deploy SHA and image tag
+        id: vars
+        shell: bash
+        run: |
+          DEPLOY_SHA=$(git rev-parse HEAD)
+          IMAGE_TAG=${NAMESPACE}-${DEPLOY_SHA}
+          IMAGE_URI=$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$IMAGE_TAG
+          echo "deploy_sha=$DEPLOY_SHA" >> $GITHUB_OUTPUT
+          echo "image_tag=$IMAGE_TAG" >> $GITHUB_OUTPUT
+          echo "image_uri=$IMAGE_URI" >> $GITHUB_OUTPUT
+          echo "Resolved deploy SHA: $DEPLOY_SHA"
+          echo "Image URI: $IMAGE_URI"
+
       - name: Check if deployment already at this commit
         id: check
         shell: bash
         run: |
+          DEPLOY_SHA=${{ steps.vars.outputs.deploy_sha }}
           aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER >/dev/null
           CURRENT_IMAGE=$(kubectl -n $NAMESPACE get deployment n0-ui \
             -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || echo "")
@@ -68,25 +89,27 @@ jobs:
           CURRENT_SHA="${CURRENT_TAG#${NAMESPACE}-}"
           echo "Deployed tag : ${CURRENT_TAG:-<none>}"
           echo "Deployed SHA : ${CURRENT_SHA:-<none>}"
-          echo "Commit SHA   : $GITHUB_SHA"
-          SHORT_SHA="${GITHUB_SHA:0:7}"
-          COMMIT_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
+          echo "Commit SHA   : $DEPLOY_SHA"
+
+          SHORT_SHA="${DEPLOY_SHA:0:7}"
+          COMMIT_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${DEPLOY_SHA}"
           {
             echo "### Deployment trace"
             echo ""
             echo "| Field | Value |"
             echo "| --- | --- |"
-            echo "| Commit SHA | [\`${SHORT_SHA}\`](${COMMIT_URL}) (${GITHUB_SHA}) |"
+            echo "| Trigger | \`${GITHUB_EVENT_NAME}\` |"
+            echo "| Commit SHA | [\`${SHORT_SHA}\`](${COMMIT_URL}) (${DEPLOY_SHA}) |"
             echo "| Currently deployed SHA | \`${CURRENT_SHA:-<none>}\` |"
-            echo "| Image tag | \`${NAMESPACE}-${GITHUB_SHA}\` |"
+            echo "| Image tag | \`${NAMESPACE}-${DEPLOY_SHA}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          if [ -n "$CURRENT_SHA" ] && [ "$CURRENT_SHA" = "$GITHUB_SHA" ]; then
-            echo "::notice::No new code committed since last deploy (SHA: ${GITHUB_SHA}) — skipping build & deploy"
+          if [ -n "$CURRENT_SHA" ] && [ "$CURRENT_SHA" = "$DEPLOY_SHA" ]; then
+            echo "::notice::No new code committed since last deploy (SHA: ${DEPLOY_SHA}) — skipping build & deploy"
             echo "| Status | :information_source: Skipped — SHA already deployed |" >> "$GITHUB_STEP_SUMMARY"
             echo "skip=true" >> $GITHUB_OUTPUT
           else
-            echo "::notice::Deploying new commit ${GITHUB_SHA} (previously deployed: ${CURRENT_SHA:-<none>})"
+            echo "::notice::Deploying new commit ${DEPLOY_SHA} (previously deployed: ${CURRENT_SHA:-<none>})"
             echo "| Status | :rocket: Proceeding with build & deploy |" >> "$GITHUB_STEP_SUMMARY"
             echo "skip=false" >> $GITHUB_OUTPUT
           fi
@@ -103,51 +126,11 @@ jobs:
             docker login --username AWS --password-stdin \
               $ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
 
-      - name: Set image URI output
-        id: vars
+      - name: Build and push Docker image
         if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
-          IMAGE_TAG=${NAMESPACE}-${GITHUB_SHA}
-          IMAGE_URI=$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$IMAGE_TAG
-          echo "image_tag=$IMAGE_TAG" >> $GITHUB_OUTPUT
-          echo "image_uri=$IMAGE_URI" >> $GITHUB_OUTPUT
-          echo "Runner architecture: $(uname -m)"
-          docker version
-
-  build:
-    name: Build & Push Image
-    needs: setup
-    if: ${{ needs.setup.outputs.skip != 'true' }}
-    runs-on: [self-hosted, Linux, ARM64]
-    permissions:
-      id-token: write
-      contents: read
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Configure AWS credentials via OIDC
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ env.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login to Amazon ECR
-        shell: bash
-        run: |
-          aws ecr get-login-password --region $AWS_REGION | \
-            docker login --username AWS --password-stdin \
-              $ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
-
-      - name: Build and push Docker image
-        shell: bash
-        run: |
-          IMAGE_URI=${{ needs.setup.outputs.image_uri }}
+          IMAGE_URI=${{ steps.vars.outputs.image_uri }}
           docker build -f Dockerfile \
             --build-arg NEXT_PUBLIC_API_BASE_URL=https://uiapi-alpha.n0.dev \
             --build-arg NEXT_PUBLIC_AUTH_API_BASE_URL=https://uiapi-alpha.n0.dev/auth \
@@ -161,66 +144,30 @@ jobs:
           docker push "$IMAGE_URI"
           echo "Pushed image: $IMAGE_URI"
 
-  deploy:
-    name: Deploy to EKS
-    needs: [setup, build]
-    if: ${{ needs.setup.outputs.skip != 'true' }}
-    runs-on: [self-hosted, Linux, ARM64]
-    permissions:
-      id-token: write
-      contents: read
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Configure AWS credentials via OIDC
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ env.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Verify required tools (kubectl, docker, aws)
+      - name: Patch manifest with image tag
+        if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
-          missing=()
-          command -v kubectl >/dev/null 2>&1 || missing+=("kubectl")
-          command -v docker  >/dev/null 2>&1 || missing+=("docker")
-          command -v aws     >/dev/null 2>&1 || missing+=("aws")
-          if [ ${#missing[@]} -ne 0 ]; then
-            echo "::error::Required tools missing on runner: ${missing[*]}"
-            exit 1
-          fi
-          echo "== kubectl ==" && kubectl version --client
-          echo "== docker  ==" && docker --version
-          echo "== aws     ==" && aws --version
-
-      - name: Configure kubectl for EKS
-        shell: bash
-        run: |
-          aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER
-          echo "Kubeconfig updated for cluster: $EKS_CLUSTER"
-
-      - name: Patch manifest with commit SHA
-        shell: bash
-        run: |
-          IMAGE_TAG=${{ needs.setup.outputs.image_tag }}
+          IMAGE_TAG=${{ steps.vars.outputs.image_tag }}
           sed -i "s/IMAGE_TAG_PLACEHOLDER/${IMAGE_TAG}/g" "$MANIFEST_FILE"
           grep -n "image:" "$MANIFEST_FILE" || true
           echo "Patched manifest with image tag: ${IMAGE_TAG}"
 
       - name: Apply manifest
+        if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
           kubectl -n $NAMESPACE apply -f "$MANIFEST_FILE" --validate=false
           echo "Manifest applied to namespace: $NAMESPACE"
 
       - name: Rollout status
+        if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
           kubectl -n $NAMESPACE rollout status deployment/n0-ui --timeout=120s
 
       - name: Pod status
+        if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
           kubectl -n $NAMESPACE get pods
