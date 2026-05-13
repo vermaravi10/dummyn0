@@ -170,4 +170,17 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
-          kubectl -n $NAMESPACE get pods
+          POD_STATUS=$(kubectl -n $NAMESPACE get pods -l app=n0-ui)
+          echo "$POD_STATUS"
+          # Emit as a GitHub Actions notice (URL-encode newlines as %0A so it renders multi-line)
+          ENCODED=$(echo "$POD_STATUS" | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::notice title=n0-ui pod status::${ENCODED}"
+          # Also append to the run summary
+          {
+            echo ""
+            echo "### Pod status (\`app=n0-ui\`)"
+            echo ""
+            echo '```'
+            echo "$POD_STATUS"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
