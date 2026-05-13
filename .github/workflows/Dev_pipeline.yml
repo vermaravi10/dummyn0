@@ -69,10 +69,25 @@ jobs:
           echo "Deployed tag : ${CURRENT_TAG:-<none>}"
           echo "Deployed SHA : ${CURRENT_SHA:-<none>}"
           echo "Commit SHA   : $GITHUB_SHA"
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          COMMIT_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
+          {
+            echo "### Deployment trace"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Commit SHA | [\`${SHORT_SHA}\`](${COMMIT_URL}) (${GITHUB_SHA}) |"
+            echo "| Currently deployed SHA | \`${CURRENT_SHA:-<none>}\` |"
+            echo "| Image tag | \`${NAMESPACE}-${GITHUB_SHA}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
           if [ -n "$CURRENT_SHA" ] && [ "$CURRENT_SHA" = "$GITHUB_SHA" ]; then
-            echo "::notice::No new code committed since last deploy — skipping build & deploy"
+            echo "::notice::No new code committed since last deploy (SHA: ${GITHUB_SHA}) — skipping build & deploy"
+            echo "| Status | :information_source: Skipped — SHA already deployed |" >> "$GITHUB_STEP_SUMMARY"
             echo "skip=true" >> $GITHUB_OUTPUT
           else
+            echo "::notice::Deploying new commit ${GITHUB_SHA} (previously deployed: ${CURRENT_SHA:-<none>})"
+            echo "| Status | :rocket: Proceeding with build & deploy |" >> "$GITHUB_STEP_SUMMARY"
             echo "skip=false" >> $GITHUB_OUTPUT
           fi
 
