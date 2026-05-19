@@ -514,7 +514,6 @@ export const createNestChatFeedService = (http: HttpClient) => ({
     const id = requireNonEmptyString(chatId, "chatId is required");
     const payload = await http.get<unknown>(NEST_ENDPOINTS.ai.chatFeed(id), {
       headers: requireAuthorizationHeaders(),
-      query: { _t: Date.now() },
     });
     const unwrapped = unwrapData(payload as { data?: unknown });
     if (isSnapshotPayload(unwrapped)) {
