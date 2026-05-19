@@ -1,31 +1,47 @@
-name: n0-ui (dev) - Manual Deploy 
+name: n0-ui (dev) - Manual & Scheduled Deploy
 
 on:
   workflow_dispatch:
+  # Scheduled deploys (UTC). IST is UTC+5:30.
+  schedule:
+    - cron: '30 3 * * *'   # 09:00 IST
+    - cron: '0 6 * * *'    # 11:30 IST
+    - cron: '30 7 * * *'   # 13:00 IST
+    - cron: '30 11 * * *'  # 17:00 IST
+    - cron: '30 15 * * *'  # 21:00 IST
+
+# UI-specific group so backend microservice workflows on the same runner
+# do not contend with us for the lock — they should use their own groups.
+concurrency:
+  group: n0-ui-deploy-dev
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-south-1
+  EKS_CLUSTER: N0-Dev-eks
+  NAMESPACE: dev
+  SERVICE_DIR: .
+  MANIFEST_FILE: k8s/deployment-alpha.yaml
+  ACCOUNT_ID: '378855385062'
+  ECR_REPO: n0/ui
+  AWS_ROLE_ARN: arn:aws:iam::378855385062:role/GitHubActionsEKSRole
 
 jobs:
   deploy:
-    # HARD ENFORCEMENT: Only allow runs when the selected ref is the develop branch
-    if: ${{ github.ref == 'refs/heads/develop' }}
-    runs-on: [self-hosted, linux]
+    name: Build & Deploy
+    # Allow manual triggers from develop and scheduled triggers (which run
+    # from the default branch — we explicitly check out develop below).
+    if: ${{ github.event_name == 'schedule' || github.ref == 'refs/heads/develop' }}
+    runs-on: [self-hosted, Linux, ARM64]
     permissions:
       id-token: write
       contents: read
 
-    env:
-      AWS_REGION: ap-south-1
-      EKS_CLUSTER: N0-Dev-eks
-      NAMESPACE: dev
-
-      SERVICE_DIR: .
-      MANIFEST_FILE: k8s/deployment-alpha.yaml
-      ACCOUNT_ID: '378855385062'
-      ECR_REPO: n0/ui
-      AWS_ROLE_ARN: arn:aws:iam::378855385062:role/GitHubActionsEKSRole
-
     steps:
-      - name: Checkout
+      - name: Checkout develop
         uses: actions/checkout@v4
+        with:
+          ref: develop
 
       - name: Configure AWS credentials via OIDC
         uses: aws-actions/configure-aws-credentials@v4
@@ -33,48 +49,89 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Install kubectl
+      - name: Verify required tools (kubectl, docker, aws)
         shell: bash
         run: |
-          if ! command -v kubectl &>/dev/null; then
-            echo "kubectl not found, installing..."
-            mkdir -p "$HOME/.local/bin"
-            ARCH=$(uname -m)
-            case "$ARCH" in
-              x86_64) KUBECTL_ARCH=amd64 ;;
-              aarch64|arm64) KUBECTL_ARCH=arm64 ;;
-              *) echo "::error::Unsupported architecture: $ARCH"; exit 1 ;;
-            esac
-            KUBECTL_VERSION=$(curl -Ls https://dl.k8s.io/release/stable.txt)
-            curl -Lo "$HOME/.local/bin/kubectl" "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${KUBECTL_ARCH}/kubectl"
-            chmod +x "$HOME/.local/bin/kubectl"
-            echo "$HOME/.local/bin" >> $GITHUB_PATH
+          missing=()
+          command -v kubectl >/dev/null 2>&1 || missing+=("kubectl")
+          command -v docker  >/dev/null 2>&1 || missing+=("docker")
+          command -v aws     >/dev/null 2>&1 || missing+=("aws")
+          if [ ${#missing[@]} -ne 0 ]; then
+            echo "::error::Required tools missing on runner: ${missing[*]}"
+            exit 1
           fi
-          export PATH="$HOME/.local/bin:$PATH"
-          kubectl version --client
+          echo "== kubectl ==" && kubectl version --client
+          echo "== docker  ==" && docker --version
+          echo "== aws     ==" && aws --version
 
-      - name: Set image tag and validate docker
+      - name: Resolve deploy SHA and image tag
+        id: vars
         shell: bash
         run: |
-          echo "IMAGE_TAG=${GITHUB_SHA}" >> $GITHUB_ENV
-          echo "Runner architecture: $(uname -m)"
-          docker version
+          DEPLOY_SHA=$(git rev-parse HEAD)
+          IMAGE_TAG=${NAMESPACE}-${DEPLOY_SHA}
+          IMAGE_URI=$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$IMAGE_TAG
+          echo "deploy_sha=$DEPLOY_SHA" >> $GITHUB_OUTPUT
+          echo "image_tag=$IMAGE_TAG" >> $GITHUB_OUTPUT
+          echo "image_uri=$IMAGE_URI" >> $GITHUB_OUTPUT
+          echo "Resolved deploy SHA: $DEPLOY_SHA"
+          echo "Image URI: $IMAGE_URI"
+
+      - name: Check if deployment already at this commit
+        id: check
+        shell: bash
+        run: |
+          DEPLOY_SHA=${{ steps.vars.outputs.deploy_sha }}
+          aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER >/dev/null
+          CURRENT_IMAGE=$(kubectl -n $NAMESPACE get deployment n0-ui \
+            -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || echo "")
+          CURRENT_TAG="${CURRENT_IMAGE##*:}"
+          CURRENT_SHA="${CURRENT_TAG#${NAMESPACE}-}"
+          echo "Deployed tag : ${CURRENT_TAG:-<none>}"
+          echo "Deployed SHA : ${CURRENT_SHA:-<none>}"
+          echo "Commit SHA   : $DEPLOY_SHA"
+
+          SHORT_SHA="${DEPLOY_SHA:0:7}"
+          COMMIT_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${DEPLOY_SHA}"
+          {
+            echo "### Deployment trace"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Trigger | \`${GITHUB_EVENT_NAME}\` |"
+            echo "| Commit SHA | [\`${SHORT_SHA}\`](${COMMIT_URL}) (${DEPLOY_SHA}) |"
+            echo "| Currently deployed SHA | \`${CURRENT_SHA:-<none>}\` |"
+            echo "| Image tag | \`${NAMESPACE}-${DEPLOY_SHA}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -n "$CURRENT_SHA" ] && [ "$CURRENT_SHA" = "$DEPLOY_SHA" ]; then
+            echo "::notice::No new code committed since last deploy (SHA: ${DEPLOY_SHA}) — skipping build & deploy"
+            echo "| Status | :information_source: Skipped — SHA already deployed |" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> $GITHUB_OUTPUT
+          else
+            echo "::notice::Deploying new commit ${DEPLOY_SHA} (previously deployed: ${CURRENT_SHA:-<none>})"
+            echo "| Status | :rocket: Proceeding with build & deploy |" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=false" >> $GITHUB_OUTPUT
+          fi
 
       - name: Set up Docker Buildx
+        if: steps.check.outputs.skip != 'true'
         uses: docker/setup-buildx-action@v3
 
       - name: Login to Amazon ECR
+        if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
           aws ecr get-login-password --region $AWS_REGION | \
             docker login --username AWS --password-stdin \
               $ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
 
-      - name: Build and push Docker image (native arm64)
+      - name: Build and push Docker image
+        if: steps.check.outputs.skip != 'true'
         shell: bash
-        run: | 
-          IMAGE_URI=$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:$GITHUB_SHA
-          docker buildx build -f Dockerfile \
+        run: |
+          IMAGE_URI=${{ steps.vars.outputs.image_uri }}
+          docker build -f Dockerfile \
             --build-arg NEXT_PUBLIC_API_BASE_URL=https://uiapi-alpha.n0.dev \
             --build-arg NEXT_PUBLIC_AUTH_API_BASE_URL=https://uiapi-alpha.n0.dev/auth \
             --build-arg NEXT_PUBLIC_PROJECTS_API_BASE_URL=https://uiapi-alpha.n0.dev/projects \
@@ -83,32 +140,47 @@ jobs:
             --build-arg NEXT_PUBLIC_SSE_ENDPOINT=https://uiapi-alpha.n0.dev/ai/generate \
             --build-arg NEXT_PUBLIC_CONSOLE_ENABLED=true \
             --build-arg NEXT_PUBLIC_CONSOLE_LEVEL=log \
-            -t "$IMAGE_URI" --push "$SERVICE_DIR"  --provenance=false --sbom=false 
+            -t "$IMAGE_URI" "$SERVICE_DIR"
+          docker push "$IMAGE_URI"
           echo "Pushed image: $IMAGE_URI"
 
-      - name: Configure kubectl for EKS
+      - name: Patch manifest with image tag
+        if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
-          export PATH="$HOME/.local/bin:$PATH"
-          aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER
-          echo "Kubeconfig updated for cluster: $EKS_CLUSTER"
-
-      - name: Patch manifest with commit SHA
-        shell: bash
-        run: |
-          sed -i "s/IMAGE_TAG_PLACEHOLDER/${GITHUB_SHA}/g" "$MANIFEST_FILE"
-          echo "Patched manifest with image tag: ${GITHUB_SHA}"
+          IMAGE_TAG=${{ steps.vars.outputs.image_tag }}
+          sed -i "s/IMAGE_TAG_PLACEHOLDER/${IMAGE_TAG}/g" "$MANIFEST_FILE"
           grep -n "image:" "$MANIFEST_FILE" || true
+          echo "Patched manifest with image tag: ${IMAGE_TAG}"
 
       - name: Apply manifest
+        if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
-          export PATH="$HOME/.local/bin:$PATH"
           kubectl -n $NAMESPACE apply -f "$MANIFEST_FILE" --validate=false
           echo "Manifest applied to namespace: $NAMESPACE"
 
       - name: Rollout status
+        if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
-          export PATH="$HOME/.local/bin:$PATH"
           kubectl -n $NAMESPACE rollout status deployment/n0-ui --timeout=120s
+
+      - name: Pod status
+        if: steps.check.outputs.skip != 'true'
+        shell: bash
+        run: |
+          POD_STATUS=$(kubectl -n $NAMESPACE get pods -l app=n0-ui)
+          echo "$POD_STATUS"
+          # Emit as a GitHub Actions notice (URL-encode newlines as %0A so it renders multi-line)
+          ENCODED=$(echo "$POD_STATUS" | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::notice title=n0-ui pod status::${ENCODED}"
+          # Also append to the run summary
+          {
+            echo ""
+            echo "### Pod status (\`app=n0-ui\`)"
+            echo ""
+            echo '```'
+            echo "$POD_STATUS"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
