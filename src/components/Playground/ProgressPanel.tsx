@@ -5,7 +5,7 @@ import {
   selectCurrentModalProgressInstance,
   usePlaygroundStore,
 } from "@/stores/playground-store";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, ChevronsUpDown } from "lucide-react";
 import { useState } from "react";
 import { ProgressStep } from "./sse-types";
 import { useCollapsibleFocus } from "./use-collapsible-focus";
@@ -45,7 +45,7 @@ export function ProgressPanel({
       ? "inline"
       : (modalInstance?.mode ?? null);
 
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(mode === "modal");
   const containerRef = useCollapsibleFocus(!isCollapsed);
 
   // For instances, check the instance mode; for legacy, check store mode
@@ -75,64 +75,101 @@ export function ProgressPanel({
               <Check className="w-3 h-3 text-green-600 " />
             </div>
           ) : isInProgress ? (
-            <div className="w-5 h-5 rounded-full border border-green-600 border-t-transparent animate-spin" />
+            <div
+              aria-hidden
+              className="h-5 w-5 shrink-0 animate-spin rounded-full"
+              style={{
+                background:
+                  "conic-gradient(from 0deg at 50% 50%, #FFFFFF 0deg, #FFFFFF 26deg, hsl(var(--color-states-active-n0-color-active)) 95deg, hsl(var(--color-states-active-n0-color-active-border)) 235deg, rgba(255, 255, 255, 0.45) 285deg, #FFFFFF 360deg)",
+                WebkitMaskImage:
+                  "radial-gradient(farthest-side, transparent calc(100% - 2.2px), black calc(100% - 1.35px))",
+                maskImage:
+                  "radial-gradient(farthest-side, transparent calc(100% - 2.2px), black calc(100% - 1.35px))",
+              }}
+            />
           ) : isFailed ? (
             <div className="w-5 h-5 rounded-full border-2 border-red-600 flex items-center justify-center">
               <span className="text-red-600 text-xs font-bold">Ã—</span>
             </div>
           ) : (
-            <div className="w-5 h-5 rounded-full border border-[var(--n0-border-primary)] " />
+            <div className="w-5 h-5 rounded-full border border-dashed border-[#C5C8CD]" />
           )}
         </div>
         {/* Step Label */}
-        <span
-          className={cn(
-            "flex-1",
-            isDone && "text-[var(--n0-text-primary)] font-medium",
-            isInProgress && "text-[var(--n0-text-primary)] font-medium",
-            isPending && "text-[var(--n0-text-secondary)]",
-            isFailed && "text-red-600",
+        <div className="relative flex-1 overflow-hidden">
+          <span
+            className={cn(
+              "block text-[14px] leading-[145%] font-weight-400 tracking-[0px] font-normal [font-family:var(--text-sm-font-family,Geist)]",
+              isInProgress ? "pr-16" : "pr-12",
+              isDone && "text-[#192028]",
+              isInProgress &&
+                "bg-[linear-gradient(90deg,#000_0%,#000_26%,#141414_36%,#2e2e2e_46%,#5a5a5a_56%,rgba(160,162,168,0.98)_66%,rgba(228,229,232,1)_78%,#F5F7FB_90%,#F5F7FB_100%)] bg-clip-text text-transparent [-webkit-background-clip:text] [-webkit-text-fill-color:transparent]",
+              isPending && "text-[#95989C]",
+              isFailed && "text-red-600",
+            )}
+          >
+            {step.label}
+          </span>
+          {isInProgress && (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 right-0 w-[min(58%,11.5rem)] min-w-[7.75rem] bg-[linear-gradient(to_left,#F5F7FB_0%,#F5F7FB_14%,rgba(245,247,251,0.98)_32%,rgba(245,247,251,0.72)_58%,rgba(245,247,251,0.28)_82%,transparent_100%)]"
+            />
           )}
-        >
-          {step.label}
-        </span>
+        </div>
       </div>
     );
   };
 
   // Modal mode: Collapsible panel above chat input
   if (mode === "modal") {
+    const visibleSteps = steps.slice(0, 5);
+    const completedDisplay = String(completedCount);
+    const totalDisplay = String(totalCount);
+
     return (
       <div
         ref={containerRef}
         tabIndex={-1}
-        className="rounded-t-lg border border-[var(--n0-border-primary)] border-b-0 bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] text-white overflow-hidden focus:outline-none"
+        className="rounded-t-3xl border border-[var(--n0-border-primary)] border-b-0 text-white overflow-hidden focus:outline-none"
       >
         {/* Header - Button fills the entire header div */}
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="w-full h-full flex items-center justify-between p-3 bg-[linear-gradient(180deg,#435260_0%,#0E1C29_100%)] hover:bg-[linear-gradient(180deg,#536372_0%,#1F2D3A_100%)] transition-colors"
+          className="w-full h-full flex items-center justify-between px-4 py-3 bg-[#192028] transition-colors"
         >
-          <div className="flex items-center gap-2">
-            <ChevronDown
-              className={cn(
-                "w-4 h-4 text-white transition-transform duration-200",
-                isCollapsed ? "rotate-[-90deg]" : "rotate-0",
-              )}
-            />
-            <span className="text-sm font-medium text-white">
-              {activeStep ? `Working: ${activeStep.label}` : "Progress"}
+          <div className="flex items-center gap-1 min-w-0 flex-1">
+            <span className="w-4 h-4 rounded-full border-2 border-[#9DA7B3] border-t-transparent animate-spin shrink-0" />
+            <span className="shrink-0 overflow-hidden text-ellipsis whitespace-nowrap text-[14px] leading-[125%] tracking-[0px] font-medium text-white/70 [font-family:var(--text-sm-font-family,Geist)]">
+              Working...
             </span>
+            {activeStep?.label ? (
+              <span className="relative min-w-0 flex-1 overflow-hidden">
+                <span className="overflow-hidden text-left text-ellipsis whitespace-nowrap text-[14px] leading-[125%] tracking-[0px] font-medium [font-family:var(--text-sm-font-family,Geist)] [display:-webkit-box] [-webkit-line-clamp:1] [-webkit-box-orient:vertical] bg-[linear-gradient(90deg,#FFFFFF_0%,#FFFFFF_18%,rgba(255,255,255,0.82)_38%,rgba(255,255,255,0.38)_68%,rgba(255,255,255,0.06)_92%,rgba(255,255,255,0)_100%)] bg-clip-text text-transparent [-webkit-background-clip:text] [-webkit-text-fill-color:transparent]">
+                  {activeStep?.label}
+                </span>
+                <span className="pointer-events-none absolute inset-y-0 right-0 w-[min(42%,8rem)] min-w-[6rem] bg-gradient-to-l from-[#192028] from-[8%] via-[#192028]/92 via-[48%] to-transparent" />
+              </span>
+            ) : null}
           </div>
-          <span className="text-xs text-white">
-            {completedCount}/{totalCount}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-right text-[10px] leading-[125%] tracking-[0px] font-normal text-[#FFFFFF] [font-family:var(--font-1-text-2xs-font-family,Geist)]">
+              {`${completedDisplay}/${totalDisplay}`}
+            </span>
+            <ChevronsUpDown
+              className="h-4 w-4 shrink-0 text-white"
+              strokeWidth={2}
+              aria-hidden
+            />
+          </div>
         </button>
 
         {/* Steps List */}
         {!isCollapsed && (
-          <div className="bg-[#F8F8F8] p-3 space-y-1 border-b border-[var(--n0-border-primary)]">
-            {steps?.map(renderStep)}
+          <div className="bg-[#F5F7FB] p-3 border-b border-[var(--n0-border-primary)]">
+            <div className="max-h-[168px] overflow-y-auto pr-1">
+              {(steps.length > 5 ? steps : visibleSteps)?.map(renderStep)}
+            </div>
           </div>
         )}
       </div>
