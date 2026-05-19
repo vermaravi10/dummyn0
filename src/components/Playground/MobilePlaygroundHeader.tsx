@@ -18,7 +18,7 @@ import { usePreviewStore } from "@/stores/preview-store";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 interface MobilePlaygroundHeaderProps {
   project: Project;
@@ -73,6 +73,7 @@ export function MobilePlaygroundHeader({
   >([]);
   const [isLoadingWorkspaceProjects, setIsLoadingWorkspaceProjects] =
     useState(false);
+  const projectSelectionSeqRef = useRef(0);
 
   useEffect(() => {
     if (!workspaceHasHydrated) return;
@@ -109,17 +110,21 @@ export function MobilePlaygroundHeader({
     chatId?: string | null,
   ) => {
     if (!projectId || projectId === activeProjectId) return;
+    const selectionSeq = ++projectSelectionSeqRef.current;
     let resolvedChatId = chatId ?? null;
     if (!resolvedChatId) {
       try {
         const chatIdResult = await api.projects.getProjectChatId(projectId);
+        if (selectionSeq !== projectSelectionSeqRef.current) return;
         if (chatIdResult.ok && chatIdResult.data) {
           resolvedChatId = chatIdResult.data;
         }
       } catch {
+        if (selectionSeq !== projectSelectionSeqRef.current) return;
         resolvedChatId = null;
       }
     }
+    if (selectionSeq !== projectSelectionSeqRef.current) return;
     const query = resolvedChatId
       ? `?chat_id=${encodeURIComponent(resolvedChatId)}`
       : "";

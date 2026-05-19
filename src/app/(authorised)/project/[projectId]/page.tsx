@@ -154,6 +154,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   useEffect(() => {
     Promise.resolve(params).then((p) => {
       const currentProjectId = p?.projectId;
+      const chatIdFromQuery = searchParams.get("chat_id")?.trim() ?? "";
 
       // Clear stores if projectId changed
       if (
@@ -177,6 +178,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       setProject(createProjectFromId(currentProjectId));
       // Also set in store
       setStoreProjectId(currentProjectId);
+      setChatId(chatIdFromQuery || null);
       // Route default: preview is the selected desktop panel.
       setDesktopContentView("preview");
 
@@ -187,13 +189,10 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     previewHasHydrated,
     restorePreviewForProject,
     setStoreProjectId,
+    setChatId,
     setDesktopContentView,
+    searchParams,
   ]);
-
-  useEffect(() => {
-    const chatIdFromQuery = searchParams.get("chat_id")?.trim() ?? "";
-    setChatId(chatIdFromQuery || null);
-  }, [searchParams, setChatId]);
 
   // Seed flow starts on a temporary `prj_*` route and later receives a real
   // project UUID from stream context. Keep stream alive by updating URL with

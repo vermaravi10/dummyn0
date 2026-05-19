@@ -178,16 +178,19 @@ export async function replaySnapshot(
         total_line?: number;
         totalLine?: number;
       };
+      const parseLineCountValue = (value: unknown): number | null => {
+        if (typeof value === "number" && Number.isFinite(value)) return value;
+        if (typeof value === "string" && value.trim().length > 0) {
+          const parsed = Number(value);
+          return Number.isFinite(parsed) ? parsed : null;
+        }
+        return null;
+      };
       const lineCount =
-        typeof row.lineCount === "number" && Number.isFinite(row.lineCount)
-          ? row.lineCount
-          : typeof row.line_count === "number" && Number.isFinite(row.line_count)
-            ? row.line_count
-            : typeof row.total_line === "number" && Number.isFinite(row.total_line)
-              ? row.total_line
-              : typeof row.totalLine === "number" && Number.isFinite(row.totalLine)
-                ? row.totalLine
-                : null;
+        parseLineCountValue(row.lineCount) ??
+        parseLineCountValue(row.line_count) ??
+        parseLineCountValue(row.total_line) ??
+        parseLineCountValue(row.totalLine);
       if (file.path && lineCount !== null && lineCount > 0) {
         snapshotCodeLineCountByPath.set(
           file.path.replace(/\\/g, "/").replace(/^\.?\//, ""),
