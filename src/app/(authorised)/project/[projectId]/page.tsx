@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { clearPlaygroundStores } from "@/lib/store-cleanup";
 import { PublishFlow } from "@/components/Publish/PublishFlow";
 import { usePlaygroundStore } from "@/stores/playground-store";
+import { useProjectStore } from "@/stores/project.store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -140,6 +141,9 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     promptHistory,
     previewMode,
   } = usePlaygroundStore();
+  const setCurrentProjectId = useProjectStore(
+    (state) => state.setCurrentProjectId,
+  );
   const restorePreviewForProject = usePreviewStore(
     (state) => state.restorePreviewForProject,
   );
@@ -178,6 +182,9 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       setProject(createProjectFromId(currentProjectId));
       // Also set in store
       setStoreProjectId(currentProjectId);
+      if (currentProjectId) {
+        setCurrentProjectId(currentProjectId);
+      }
       setChatId(chatIdFromQuery || null);
       // Route default: preview is the selected desktop panel.
       setDesktopContentView("preview");
@@ -189,6 +196,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     previewHasHydrated,
     restorePreviewForProject,
     setStoreProjectId,
+    setCurrentProjectId,
     setChatId,
     setDesktopContentView,
     searchParams,
@@ -206,13 +214,14 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     if (!nextProjectId || nextProjectId === projectId) return;
     setProjectId(nextProjectId);
     setProject(createProjectFromId(nextProjectId));
+    setCurrentProjectId(nextProjectId);
     if (typeof window !== "undefined") {
       const nextPath = `/project/${nextProjectId}`;
       if (window.location.pathname !== nextPath) {
         window.history.replaceState(window.history.state, "", nextPath);
       }
     }
-  }, [projectId, storeProjectId]);
+  }, [projectId, storeProjectId, setCurrentProjectId]);
 
   // Get SSE hook - use projectId from state (will be set after params resolve)
   // Use storeProjectId as fallback in case params haven't resolved yet
