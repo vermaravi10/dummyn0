@@ -419,7 +419,12 @@ const HeroSection = () => {
     setChatId(chatId ?? null);
     setPromptHistory([]);
     const query = chatId ? `?chat_id=${encodeURIComponent(chatId)}` : "";
-    router.push(`/project/${projectId}${query}`);
+    const targetPath = `/project/${projectId}${query}`;
+    if (typeof window !== "undefined") {
+      window.location.assign(targetPath);
+      return;
+    }
+    router.push(targetPath);
   };
 
   const fullText =

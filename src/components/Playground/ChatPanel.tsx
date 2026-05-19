@@ -58,6 +58,28 @@ function isBrowserReload() {
   return navigationEntry?.type === "reload";
 }
 
+function hasChatIdInUrl() {
+  if (typeof window === "undefined") return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const chatId = params.get("chat_id")?.trim() ?? "";
+    return chatId.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+function getChatIdFromUrl() {
+  if (typeof window === "undefined") return null;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const chatId = params.get("chat_id")?.trim() ?? "";
+    return chatId || null;
+  } catch {
+    return null;
+  }
+}
+
 function mapFeedQuestionType(questionType: ChatFeedQuestion["questionType"]) {
   if (questionType === "single_select") return "mcq" as const;
   if (questionType === "multi_select") return "multi_select" as const;
@@ -217,9 +239,14 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   const [isHydratingFeed, setIsHydratingFeed] = useState(false);
 
   useEffect(() => {
-    if (!isBrowserReload()) return;
+    const urlChatId = getChatIdFromUrl();
+    if (!isBrowserReload() && !urlChatId) return;
     if (checkedReloadFeedRef.current) return;
     if (!projectId) return;
+    if (urlChatId && chatId !== urlChatId) {
+      // Wait until ProjectPage syncs URL chat_id into store.
+      return;
+    }
     if (!chatId) {
       console.warn("[ChatPanel] Feed hydration skipped: missing chat id");
       return;
