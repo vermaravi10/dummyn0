@@ -277,19 +277,25 @@ interface EditTimelineProps {
 }
 
 export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps = {}) {
-  const isEditTimelineOpen = usePlaygroundStore(
+  const initialIsEditTimelineOpen = usePlaygroundStore(
     (state) => state.isEditTimelineOpen
   );
-  const toggleEditTimeline = usePlaygroundStore(
-    (state) => state.toggleEditTimeline
-  );
   const currentInstance = usePlaygroundStore(selectCurrentEditTimelineInstance);
+  const [isEditTimelineOpen, setIsEditTimelineOpen] = useState(
+    initialIsEditTimelineOpen
+  );
+  const toggleEditTimeline = useCallback(() => {
+    setIsEditTimelineOpen((open) => !open);
+  }, []);
   
   // If instance data is provided, use it exclusively; otherwise use current store state
   // Deep copy to ensure isolation
   const entries = instanceEntries 
     ? instanceEntries.map((e) => ({ ...e })) // Deep copy for isolation
     : currentInstance?.entries?.map((e) => ({ ...e })) || [];
+  const visibleEntries = entries.filter(
+    (entry) => normalizePath(entry.path || "").trim().length > 0
+  );
   const containerRef = useCollapsibleFocus(isEditTimelineOpen);
 
   useEffect(() => {
@@ -307,7 +313,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
     }
   }, []);
 
-  if (entries.length === 0) return null;
+  if (visibleEntries.length === 0) return null;
 
   return (
    <div ref={containerRef} tabIndex={-1} className="mb-2 bg-white rounded-xl border border-[var(--n0-border-primary)] focus:outline-none" >
@@ -320,7 +326,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
       >
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-[var(--n0-text-primary)]">
-            {entries.length} Edits Made
+            {visibleEntries.length} Edits Made
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -336,7 +342,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
       </button>
 
       {isEditTimelineOpen && (
-        <EditTimelineContent editTimeline={entries} />
+        <EditTimelineContent editTimeline={visibleEntries} />
       )}
     </div>
   );

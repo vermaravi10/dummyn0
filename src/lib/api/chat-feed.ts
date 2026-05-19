@@ -64,6 +64,7 @@ export interface ChatFeedCodeFile {
   path: string;
   content: string;
   language?: string;
+  lineCount?: number;
 }
 
 export interface ChatFeedPreviewEntry {
