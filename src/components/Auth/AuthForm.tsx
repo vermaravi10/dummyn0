@@ -344,6 +344,11 @@ export function AuthForm({
   const isSignupExitGateValid = isSignup
     ? passesPasswordExitGate(password)
     : true;
+  const ssoIconWrapClassName =
+    "flex h-[18px] w-[18px] shrink-0 items-center justify-center";
+  const googleIconClassName = "h-[16px] w-[16px]";
+  const appleIconClassName = "h-[22px] w-[22px]";
+  const githubIconClassName = "h-[22px] w-[22px]";
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[420px] px-0">
@@ -371,15 +376,17 @@ export function AuthForm({
             {oauthLoading === "google" ? (
               <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
             ) : (
-              <Image
-                src={assetPath("/assets/Google.png")}
-                alt="Google"
-                width={20}
-                height={20}
-                className="h-5 w-5 shrink-0"
-              />
+              <span className={ssoIconWrapClassName}>
+                <Image
+                  src={assetPath("/assets/Google.png")}
+                  alt="Google"
+                  width={16}
+                  height={16}
+                  className={googleIconClassName}
+                />
+              </span>
             )}
-            <span className="whitespace-nowrap text-[14px] font-medium leading-none tracking-tight sm:text-[15px]">
+            <span className="whitespace-nowrap text-[13px] font-medium leading-none tracking-tight sm:text-[14px]">
               {googleLabel}
             </span>
           </Button>
@@ -393,14 +400,16 @@ export function AuthForm({
             // only usable action when the rest of the form is busy.
             disabled={isSubmitting || oauthLoading !== null}
           >
-            <Image
-              src={assetPath("/assets/Apple.svg")}
-              alt="Apple"
-              width={20}
-              height={20}
-              className="h-5 w-5 shrink-0"
-            />
-            <span className="whitespace-nowrap text-[14px] font-medium leading-none tracking-tight sm:text-[15px]">
+            <span className={ssoIconWrapClassName}>
+              <Image
+                src={assetPath("/assets/Apple.svg")}
+                alt="Apple"
+                width={22}
+                height={22}
+                className={appleIconClassName}
+              />
+            </span>
+            <span className="whitespace-nowrap text-[13px] font-medium leading-none tracking-tight sm:text-[14px]">
               {appleLabel}
             </span>
           </Button>
@@ -415,15 +424,17 @@ export function AuthForm({
           {oauthLoading === "github" ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <Image
-              src={assetPath("/assets/Github.svg")}
-              alt="Github"
-              width={20}
-              height={20}
-              className="h-5 w-5 shrink-0"
-            />
+            <span className={ssoIconWrapClassName}>
+              <Image
+                src={assetPath("/assets/Github.svg")}
+                alt="Github"
+                width={22}
+                height={22}
+                className={githubIconClassName}
+              />
+            </span>
           )}
-          <span className="text-[14px] font-medium leading-none sm:text-[15px]">
+          <span className="text-[13px] font-medium leading-none sm:text-[14px]">
             {githubLabel}
           </span>
         </Button>

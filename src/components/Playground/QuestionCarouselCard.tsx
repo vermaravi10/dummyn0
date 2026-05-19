@@ -340,7 +340,7 @@ export function QuestionCarouselCard({ questions }: QuestionCarouselCardProps) {
                     {question?.label}
                   </p>
                   <ul className="list-disc pl-6 text-[12px] leading-7 text-[#192028] break-words">
-                    {answerLines.map((line, index) => (
+                    {answerLines?.map((line, index) => (
                       <li
                         key={`${question?.q_id}_answer_${index}`}
                         className="break-words"

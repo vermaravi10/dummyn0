@@ -169,6 +169,52 @@ export async function replaySnapshot(
   const replayBaseline = Date.now();
 
   // Restore chat timeline
+  const snapshotCodeLineCountByPath = new Map<string, number>();
+  if (snapshot?.code && snapshot.code.length > 0) {
+    for (const file of snapshot.code) {
+      const row = file as CodeFileEntry & {
+        lineCount?: number;
+        line_count?: number;
+        total_line?: number;
+        totalLine?: number;
+      };
+      const parseLineCountValue = (value: unknown): number | null => {
+        if (typeof value === "number" && Number.isFinite(value)) return value;
+        if (typeof value === "string" && value.trim().length > 0) {
+          const parsed = Number(value);
+          return Number.isFinite(parsed) ? parsed : null;
+        }
+        return null;
+      };
+      const lineCount =
+        parseLineCountValue(row.lineCount) ??
+        parseLineCountValue(row.line_count) ??
+        parseLineCountValue(row.total_line) ??
+        parseLineCountValue(row.totalLine);
+      if (file.path && lineCount !== null && lineCount > 0) {
+        snapshotCodeLineCountByPath.set(
+          file.path.replace(/\\/g, "/").replace(/^\.?\//, ""),
+          Math.floor(lineCount),
+        );
+      }
+    }
+  }
+
+  const hydrateEditEntryLineCount = (entry: EditTimelineEntry) => {
+    if (
+      typeof entry.lineCount === "number" &&
+      Number.isFinite(entry.lineCount) &&
+      entry.lineCount > 0
+    ) {
+      return { ...entry };
+    }
+    const normalizedPath = (entry.path || "")
+      .replace(/\\/g, "/")
+      .replace(/^\.?\//, "");
+    const lineCount = snapshotCodeLineCountByPath.get(normalizedPath);
+    return lineCount ? { ...entry, lineCount } : { ...entry };
+  };
+
   if (snapshot?.chat && snapshot?.chat?.length > 0) {
     const messages: ChatMessage[] = [];
     let progressMode: "modal" | "inline" | null = null;
@@ -247,7 +293,7 @@ export async function replaySnapshot(
           editTimelineInstancesFromSnapshot.push({
             id: item.id || `edit_timeline_${item.timestamp}`,
             baselineTimestamp: item.baselineTimestamp ?? item.timestamp,
-            entries: (item.entries || []).map((entry) => ({ ...entry })),
+            entries: (item.entries || []).map(hydrateEditEntryLineCount),
             initTimestamp: item.timestamp,
           });
           break;

@@ -44,6 +44,7 @@ interface MobileProjectDrawerProps {
   mode?: "mobile" | "desktop";
   recentProjects?: WorkspaceProject[];
   isLoadingRecentProjects?: boolean;
+  onSelectRecentProject?: (project: WorkspaceProject) => void;
   workspaceName?: string | null;
   workspaceInitial?: string;
   workspaceAvatarUrl?: string | null;
@@ -56,6 +57,7 @@ type WorkspaceProject = {
   id: string;
   name: string | null;
   created_at: string;
+  chat_id: string | null;
 };
 
 // Only the items with a defined `href` are actionable; the rest are rendered
@@ -93,6 +95,7 @@ export function MobileProjectDrawer({
   mode = "mobile",
   recentProjects,
   isLoadingRecentProjects,
+  onSelectRecentProject,
   workspaceName,
   workspaceInitial,
   workspaceAvatarUrl,
@@ -234,6 +237,7 @@ export function MobileProjectDrawer({
         id: currentProjectId,
         name: currentProjectName ?? null,
         created_at: new Date().toISOString(),
+        chat_id: null,
       });
     }
     return list;
@@ -440,13 +444,32 @@ export function MobileProjectDrawer({
                     const isActive = project.id === currentProjectId;
                     const label = project.name?.trim() || "Untitled project";
                     return (
-                      <div
+                      <button
                         key={project.id}
+                        type="button"
+                        onClick={() => {
+                          if (isActive) return;
+                          if (onSelectRecentProject) {
+                            close();
+                            onSelectRecentProject(project);
+                            return;
+                          }
+                          close();
+                          const query = project.chat_id
+                            ? `?chat_id=${encodeURIComponent(project.chat_id)}`
+                            : "";
+                          const targetPath = `/project/${project.id}${query}`;
+                          if (typeof window !== "undefined") {
+                            window.location.assign(targetPath);
+                            return;
+                          }
+                          router.push(targetPath);
+                        }}
                         className={cn(
                           "flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-[var(--n0-text-primary)] transition-colors",
                           isActive
                             ? "bg-[#F2F5FB] font-medium"
-                            : "",
+                            : "hover:bg-[var(--n0-bg-hover)]",
                         )}
                         title={label}
                       >
@@ -457,7 +480,7 @@ export function MobileProjectDrawer({
                         {isActive ? (
                           <Check className="h-3.5 w-3.5 flex-shrink-0 text-[var(--n0-text-secondary)]" />
                         ) : null}
-                      </div>
+                      </button>
                     );
                   })
                 )}

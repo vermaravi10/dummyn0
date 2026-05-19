@@ -103,6 +103,11 @@ export function AuthModal({
       ? "Sign Up with Apple"
       : "Log In with Apple";
   const githubLabel = isSignup ? "Sign Up with Github" : "Log In with Github";
+  const ssoIconWrapClassName =
+    "flex h-[18px] w-[18px] shrink-0 items-center justify-center";
+  const googleIconClassName = "h-[15px] w-[15px]";
+  const appleIconClassName = "h-[22px] w-[22px]";
+  const githubIconClassName = "h-[22px] w-[22px]";
 
   const authContent = (
     <div className="flex min-h-0 w-full flex-1 flex-col">
@@ -128,15 +133,17 @@ export function AuthModal({
             {oauthLoading === "google" ? (
               <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
             ) : (
-              <Image
-                src={assetPath("/assets/Google.png")}
-                alt="Google"
-                width={20}
-                height={20}
-                className="h-5 w-5 shrink-0"
-              />
+              <span className={ssoIconWrapClassName}>
+                <Image
+                  src={assetPath("/assets/Google.png")}
+                  alt="Google"
+                  width={15}
+                  height={15}
+                  className={googleIconClassName}
+                />
+              </span>
             )}
-            <span className="whitespace-nowrap text-[14px] font-medium leading-none tracking-tight sm:text-[15px]">
+            <span className="whitespace-nowrap text-[13px] font-medium leading-none tracking-tight sm:text-[14px]">
               {googleLabel}
             </span>
           </Button>
@@ -145,14 +152,16 @@ export function AuthModal({
             variant="secondary"
             className="home-pill auth-modal-sso-btn h-12 w-full min-w-0 shrink-0"
           >
-            <Image
-              src={assetPath("/assets/Apple.svg")}
-              alt="Apple"
-              width={20}
-              height={20}
-              className="h-5 w-5 shrink-0"
-            />
-            <span className="whitespace-nowrap text-[14px] font-medium leading-none tracking-tight sm:text-[15px]">
+            <span className={ssoIconWrapClassName}>
+              <Image
+                src={assetPath("/assets/Apple.svg")}
+                alt="Apple"
+                width={22}
+                height={22}
+                className={appleIconClassName}
+              />
+            </span>
+            <span className="whitespace-nowrap text-[13px] font-medium leading-none tracking-tight sm:text-[14px]">
               {appleLabel}
             </span>
           </Button>
@@ -167,15 +176,17 @@ export function AuthModal({
           {oauthLoading === "github" ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <Image
-              src={assetPath("/assets/Github.svg")}
-              alt="Github"
-              width={20}
-              height={20}
-              className="h-5 w-5 shrink-0"
-            />
+            <span className={ssoIconWrapClassName}>
+              <Image
+                src={assetPath("/assets/Github.svg")}
+                alt="Github"
+                width={22}
+                height={22}
+                className={githubIconClassName}
+              />
+            </span>
           )}
-          <span className="text-[14px] font-medium leading-none sm:text-[15px]">
+          <span className="text-[13px] font-medium leading-none sm:text-[14px]">
             {githubLabel}
           </span>
         </Button>
@@ -193,8 +204,8 @@ export function AuthModal({
           variant="secondary"
           className="home-pill auth-modal-sso-btn h-12 w-full min-w-0 shrink-0"
         >
-          <Mail className="h-5 w-5 shrink-0" />
-          <span className="text-[14px] font-medium leading-none sm:text-[15px]">
+          <Mail className="h-[15px] w-[15px] shrink-0" />
+          <span className="text-[13px] font-medium leading-none sm:text-[14px]">
             Continue with Email
           </span>
         </Button>

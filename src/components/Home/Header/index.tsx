@@ -370,8 +370,8 @@ export function Header() {
       {/* Logo — hidden on mobile per design */}
       <Image
         src={assetPath("/assets/YottaLogo.svg")}
-        width={53.619}
-        height={34.869}
+        width={49.619}
+        height={45.869}
         alt="Yotta logo"
         className=" h-auto w-auto md:block md:justify-self-start"
         loading="eager"
