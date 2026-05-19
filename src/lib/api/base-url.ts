@@ -23,6 +23,7 @@ export const resolveProjectsApiBaseUrl = () =>
   resolveAuthApiBaseUrl();
 
 export const resolveAiApiBaseUrl = () =>
+  normalize(process.env.NEXT_PUBLIC_AI_API_BASE_URL) ||
   resolveProjectsApiBaseUrl().replace(/\/(?:api\/)?projects$/i, "");
 
 const normalizePathInput = (path: unknown) =>

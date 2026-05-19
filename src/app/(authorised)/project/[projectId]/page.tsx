@@ -22,7 +22,7 @@ import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SettingsMenuItemId } from "@/components/Settings/menu-config";
 import { auth } from "@/lib/auth/auth-service";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 interface ProjectPageProps {
   params: Promise<{ projectId: string }>;
@@ -115,6 +115,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   const [settingsModalInstanceKey, setSettingsModalInstanceKey] = useState(0);
   const [settingsDrawerInstanceKey, setSettingsDrawerInstanceKey] = useState(0);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [projectId, setProjectId] = useState<string>("");
   const [project, setProject] = useState<ReturnType<
     typeof createProjectFromId
@@ -134,6 +135,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     setProjectId: setStoreProjectId,
     projectId: storeProjectId,
     setPromptHistory,
+    setChatId,
     isStreaming,
     promptHistory,
     previewMode,
@@ -187,6 +189,11 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     setStoreProjectId,
     setDesktopContentView,
   ]);
+
+  useEffect(() => {
+    const chatIdFromQuery = searchParams.get("chat_id")?.trim() ?? "";
+    setChatId(chatIdFromQuery || null);
+  }, [searchParams, setChatId]);
 
   // Seed flow starts on a temporary `prj_*` route and later receives a real
   // project UUID from stream context. Keep stream alive by updating URL with

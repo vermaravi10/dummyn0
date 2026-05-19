@@ -161,6 +161,11 @@ export const parseProjectSummaryList = (input: unknown): ProjectSummary[] => {
       id,
       created_at,
       name: asStringOrNull(summary.name),
+      chat_id:
+        asStringOrNull(summary.chat_id) ??
+        asStringOrNull(summary.project_chat_id) ??
+        asStringOrNull(summary.chatId) ??
+        asStringOrNull(summary.projectChatId),
     };
   });
 };
