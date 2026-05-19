@@ -399,6 +399,11 @@ const normalizeSnapshotCodeFile = (value: unknown): ChatFeedCodeFile | null => {
     path,
     content,
     language: typeof row.language === "string" ? row.language : undefined,
+    lineCount:
+      normalizeOptionalNumber(row.lineCount) ??
+      normalizeOptionalNumber(row.line_count) ??
+      normalizeOptionalNumber(row.total_line) ??
+      normalizeOptionalNumber(row.totalLine),
   };
 };
 
