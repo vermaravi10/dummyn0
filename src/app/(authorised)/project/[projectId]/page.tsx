@@ -144,6 +144,9 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   const setCurrentProjectId = useProjectStore(
     (state) => state.setCurrentProjectId,
   );
+  const currentProjectStoreId = useProjectStore(
+    (state) => state.currentProjectId,
+  );
   const restorePreviewForProject = usePreviewStore(
     (state) => state.restorePreviewForProject,
   );
@@ -182,7 +185,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
       setProject(createProjectFromId(currentProjectId));
       // Also set in store
       setStoreProjectId(currentProjectId);
-      if (currentProjectId) {
+      if (currentProjectId && currentProjectStoreId !== currentProjectId) {
         setCurrentProjectId(currentProjectId);
       }
       setChatId(chatIdFromQuery || null);
@@ -197,6 +200,7 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     restorePreviewForProject,
     setStoreProjectId,
     setCurrentProjectId,
+    currentProjectStoreId,
     setChatId,
     setDesktopContentView,
     searchParams,
