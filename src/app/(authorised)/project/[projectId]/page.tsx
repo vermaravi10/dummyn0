@@ -23,11 +23,7 @@ import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SettingsMenuItemId } from "@/components/Settings/menu-config";
 import { auth } from "@/lib/auth/auth-service";
-import { useRouter, useSearchParams } from "next/navigation";
-
-interface ProjectPageProps {
-  params: Promise<{ projectId: string }>;
-}
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 
 const isEphemeralSeedProject = (id?: string | null) =>
   typeof id === "string" && id.startsWith("prj_");
@@ -105,7 +101,7 @@ function FloatingDeviceToggle() {
   );
 }
 
-export default function ProjectPage({ params }: ProjectPageProps) {
+export default function ProjectPage() {
   const [isMobile, setIsMobile] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [settingsDrawerOpen, setSettingsDrawerOpen] = useState(false);
@@ -116,7 +112,9 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   const [settingsModalInstanceKey, setSettingsModalInstanceKey] = useState(0);
   const [settingsDrawerInstanceKey, setSettingsDrawerInstanceKey] = useState(0);
   const router = useRouter();
+  const routeParams = useParams<{ projectId: string }>();
   const searchParams = useSearchParams();
+  const routeProjectId = routeParams?.projectId?.trim() ?? "";
   const [projectId, setProjectId] = useState<string>("");
   const [project, setProject] = useState<ReturnType<
     typeof createProjectFromId
@@ -159,43 +157,34 @@ export default function ProjectPage({ params }: ProjectPageProps) {
 
   // Resolve params and set project ID
   useEffect(() => {
-    Promise.resolve(params).then((p) => {
-      const currentProjectId = p?.projectId;
-      const chatIdFromQuery = searchParams.get("chat_id")?.trim() ?? "";
+    const currentProjectId = routeProjectId;
+    if (!currentProjectId) return;
 
-      // Clear stores if projectId changed
-      if (
-        prevProjectIdRef.current !== null &&
-        prevProjectIdRef.current !== currentProjectId
-      ) {
-        // console.log(
-        //   "[ProjectPage] Project changed, clearing previous project stores",
-        //   {
-        //     previous: prevProjectIdRef.current,
-        //     current: currentProjectId,
-        //   },
-        // );
-        clearPlaygroundStores(prevProjectIdRef.current);
-      }
+    const chatIdFromQuery = searchParams.get("chat_id")?.trim() ?? "";
 
-      setProjectId(currentProjectId);
-      if (currentProjectId && previewHasHydrated) {
-        restorePreviewForProject(currentProjectId);
-      }
-      setProject(createProjectFromId(currentProjectId));
-      // Also set in store
-      setStoreProjectId(currentProjectId);
-      if (currentProjectId && currentProjectStoreId !== currentProjectId) {
-        setCurrentProjectId(currentProjectId);
-      }
-      setChatId(chatIdFromQuery || null);
-      // Route default: preview is the selected desktop panel.
-      setDesktopContentView("preview");
+    // Clear stores if projectId changed
+    if (
+      prevProjectIdRef.current !== null &&
+      prevProjectIdRef.current !== currentProjectId
+    ) {
+      clearPlaygroundStores(prevProjectIdRef.current);
+    }
 
-      prevProjectIdRef.current = currentProjectId;
-    });
+    setProjectId(currentProjectId);
+    if (previewHasHydrated) {
+      restorePreviewForProject(currentProjectId);
+    }
+    setProject(createProjectFromId(currentProjectId));
+    setStoreProjectId(currentProjectId);
+    if (currentProjectStoreId !== currentProjectId) {
+      setCurrentProjectId(currentProjectId);
+    }
+    setChatId(chatIdFromQuery || null);
+    // Route default: preview is the selected desktop panel.
+    setDesktopContentView("preview");
+    prevProjectIdRef.current = currentProjectId;
   }, [
-    params,
+    routeProjectId,
     previewHasHydrated,
     restorePreviewForProject,
     setStoreProjectId,
