@@ -1497,11 +1497,19 @@ export function useSSE(projectId: string): {
           currentPromptValueRef.current ??
           storeState.currentPromptValue ??
           "";
+        const seedProjectId =
+          typeof storeState.projectId === "string" &&
+          isEphemeralSeedProject(storeState.projectId)
+            ? storeState.projectId
+            : typeof input.project_id === "string" &&
+                isEphemeralSeedProject(input.project_id)
+              ? input.project_id
+              : undefined;
         const effectiveProjectId = isUuid(storeState.projectId)
           ? (storeState.projectId as string)
           : isUuid(input.project_id)
             ? input.project_id
-            : undefined;
+            : seedProjectId;
         const effectiveWorkspaceId = isUuid(resolvedWorkspaceId)
           ? resolvedWorkspaceId
           : undefined;
@@ -1514,7 +1522,28 @@ export function useSSE(projectId: string): {
                 ? input.chat_id
                 : convId,
         );
+        console.debug("[useSSE] clarification context", {
+          inputProjectId: input.project_id,
+          storeProjectId: storeState.projectId,
+          effectiveProjectId,
+          inputChatId: input.chat_id,
+          storeChatId: storeState.chatId,
+          storeConversationId: storeState.conversationId,
+          effectiveChatId,
+          resolvedWorkspaceId,
+          effectiveWorkspaceId,
+          streamState: storeState.streamState,
+          questionCount: storeState.questions.length,
+        });
         if (!effectiveProjectId || !effectiveWorkspaceId) {
+          console.error("[useSSE] clarification blocked: missing context", {
+            missingProjectId: !effectiveProjectId,
+            missingWorkspaceId: !effectiveWorkspaceId,
+            inputProjectId: input.project_id,
+            storeProjectId: storeState.projectId,
+            resolvedWorkspaceId,
+            currentWorkspaceId,
+          });
           addError({
             scope: "runtime",
             message: "Missing project/workspace context for clarification request.",
