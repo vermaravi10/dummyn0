@@ -1,14 +1,7 @@
-name: n0-ui (dev) - Manual & Scheduled Deploy
+name: n0-ui (dev) - Manual Deploy
 
 on:
   workflow_dispatch:
-  # Scheduled deploys (UTC). IST is UTC+5:30.
-  schedule:
-    - cron: '30 3 * * *'   # 09:00 IST
-    - cron: '0 6 * * *'    # 11:30 IST
-    - cron: '30 7 * * *'   # 13:00 IST
-    - cron: '30 11 * * *'  # 17:00 IST
-    - cron: '30 15 * * *'  # 21:00 IST
 
 # UI-specific group so backend microservice workflows on the same runner
 # do not contend with us for the lock — they should use their own groups.
@@ -21,7 +14,7 @@ env:
   EKS_CLUSTER: N0-Dev-eks
   NAMESPACE: dev
   SERVICE_DIR: .
-  MANIFEST_FILE: k8s/deployment-alpha.yaml
+  MANIFEST_FILE: k8s/deployment.yaml
   ACCOUNT_ID: '378855385062'
   ECR_REPO: n0/ui
   AWS_ROLE_ARN: arn:aws:iam::378855385062:role/GitHubActionsEKSRole
@@ -31,7 +24,7 @@ jobs:
     name: Build & Deploy
     # Allow manual triggers from develop and scheduled triggers (which run
     # from the default branch — we explicitly check out develop below).
-    if: ${{ github.event_name == 'schedule' || github.ref == 'refs/heads/develop' }}
+    if: ${{ github.ref == 'refs/heads/develop' }}
     runs-on: [self-hosted, Linux, ARM64]
     permissions:
       id-token: write
@@ -144,20 +137,22 @@ jobs:
           docker push "$IMAGE_URI"
           echo "Pushed image: $IMAGE_URI"
 
-      - name: Patch manifest with image tag
+      - name: Patch manifest with image and namespace
         if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
           IMAGE_TAG=${{ steps.vars.outputs.image_tag }}
-          sed -i "s/IMAGE_TAG_PLACEHOLDER/${IMAGE_TAG}/g" "$MANIFEST_FILE"
-          grep -n "image:" "$MANIFEST_FILE" || true
-          echo "Patched manifest with image tag: ${IMAGE_TAG}"
+          sed -e "s/IMAGE_TAG_PLACEHOLDER/${IMAGE_TAG}/g" \
+              -e "s/NAMESPACE_PLACEHOLDER/${NAMESPACE}/g" \
+              "$MANIFEST_FILE" > /tmp/deployment.yaml
+          grep -n "image:\|namespace:" /tmp/deployment.yaml || true
+          echo "Patched manifest with image tag: ${IMAGE_TAG} and namespace: ${NAMESPACE}"
 
       - name: Apply manifest
         if: steps.check.outputs.skip != 'true'
         shell: bash
         run: |
-          kubectl -n $NAMESPACE apply -f "$MANIFEST_FILE" --validate=false
+          kubectl -n $NAMESPACE apply -f /tmp/deployment.yaml --validate=false
           echo "Manifest applied to namespace: $NAMESPACE"
 
       - name: Rollout status

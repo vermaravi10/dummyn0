@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: n0-ui
-  namespace: dev
+  namespace: NAMESPACE_PLACEHOLDER
   labels:
     app: n0-ui
 spec:
