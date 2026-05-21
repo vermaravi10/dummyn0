@@ -15,7 +15,7 @@ import type {
   WorkspaceSummary,
 } from "./workspaces";
 import type { ProjectSummary, PromptHistoryEntry } from "./project-history";
-import type { ChatFeedItem } from "./chat-feed";
+import type { ChatFeedResponse } from "./chat-feed";
 import type { Result } from "./result";
 import type { AppError } from "@/lib/errors/app-error";
 
@@ -199,7 +199,7 @@ export type WorkspaceApi = {
 export type ChatFeedApi = {
   getChatFeed: (
     chatId: string,
-  ) => Promise<Result<ChatFeedItem[], AppError>>;
+  ) => Promise<Result<ChatFeedResponse, AppError>>;
 };
 
 export type ApiLayer = {

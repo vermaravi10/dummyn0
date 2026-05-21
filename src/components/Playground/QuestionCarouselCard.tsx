@@ -146,6 +146,7 @@ export function QuestionCarouselCard({ questions }: QuestionCarouselCardProps) {
   const {
     projectId,
     chatId,
+    conversationId,
     questionAnswers,
     submittedQuestionIds,
     markQuestionsSubmitted,
@@ -230,17 +231,18 @@ export function QuestionCarouselCard({ questions }: QuestionCarouselCardProps) {
   };
 
   const handleSubmit = async () => {
-    if (!projectId || !chatId || !allRequiredAnswered) return;
+    const activeChatId = chatId || conversationId;
+    if (!projectId || !activeChatId || !allRequiredAnswered) return;
     const responses = buildAllQuestionResponses(
       projectId,
-      chatId,
+      activeChatId,
       questions,
       questionAnswers as any,
     );
     markQuestionsSubmitted(questions.map((question) => question.q_id));
     await sendMessage({
       project_id: projectId,
-      chat_id: chatId,
+      chat_id: activeChatId,
       responses,
     });
     setCollapsed(true);

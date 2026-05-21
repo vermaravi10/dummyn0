@@ -32,7 +32,6 @@ import { assetPath } from "@/lib/assetPath";
 import { appErrorMessage, toAppError } from "@/lib/errors/app-error";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
 import { ModelFamilySelect } from "@/components/Playground/ModelFamilySelect";
-import { replaySnapshot } from "@/lib/replay-service";
 
 /* ------------------------------------------------------------------ */
 /* Filled glyph icons for the home-page quick-prompt pills.
@@ -370,7 +369,7 @@ const HeroSection = () => {
   const [projectsLoading, setProjectsLoading] = useState(false);
   const [projectsRefreshTick, setProjectsRefreshTick] = useState(0);
   const [userProjects, setUserProjects] = useState<
-    { id: string; name: string | null; created_at: string }[]
+    { id: string; name: string | null; created_at: string; chat_id: string | null }[]
   >([]);
   const [projectPreviews, setProjectPreviews] = useState<
     Record<string, string>
@@ -415,41 +414,17 @@ const HeroSection = () => {
     return (hash % 20) + 1;
   };
 
-  const handleProjectCardClick = async (projectId: string) => {
+  const handleProjectCardClick = (projectId: string, chatId?: string | null) => {
     setProjectId(projectId);
-    setChatId(null);
+    setChatId(chatId ?? null);
     setPromptHistory([]);
-
-    try {
-      const res = await api.projectHistory.getProjectPromptHistory(projectId);
-      if (!res.ok) {
-        throw res.error;
-      }
-
-      if (res.data) {
-        if (res.data[0]?.project_chat_id) {
-          setChatId(res.data[0].project_chat_id);
-        }
-        setPromptHistory(
-          res.data.map((entry) => ({
-            ...entry,
-            project_chat_id: entry.project_chat_id ?? "",
-            prompt_id: entry.prompt_id ?? "",
-          })),
-        );
-
-        if (res.data[0]?.storage_data) {
-          await replaySnapshot(res.data[0].storage_data as any);
-        }
-      }
-    } catch (err) {
-      console.warn(
-        "[HeroSection] Failed to preload project history; routing anyway",
-        err,
-      );
-    } finally {
-      router.push(`/project/${projectId}`);
+    const query = chatId ? `?chat_id=${encodeURIComponent(chatId)}` : "";
+    const targetPath = `/project/${projectId}${query}`;
+    if (typeof window !== "undefined") {
+      window.location.assign(targetPath);
+      return;
     }
+    router.push(targetPath);
   };
 
   const fullText =
@@ -1180,13 +1155,15 @@ const HeroSection = () => {
                       key={project.id}
                       role="button"
                       tabIndex={0}
-                      // onClick={() => handleProjectCardClick(project.id)}
-                      // onKeyDown={(event) => {
-                      //   if (event.key === "Enter" || event.key === " ") {
-                      //     event.preventDefault();
-                      //     handleProjectCardClick(project.id);
-                      //   }
-                      // }}
+                      onClick={() =>
+                        handleProjectCardClick(project.id, project.chat_id)
+                      }
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          handleProjectCardClick(project.id, project.chat_id);
+                        }
+                      }}
                       style={{
                         cursor: "pointer",
                         display: "flex",

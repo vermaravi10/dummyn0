@@ -30,6 +30,7 @@ export function AuthForm({
   isMobile = false,
   showEmailSection = false,
 }: AuthFormProps) {
+  const SIGNUP_EMAIL_MAX_LENGTH = 50;
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -66,35 +67,63 @@ export function AuthForm({
     router.prefetch("/login");
   }, [router]);
 
-  const validateEmailField = () => {
-    if (!email.trim()) {
-      setEmailError(true);
-      setEmailErrorMessage("Please enter an email ID");
+  const validateEmailField = (
+    value: string = email,
+    showErrors: boolean = true,
+  ) => {
+    const trimmedEmail = value.trim();
+
+    if (!trimmedEmail) {
+      if (showErrors) {
+        setEmailError(true);
+        setEmailErrorMessage("Please enter an email ID");
+      }
       return false;
     }
-    if (!validateEmail(email)) {
-      setEmailError(true);
-      setEmailErrorMessage("Please enter a valid email ID");
+    if (isSignup && trimmedEmail.length > SIGNUP_EMAIL_MAX_LENGTH) {
+      if (showErrors) {
+        setEmailError(true);
+        setEmailErrorMessage("Email ID cannot exceed 50 characters");
+      }
       return false;
     }
-    setEmailError(false);
-    setEmailErrorMessage("");
+    if (!validateEmail(value)) {
+      if (showErrors) {
+        setEmailError(true);
+        setEmailErrorMessage("Please enter a valid email ID");
+      }
+      return false;
+    }
+    if (showErrors) {
+      setEmailError(false);
+      setEmailErrorMessage("");
+    }
     return true;
   };
 
-  const validatePasswordField = (isLoginFlow: boolean) => {
-    if (!password) {
-      setPasswordError(true);
-      setPasswordErrorMessage("Please enter a password");
+  const validatePasswordField = (
+    value: string = password,
+    isLoginFlow: boolean,
+    showErrors: boolean = true,
+  ) => {
+    if (!value) {
+      if (showErrors) {
+        setPasswordError(true);
+        setPasswordErrorMessage("Please enter a password");
+      }
       return false;
     }
-    if (!isLoginFlow && !passesPasswordExitGate(password)) {
-      setPasswordError(true);
+    if (!isLoginFlow && !passesPasswordExitGate(value)) {
+      if (showErrors) {
+        setPasswordError(true);
+        setPasswordErrorMessage("");
+      }
+      return false;
+    }
+    if (showErrors) {
+      setPasswordError(false);
       setPasswordErrorMessage("");
-      return false;
     }
-    setPasswordError(false);
-    setPasswordErrorMessage("");
     return true;
   };
 
@@ -124,8 +153,8 @@ export function AuthForm({
     setLockedAccountBanner("");
 
     if (!isSignup) {
-      const validEmail = validateEmailField();
-      const validPassword = validatePasswordField(true);
+      const validEmail = validateEmailField(email, false);
+      const validPassword = validatePasswordField(password, true, false);
       if (!validEmail || !validPassword) return;
 
       setIsSubmitting(true);
@@ -233,8 +262,8 @@ export function AuthForm({
       return;
     }
 
-    if (!validateEmailField()) return;
-    if (!validatePasswordField(false)) return;
+    if (!validateEmailField(email, false)) return;
+    if (!validatePasswordField(password, false, false)) return;
 
     setIsSubmitting(true);
     try {
@@ -290,15 +319,15 @@ export function AuthForm({
   };
 
   const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setEmail(e.target.value);
-    setEmailError(false);
-    setEmailErrorMessage("");
+    const value = e.target.value;
+    setEmail(value);
+    validateEmailField(value, true);
   };
 
   const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setPassword(e.target.value);
-    setPasswordError(false);
-    setPasswordErrorMessage("");
+    const value = e.target.value;
+    setPassword(value);
+    validatePasswordField(value, !isSignup, true);
   };
 
   const googleLabel = isMobile
@@ -315,6 +344,11 @@ export function AuthForm({
   const isSignupExitGateValid = isSignup
     ? passesPasswordExitGate(password)
     : true;
+  const ssoIconWrapClassName =
+    "flex h-[18px] w-[18px] shrink-0 items-center justify-center";
+  const googleIconClassName = "h-[16px] w-[16px]";
+  const appleIconClassName = "h-[22px] w-[22px]";
+  const githubIconClassName = "h-[22px] w-[22px]";
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[420px] px-0">
@@ -342,15 +376,17 @@ export function AuthForm({
             {oauthLoading === "google" ? (
               <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
             ) : (
-              <Image
-                src={assetPath("/assets/Google.png")}
-                alt="Google"
-                width={20}
-                height={20}
-                className="h-5 w-5 shrink-0"
-              />
+              <span className={ssoIconWrapClassName}>
+                <Image
+                  src={assetPath("/assets/Google.png")}
+                  alt="Google"
+                  width={16}
+                  height={16}
+                  className={googleIconClassName}
+                />
+              </span>
             )}
-            <span className="whitespace-nowrap text-[14px] font-medium leading-none tracking-tight sm:text-[15px]">
+            <span className="whitespace-nowrap text-[13px] font-medium leading-none tracking-tight sm:text-[14px]">
               {googleLabel}
             </span>
           </Button>
@@ -364,14 +400,16 @@ export function AuthForm({
             // only usable action when the rest of the form is busy.
             disabled={isSubmitting || oauthLoading !== null}
           >
-            <Image
-              src={assetPath("/assets/Apple.svg")}
-              alt="Apple"
-              width={20}
-              height={20}
-              className="h-5 w-5 shrink-0"
-            />
-            <span className="whitespace-nowrap text-[14px] font-medium leading-none tracking-tight sm:text-[15px]">
+            <span className={ssoIconWrapClassName}>
+              <Image
+                src={assetPath("/assets/Apple.svg")}
+                alt="Apple"
+                width={22}
+                height={22}
+                className={appleIconClassName}
+              />
+            </span>
+            <span className="whitespace-nowrap text-[13px] font-medium leading-none tracking-tight sm:text-[14px]">
               {appleLabel}
             </span>
           </Button>
@@ -386,15 +424,17 @@ export function AuthForm({
           {oauthLoading === "github" ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <Image
-              src={assetPath("/assets/Github.svg")}
-              alt="Github"
-              width={20}
-              height={20}
-              className="h-5 w-5 shrink-0"
-            />
+            <span className={ssoIconWrapClassName}>
+              <Image
+                src={assetPath("/assets/Github.svg")}
+                alt="Github"
+                width={22}
+                height={22}
+                className={githubIconClassName}
+              />
+            </span>
           )}
-          <span className="text-[14px] font-medium leading-none sm:text-[15px]">
+          <span className="text-[13px] font-medium leading-none sm:text-[14px]">
             {githubLabel}
           </span>
         </Button>
@@ -451,6 +491,7 @@ export function AuthForm({
                   type="email"
                   value={email}
                   onChange={handleEmailChange}
+                  maxLength={isSignup ? SIGNUP_EMAIL_MAX_LENGTH : undefined}
                   placeholder="johndave@email.com"
                   className={`h-11 rounded-[12px] border bg-white px-3.5 text-[15px] shadow-none sm:h-[50px] sm:rounded-[16px] sm:px-4 sm:text-[16px] [@media(max-height:820px)]:h-10 ${
                     emailError

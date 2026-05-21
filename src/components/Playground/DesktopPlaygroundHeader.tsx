@@ -401,12 +401,6 @@ export function DesktopPlaygroundHeader({
   );
   const workspaces = useWorkspaceStore((state) => state.workspaces);
   const workspaceHasHydrated = useWorkspaceStore((state) => state.hasHydrated);
-  const setCurrentProjectId = useProjectStore(
-    (state) => state.setCurrentProjectId,
-  );
-  const setCurrentProjectName = useProjectStore(
-    (state) => state.setCurrentProjectName,
-  );
   const currentProjectName = useProjectStore(
     (state) => state.currentProjectName,
   );
@@ -427,7 +421,7 @@ export function DesktopPlaygroundHeader({
   }, [currentWorkspace?.name]);
 
   const [workspaceProjects, setWorkspaceProjects] = useState<
-    { id: string; name: string | null; created_at: string }[]
+    { id: string; name: string | null; created_at: string; chat_id: string | null }[]
   >([]);
   const [isLoadingWorkspaceProjects, setIsLoadingWorkspaceProjects] =
     useState(false);
@@ -471,17 +465,32 @@ export function DesktopPlaygroundHeader({
     };
   }, [workspaceHasHydrated, currentWorkspaceId, activeProjectId]);
 
-  const handleWorkspaceProjectSelect = (projectId: string) => {
+  const handleWorkspaceProjectSelect = async (
+    projectId: string,
+    chatId?: string | null,
+  ) => {
     if (!projectId || projectId === activeProjectId) return;
     setIsProjectNavOpen(false);
-    const selected = displayedWorkspaceProjects.find(
-      (entry) => entry.id === projectId,
-    );
-    setCurrentProjectId(projectId);
-    if (selected?.name?.trim()) {
-      setCurrentProjectName(selected.name.trim());
+    let resolvedChatId = chatId ?? null;
+    if (!resolvedChatId) {
+      try {
+        const chatIdResult = await api.projects.getProjectChatId(projectId);
+        if (chatIdResult.ok && chatIdResult.data) {
+          resolvedChatId = chatIdResult.data;
+        }
+      } catch {
+        resolvedChatId = null;
+      }
     }
-    router.push(`/project/${projectId}`);
+    const query = resolvedChatId
+      ? `?chat_id=${encodeURIComponent(resolvedChatId)}`
+      : "";
+    const targetPath = `/project/${projectId}${query}`;
+    if (typeof window !== "undefined") {
+      window.location.assign(targetPath);
+      return;
+    }
+    router.push(targetPath);
   };
 
   useEffect(() => {
@@ -502,6 +511,7 @@ export function DesktopPlaygroundHeader({
         id: activeProjectId,
         name: project.name ?? null,
         created_at: new Date(project.createdAt || Date.now()).toISOString(),
+        chat_id: null,
       });
     }
     const streamResolvedName = currentProjectName?.trim();
@@ -905,7 +915,10 @@ export function DesktopPlaygroundHeader({
                     <DropdownMenuItem
                       key={workspaceProject.id}
                       onSelect={() =>
-                        handleWorkspaceProjectSelect(workspaceProject.id)
+                        handleWorkspaceProjectSelect(
+                          workspaceProject.id,
+                          workspaceProject.chat_id,
+                        )
                       }
                       className={cn(
                         "cursor-pointer rounded-md px-2 py-2 text-sm text-[var(--n0-text-primary)] hover:bg-[var(--n0-bg-hover)] focus:bg-[var(--n0-bg-hover)]",
@@ -947,6 +960,12 @@ export function DesktopPlaygroundHeader({
           onOpenChange={setIsProjectNavOpen}
           allowHomeNavigation
           onSettingsClick={onSettingsClick}
+          onSelectRecentProject={(workspaceProject) =>
+            handleWorkspaceProjectSelect(
+              workspaceProject.id,
+              workspaceProject.chat_id,
+            )
+          }
         />
         {/* History Dropdown */}
         <DropdownMenu>

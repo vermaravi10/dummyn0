@@ -23,6 +23,7 @@ export const resolveProjectsApiBaseUrl = () =>
   resolveAuthApiBaseUrl();
 
 export const resolveAiApiBaseUrl = () =>
+  normalize(process.env.NEXT_PUBLIC_AI_API_BASE_URL) ||
   resolveProjectsApiBaseUrl().replace(/\/(?:api\/)?projects$/i, "");
 
 /** Versioning/publish APIs live on the root API host, not under /auth or /projects. */

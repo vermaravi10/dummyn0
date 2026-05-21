@@ -2,8 +2,13 @@
 
 import { ChatMessage as ChatMessageType } from "@/components/Playground/types";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import type { ChatFeedMessage, ChatFeedQuestion } from "@/lib/api/chat-feed";
+import {
+  isChatFeedSnapshot,
+  type ChatFeedMessage,
+  type ChatFeedQuestion,
+} from "@/lib/api/chat-feed";
 import { api } from "@/lib/api";
+import { replaySnapshot } from "@/lib/replay-service";
 import { cn } from "@/lib/utils";
 import { useCodeStore } from "@/stores/code-store";
 import {
@@ -51,6 +56,28 @@ function isBrowserReload() {
     "navigation",
   ) as PerformanceNavigationTiming[];
   return navigationEntry?.type === "reload";
+}
+
+function hasChatIdInUrl() {
+  if (typeof window === "undefined") return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const chatId = params.get("chat_id")?.trim() ?? "";
+    return chatId.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+function getChatIdFromUrl() {
+  if (typeof window === "undefined") return null;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const chatId = params.get("chat_id")?.trim() ?? "";
+    return chatId || null;
+  } catch {
+    return null;
+  }
 }
 
 function mapFeedQuestionType(questionType: ChatFeedQuestion["questionType"]) {
@@ -212,9 +239,14 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
   const [isHydratingFeed, setIsHydratingFeed] = useState(false);
 
   useEffect(() => {
-    if (!isBrowserReload()) return;
+    const urlChatId = getChatIdFromUrl();
+    if (!isBrowserReload() && !urlChatId) return;
     if (checkedReloadFeedRef.current) return;
     if (!projectId) return;
+    if (urlChatId && chatId !== urlChatId) {
+      // Wait until ProjectPage syncs URL chat_id into store.
+      return;
+    }
     if (!chatId) {
       console.warn("[ChatPanel] Feed hydration skipped: missing chat id");
       return;
@@ -243,6 +275,14 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
           "[ChatPanel] Failed to hydrate chat feed",
           feedResult.error,
         );
+        return;
+      }
+
+      if (isChatFeedSnapshot(feedResult.data)) {
+        await replaySnapshot(
+          feedResult.data as Parameters<typeof replaySnapshot>[0],
+        );
+        setIsHydratingFeed(false);
         return;
       }
 

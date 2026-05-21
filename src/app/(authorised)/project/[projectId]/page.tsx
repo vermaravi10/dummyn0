@@ -17,16 +17,13 @@ import { cn } from "@/lib/utils";
 import { clearPlaygroundStores } from "@/lib/store-cleanup";
 import { PublishFlow } from "@/components/Publish/PublishFlow";
 import { usePlaygroundStore } from "@/stores/playground-store";
+import { useProjectStore } from "@/stores/project.store";
 import { usePreviewStore } from "@/stores/preview-store";
 import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SettingsMenuItemId } from "@/components/Settings/menu-config";
 import { auth } from "@/lib/auth/auth-service";
-import { useRouter } from "next/navigation";
-
-interface ProjectPageProps {
-  params: Promise<{ projectId: string }>;
-}
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 
 const isEphemeralSeedProject = (id?: string | null) =>
   typeof id === "string" && id.startsWith("prj_");
@@ -104,7 +101,7 @@ function FloatingDeviceToggle() {
   );
 }
 
-export default function ProjectPage({ params }: ProjectPageProps) {
+export default function ProjectPage() {
   const [isMobile, setIsMobile] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [settingsDrawerOpen, setSettingsDrawerOpen] = useState(false);
@@ -115,6 +112,9 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   const [settingsModalInstanceKey, setSettingsModalInstanceKey] = useState(0);
   const [settingsDrawerInstanceKey, setSettingsDrawerInstanceKey] = useState(0);
   const router = useRouter();
+  const routeParams = useParams<{ projectId: string }>();
+  const searchParams = useSearchParams();
+  const routeProjectId = routeParams?.projectId?.trim() ?? "";
   const [projectId, setProjectId] = useState<string>("");
   const [project, setProject] = useState<ReturnType<
     typeof createProjectFromId
@@ -134,10 +134,17 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     setProjectId: setStoreProjectId,
     projectId: storeProjectId,
     setPromptHistory,
+    setChatId,
     isStreaming,
     promptHistory,
     previewMode,
   } = usePlaygroundStore();
+  const setCurrentProjectId = useProjectStore(
+    (state) => state.setCurrentProjectId,
+  );
+  const currentProjectStoreId = useProjectStore(
+    (state) => state.currentProjectId,
+  );
   const restorePreviewForProject = usePreviewStore(
     (state) => state.restorePreviewForProject,
   );
@@ -150,42 +157,42 @@ export default function ProjectPage({ params }: ProjectPageProps) {
 
   // Resolve params and set project ID
   useEffect(() => {
-    Promise.resolve(params).then((p) => {
-      const currentProjectId = p?.projectId;
+    const currentProjectId = routeProjectId;
+    if (!currentProjectId) return;
 
-      // Clear stores if projectId changed
-      if (
-        prevProjectIdRef.current !== null &&
-        prevProjectIdRef.current !== currentProjectId
-      ) {
-        console.log(
-          "[ProjectPage] Project changed, clearing previous project stores",
-          {
-            previous: prevProjectIdRef.current,
-            current: currentProjectId,
-          },
-        );
-        clearPlaygroundStores(prevProjectIdRef.current);
-      }
+    const chatIdFromQuery = searchParams.get("chat_id")?.trim() ?? "";
 
-      setProjectId(currentProjectId);
-      if (currentProjectId && previewHasHydrated) {
-        restorePreviewForProject(currentProjectId);
-      }
-      setProject(createProjectFromId(currentProjectId));
-      // Also set in store
-      setStoreProjectId(currentProjectId);
-      // Route default: preview is the selected desktop panel.
-      setDesktopContentView("preview");
+    // Clear stores if projectId changed
+    if (
+      prevProjectIdRef.current !== null &&
+      prevProjectIdRef.current !== currentProjectId
+    ) {
+      clearPlaygroundStores(prevProjectIdRef.current);
+    }
 
-      prevProjectIdRef.current = currentProjectId;
-    });
+    setProjectId(currentProjectId);
+    if (previewHasHydrated) {
+      restorePreviewForProject(currentProjectId);
+    }
+    setProject(createProjectFromId(currentProjectId));
+    setStoreProjectId(currentProjectId);
+    if (currentProjectStoreId !== currentProjectId) {
+      setCurrentProjectId(currentProjectId);
+    }
+    setChatId(chatIdFromQuery || null);
+    // Route default: preview is the selected desktop panel.
+    setDesktopContentView("preview");
+    prevProjectIdRef.current = currentProjectId;
   }, [
-    params,
+    routeProjectId,
     previewHasHydrated,
     restorePreviewForProject,
     setStoreProjectId,
+    setCurrentProjectId,
+    currentProjectStoreId,
+    setChatId,
     setDesktopContentView,
+    searchParams,
   ]);
 
   // Seed flow starts on a temporary `prj_*` route and later receives a real
@@ -200,13 +207,14 @@ export default function ProjectPage({ params }: ProjectPageProps) {
     if (!nextProjectId || nextProjectId === projectId) return;
     setProjectId(nextProjectId);
     setProject(createProjectFromId(nextProjectId));
+    setCurrentProjectId(nextProjectId);
     if (typeof window !== "undefined") {
       const nextPath = `/project/${nextProjectId}`;
       if (window.location.pathname !== nextPath) {
         window.history.replaceState(window.history.state, "", nextPath);
       }
     }
-  }, [projectId, storeProjectId]);
+  }, [projectId, storeProjectId, setCurrentProjectId]);
 
   // Get SSE hook - use projectId from state (will be set after params resolve)
   // Use storeProjectId as fallback in case params haven't resolved yet

@@ -13,7 +13,7 @@ import {
   Shield,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { useCollapsibleFocus } from "./use-collapsible-focus";
 import { useCodeStore } from "@/stores/code-store";
 import { cn } from "@/lib/utils";
@@ -277,19 +277,25 @@ interface EditTimelineProps {
 }
 
 export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps = {}) {
-  const isEditTimelineOpen = usePlaygroundStore(
+  const initialIsEditTimelineOpen = usePlaygroundStore(
     (state) => state.isEditTimelineOpen
   );
-  const toggleEditTimeline = usePlaygroundStore(
-    (state) => state.toggleEditTimeline
-  );
   const currentInstance = usePlaygroundStore(selectCurrentEditTimelineInstance);
+  const [isEditTimelineOpen, setIsEditTimelineOpen] = useState(
+    initialIsEditTimelineOpen
+  );
+  const toggleEditTimeline = useCallback(() => {
+    setIsEditTimelineOpen((open) => !open);
+  }, []);
   
   // If instance data is provided, use it exclusively; otherwise use current store state
   // Deep copy to ensure isolation
   const entries = instanceEntries 
     ? instanceEntries.map((e) => ({ ...e })) // Deep copy for isolation
     : currentInstance?.entries?.map((e) => ({ ...e })) || [];
+  const visibleEntries = entries.filter(
+    (entry) => normalizePath(entry.path || "").trim().length > 0
+  );
   const containerRef = useCollapsibleFocus(isEditTimelineOpen);
 
   useEffect(() => {
@@ -307,7 +313,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
     }
   }, []);
 
-  if (entries.length === 0) return null;
+  if (visibleEntries.length === 0) return null;
 
   return (
    <div ref={containerRef} tabIndex={-1} className="mb-2 bg-white rounded-xl border border-[var(--n0-border-primary)] focus:outline-none" >
@@ -320,7 +326,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
       >
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-[var(--n0-text-primary)]">
-            {entries.length} Edits Made
+            {visibleEntries.length} Edits Made
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -336,7 +342,7 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
       </button>
 
       {isEditTimelineOpen && (
-        <EditTimelineContent editTimeline={entries} />
+        <EditTimelineContent editTimeline={visibleEntries} />
       )}
     </div>
   );
@@ -358,18 +364,54 @@ function EditTimelineContent({
     return byPath;
   }, [getFilesystemSnapshot, editTimeline]);
 
+  const resolveSnapshotFile = useCallback(
+    (path: string) => {
+      const normalized = normalizePath(path || "");
+      if (!normalized) return null;
+
+      const directContent = snapshotByPath.get(normalized);
+      if (directContent !== undefined) {
+        return { path: normalized, content: directContent };
+      }
+
+      const suffix = `/${normalized}`;
+      const suffixMatches = Array.from(snapshotByPath.entries()).filter(
+        ([candidatePath]) => candidatePath.endsWith(suffix)
+      );
+      if (suffixMatches.length === 1) {
+        const [matchedPath, content] = suffixMatches[0];
+        return { path: matchedPath, content };
+      }
+
+      const fileName = getFileName(normalized);
+      const fileNameMatches = Array.from(snapshotByPath.entries()).filter(
+        ([candidatePath]) => getFileName(candidatePath) === fileName
+      );
+      if (fileNameMatches.length === 1) {
+        const [matchedPath, content] = fileNameMatches[0];
+        return { path: matchedPath, content };
+      }
+
+      return null;
+    },
+    [snapshotByPath]
+  );
+
   const buildPreviewFiles = () => {
     return editTimeline
       .filter((entry) => entry.type === "start" || entry.type === "end")
       .map((entry, index) => {
         const normalized = normalizePath(entry.path || "");
+        const snapshotFile = resolveSnapshotFile(entry.path || "");
         const matchedContent =
-          entry.content || snapshotByPath.get(normalized) || "";
+          entry.content || snapshotFile?.content || "";
+        const resolvedPath =
+          snapshotFile?.path || normalized || entry.path || "";
         return {
           id: `${entry.id}_${index}`,
           entryId: entry.id,
-          path: entry.path || normalized,
-          resolvedPath: normalized || entry.path || "",
+          path: entry.path || resolvedPath,
+          resolvedPath,
           content: matchedContent,
           oldContent: entry.oldContent,
           lineCount:
@@ -385,8 +427,10 @@ function EditTimelineContent({
     const files = buildPreviewFiles();
     if (files.length === 0) return;
     const normalized = normalizePath(entry.path || "");
+    const snapshotFile = resolveSnapshotFile(entry.path || "");
     const activeFileId =
       files.find((file) => file.resolvedPath === normalized)?.id ||
+      files.find((file) => file.resolvedPath === snapshotFile?.path)?.id ||
       files.find((file) => file.path === entry.path)?.id ||
       files[0]?.id ||
       null;
@@ -417,8 +461,9 @@ function EditTimelineContent({
         const renderContent =
           typeof entry.content === "string" ? entry.content : "";
         const normalizedPath = normalizePath(entry.path || "");
-        const fallbackContent = snapshotByPath.get(normalizedPath);
-        const hasRenderableContent = renderContent.trim().length > 0;
+        const fallbackContent = resolveSnapshotFile(normalizedPath)?.content || "";
+        const previewContent = renderContent || fallbackContent;
+        const hasRenderableContent = previewContent.trim().length > 0;
         const isFirstEntry = index === 0;
         const isLastEntry = index === editTimeline.length - 1;
         const timelineDotClassName = cn(
@@ -467,7 +512,7 @@ function EditTimelineContent({
 
               {isEditing && hasRenderableContent && (
                 <TypingCode
-                  content={renderContent}
+                  content={previewContent}
                   filePath={entry.path || ""}
                 />
               )}

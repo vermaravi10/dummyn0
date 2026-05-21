@@ -393,7 +393,7 @@ export function CodeEditor({ className, isMobile = false }: CodeEditorProps) {
     activeTab === currentlyTyping && streamingState
       ? !streamingState.isComplete
       : false;
-  const isEditorReadOnly = isStreaming || !canEditFiles;
+  const isEditorReadOnly = isStreaming || isSavingBuild || !canEditFiles;
 
   // Get content - prioritize streaming content
   // If file is currently typing, always use streaming content (even if empty initially)
@@ -760,20 +760,38 @@ const requestUnsavedAction = useCallback(
       );
   }, [requestUnsavedAction]);
 
+  useEffect(() => {
+    const handleUnsavedFileRequest = (event: Event) => {
+      const path = (event as CustomEvent<{ path?: string }>).detail?.path;
+      if (!path || path === activeTab) return;
+      requestUnsavedAction({ type: "tab-select", path });
+    };
+
+    window.addEventListener(
+      "n0:code-editor-unsaved-file-request",
+      handleUnsavedFileRequest,
+    );
+    return () =>
+      window.removeEventListener(
+        "n0:code-editor-unsaved-file-request",
+        handleUnsavedFileRequest,
+      );
+  }, [activeTab, requestUnsavedAction]);
+
   // Handle tab close
 const handleTabClose = useCallback(
   (path: string) => {
-    closeTab(path);
+    requestUnsavedAction({ type: "tab-close", path });
   },
-  [closeTab],
+  [requestUnsavedAction],
 );
 
 const handleTabSelect = useCallback(
   (path: string) => {
     if (path === activeTab) return;
-    useCodeStore.getState().openFile(path);
+    requestUnsavedAction({ type: "tab-select", path });
   },
-  [activeTab],
+  [activeTab, requestUnsavedAction],
 );
 
   const handleSaveBuild = useCallback(async (): Promise<boolean> => {
@@ -1203,6 +1221,7 @@ const handleTabSelect = useCallback(
                 }}
                 options={{
                   readOnly: isEditorReadOnly,
+                  readOnlyMessage: { value: "" },
                   minimap: { enabled: false },
                   fontSize: 14,
                   lineNumbers: "on",
@@ -1247,7 +1266,7 @@ const handleTabSelect = useCallback(
         <DialogContent
           data-unsaved-ignore="true"
           showCloseButton
-          className="w-[400px] max-w-[400px] rounded-2xl border border-[#E8E9EA] bg-white p-6 shadow-[0_10px_18px_-2px_rgba(16,25,40,0.07)] flex flex-col justify-center items-end gap-5"
+          className="w-[400px] max-w-[400px] !rounded-3xl bg-white p-6 shadow-[0_10px_18px_-2px_rgba(16,25,40,0.07)] flex flex-col justify-center items-end gap-5"
         >
           <DialogTitle className="w-full text-left text-[18px] leading-tight font-semibold text-[var(--n0-text-primary)]">
             Sure! You want to go back?

@@ -2,6 +2,7 @@ export type ProjectSummary = {
   id: string;
   name: string | null;
   created_at: string;
+  chat_id: string | null;
 };
 
 export type PromptHistoryEntry = {
