@@ -130,6 +130,15 @@ export type AuthApi = {
   >;
 };
 
+export type PublishProjectResult = {
+  projectId: string;
+  workspaceId: string;
+  sourceDirectory: string;
+  destinationDirectory: string;
+  publishUrl: string;
+  copiedAt: string;
+};
+
 export type ProjectApi = {
   getProjectChatId: (
     projectId: string,
@@ -152,6 +161,9 @@ export type ProjectApi = {
     workspaceId: string,
     content: string,
   ) => Promise<Result<ProjectKnowledge, AppError>>;
+  publishProject: (
+    projectId: string,
+  ) => Promise<Result<PublishProjectResult, AppError>>;
 };
 
 export type ProjectHistoryApi = {

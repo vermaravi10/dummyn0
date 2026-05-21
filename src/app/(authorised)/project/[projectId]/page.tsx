@@ -482,7 +482,7 @@ export default function ProjectPage() {
       <PublishFlow
         open={publishFlowOpen}
         onOpenChange={setPublishFlowOpen}
-        projectName={project?.name ?? "NO New Project"}
+        projectName=""
         isMobile={isMobile}
       />
     </div>

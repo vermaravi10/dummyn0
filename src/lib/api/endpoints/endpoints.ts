@@ -48,5 +48,8 @@ export const NEST_ENDPOINTS = {
   ai: {
     chatFeed: (chatId: string) => `/ai/chats/${chatId}/feed`,
   },
+  versioning: {
+    publish: "/versioning/project-runner/publish",
+  },
 } as const;
 

@@ -26,6 +26,12 @@ export const resolveAiApiBaseUrl = () =>
   normalize(process.env.NEXT_PUBLIC_AI_API_BASE_URL) ||
   resolveProjectsApiBaseUrl().replace(/\/(?:api\/)?projects$/i, "");
 
+/** Versioning/publish APIs live on the root API host, not under /auth or /projects. */
+export const resolveVersioningApiBaseUrl = () =>
+  normalize(process.env.NEXT_PUBLIC_API_BASE_URL) ||
+  normalize(process.env.NEXT_PUBLIC_VERSIONING_API_BASE_URL) ||
+  resolveAiApiBaseUrl();
+
 const normalizePathInput = (path: unknown) =>
   typeof path === "string" ? path.trim() : "";
 
@@ -40,6 +46,11 @@ export const resolveApiBaseUrlForPath = (path: string) => {
   const isProjectsPath =
     normalizedPath.startsWith("/api/projects") ||
     normalizedPath.startsWith("/projects");
+  const isVersioningPath = normalizedPath.startsWith("/versioning");
+
+  if (isVersioningPath) {
+    return resolveVersioningApiBaseUrl();
+  }
 
   if (isAccessPath) {
     return resolveWorkspaceProjectsApiBaseUrl();
