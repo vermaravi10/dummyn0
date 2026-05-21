@@ -105,6 +105,23 @@ const asOptionalString = (value: unknown): string | null =>
 const asOptionalNumber = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 
+/** Published app URLs must not include the API gateway /auth prefix. */
+const normalizePublishUrl = (url: string): string => {
+  const trimmed = url.trim();
+  if (!trimmed) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.pathname.startsWith("/auth/")) {
+      parsed.pathname = parsed.pathname.slice("/auth".length) || "/";
+    } else if (parsed.pathname === "/auth") {
+      parsed.pathname = "/";
+    }
+    return parsed.toString();
+  } catch {
+    return trimmed.replace(/\/auth\//g, "/").replace(/\/auth$/g, "");
+  }
+};
+
 const normalizeProjectKnowledge = (
   value: unknown,
   fallbackProjectId?: string
@@ -223,6 +240,32 @@ export const createNestProjectService = (http: HttpClient) => ({
       const data = ("data" in record ? record.data : record) as unknown;
       return normalizeProjectKnowledge(data, normalizedProjectId);
     });
+  },
+
+  async publishProject(projectId: string): Promise<{
+    projectId: string;
+    workspaceId: string;
+    sourceDirectory: string;
+    destinationDirectory: string;
+    publishUrl: string;
+    copiedAt: string;
+  }> {
+    const id = requireNonEmptyString(projectId, NEST_API_ERROR_MESSAGES.missingProjectId);
+    const payload = await http.post<unknown>(
+      NEST_ENDPOINTS.versioning.publish,
+      { projectId: id },
+      { headers: requireAuthorizationHeaders() },
+    );
+    const record = (payload ?? {}) as Record<string, unknown>;
+    const data = ("data" in record ? record.data : record) as Record<string, unknown>;
+    return {
+      projectId: String(data.projectId ?? ""),
+      workspaceId: String(data.workspaceId ?? ""),
+      sourceDirectory: String(data.sourceDirectory ?? ""),
+      destinationDirectory: String(data.destinationDirectory ?? ""),
+      publishUrl: normalizePublishUrl(String(data.publishUrl ?? "")),
+      copiedAt: String(data.copiedAt ?? ""),
+    };
   },
 
   async updateProjectKnowledge(
