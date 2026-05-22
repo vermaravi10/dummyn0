@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { notifyKey } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import {
   Code2,
@@ -128,6 +129,7 @@ export function PreviewLoadingCarousel({
 
   const handleAction = () => {
     if (variant === "error") {
+      notifyKey("playground.preview.retry.inProgress");
       onAction?.();
       return;
     }

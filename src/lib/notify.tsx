@@ -56,11 +56,31 @@ const NOTIFICATION_BEHAVIOR = {
     variant: "solid",
     duration: 3000,
   },
-  "account.deleted.success": { type: "success", variant: "solid", duration: 3000 },
-  "workspace.create.success": { type: "success", variant: "solid", duration: 3000 },
-  "workspace.delete.success": { type: "success", variant: "solid", duration: 3000 },
-  "project.create.success": { type: "success", variant: "solid", duration: 3000 },
-  "project.build.start.failed": { type: "error", variant: "solid", duration: 3500 },
+  "account.deleted.success": {
+    type: "success",
+    variant: "solid",
+    duration: 3000,
+  },
+  "workspace.create.success": {
+    type: "success",
+    variant: "solid",
+    duration: 3000,
+  },
+  "workspace.delete.success": {
+    type: "success",
+    variant: "solid",
+    duration: 3000,
+  },
+  "project.create.success": {
+    type: "success",
+    variant: "solid",
+    duration: 3000,
+  },
+  "project.build.start.failed": {
+    type: "error",
+    variant: "solid",
+    duration: 3500,
+  },
   "playground.history.restore.success": {
     type: "success",
     variant: "solid",
@@ -101,6 +121,11 @@ const NOTIFICATION_BEHAVIOR = {
     variant: "solid",
     duration: 3500,
   },
+  "playground.preview.retry.inProgress": {
+    type: "warning",
+    variant: "solid",
+    duration: 4000,
+  },
   "integration.open.configure.success": {
     type: "success",
     variant: "solid",
@@ -116,13 +141,21 @@ const NOTIFICATION_BEHAVIOR = {
     variant: "solid",
     duration: 3000,
   },
-  "people.invite.success": { type: "success", variant: "solid", duration: 3000 },
+  "people.invite.success": {
+    type: "success",
+    variant: "solid",
+    duration: 3000,
+  },
   "people.remove.one.success": {
     type: "success",
     variant: "solid",
     duration: 3000,
   },
-  "share.remove.one.success": { type: "success", variant: "solid", duration: 3000 },
+  "share.remove.one.success": {
+    type: "success",
+    variant: "solid",
+    duration: 3000,
+  },
   "share.copyLink.failed": { type: "error", variant: "solid", duration: 3500 },
   "share.invite.success": { type: "success", variant: "solid", duration: 3000 },
   "generic.retry.error": { type: "error", variant: "solid", duration: 3500 },
@@ -215,7 +248,11 @@ function ToastWrapper({
   );
 }
 
-const showToast = (type: ToastType, message: string, options?: NotifyOptions) => {
+const showToast = (
+  type: ToastType,
+  message: string,
+  options?: NotifyOptions,
+) => {
   const variant = options?.variant ?? "solid";
   return toast.custom(
     (id) => (
@@ -229,7 +266,7 @@ const showToast = (type: ToastType, message: string, options?: NotifyOptions) =>
     ),
     {
       duration: options?.duration ?? 3000,
-    }
+    },
   );
 };
 
@@ -244,7 +281,7 @@ export const notify = {
 
 export function notifyKey<K extends NotificationKey>(
   key: K,
-  options?: NotifyKeyOptions<K>
+  options?: NotifyKeyOptions<K>,
 ) {
   const behavior = NOTIFICATION_BEHAVIOR[key];
   const message =
