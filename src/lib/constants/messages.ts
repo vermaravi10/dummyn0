@@ -32,6 +32,7 @@ const MESSAGE_CATALOG = {
     "Rebuild preview (restart webcontainer and regenerate)",
   "playground.preview.rebuilding.title": "Rebuilding preview...",
   "playground.preview.noFilesystem": "No filesystem available",
+  "playground.preview.retry.inProgress": "Feature not implemented",
   "playground.publish.action": "Publish",
   "playground.multiselect.disabled": "Multiselect is disabled for now.",
   "playground.multiselect.submit.failed": ({ error }: { error: unknown }) =>
@@ -54,24 +55,25 @@ const MESSAGE_CATALOG = {
   "error.auth.userExists": "Account already exists. Please log in.",
   "error.auth.sessionExpired": "Session expired. Please log in again.",
   "error.auth.unauthorized": "You are not authorized. Please log in again.",
-  "error.auth.forbidden":
-    "You do not have permission to perform this action.",
+  "error.auth.forbidden": "You do not have permission to perform this action.",
   "error.request.invalid": "Invalid request. Please check your input.",
   "error.resource.notFound": "Requested resource was not found.",
   "error.storage.conflict":
     "This resource already exists. Please try a different value.",
   "error.network.unavailable":
     "Network error. Please check your connection and try again.",
-  "error.server.unexpected":
-    "Server error. Please try again in a moment.",
+  "error.server.unexpected": "Server error. Please try again in a moment.",
   "generic.retry.error": "Something went wrong. Please try again.",
 } as const satisfies Record<string, MessageTemplate>;
 
 type MessageCatalog = typeof MESSAGE_CATALOG;
 
 export type MessageKey = keyof MessageCatalog;
-export type MessageParams<K extends MessageKey> =
-  MessageCatalog[K] extends (params: infer P) => string ? P : never;
+export type MessageParams<K extends MessageKey> = MessageCatalog[K] extends (
+  params: infer P,
+) => string
+  ? P
+  : never;
 
 export function msg<K extends MessageKey>(
   key: K,
