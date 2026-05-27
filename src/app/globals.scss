@@ -33,17 +33,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer utilities {
-  .hide-scrollbar {
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-
-  .hide-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-}
-
 /* ─── Animations ─────────────────────────────────────────── */
 
 @keyframes shimmer {

@@ -119,6 +119,8 @@ interface PlaygroundState {
   // Preview state
   previewUrl: string | null;
   setPreviewUrl: (url: string | null) => void;
+  publishedUrl: string | null;
+  setPublishedUrl: (url: string | null) => void;
   isPreviewLoading: boolean;
   setIsPreviewLoading: (loading: boolean) => void;
   previewMode: PreviewMode;
@@ -385,6 +387,8 @@ export const usePlaygroundStore = create<PlaygroundState>()(
         // Preview
         previewUrl: null,
         setPreviewUrl: (url) => set({ previewUrl: url }),
+        publishedUrl: null,
+        setPublishedUrl: (url) => set({ publishedUrl: url }),
         isPreviewLoading: false,
         setIsPreviewLoading: (loading) => set({ isPreviewLoading: loading }),
         previewMode: "live",
@@ -1223,6 +1227,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
             thinkingDuration: null,
             thinkingEntries: [],
             previewUrl: null,
+            publishedUrl: null,
             previewMode: "live",
             timelineBuildSelection: null,
             progressInstances: [],
@@ -1298,6 +1303,7 @@ export const usePlaygroundStore = create<PlaygroundState>()(
 
             // Preview URL (but status will be reset on rehydration)
             previewUrl: state.previewUrl,
+            publishedUrl: state.publishedUrl,
             previewMode: state.previewMode,
 
             // Legacy support fields (for backward compatibility)

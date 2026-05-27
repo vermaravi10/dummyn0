@@ -28,7 +28,9 @@ interface DesktopGitIntegrationProps {
   onConnect?: () => void;
 }
 
-export function DesktopGitIntegration({ onConnect }: DesktopGitIntegrationProps) {
+export function DesktopGitIntegration({
+  onConnect,
+}: DesktopGitIntegrationProps) {
   const { githubConnected, connectedAccount } = useIntegrationStore();
   const [open, setOpen] = useState(false);
 
@@ -55,8 +57,8 @@ export function DesktopGitIntegration({ onConnect }: DesktopGitIntegrationProps)
                 Enable Git Integration
               </p>
               <p className="text-sm leading-[1.4] text-[var(--n0-text-secondary)]">
-                Authorize Github to setup two-way sync and collaborate easily with
-                safe backups.
+                Authorize Github to setup two-way sync and collaborate easily
+                with safe backups.
               </p>
             </div>
             <Button
@@ -64,12 +66,10 @@ export function DesktopGitIntegration({ onConnect }: DesktopGitIntegrationProps)
               size="sm"
               className="h-9 w-full rounded-full"
               onClick={() => {
-                setOpen(false);
-                onConnect?.();
+                notifyKey("playground.preview.retry.inProgress");
               }}
             >
               <GithubIcon size={16} theme="light" />
-
               Connect GitHub
             </Button>
           </div>
@@ -99,7 +99,9 @@ export function DesktopGitIntegration({ onConnect }: DesktopGitIntegrationProps)
                 type="button"
                 className="w-full h-11 px-3 flex items-center justify-between text-left"
               >
-                <span className="text-sm text-[var(--n0-text-primary)]">View in VS Code</span>
+                <span className="text-sm text-[var(--n0-text-primary)]">
+                  View in VS Code
+                </span>
                 <ExternalLink className="h-4 w-4 text-[var(--n0-text-secondary)]" />
               </button>
             </div>
@@ -133,7 +135,8 @@ export function MobileGitIntegration({
   onConfigure,
   onSyncEnabled,
 }: MobileGitIntegrationProps) {
-  const { githubConnected, connectedAccount, enableGithubSync } = useIntegrationStore();
+  const { githubConnected, connectedAccount, enableGithubSync } =
+    useIntegrationStore();
   const [open, setOpen] = useState(false);
   const [connectedMenuOpen, setConnectedMenuOpen] = useState(false);
   const [showGithubAuthMock, setShowGithubAuthMock] = useState(false);
@@ -144,7 +147,10 @@ export function MobileGitIntegration({
 
   if (githubConnected) {
     return (
-      <DropdownMenu open={connectedMenuOpen} onOpenChange={setConnectedMenuOpen}>
+      <DropdownMenu
+        open={connectedMenuOpen}
+        onOpenChange={setConnectedMenuOpen}
+      >
         <DropdownMenuTrigger asChild>
           <button
             type="button"
@@ -161,7 +167,9 @@ export function MobileGitIntegration({
         >
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <p className="text-[20px] leading-none font-semibold text-[var(--n0-text-primary)]">Github</p>
+              <p className="text-[20px] leading-none font-semibold text-[var(--n0-text-primary)]">
+                Github
+              </p>
               <span className="rounded-full bg-[#DDF8E8] px-2 py-0.5 text-[10px] font-medium text-[var(--n0-text-success)]">
                 Connected
               </span>
@@ -182,20 +190,22 @@ export function MobileGitIntegration({
                 type="button"
                 className="w-full h-10 px-3 flex items-center justify-between text-left"
               >
-                <span className="text-sm text-[var(--n0-text-primary)]">View in VS Code</span>
+                <span className="text-sm text-[var(--n0-text-primary)]">
+                  View in VS Code
+                </span>
                 <ExternalLink className="h-4 w-4 text-[var(--n0-text-secondary)]" />
               </button>
             </div>
-          <Button
-            variant="primary"
-            className="h-9 w-full rounded-full text-xs"
-            onClick={() => {
-              setConnectedMenuOpen(false);
-              onConfigure?.();
-            }}
-          >
-            Configure
-          </Button>
+            <Button
+              variant="primary"
+              className="h-9 w-full rounded-full text-xs"
+              onClick={() => {
+                setConnectedMenuOpen(false);
+                onConfigure?.();
+              }}
+            >
+              Configure
+            </Button>
           </div>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -225,7 +235,9 @@ export function MobileGitIntegration({
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
-              <span className="text-sm text-[var(--n0-text-primary)]">Settings</span>
+              <span className="text-sm text-[var(--n0-text-primary)]">
+                Settings
+              </span>
               <DrawerTitle className="text-xl font-semibold text-[var(--n0-text-primary)]">
                 Github Connect
               </DrawerTitle>
@@ -241,8 +253,8 @@ export function MobileGitIntegration({
                 Enable Git Integration
               </p>
               <p className="text-sm leading-[1.4] text-[var(--n0-text-secondary)]">
-                Authorize Github to setup two-way sync and collaborate easily with
-                safe backups.
+                Authorize Github to setup two-way sync and collaborate easily
+                with safe backups.
               </p>
             </div>
 
@@ -250,8 +262,7 @@ export function MobileGitIntegration({
               variant="primary"
               className="h-10 w-full rounded-full"
               onClick={() => {
-                setOpen(false);
-                setShowGithubAuthMock(true);
+                notifyKey("playground.preview.retry.inProgress");
               }}
             >
               <GithubIcon size={16} theme="light" />
@@ -301,4 +312,3 @@ export function MobileGitIntegration({
     </>
   );
 }
-
