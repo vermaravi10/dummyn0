@@ -51,7 +51,7 @@ import type {
   PreviewEntry as BuilderPreviewEntry,
 } from "@/lib/snapshot-builder";
 import { replaySnapshot } from "@/lib/replay-service";
-import { notify } from "@/lib/notify";
+import { notify, notifyKey } from "@/lib/notify";
 import { DesktopGitIntegration } from "./GitIntegrationUI";
 import { DesktopShareProject } from "./ShareProjectUI";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
@@ -271,20 +271,9 @@ const DEVICE_VIEW_CHIP_OPTIONS: Array<{
 ];
 
 const DEVICE_CHIP_GLASS_STYLE: CSSProperties = {
-  background:
-    "var(--Buttons-lg-button-bgGlass-default, linear-gradient(90deg, rgba(240, 240, 255, 0.60) 0%, rgba(242, 242, 250, 0.36) 100%))",
-  boxShadow:
-    "inset 0 4px 4px 0 #FFF, 0 4.879px 29.276px 0 rgba(255, 255, 255, 0.24)",
+  background: "var(--button-Glassbg-low-opacity, rgba(255, 255, 255, 0.60))",
   backdropFilter: "blur(12px)",
   WebkitBackdropFilter: "blur(12px)",
-};
-
-const DEVICE_CHIP_SELECTED_STYLE: CSSProperties = {
-  background:
-    "linear-gradient(90deg, rgba(251, 251, 255, 0.92) 0%, rgba(242, 242, 250, 0.72) 100%)",
-  boxShadow:
-    "inset 0 2px 4px 0 #FFF, 0 2px 10px rgba(255, 255, 255, 0.45)",
-  border: "1px solid var(--Buttons-lg-buttonGlass-border, #C6D0D8)",
 };
 
 export function DesktopPlaygroundHeader({
@@ -765,10 +754,15 @@ export function DesktopPlaygroundHeader({
   }, [timelineBuildSelection]);
 
   const handleHeaderToolSelect = (toolId: HeaderToolId) => {
+    if (toolId === "visual" || toolId === "cloud" || toolId === "security") {
+      notifyKey("playground.preview.retry.inProgress");
+      return;
+    }
+
     const targetView =
       toolId === "code"
         ? "code"
-        : toolId === "preview" || toolId === "visual"
+        : toolId === "preview"
           ? "preview"
           : null;
 
@@ -795,14 +789,7 @@ export function DesktopPlaygroundHeader({
       if (!isFilesystemEmpty) {
         setDesktopContentView("code");
       }
-      return;
     }
-    if (toolId === "visual") {
-      setDesktopContentView("preview");
-      return;
-    }
-    // Cloud and Security are placeholder tabs for now. They should not
-    // switch the underlying content screen yet.
   };
 
   const togglePinnedHeaderTool = (toolId: HeaderToolId) => {
@@ -1302,11 +1289,11 @@ export function DesktopPlaygroundHeader({
                   </div>
                 </div>
 
-                {/* Device view chip — all three sizes; selected uses glass highlight */}
+                {/* Device view chip — mirrors header view tools visual style */}
                 <div
                   role="group"
                   aria-label="Device preview size"
-                  className="flex h-9 items-center gap-0.5 rounded-[28px] border border-[var(--Buttons-lg-buttonGlass-border,#C6D0D8)] px-1"
+                  className="flex h-9 items-center gap-0.5 rounded-full border border-[#D6E1EE] px-1 shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
                   style={DEVICE_CHIP_GLASS_STYLE}
                 >
                   {DEVICE_VIEW_CHIP_OPTIONS.map(({ id, label, icon: Icon }) => {
@@ -1322,10 +1309,9 @@ export function DesktopPlaygroundHeader({
                         className={cn(
                           "relative flex h-7 w-7 items-center justify-center rounded-full transition-all duration-200",
                           isSelected
-                            ? "text-[var(--n0-text-strong)]"
+                            ? "bg-[#0E1C29] text-white/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(16,24,40,0.25)]"
                             : "text-[var(--n0-text-secondary)] hover:bg-white/45 hover:text-[var(--n0-text-primary)]",
                         )}
-                        style={isSelected ? DEVICE_CHIP_SELECTED_STYLE : undefined}
                       >
                         <Icon className="w-4 h-4" />
                       </button>

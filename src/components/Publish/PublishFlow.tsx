@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -9,7 +9,6 @@ import {
   ExternalLink,
   Loader2,
   Lock,
-  X,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -32,23 +31,33 @@ interface PublishFlowProps {
 const HARDCODED_URL = "publish-alpha.n0.dev";
 
 function PublishBody({
-  isMobile,
   onClose,
 }: {
-  isMobile: boolean;
   onClose: () => void;
 }) {
   const projectId = usePlaygroundStore((s) => s.projectId);
+  const persistedPublishedUrl = usePlaygroundStore((s) => s.publishedUrl);
+  const setPersistedPublishedUrl = usePlaygroundStore((s) => s.setPublishedUrl);
   const [view, setView] = useState<PublishView>("publish");
   const [copySuccess, setCopySuccess] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
-  const [publishUrl, setPublishUrl] = useState<string>("");
+  const [publishUrl, setPublishUrl] = useState<string>(persistedPublishedUrl ?? "");
 
   // Edit subdomain flow (n0.dev)
   const DOMAIN_SUFFIX = ".n0.dev";
   const [isEditUrlEnabled, setIsEditUrlEnabled] = useState(false);
-  const [subdomainDraft, setSubdomainDraft] = useState("");
+  const hydratedSubdomain = useMemo(() => {
+    if (!persistedPublishedUrl) return "";
+    const normalized = persistedPublishedUrl
+      .trim()
+      .replace(/^https?:\/\//i, "")
+      .split(/[/?#]/)[0]
+      .toLowerCase();
+    if (!normalized.endsWith(DOMAIN_SUFFIX)) return "";
+    return normalized.slice(0, -DOMAIN_SUFFIX.length);
+  }, [persistedPublishedUrl]);
+  const [subdomainDraft, setSubdomainDraft] = useState(hydratedSubdomain);
   const [savedDomain, setSavedDomain] = useState<string>("");
 
   const normalizeSubdomain = (raw: string): string => {
@@ -120,6 +129,7 @@ function PublishBody({
       return;
     }
     setPublishUrl(result.data.publishUrl);
+    setPersistedPublishedUrl(result.data.publishUrl);
     setView("success");
   };
 
@@ -179,7 +189,7 @@ function PublishBody({
     <div className="px-4 pt-3 pb-4">
       <div className="space-y-1">
         <h3 className="text-base font-semibold text-[var(--n0-text-primary)]">
-          Publish your App
+          {persistedPublishedUrl ? "Published your App" : "Publish your App"}
         </h3>
         <div className="flex items-center gap-1 text-[var(--n0-text-primary)]">
           <span className="text-xs font-semibold">URL</span>
@@ -194,11 +204,11 @@ function PublishBody({
       {!isEditUrlEnabled ? (
         <div className="mt-2 rounded-[8px] border border-[#D8DEE8] bg-[#F4F6FB] px-2.5 py-1.5 flex items-center justify-between">
           <span className="text-sm font-medium text-[var(--n0-text-primary)] truncate">
-            {HARDCODED_URL}
+            {persistedPublishedUrl || HARDCODED_URL}
           </span>
           <button
             type="button"
-            onClick={() => handleCopy(HARDCODED_URL)}
+            onClick={() => handleCopy(persistedPublishedUrl || HARDCODED_URL)}
             className="ml-3 h-7 w-7 rounded-full grid place-items-center text-[var(--n0-text-primary)] hover:bg-white/80 transition-colors flex-shrink-0"
             aria-label="Copy URL"
           >
@@ -358,7 +368,7 @@ export function PublishFlow({
               </h2>
               <div className="w-9" />
             </div>
-            <PublishBody isMobile onClose={() => onOpenChange(false)} />
+            <PublishBody onClose={() => onOpenChange(false)} />
           </div>
         </DrawerContent>
       </Drawer>
@@ -375,7 +385,7 @@ export function PublishFlow({
       >
         <DialogTitle className="sr-only">Publish flow</DialogTitle>
         <div className="max-h-[min(70vh,500px)] overflow-y-auto">
-          <PublishBody isMobile={false} onClose={() => onOpenChange(false)} />
+          <PublishBody onClose={() => onOpenChange(false)} />
         </div>
       </DialogContent>
     </Dialog>

@@ -72,9 +72,8 @@ export function SafeIframe({
   const VISUAL_EDIT_STYLE_ID = "n0-visual-edit-overlay-style";
   const VISUAL_EDIT_SELECTED_ATTR = "data-n0-selected";
   const PREVIEW_SCROLLBAR_STYLE_ID = "n0-preview-scrollbar-style";
-  // Crop the native iframe scrollbar strip (right side) without changing layout width.
-  // This works even when we can't inject CSS into cross-origin content.
-  const SCROLLBAR_CLIP_PX = 18;
+  // Extend iframe width slightly; parent overflow clips native scrollbar strip.
+  const SCROLLBAR_GUTTER_PX = 18;
 
   const removeVisualEditDecorations = () => {
     try {
@@ -606,8 +605,10 @@ export function SafeIframe({
           styleEl.textContent = `
             html, body {
               overflow: auto !important;
+              overflow-x: hidden !important;
               scrollbar-width: none !important;
               -ms-overflow-style: none !important;
+              scrollbar-gutter: auto !important;
             }
             * {
               scrollbar-width: none !important;
@@ -728,15 +729,22 @@ export function SafeIframe({
           </div>
         </div>
       )}
-      <div className="absolute inset-0 overflow-hidden">
+      <div className="absolute inset-0 overflow-hidden bg-white">
         <iframe
           key={`${url}-${retryKeyRef?.current}`}
           ref={iframeRef}
           src={url}
-          className={cn("border-0 absolute inset-0 h-full w-full", className)}
+          className={cn(
+            "border-0 absolute top-0 left-0 bottom-0 h-full",
+            hideInnerScrollbars ? "" : "right-0 w-full",
+            className,
+          )}
           style={
             hideInnerScrollbars
-              ? { ...style, clipPath: `inset(0 ${SCROLLBAR_CLIP_PX}px 0 0)` }
+              ? {
+                  ...style,
+                  width: `calc(100% + ${SCROLLBAR_GUTTER_PX}px)`,
+                }
               : style
           }
           title={title}
@@ -870,7 +878,7 @@ export function MobileFrame({
             </div>
 
             {/* Iframe Content */}
-            <div className="w-[375px] h-[812px] relative">
+            <div className="relative h-[812px] w-[375px] overflow-hidden bg-white">
               <SafeIframe
                 url={url}
                 className="absolute inset-0 w-full h-full border-0"
@@ -931,7 +939,7 @@ export function TabletFrame({
             </div>
 
             {/* Iframe Content */}
-            <div className="w-[768px] h-[1024px] relative">
+            <div className="relative h-[1024px] w-[768px] overflow-hidden bg-white">
               <SafeIframe
                 url={url}
                 className="absolute inset-0 w-full h-full border-0"

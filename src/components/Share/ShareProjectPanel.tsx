@@ -82,13 +82,8 @@ export function ShareProjectPanel({
     setInput("");
   };
 
-  const handleCopyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(shareLink);
-      setCopySuccess(true);
-    } catch {
-      notifyKey("share.copyLink.failed");
-    }
+  const handleCopyLink = () => {
+    notifyKey("playground.preview.retry.inProgress");
   };
 
   const helperText = useMemo(() => {
