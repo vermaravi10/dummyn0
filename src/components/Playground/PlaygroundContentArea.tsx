@@ -479,10 +479,7 @@ function PreviewArea({
   const showLoadingModal = isLoading;
   const showErrorInModal = status === "error" && error;
   const showNoUrlBuildingState = !url && !showErrorInModal;
-  const showFrameBackdrop =
-    Boolean(url) &&
-    status === "ready" &&
-    (isMobile || deviceView !== "desktop");
+  const showFrameBackdrop = Boolean(url) && status === "ready";
 
   return (
     <div className={cn("flex flex-col h-full", isMobile ? "" : "")}>
@@ -499,10 +496,10 @@ function PreviewArea({
             : // Desktop: iframe floats inside the warm cream container with
               // top radius and visible margin on the sides/top. Bottom extends
               // to the viewport edge (no bottom radius).
-             " bg-white border border-[var(--n0-border-primary)] border-b-0",
-             previewMode !== "timelineBuild" &&
+              " bg-white border border-[var(--n0-border-primary)] border-b-0",
+          previewMode !== "timelineBuild" &&
             (showNoUrlBuildingState || showFrameBackdrop || showErrorInModal) &&
-            "rounded-t-2xl mx-3 mt-3 preview-building-surface-bg",
+            "overflow-hidden rounded-t-2xl mx-3 mt-3 preview-building-surface-bg",
         )}
       >
         {previewMode === "timelineBuild" && timelineBuildSelection ? (
@@ -565,7 +562,7 @@ function PreviewArea({
                 }}
               >
                 {/* Tablet View */}
-                <div className="w-1/2 flex-shrink-0 h-full">
+                <div className="flex w-1/2 flex-shrink-0 h-full items-center justify-center">
                   <TabletFrame
                     url={url}
                     className="w-full h-full"
@@ -573,7 +570,7 @@ function PreviewArea({
                   />
                 </div>
                 {/* Mobile View */}
-                <div className="w-1/2 flex-shrink-0 h-full">
+                <div className="flex w-1/2 flex-shrink-0 h-full items-center justify-center">
                   <SafeIframe
                     url={url}
                     className="w-full h-full border-0"
@@ -596,8 +593,8 @@ function PreviewArea({
                 }}
               >
                 {/* Desktop View */}
-                <div className="w-1/3 flex-shrink-0 h-full">
-                  <div className="w-full h-full">
+                <div className="flex w-1/3 flex-shrink-0 h-full items-center justify-center">
+                  <div className="h-full w-full">
                     <SafeIframe
                       url={url}
                       className="w-full h-full border-0"
@@ -607,7 +604,7 @@ function PreviewArea({
                   </div>
                 </div>
                 {/* Tablet View */}
-                <div className="w-1/3 flex-shrink-0 h-full">
+                <div className="flex w-1/3 flex-shrink-0 h-full items-center justify-center">
                   <TabletFrame
                     url={url}
                     className="w-full h-full"
@@ -615,7 +612,7 @@ function PreviewArea({
                   />
                 </div>
                 {/* Mobile View */}
-                <div className="w-1/3 flex-shrink-0 h-full">
+                <div className="flex w-1/3 flex-shrink-0 h-full items-center justify-center">
                   <MobileFrame
                     url={url}
                     className="w-full h-full"

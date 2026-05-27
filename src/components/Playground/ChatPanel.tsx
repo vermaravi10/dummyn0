@@ -432,12 +432,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
     return () => {
       setIsHydratingFeed(false);
     };
-  }, [
-    chatId,
-    isGenerating,
-    isStreaming,
-    projectId,
-  ]);
+  }, [chatId, isGenerating, isStreaming, projectId]);
 
   // Create unified timeline sorted by timestampchat
   type TimelineItem =
@@ -747,10 +742,17 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
       )}
     >
       {/* Messages Area */}
-      <ScrollArea ref={scrollAreaRef} className="flex-1">
+      <ScrollArea
+        ref={scrollAreaRef}
+        className="flex-1"
+        scrollbarThumbClassName="!bg-[#3A3F47]/55 hover:!bg-[#3A3F47]/75"
+      >
         <div
           ref={scrollRef}
-          className={cn("flex flex-col p-2 min-w-0", isMobile ? "pb-0" : "")}
+          className={cn(
+            "flex flex-col min-w-0",
+            isMobile ? "px-3 py-3 pb-4" : "px-4 py-3 pb-5 pr-4",
+          )}
         >
           {(messages?.length ?? 0) === 0 &&
           progressMode !== "inline" &&
@@ -766,7 +768,7 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
             </div>
           ) : (
             <>
-              <div className="space-y-3 min-w-0">
+              <div className="space-y-4 min-w-0">
                 {(timelineItems ?? []).map((item) => {
                   let renderedItem: React.ReactNode = null;
                   switch (item?.type) {
@@ -897,14 +899,19 @@ export function ChatPanel({ isMobile = false, projectId }: ChatPanelProps) {
               </div>
 
               {/* Bottom marker for auto-scroll */}
-              <div ref={bottomMarkerRef} className="h-0" />
+              <div ref={bottomMarkerRef} className="h-3 shrink-0" />
             </>
           )}
         </div>
       </ScrollArea>
 
       {/* Input Area */}
-      <div className={cn("flex-shrink-0", isMobile ? "p-0" : "p-4 pt-0")}>
+      <div
+        className={cn(
+          "flex-shrink-0",
+          isMobile ? "px-3 pb-3 pt-2" : "p-4 pt-2",
+        )}
+      >
         {/* Progress Panel (modal mode - above input) */}
         {progressMode === "modal" && (
           <div className="-mb-px">

@@ -114,11 +114,13 @@ export const nestApi: ApiLayer = {
         parseProjectKnowledge,
         "project"
       ),
-    publishProject: (projectId) =>
-      attempt(
-        () => projectService.publishProject(projectId),
-        "project"
-      ) as Promise<import("@/lib/api/result").Result<PublishProjectResult, import("@/lib/errors/app-error").AppError>>,
+    publishProject: (projectId, input) =>
+      attempt(() => projectService.publishProject(projectId, input), "project") as Promise<
+        import("@/lib/api/result").Result<
+          PublishProjectResult,
+          import("@/lib/errors/app-error").AppError
+        >
+      >,
   },
   projectHistory: {
     getUserProjects: (workspaceId) =>

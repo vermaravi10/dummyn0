@@ -242,7 +242,16 @@ export const createNestProjectService = (http: HttpClient) => ({
     });
   },
 
-  async publishProject(projectId: string): Promise<{
+  async publishProject(
+    projectId: string,
+    input?: {
+      /**
+       * Optional custom domain for publish.
+       * Expected format from UI: "<subdomain>.n0.dev"
+       */
+      domain?: string | null;
+    },
+  ): Promise<{
     projectId: string;
     workspaceId: string;
     sourceDirectory: string;
@@ -250,10 +259,25 @@ export const createNestProjectService = (http: HttpClient) => ({
     publishUrl: string;
     copiedAt: string;
   }> {
-    const id = requireNonEmptyString(projectId, NEST_API_ERROR_MESSAGES.missingProjectId);
+    const id = requireNonEmptyString(
+      projectId,
+      NEST_API_ERROR_MESSAGES.missingProjectId
+    );
+
+    const normalizedDomain = (() => {
+      const raw = input?.domain;
+      if (typeof raw !== "string") return undefined;
+      const trimmed = raw.trim();
+      if (!trimmed) return undefined;
+      // Be defensive: allow users to paste full URLs; we only want the host.
+      return trimmed
+        .replace(/^https?:\/\//i, "")
+        .replace(/\/+$/g, "");
+    })();
+
     const payload = await http.post<unknown>(
       NEST_ENDPOINTS.versioning.publish,
-      { projectId: id },
+      normalizedDomain ? { projectId: id, domain: normalizedDomain } : { projectId: id },
       { headers: requireAuthorizationHeaders() },
     );
     const record = (payload ?? {}) as Record<string, unknown>;
