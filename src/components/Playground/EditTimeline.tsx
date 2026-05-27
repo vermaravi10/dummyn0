@@ -5,13 +5,7 @@ import {
   usePlaygroundStore,
   EditTimelineEntry,
 } from "@/stores/playground-store";
-import {
-  CheckCircle,
-  CodeXml,
-  Edit,
-  FileText,
-  Shield,
-} from "lucide-react";
+import { CheckCircle, CodeXml, Edit, FileText, Shield } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { useCollapsibleFocus } from "./use-collapsible-focus";
@@ -25,10 +19,12 @@ const Editor = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex items-center justify-center h-[120px] bg-[#1E1E1E]">
-        <div className="text-[var(--n0-text-muted)] text-sm">Loading editor...</div>
+        <div className="text-[var(--n0-text-muted)] text-sm">
+          Loading editor...
+        </div>
       </div>
     ),
-  }
+  },
 );
 
 // Get Monaco language from file extension
@@ -60,7 +56,7 @@ function getIcon(type: string) {
     case "start":
       return <CodeXml className="w-4 h-4" />;
     case "end":
-      return <CheckCircle className="w-4 h-4" />;
+      return <CodeXml className="w-4 h-4" />;
     case "security_check":
       return <Shield className="w-4 h-4" />;
     default:
@@ -152,12 +148,14 @@ function TypingCode({
   const renderedLineCount = Math.max(1, countLines(codeToDisplay));
   const visibleLineCount = Math.min(renderedLineCount, 4);
   const editorLineHeight = 18;
-  const verticalPadding = 16;
+  const editorPaddingTop = 2;
+  const editorPaddingBottom = 8;
+  const verticalPadding = editorPaddingTop + editorPaddingBottom;
   const editorHeightPx = visibleLineCount * editorLineHeight + verticalPadding;
 
   return (
     <div
-      className="mt-3 bg-[#1E1E1E] border border-[var(--n0-border-primary)] rounded-lg overflow-hidden relative"
+      className="  border border-[var(--n0-border-primary)] rounded-lg overflow-hidden relative px-3"
       style={{ pointerEvents: "none", userSelect: "none" }}
       onMouseDown={(e) => e.preventDefault()}
       onMouseMove={(e) => e.preventDefault()}
@@ -216,7 +214,7 @@ function TypingCode({
             domNode.style.cursor = "default";
 
             const scrollables = domNode.querySelectorAll(
-              ".monaco-scrollable-element"
+              ".monaco-scrollable-element",
             );
             scrollables.forEach((el: HTMLElement) => {
               el.style.overflow = "hidden";
@@ -244,7 +242,7 @@ function TypingCode({
             useShadows: false,
           },
           cursorBlinking: "solid",
-          padding: { top: 8, bottom: 8 },
+          padding: { top: editorPaddingTop, bottom: editorPaddingBottom },
           domReadOnly: true,
           contextmenu: false,
           links: false,
@@ -276,25 +274,28 @@ interface EditTimelineProps {
   }>; // Optional: entries for this instance
 }
 
-export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps = {}) {
+export function EditTimeline({
+  instanceId,
+  instanceEntries,
+}: EditTimelineProps = {}) {
   const initialIsEditTimelineOpen = usePlaygroundStore(
-    (state) => state.isEditTimelineOpen
+    (state) => state.isEditTimelineOpen,
   );
   const currentInstance = usePlaygroundStore(selectCurrentEditTimelineInstance);
   const [isEditTimelineOpen, setIsEditTimelineOpen] = useState(
-    initialIsEditTimelineOpen
+    initialIsEditTimelineOpen,
   );
   const toggleEditTimeline = useCallback(() => {
     setIsEditTimelineOpen((open) => !open);
   }, []);
-  
+
   // If instance data is provided, use it exclusively; otherwise use current store state
   // Deep copy to ensure isolation
-  const entries = instanceEntries 
+  const entries = instanceEntries
     ? instanceEntries.map((e) => ({ ...e })) // Deep copy for isolation
     : currentInstance?.entries?.map((e) => ({ ...e })) || [];
   const visibleEntries = entries.filter(
-    (entry) => normalizePath(entry.path || "").trim().length > 0
+    (entry) => normalizePath(entry.path || "").trim().length > 0,
   );
   const containerRef = useCollapsibleFocus(isEditTimelineOpen);
 
@@ -316,12 +317,16 @@ export function EditTimeline({ instanceId, instanceEntries }: EditTimelineProps 
   if (visibleEntries.length === 0) return null;
 
   return (
-   <div ref={containerRef} tabIndex={-1} className="mb-2 bg-white rounded-xl border border-[var(--n0-border-primary)] focus:outline-none" >
+    <div
+      ref={containerRef}
+      tabIndex={-1}
+      className="mb-2 bg-white rounded-xl border border-[var(--n0-border-primary)] focus:outline-none"
+    >
       <button
         onClick={toggleEditTimeline}
         className={cn(
           "w-full flex items-center justify-between p-2  border-[var(--n0-border-primary)]",
-          isEditTimelineOpen && "border-b border-[var(--n0-border-primary)]"
+          isEditTimelineOpen && "border-b border-[var(--n0-border-primary)]",
         )}
       >
         <div className="flex items-center gap-2">
@@ -376,7 +381,7 @@ function EditTimelineContent({
 
       const suffix = `/${normalized}`;
       const suffixMatches = Array.from(snapshotByPath.entries()).filter(
-        ([candidatePath]) => candidatePath.endsWith(suffix)
+        ([candidatePath]) => candidatePath.endsWith(suffix),
       );
       if (suffixMatches.length === 1) {
         const [matchedPath, content] = suffixMatches[0];
@@ -385,7 +390,7 @@ function EditTimelineContent({
 
       const fileName = getFileName(normalized);
       const fileNameMatches = Array.from(snapshotByPath.entries()).filter(
-        ([candidatePath]) => getFileName(candidatePath) === fileName
+        ([candidatePath]) => getFileName(candidatePath) === fileName,
       );
       if (fileNameMatches.length === 1) {
         const [matchedPath, content] = fileNameMatches[0];
@@ -394,7 +399,7 @@ function EditTimelineContent({
 
       return null;
     },
-    [snapshotByPath]
+    [snapshotByPath],
   );
 
   const buildPreviewFiles = () => {
@@ -403,8 +408,7 @@ function EditTimelineContent({
       .map((entry, index) => {
         const normalized = normalizePath(entry.path || "");
         const snapshotFile = resolveSnapshotFile(entry.path || "");
-        const matchedContent =
-          entry.content || snapshotFile?.content || "";
+        const matchedContent = entry.content || snapshotFile?.content || "";
         const resolvedPath =
           snapshotFile?.path || normalized || entry.path || "";
         return {
@@ -452,16 +456,14 @@ function EditTimelineContent({
   }, [editTimeline]);
 
   return (
-    <div
-      ref={scrollContainerRef}
-      className="p-2 max-h-[300px] overflow-y-auto"
-    >
+    <div ref={scrollContainerRef} className="p-2 max-h-[300px] overflow-y-auto">
       {editTimeline.map((entry, index) => {
         const isEditing = entry.type === "start";
         const renderContent =
           typeof entry.content === "string" ? entry.content : "";
         const normalizedPath = normalizePath(entry.path || "");
-        const fallbackContent = resolveSnapshotFile(normalizedPath)?.content || "";
+        const fallbackContent =
+          resolveSnapshotFile(normalizedPath)?.content || "";
         const previewContent = renderContent || fallbackContent;
         const hasRenderableContent = previewContent.trim().length > 0;
         const isFirstEntry = index === 0;
@@ -472,12 +474,15 @@ function EditTimelineContent({
             ? "border-[#6F9BEF] bg-[#6F9BEF]"
             : isFirstEntry
               ? "border-[#334155] bg-[#334155]"
-              : "border-[#E1E8F0] bg-white"
+              : "border-[#E1E8F0] bg-white",
         );
         const metaLabel = getTimelineMetaLabel(entry);
 
         return (
-          <div key={entry.id} className="grid grid-cols-[14px_minmax(0,1fr)] gap-3">
+          <div
+            key={entry.id}
+            className="grid grid-cols-[14px_minmax(0,1fr)] gap-3"
+          >
             <div className="relative flex justify-center">
               {!isLastEntry && (
                 <span
@@ -502,8 +507,7 @@ function EditTimelineContent({
                   {getLabel(entry)}
                 </span>
                 <span className="min-w-0 truncate font-medium px-2 py-[2px] rounded-md text-xs font-geist font-[400] border border-gray-200 text-[var(--n0-text-primary)] hover:border-[#192028] transition-all duration-200">
-                    {getFileName(entry.path)}
-                    
+                  {getFileName(entry.path)}
                 </span>
                 <span className="ml-auto shrink-0 font-medium text-xs text-[var(--n0-text-muted)]">
                   {metaLabel}
@@ -523,4 +527,3 @@ function EditTimelineContent({
     </div>
   );
 }
-

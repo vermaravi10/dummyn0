@@ -163,6 +163,13 @@ export type ProjectApi = {
   ) => Promise<Result<ProjectKnowledge, AppError>>;
   publishProject: (
     projectId: string,
+    input?: {
+      /**
+       * Optional custom publish domain.
+       * Expected format from UI: "<subdomain>.n0.dev"
+       */
+      domain?: string | null;
+    },
   ) => Promise<Result<PublishProjectResult, AppError>>;
 };
 

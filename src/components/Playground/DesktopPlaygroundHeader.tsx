@@ -36,8 +36,8 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Project } from "./types";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { Project, type DeviceView } from "./types";
+import { useState, useEffect, useRef, useMemo, type CSSProperties } from "react";
 import { assetPath } from "@/lib/assetPath";
 import type { UserProfile } from "@/components/Profile/types";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
@@ -260,6 +260,33 @@ const HEADER_TOOLS: Array<{
   { id: "security", label: "Security", icon: ShieldCheck },
 ];
 
+const DEVICE_VIEW_CHIP_OPTIONS: Array<{
+  id: DeviceView;
+  label: string;
+  icon: typeof Monitor;
+}> = [
+  { id: "desktop", label: "Desktop", icon: Monitor },
+  { id: "tablet", label: "Tablet", icon: Tablet },
+  { id: "mobile", label: "Mobile", icon: Smartphone },
+];
+
+const DEVICE_CHIP_GLASS_STYLE: CSSProperties = {
+  background:
+    "var(--Buttons-lg-button-bgGlass-default, linear-gradient(90deg, rgba(240, 240, 255, 0.60) 0%, rgba(242, 242, 250, 0.36) 100%))",
+  boxShadow:
+    "inset 0 4px 4px 0 #FFF, 0 4.879px 29.276px 0 rgba(255, 255, 255, 0.24)",
+  backdropFilter: "blur(12px)",
+  WebkitBackdropFilter: "blur(12px)",
+};
+
+const DEVICE_CHIP_SELECTED_STYLE: CSSProperties = {
+  background:
+    "linear-gradient(90deg, rgba(251, 251, 255, 0.92) 0%, rgba(242, 242, 250, 0.72) 100%)",
+  boxShadow:
+    "inset 0 2px 4px 0 #FFF, 0 2px 10px rgba(255, 255, 255, 0.45)",
+  border: "1px solid var(--Buttons-lg-buttonGlass-border, #C6D0D8)",
+};
+
 export function DesktopPlaygroundHeader({
   project,
   onConnectGithub,
@@ -272,7 +299,7 @@ export function DesktopPlaygroundHeader({
     isChatSidebarOpen,
     toggleChatSidebar,
     deviceView,
-    toggleDeviceView,
+    setDeviceView,
     isVisualEditEnabled,
     setVisualEditEnabled,
     projectId: generatedProjectId,
@@ -1275,50 +1302,36 @@ export function DesktopPlaygroundHeader({
                   </div>
                 </div>
 
-                {/* Device View Toggle (outside pill; visible only with preview controls) */}
-                <button
-                  type="button"
-                  onClick={toggleDeviceView}
-                  disabled={!isPreviewReady}
-                  className={cn(
-                    "relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-[28px] border transition-colors",
-                    isPreviewReady
-                      ? "text-[var(--n0-text-primary)] hover:bg-white/50 cursor-pointer"
-                      : "text-[var(--n0-text-muted)] cursor-not-allowed opacity-50",
-                  )}
-                  style={{
-                    background:
-                      "var(--Buttons-lg-button-bgGlass-default, linear-gradient(90deg, rgba(240, 240, 255, 0.60) 0%, rgba(242, 242, 250, 0.36) 100%))",
-                    boxShadow:
-                      "inset 0 4px 4px 0 #FFF, 0 4.879px 29.276px 0 rgba(255, 255, 255, 0.24)",
-                    backdropFilter: "blur(12px)",
-                    WebkitBackdropFilter: "blur(12px)",
-                  }}
-                  title={
-                    isPreviewReady
-                      ? `Current: ${deviceView}. Click to switch to ${
-                          deviceView === "desktop"
-                            ? "tablet"
-                            : deviceView === "tablet"
-                              ? "mobile"
-                              : "desktop"
-                        } view`
-                      : "Preview not ready"
-                  }
+                {/* Device view chip — all three sizes; selected uses glass highlight */}
+                <div
+                  role="group"
+                  aria-label="Device preview size"
+                  className="flex h-9 items-center gap-0.5 rounded-[28px] border border-[var(--Buttons-lg-buttonGlass-border,#C6D0D8)] px-1"
+                  style={DEVICE_CHIP_GLASS_STYLE}
                 >
-                  {deviceView === "desktop" && (
-                    <Monitor className="w-4 h-4 text-[var(--n0-text-strong)]" />
-                  )}
-                  {deviceView === "tablet" && (
-                    <Tablet className="w-4 h-4 text-[var(--n0-text-strong)]" />
-                  )}
-                  {deviceView === "mobile" && (
-                    <Smartphone className="w-4 h-4 text-[var(--n0-text-strong)]" />
-                  )}
-                  {/* {isPreviewReady && (
-                <div className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#435260]" />
-              )} */}
-                </button>
+                  {DEVICE_VIEW_CHIP_OPTIONS.map(({ id, label, icon: Icon }) => {
+                    const isSelected = deviceView === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setDeviceView(id)}
+                        aria-label={`${label} view`}
+                        aria-pressed={isSelected}
+                        title={label}
+                        className={cn(
+                          "relative flex h-7 w-7 items-center justify-center rounded-full transition-all duration-200",
+                          isSelected
+                            ? "text-[var(--n0-text-strong)]"
+                            : "text-[var(--n0-text-secondary)] hover:bg-white/45 hover:text-[var(--n0-text-primary)]",
+                        )}
+                        style={isSelected ? DEVICE_CHIP_SELECTED_STYLE : undefined}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             ) : showCloudLabel || showSecurityLabel ? (
               <div className="absolute left-[56%] -translate-x-1/2 text-sm font-semibold text-[var(--n0-text-primary)]">

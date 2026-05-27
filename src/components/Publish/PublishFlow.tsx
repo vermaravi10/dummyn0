@@ -17,6 +17,7 @@ import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import { Input } from "@/components/ui/input";
 import { usePlaygroundStore } from "@/stores/playground-store";
 
 type PublishView = "publish" | "success";
@@ -44,6 +45,44 @@ function PublishBody({
   const [publishError, setPublishError] = useState<string | null>(null);
   const [publishUrl, setPublishUrl] = useState<string>("");
 
+  // Edit subdomain flow (n0.dev)
+  const DOMAIN_SUFFIX = ".n0.dev";
+  const [isEditUrlEnabled, setIsEditUrlEnabled] = useState(false);
+  const [subdomainDraft, setSubdomainDraft] = useState("");
+  const [savedDomain, setSavedDomain] = useState<string>("");
+
+  const normalizeSubdomain = (raw: string): string => {
+    let t = raw.trim().toLowerCase();
+    if (!t) return "";
+
+    // Allow pasting full URLs, but only extract the host.
+    t = t.replace(/^https?:\/\//i, "");
+    t = t.split(/[/?#]/)[0];
+
+    // Strip suffix if user included it.
+    if (t.endsWith(DOMAIN_SUFFIX)) {
+      t = t.slice(0, -DOMAIN_SUFFIX.length);
+    }
+
+    t = t.replace(/^\.+/, "").replace(/\.+$/, "");
+    t = t.replace(/[^a-z0-9.-]/g, "");
+    t = t.replace(/\.{2,}/g, ".");
+
+    if (!t) return "";
+    const labels = t.split(".");
+    const isValidLabel = (label: string) => {
+      if (!label || label.length > 63) return false;
+      return /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label);
+    };
+    if (labels.some((l) => !isValidLabel(l))) return "";
+    return t;
+  };
+
+  const draftNormalizedSubdomain = normalizeSubdomain(subdomainDraft);
+  const draftDomainPreview = draftNormalizedSubdomain
+    ? `${draftNormalizedSubdomain}${DOMAIN_SUFFIX}`
+    : "";
+
   const handleCopy = async (value: string) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -61,7 +100,18 @@ function PublishBody({
     }
     setIsPublishing(true);
     setPublishError(null);
-    const result = await api.projects.publishProject(projectId);
+    const domainInput =
+      isEditUrlEnabled && savedDomain ? { domain: savedDomain } : undefined;
+
+    // If the user typed a valid subdomain but hasn't hit Save yet,
+    // require Save so we only send domains that were explicitly saved.
+    if (isEditUrlEnabled && !savedDomain && draftDomainPreview) {
+      setIsPublishing(false);
+      setPublishError("Click Save to apply your custom URL.");
+      return;
+    }
+
+    const result = await api.projects.publishProject(projectId, domainInput);
     setIsPublishing(false);
     if (!result.ok) {
       setPublishError(
@@ -140,45 +190,113 @@ function PublishBody({
         </p>
       </div>
 
-      {/* URL display (hardcoded) */}
-      <div className="mt-2 rounded-[8px] border border-[#D8DEE8] bg-[#F4F6FB] px-2.5 py-1.5 flex items-center justify-between">
-        <span className="text-sm font-medium text-[var(--n0-text-primary)] truncate">
-          {HARDCODED_URL}
-        </span>
-        <button
-          type="button"
-          onClick={() => handleCopy(HARDCODED_URL)}
-          className="ml-3 h-7 w-7 rounded-full grid place-items-center text-[var(--n0-text-primary)] hover:bg-white/80 transition-colors flex-shrink-0"
-          aria-label="Copy URL"
-        >
-          {copySuccess ? (
-            <Check className="w-4 h-4 text-[#0E9F6E]" />
-          ) : (
-            <Copy className="w-4 h-4" />
-          )}
-        </button>
-      </div>
+      {/* URL display */}
+      {!isEditUrlEnabled ? (
+        <div className="mt-2 rounded-[8px] border border-[#D8DEE8] bg-[#F4F6FB] px-2.5 py-1.5 flex items-center justify-between">
+          <span className="text-sm font-medium text-[var(--n0-text-primary)] truncate">
+            {HARDCODED_URL}
+          </span>
+          <button
+            type="button"
+            onClick={() => handleCopy(HARDCODED_URL)}
+            className="ml-3 h-7 w-7 rounded-full grid place-items-center text-[var(--n0-text-primary)] hover:bg-white/80 transition-colors flex-shrink-0"
+            aria-label="Copy URL"
+          >
+            {copySuccess ? (
+              <Check className="w-4 h-4 text-[#0E9F6E]" />
+            ) : (
+              <Copy className="w-4 h-4" />
+            )}
+          </button>
+        </div>
+      ) : (
+        <div className="mt-2 rounded-[8px] border border-[#D8DEE8] bg-[#F4F6FB] px-2.5 py-1.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1 min-w-0 flex-1">
+            <Input
+              value={subdomainDraft}
+              onChange={(e) => {
+                setSubdomainDraft(e.target.value);
+                setSavedDomain("");
+                setPublishError(null);
+              }}
+              placeholder="test.subdomain"
+              className="h-7 border-0 bg-transparent text-sm font-medium text-[var(--n0-text-primary)] px-0 py-0 min-w-0 flex-1"
+              aria-label="Subdomain"
+            />
+            <span className="text-sm font-medium text-[var(--n0-text-primary)] shrink-0">
+              {DOMAIN_SUFFIX}
+            </span>
+          </div>
 
-      {/* Pro-gated action buttons */}
-      <div className="flex flex-wrap items-center gap-1.5 mt-2">
-        {(["Edit URL", "Add Custom Domain"] as const).map((label) => (
-          <div key={label} className="relative group">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              disabled
-              className="h-8 rounded-full px-3 text-[11px] border border-[#D8DEE8] bg-white text-[var(--n0-text-muted)] opacity-60 cursor-not-allowed flex items-center gap-1.5"
+              onClick={() => savedDomain && handleCopy(savedDomain)}
+              disabled={!savedDomain}
+              className="h-7 w-7 rounded-full grid place-items-center text-[var(--n0-text-primary)] hover:bg-white/80 transition-colors flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+              aria-label="Copy custom domain"
             >
-              {label}
-              <Lock className="w-3 h-3" />
+              {copySuccess ? (
+                <Check className="w-4 h-4 text-[#0E9F6E]" />
+              ) : (
+                <Copy className="w-4 h-4" />
+              )}
             </button>
-            {/* Pro tooltip */}
-            <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:flex items-center gap-1 whitespace-nowrap rounded-md bg-[#192028] px-2 py-1 text-[10px] font-medium text-white shadow-md z-50">
-              <Lock className="w-2.5 h-2.5" />
-              Available on Pro
-              <span className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[#192028]" />
-            </div>
+            <Button
+              variant="secondary"
+              className="h-7 rounded-full text-xs px-3"
+              onClick={() => {
+                const normalized = normalizeSubdomain(subdomainDraft);
+                if (!normalized) {
+                  setPublishError("Enter a valid subdomain (e.g. xyz.asd).");
+                  return;
+                }
+                setSavedDomain(`${normalized}${DOMAIN_SUFFIX}`);
+                setPublishError(null);
+              }}
+            >
+              Save
+            </Button>
           </div>
-        ))}
+        </div>
+      )}
+
+      {/* URL actions */}
+      <div className="flex flex-wrap items-center gap-1.5 mt-2">
+        <button
+          type="button"
+          onClick={() => {
+            setIsEditUrlEnabled(true);
+            setSavedDomain("");
+            setPublishError(null);
+          }}
+          className={cn(
+            "h-8 rounded-full px-3 text-[11px] border border-[#D8DEE8] bg-white flex items-center gap-1.5",
+            isEditUrlEnabled
+              ? "text-[var(--n0-text-primary)]"
+              : "text-[var(--n0-text-secondary)]",
+          )}
+        >
+          {isEditUrlEnabled ? "Editing URL" : "Edit URL"}
+          {savedDomain ? <Check className="w-3 h-3 text-[#0E9F6E]" /> : null}
+        </button>
+
+        <div className="relative group">
+          <button
+            type="button"
+            disabled
+            className="h-8 rounded-full px-3 text-[11px] border border-[#D8DEE8] bg-white text-[var(--n0-text-muted)] opacity-60 cursor-not-allowed flex items-center gap-1.5"
+          >
+            Add Custom Domain
+            <Lock className="w-3 h-3" />
+          </button>
+          {/* Pro tooltip */}
+          <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:flex items-center gap-1 whitespace-nowrap rounded-md bg-[#192028] px-2 py-1 text-[10px] font-medium text-white shadow-md z-50">
+            <Lock className="w-2.5 h-2.5" />
+            Available on Pro
+            <span className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[#192028]" />
+          </div>
+        </div>
       </div>
 
       {publishError && (

@@ -34,7 +34,6 @@ export function SafeIframe({
   isVisualEditEnabled?: boolean;
   hideInnerScrollbars?: boolean;
 }) {
-  const SCROLLBAR_GUTTER_PX = 18;
   type PreviewRect = {
     left: number;
     top: number;
@@ -73,6 +72,9 @@ export function SafeIframe({
   const VISUAL_EDIT_STYLE_ID = "n0-visual-edit-overlay-style";
   const VISUAL_EDIT_SELECTED_ATTR = "data-n0-selected";
   const PREVIEW_SCROLLBAR_STYLE_ID = "n0-preview-scrollbar-style";
+  // Crop the native iframe scrollbar strip (right side) without changing layout width.
+  // This works even when we can't inject CSS into cross-origin content.
+  const SCROLLBAR_CLIP_PX = 18;
 
   const removeVisualEditDecorations = () => {
     try {
@@ -602,7 +604,12 @@ export function SafeIframe({
           const styleEl = doc.createElement("style");
           styleEl.id = PREVIEW_SCROLLBAR_STYLE_ID;
           styleEl.textContent = `
-            html, body, * {
+            html, body {
+              overflow: auto !important;
+              scrollbar-width: none !important;
+              -ms-overflow-style: none !important;
+            }
+            * {
               scrollbar-width: none !important;
               -ms-overflow-style: none !important;
             }
@@ -713,10 +720,7 @@ export function SafeIframe({
   }
 
   return (
-    <div
-      ref={containerRef}
-      className={cn("relative w-full h-full", hideInnerScrollbars && "overflow-hidden")}
-    >
+    <div ref={containerRef} className="relative h-full w-full">
       {loading && (
         <div className="absolute inset-0 flex items-center justify-center bg-[var(--n0-bg-soft-2)] z-10">
           <div className="text-sm text-[var(--n0-text-secondary)]">
@@ -724,26 +728,23 @@ export function SafeIframe({
           </div>
         </div>
       )}
-      <iframe
-        key={`${url}-${retryKeyRef?.current}`}
-        ref={iframeRef}
-        src={url}
-        className={cn("w-full h-full border-0", className)}
-        style={
-          hideInnerScrollbars
-            ? {
-                ...style,
-                width: `calc(100% + ${SCROLLBAR_GUTTER_PX}px)`,
-                maxWidth: "none",
-                marginRight: `-${SCROLLBAR_GUTTER_PX}px`,
-              }
-            : style
-        }
-        title={title}
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
-        onLoad={handleLoad}
-        onError={handleError}
-      />
+      <div className="absolute inset-0 overflow-hidden">
+        <iframe
+          key={`${url}-${retryKeyRef?.current}`}
+          ref={iframeRef}
+          src={url}
+          className={cn("border-0 absolute inset-0 h-full w-full", className)}
+          style={
+            hideInnerScrollbars
+              ? { ...style, clipPath: `inset(0 ${SCROLLBAR_CLIP_PX}px 0 0)` }
+              : style
+          }
+          title={title}
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
+          onLoad={handleLoad}
+          onError={handleError}
+        />
+      </div>
       <div
         className={cn(
           "absolute inset-0 z-10 bg-transparent",
@@ -839,7 +840,7 @@ export function MobileFrame({
       )}
       style={{ background: "transparent" }}
     >
-      <div className="relative scale-80 md:scale-75">
+      <div className="relative mx-auto origin-center scale-80 md:scale-75">
         {/* Phone Frame */}
         <div
           className="relative rounded-[3rem] p-2 shadow-2xl"
@@ -906,7 +907,7 @@ export function TabletFrame({
       )}
       style={{ background: "transparent" }}
     >
-      <div className="relative scale-50 md:scale-58 lg:scale-60">
+      <div className="relative mx-auto origin-center scale-50 md:scale-58 lg:scale-60">
         {/* Tablet Frame */}
         <div
           className="relative rounded-[2rem] p-3 shadow-2xl"
