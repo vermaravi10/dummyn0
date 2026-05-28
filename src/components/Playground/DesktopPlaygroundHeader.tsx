@@ -37,7 +37,14 @@ import {
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Project, type DeviceView } from "./types";
-import { useState, useEffect, useRef, useMemo, type CSSProperties } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  useCallback,
+  type CSSProperties,
+} from "react";
 import { assetPath } from "@/lib/assetPath";
 import type { UserProfile } from "@/components/Profile/types";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
@@ -437,7 +444,13 @@ export function DesktopPlaygroundHeader({
   }, [currentWorkspace?.name]);
 
   const [workspaceProjects, setWorkspaceProjects] = useState<
-    { id: string; name: string | null; created_at: string; chat_id: string | null }[]
+    {
+      id: string;
+      name: string | null;
+      created_at: string;
+      chat_id: string | null;
+      slug?: string | null;
+    }[]
   >([]);
   const [isLoadingWorkspaceProjects, setIsLoadingWorkspaceProjects] =
     useState(false);
@@ -448,38 +461,34 @@ export function DesktopPlaygroundHeader({
     return project?.id ?? "";
   }, [generatedProjectId, project?.id]);
 
-  useEffect(() => {
+  const loadWorkspaceProjects = useCallback(async () => {
     if (!workspaceHasHydrated) return;
     if (!currentWorkspaceId) {
       setWorkspaceProjects([]);
       return;
     }
-    let isActive = true;
-    const loadWorkspaceProjects = async () => {
-      setIsLoadingWorkspaceProjects(true);
-      try {
-        const result =
-          await api.projectHistory.getUserProjects(currentWorkspaceId);
-        if (!isActive) return;
-        if (result.ok) {
-          setWorkspaceProjects(result.data);
-        } else {
-          // Treat "no projects yet" (404) as an empty list; swallow other
-          // errors silently — the header dropdown is a convenience surface
-          // and shouldn't spam toasts while the main page is already loaded.
-          setWorkspaceProjects([]);
-        }
-      } catch {
-        if (isActive) setWorkspaceProjects([]);
-      } finally {
-        if (isActive) setIsLoadingWorkspaceProjects(false);
+    setIsLoadingWorkspaceProjects(true);
+    try {
+      const result =
+        await api.projectHistory.getUserProjects(currentWorkspaceId);
+      if (result.ok) {
+        setWorkspaceProjects(result.data);
+      } else {
+        // Treat "no projects yet" (404) as an empty list; swallow other
+        // errors silently — the header dropdown is a convenience surface
+        // and shouldn't spam toasts while the main page is already loaded.
+        setWorkspaceProjects([]);
       }
-    };
-    loadWorkspaceProjects();
-    return () => {
-      isActive = false;
-    };
-  }, [workspaceHasHydrated, currentWorkspaceId, activeProjectId]);
+    } catch {
+      setWorkspaceProjects([]);
+    } finally {
+      setIsLoadingWorkspaceProjects(false);
+    }
+  }, [workspaceHasHydrated, currentWorkspaceId]);
+
+  useEffect(() => {
+    void loadWorkspaceProjects();
+  }, [loadWorkspaceProjects, activeProjectId]);
 
   const handleWorkspaceProjectSelect = async (
     projectId: string,
@@ -528,6 +537,7 @@ export function DesktopPlaygroundHeader({
         name: project.name ?? null,
         created_at: new Date(project.createdAt || Date.now()).toISOString(),
         chat_id: null,
+        slug: null,
       });
     }
     const streamResolvedName = currentProjectName?.trim();
@@ -692,6 +702,16 @@ export function DesktopPlaygroundHeader({
   const isPreviewReady = Boolean(previewUrl && status === "ready");
   const previewOpenUrl = rawPreviewUrl || previewUrl;
   const hasDeployedUrl = Boolean(previewOpenUrl);
+  const previousDeployedUrlRef = useRef<string | null>(null);
+  useEffect(() => {
+    const previousValue = previousDeployedUrlRef.current;
+    const hasFreshDeployedUrl =
+      Boolean(previewOpenUrl) && previewOpenUrl !== previousValue;
+    if (hasFreshDeployedUrl) {
+      void loadWorkspaceProjects();
+    }
+    previousDeployedUrlRef.current = previewOpenUrl ?? null;
+  }, [previewOpenUrl, loadWorkspaceProjects]);
   const previewPathLabel = useMemo(() => {
     if (!previewOpenUrl) return "/";
     try {
@@ -760,11 +780,7 @@ export function DesktopPlaygroundHeader({
     }
 
     const targetView =
-      toolId === "code"
-        ? "code"
-        : toolId === "preview"
-          ? "preview"
-          : null;
+      toolId === "code" ? "code" : toolId === "preview" ? "preview" : null;
 
     if (
       targetView &&
@@ -807,7 +823,48 @@ export function DesktopPlaygroundHeader({
 
   const openPreviewInNewTab = () => {
     if (!previewOpenUrl) return;
-    window.open(previewOpenUrl, "_blank", "noopener,noreferrer");
+    const normalizeProjectId = (value?: string | null) =>
+      (value ?? "").replace(/^prj_/i, "");
+    const candidateProjectIds = new Set(
+      [activeProjectId, generatedProjectId, project?.id]
+        .map((id) => id ?? "")
+        .filter(Boolean)
+        .flatMap((id) => [id, normalizeProjectId(id)]),
+    );
+    const currentProjectSlug =
+      displayedWorkspaceProjects.find(
+        (entry) =>
+          candidateProjectIds.has(entry.id) ||
+          candidateProjectIds.has(normalizeProjectId(entry.id)),
+      )?.slug ??
+      (
+        project as {
+          slug?: string | null;
+          projectSlug?: string | null;
+          project_slug?: string | null;
+        }
+      )?.slug ??
+      (
+        project as {
+          slug?: string | null;
+          projectSlug?: string | null;
+          project_slug?: string | null;
+        }
+      )?.projectSlug ??
+      (
+        project as {
+          slug?: string | null;
+          projectSlug?: string | null;
+          project_slug?: string | null;
+        }
+      )?.project_slug ??
+      null;
+    const normalizedSlug = currentProjectSlug?.trim();
+    const targetUrl =
+      normalizedSlug && normalizedSlug.length > 0
+        ? `https://preview-alpha-${normalizedSlug}.n0.dev`
+        : previewOpenUrl;
+    window.open(targetUrl, "_blank", "noopener,noreferrer");
   };
 
   const dispatchCodeEditorCommand = (command: "undo" | "redo" | "save") => {
@@ -1186,17 +1243,17 @@ export function DesktopPlaygroundHeader({
                     <DropdownMenuContent
                       align="start"
                       sideOffset={6}
-                      className="w-48"
+                      className="w-24"
                     >
                       <DropdownMenuItem>
                         <span>Home</span>
                       </DropdownMenuItem>
-                      <DropdownMenuItem>
+                      {/* <DropdownMenuItem>
                         <span>Dashboard</span>
                       </DropdownMenuItem>
                       <DropdownMenuItem>
                         <span>Settings</span>
-                      </DropdownMenuItem>
+                      </DropdownMenuItem> */}
                     </DropdownMenuContent>
                   </DropdownMenu>
 
@@ -1441,21 +1498,21 @@ export function DesktopPlaygroundHeader({
 
               <DesktopGitIntegration onConnect={onConnectGithub} />
 
-            {/* Publish Button */}
-            <Button
-              variant="primary"
-              size="lg"
-              className="h-8 px-4"
-              onClick={onPublishClick}
-              disabled={!hasDeployedUrl}
-              title={
-                hasDeployedUrl
-                  ? "Publish"
-                  : "Publish is enabled once a deployed URL is available"
-              }
-            >
-              Publish
-            </Button>
+              {/* Publish Button */}
+              <Button
+                variant="primary"
+                size="lg"
+                className="h-8 px-4"
+                onClick={onPublishClick}
+                disabled={!hasDeployedUrl}
+                title={
+                  hasDeployedUrl
+                    ? "Publish"
+                    : "Publish is enabled once a deployed URL is available"
+                }
+              >
+                Publish
+              </Button>
 
               {/* Static (non-interactive) profile avatar.
                * Clicking should do nothing while the user is inside the project

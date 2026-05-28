@@ -135,6 +135,7 @@ export type PublishProjectResult = {
   workspaceId: string;
   sourceDirectory: string;
   destinationDirectory: string;
+  domain: string;
   publishUrl: string;
   copiedAt: string;
 };

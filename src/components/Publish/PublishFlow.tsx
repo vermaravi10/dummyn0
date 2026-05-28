@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { usePlaygroundStore } from "@/stores/playground-store";
+import { useWorkspaceStore } from "@/stores/workspace.store";
 
 type PublishView = "publish" | "success";
 
@@ -38,6 +39,7 @@ function PublishBody({
   const projectId = usePlaygroundStore((s) => s.projectId);
   const persistedPublishedUrl = usePlaygroundStore((s) => s.publishedUrl);
   const setPersistedPublishedUrl = usePlaygroundStore((s) => s.setPublishedUrl);
+  const currentWorkspaceId = useWorkspaceStore((s) => s.currentWorkspaceId);
   const [view, setView] = useState<PublishView>("publish");
   const [copySuccess, setCopySuccess] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
@@ -59,6 +61,44 @@ function PublishBody({
   }, [persistedPublishedUrl]);
   const [subdomainDraft, setSubdomainDraft] = useState(hydratedSubdomain);
   const [savedDomain, setSavedDomain] = useState<string>("");
+  const [projectSlug, setProjectSlug] = useState<string>("");
+
+  useEffect(() => {
+    if (!currentWorkspaceId || !projectId) return;
+    let isActive = true;
+    const loadProjectSlug = async () => {
+      try {
+        const result = await api.projectHistory.getUserProjects(currentWorkspaceId);
+        if (!isActive || !result.ok) return;
+        const normalizeId = (value: string) => value.replace(/^prj_/i, "");
+        const normalizedProjectId = normalizeId(projectId);
+        const matchedProject = result.data.find(
+          (entry) =>
+            entry.id === projectId ||
+            entry.id === normalizedProjectId ||
+            normalizeId(entry.id) === normalizedProjectId,
+        );
+        const slugValue = matchedProject?.slug?.trim() ?? "";
+        if (!slugValue) return;
+        setProjectSlug(slugValue);
+        if (!persistedPublishedUrl && !hydratedSubdomain && !subdomainDraft) {
+          setSubdomainDraft(slugValue);
+        }
+      } catch {
+        // no-op
+      }
+    };
+    void loadProjectSlug();
+    return () => {
+      isActive = false;
+    };
+  }, [
+    currentWorkspaceId,
+    projectId,
+    persistedPublishedUrl,
+    hydratedSubdomain,
+    subdomainDraft,
+  ]);
 
   const normalizeSubdomain = (raw: string): string => {
     let t = raw.trim().toLowerCase();
@@ -91,6 +131,28 @@ function PublishBody({
   const draftDomainPreview = draftNormalizedSubdomain
     ? `${draftNormalizedSubdomain}${DOMAIN_SUFFIX}`
     : "";
+  const persistedHost = (persistedPublishedUrl || "")
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .split(/[/?#]/)[0]
+    .toLowerCase();
+  const persistedSubdomain = persistedHost.endsWith(DOMAIN_SUFFIX)
+    ? persistedHost.slice(0, -DOMAIN_SUFFIX.length)
+    : "";
+  const hasPublishedApp = Boolean(persistedPublishedUrl);
+  const hasChangedSubdomain =
+    Boolean(draftNormalizedSubdomain) &&
+    draftNormalizedSubdomain !== persistedSubdomain;
+  const shouldShowFooterActions =
+    !hasPublishedApp || (isEditUrlEnabled && hasChangedSubdomain);
+  const fallbackDomain = useMemo(() => {
+    const defaultFromSlug = projectSlug ? `${projectSlug}${DOMAIN_SUFFIX}` : "";
+    const raw = persistedPublishedUrl || publishUrl || defaultFromSlug || HARDCODED_URL;
+    return raw
+      .trim()
+      .replace(/^https?:\/\//i, "")
+      .split(/[/?#]/)[0];
+  }, [persistedPublishedUrl, publishUrl, projectSlug]);
 
   const handleCopy = async (value: string) => {
     try {
@@ -109,9 +171,6 @@ function PublishBody({
     }
     setIsPublishing(true);
     setPublishError(null);
-    const domainInput =
-      isEditUrlEnabled && savedDomain ? { domain: savedDomain } : undefined;
-
     // If the user typed a valid subdomain but hasn't hit Save yet,
     // require Save so we only send domains that were explicitly saved.
     if (isEditUrlEnabled && !savedDomain && draftDomainPreview) {
@@ -120,16 +179,57 @@ function PublishBody({
       return;
     }
 
-    const result = await api.projects.publishProject(projectId, domainInput);
+    const domainToSend =
+      isEditUrlEnabled && savedDomain ? savedDomain : fallbackDomain;
+
+    const result = await api.projects.publishProject(projectId, {
+      domain: domainToSend,
+    });
     setIsPublishing(false);
     if (!result.ok) {
+      const errorMessages: string[] = [];
+      const errorRecord = (result.error ?? {}) as {
+        message?: string;
+        errors?: unknown;
+      };
+      if (typeof errorRecord.message === "string") {
+        errorMessages.push(errorRecord.message);
+      }
+      const nestedErrors = errorRecord.errors;
+      if (Array.isArray(nestedErrors)) {
+        for (const entry of nestedErrors) {
+          if (typeof entry === "string") {
+            errorMessages.push(entry);
+            continue;
+          }
+          if (
+            entry &&
+            typeof entry === "object" &&
+            "message" in entry &&
+            typeof (entry as { message?: unknown }).message === "string"
+          ) {
+            errorMessages.push((entry as { message: string }).message);
+          }
+        }
+      } else if (typeof nestedErrors === "string") {
+        errorMessages.push(nestedErrors);
+      }
+      const hasDuplicateDomainError = errorMessages.some((message) =>
+        message.includes("Project domain already exists"),
+      );
       setPublishError(
-        result.error?.message ?? "Publish failed. Please try again.",
+        hasDuplicateDomainError
+          ? "Sub domain already taken"
+          : result.error?.message ?? "Publish failed. Please try again.",
       );
       return;
     }
-    setPublishUrl(result.data.publishUrl);
-    setPersistedPublishedUrl(result.data.publishUrl);
+    const resolvedDomain =
+      result.data.domain?.trim() ||
+      result.data.publishUrl?.trim() ||
+      domainToSend;
+    setPublishUrl(resolvedDomain);
+    setPersistedPublishedUrl(resolvedDomain);
     setView("success");
   };
 
@@ -155,11 +255,11 @@ function PublishBody({
         {/* URL row */}
         <div className="w-full rounded-[8px] border border-[#D8DEE8] bg-[#F4F6FB] px-3 py-2 flex items-center justify-between">
           <span className="text-xs text-[var(--n0-text-primary)] truncate">
-            {publishUrl || HARDCODED_URL}
+            {publishUrl || fallbackDomain}
           </span>
           <button
             type="button"
-            onClick={() => handleCopy(publishUrl || HARDCODED_URL)}
+            onClick={() => handleCopy(publishUrl || fallbackDomain)}
             className="ml-2 h-7 w-7 rounded-full grid place-items-center text-[var(--n0-text-primary)] hover:bg-white/80 transition-colors flex-shrink-0"
             aria-label="Copy URL"
           >
@@ -175,7 +275,10 @@ function PublishBody({
           variant="primary"
           className="w-full h-9 rounded-full text-xs flex items-center justify-center gap-1.5"
           onClick={() =>
-            window.open(publishUrl || `https://${HARDCODED_URL}`, "_blank")
+            window.open(
+              `https://${(publishUrl || fallbackDomain).replace(/^https?:\/\//i, "")}`,
+              "_blank",
+            )
           }
         >
           View app
@@ -204,11 +307,11 @@ function PublishBody({
       {!isEditUrlEnabled ? (
         <div className="mt-2 rounded-[8px] border border-[#D8DEE8] bg-[#F4F6FB] px-2.5 py-1.5 flex items-center justify-between">
           <span className="text-sm font-medium text-[var(--n0-text-primary)] truncate">
-            {persistedPublishedUrl || HARDCODED_URL}
+            {persistedPublishedUrl || fallbackDomain}
           </span>
           <button
             type="button"
-            onClick={() => handleCopy(persistedPublishedUrl || HARDCODED_URL)}
+            onClick={() => handleCopy(persistedPublishedUrl || fallbackDomain)}
             className="ml-3 h-7 w-7 rounded-full grid place-items-center text-[var(--n0-text-primary)] hover:bg-white/80 transition-colors flex-shrink-0"
             aria-label="Copy URL"
           >
@@ -315,31 +418,35 @@ function PublishBody({
         </p>
       )}
 
-      <div className="mt-3 flex items-center gap-2">
-        <Button
-          variant="secondary"
-          className="h-9 flex-1 rounded-full text-xs"
-          onClick={onClose}
-        >
-          Cancel
-        </Button>
-        <Button
-          variant="primary"
-          className="h-9 flex-1 rounded-full text-xs"
-          onClick={handlePublish}
-          loading={isPublishing}
-          disabled={isPublishing}
-        >
-          {isPublishing ? (
-            <span className="flex items-center gap-1.5">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              Publishing…
-            </span>
-          ) : (
-            "Publish"
-          )}
-        </Button>
-      </div>
+      {shouldShowFooterActions ? (
+        <div className="mt-3 flex items-center gap-2">
+          <Button
+            variant="secondary"
+            className="h-9 flex-1 rounded-full text-xs"
+            onClick={onClose}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            className="h-9 flex-1 rounded-full text-xs"
+            onClick={handlePublish}
+            loading={isPublishing}
+            disabled={isPublishing}
+          >
+            {isPublishing ? (
+              <span className="flex items-center gap-1.5">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Publishing…
+              </span>
+            ) : hasPublishedApp ? (
+              "Update"
+            ) : (
+              "Publish"
+            )}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }
