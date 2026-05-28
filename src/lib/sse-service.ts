@@ -142,6 +142,7 @@ export class SSEService {
           "stream.await_input",
           "stream.failed",
           "stream.error",
+          "project.named",
         ];
 
         eventTypes.forEach((eventType) => {
