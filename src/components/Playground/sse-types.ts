@@ -347,6 +347,13 @@ export interface StreamErrorEvent {
   };
 }
 
+export interface ProjectNamedEvent {
+  event_type: "project.named";
+  payload: {
+    project_name?: string;
+  };
+}
+
 export interface ChatOperationEvent {
   event_type: "chat.operation";
   payload: {
@@ -390,4 +397,5 @@ export type SSEEvent =
   | StreamAwaitInputEvent
   | StreamFailedEvent
   | StreamErrorEvent
+  | ProjectNamedEvent
   | ChatOperationEvent;

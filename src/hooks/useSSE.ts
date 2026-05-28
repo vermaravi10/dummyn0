@@ -338,6 +338,20 @@ export function useSSE(projectId: string): {
   const handleEvent = useCallback(
     (event: SSEEvent) => {
       console.log("Handling event:", event.event_type, event);
+      const projectNameFromEvent = (() => {
+        const payload =
+          event.payload && typeof event.payload === "object"
+            ? (event.payload as Record<string, unknown>)
+            : null;
+        const rawEvent = event as unknown as { project_name?: unknown };
+        if (typeof payload?.project_name === "string") {
+          return payload.project_name.trim();
+        }
+        if (typeof rawEvent.project_name === "string") {
+          return rawEvent.project_name.trim();
+        }
+        return "";
+      })();
       const rawEvent = event as unknown as Record<string, unknown>;
       const rawEventType =
         typeof rawEvent.event_type === "string" ? rawEvent.event_type : "";
@@ -407,6 +421,13 @@ export function useSSE(projectId: string): {
       }
 
       switch (event.event_type) {
+        case "project.named": {
+          if (projectNameFromEvent) {
+            setCurrentProjectName(projectNameFromEvent);
+          }
+          break;
+        }
+
         case "chat.message": {
           // Append to last assistant message if streaming, otherwise create new
           const chunkText = (event.payload.chunk ??
@@ -1003,20 +1024,6 @@ export function useSSE(projectId: string): {
           };
           const finishReason = (event.payload as { finish_reason?: string })
             ?.finish_reason;
-          const projectNameFromEvent = (() => {
-            const payload =
-              event.payload && typeof event.payload === "object"
-                ? (event.payload as Record<string, unknown>)
-                : null;
-            const rawEvent = event as unknown as { project_name?: unknown };
-            if (typeof payload?.project_name === "string") {
-              return payload.project_name.trim();
-            }
-            if (typeof rawEvent.project_name === "string") {
-              return rawEvent.project_name.trim();
-            }
-            return "";
-          })();
           const isFailed = finishReason === "unknown";
           const deployedUrl =
             streamEvent.deployed_url || streamEvent.deployment?.url || null;

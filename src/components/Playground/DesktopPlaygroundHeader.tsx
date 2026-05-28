@@ -712,6 +712,45 @@ export function DesktopPlaygroundHeader({
     }
     previousDeployedUrlRef.current = previewOpenUrl ?? null;
   }, [previewOpenUrl, loadWorkspaceProjects]);
+  const currentProjectSlug = useMemo(() => {
+    const normalizeProjectId = (value?: string | null) =>
+      (value ?? "").replace(/^prj_/i, "");
+    const candidateProjectIds = new Set(
+      [activeProjectId, generatedProjectId, project?.id]
+        .map((id) => id ?? "")
+        .filter(Boolean)
+        .flatMap((id) => [id, normalizeProjectId(id)]),
+    );
+    return (
+      displayedWorkspaceProjects.find(
+        (entry) =>
+          candidateProjectIds.has(entry.id) ||
+          candidateProjectIds.has(normalizeProjectId(entry.id)),
+      )?.slug ??
+      (
+        project as {
+          slug?: string | null;
+          projectSlug?: string | null;
+          project_slug?: string | null;
+        }
+      )?.slug ??
+      (
+        project as {
+          slug?: string | null;
+          projectSlug?: string | null;
+          project_slug?: string | null;
+        }
+      )?.projectSlug ??
+      (
+        project as {
+          slug?: string | null;
+          projectSlug?: string | null;
+          project_slug?: string | null;
+        }
+      )?.project_slug ??
+      null
+    );
+  }, [activeProjectId, generatedProjectId, project, displayedWorkspaceProjects]);
   const previewPathLabel = useMemo(() => {
     if (!previewOpenUrl) return "/";
     try {
@@ -720,11 +759,16 @@ export function DesktopPlaygroundHeader({
           ? "http://localhost"
           : window.location.origin;
       const parsed = new URL(previewOpenUrl, base);
-      return `${parsed.pathname || "/"}${parsed.search || ""}`;
+      const pathAndQuery = `${parsed.pathname || "/"}${parsed.search || ""}`;
+      const normalizedSlug = currentProjectSlug?.trim();
+      const host = normalizedSlug
+        ? `preview-alpha-${normalizedSlug}.n0.dev`
+        : parsed.host;
+      return `${host}${pathAndQuery}`;
     } catch {
       return "/";
     }
-  }, [previewOpenUrl]);
+  }, [previewOpenUrl, currentProjectSlug]);
   const hasCodeChanges = useMemo(
     () => hasDirtyVsBaseline(),
     [filesystem, editorSaveBaseline, hasDirtyVsBaseline],
@@ -823,48 +867,13 @@ export function DesktopPlaygroundHeader({
 
   const openPreviewInNewTab = () => {
     if (!previewOpenUrl) return;
-    const normalizeProjectId = (value?: string | null) =>
-      (value ?? "").replace(/^prj_/i, "");
-    const candidateProjectIds = new Set(
-      [activeProjectId, generatedProjectId, project?.id]
-        .map((id) => id ?? "")
-        .filter(Boolean)
-        .flatMap((id) => [id, normalizeProjectId(id)]),
-    );
-    const currentProjectSlug =
-      displayedWorkspaceProjects.find(
-        (entry) =>
-          candidateProjectIds.has(entry.id) ||
-          candidateProjectIds.has(normalizeProjectId(entry.id)),
-      )?.slug ??
-      (
-        project as {
-          slug?: string | null;
-          projectSlug?: string | null;
-          project_slug?: string | null;
-        }
-      )?.slug ??
-      (
-        project as {
-          slug?: string | null;
-          projectSlug?: string | null;
-          project_slug?: string | null;
-        }
-      )?.projectSlug ??
-      (
-        project as {
-          slug?: string | null;
-          projectSlug?: string | null;
-          project_slug?: string | null;
-        }
-      )?.project_slug ??
-      null;
-    const normalizedSlug = currentProjectSlug?.trim();
-    const targetUrl =
-      normalizedSlug && normalizedSlug.length > 0
-        ? `https://preview-alpha-${normalizedSlug}.n0.dev`
-        : previewOpenUrl;
-    window.open(targetUrl, "_blank", "noopener,noreferrer");
+    const normalizedLabel = previewPathLabel.trim();
+    const hostOnly = normalizedLabel
+      .replace(/^https?:\/\//i, "")
+      .split("/")[0]
+      .trim();
+    if (!hostOnly) return;
+    window.open(`https://${hostOnly}`, "_blank", "noopener,noreferrer");
   };
 
   const dispatchCodeEditorCommand = (command: "undo" | "redo" | "save") => {
