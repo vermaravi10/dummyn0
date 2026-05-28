@@ -256,6 +256,7 @@ export const createNestProjectService = (http: HttpClient) => ({
     workspaceId: string;
     sourceDirectory: string;
     destinationDirectory: string;
+    domain: string;
     publishUrl: string;
     copiedAt: string;
   }> {
@@ -287,7 +288,10 @@ export const createNestProjectService = (http: HttpClient) => ({
       workspaceId: String(data.workspaceId ?? ""),
       sourceDirectory: String(data.sourceDirectory ?? ""),
       destinationDirectory: String(data.destinationDirectory ?? ""),
-      publishUrl: normalizePublishUrl(String(data.publishUrl ?? "")),
+      domain: String(data.domain ?? ""),
+      publishUrl: normalizePublishUrl(
+        String(data.publishUrl ?? data.domain ?? ""),
+      ),
       copiedAt: String(data.copiedAt ?? ""),
     };
   },

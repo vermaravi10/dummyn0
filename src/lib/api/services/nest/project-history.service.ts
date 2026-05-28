@@ -13,6 +13,7 @@ type ProjectSummary = {
   name: string | null;
   created_at: string;
   chat_id: string | null;
+  slug?: string | null;
 };
 
 type PromptHistoryEntry = {
@@ -53,6 +54,11 @@ const normalizeProjectSummary = (value: unknown): ProjectSummary => {
       (row.project_chat_id as string | null | undefined) ??
       (row.chatId as string | null | undefined) ??
       (row.projectChatId as string | null | undefined) ??
+      null,
+    slug:
+      (row.slug as string | null | undefined) ??
+      (row.project_slug as string | null | undefined) ??
+      (row.projectSlug as string | null | undefined) ??
       null,
   };
 };

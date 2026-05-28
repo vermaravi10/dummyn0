@@ -881,8 +881,11 @@ export function MobileFrame({
             <div className="relative h-[812px] w-[375px] overflow-hidden bg-white">
               <SafeIframe
                 url={url}
-                className="absolute inset-0 w-full h-full border-0"
-                style={{ marginTop: "48px" }}
+                className="absolute left-0 right-0 bottom-0 w-full border-0"
+                style={{
+                  top: "48px",
+                  height: "calc(100% - 48px)",
+                }}
                 title="Mobile Preview"
                 isVisualEditEnabled={isVisualEditEnabled}
                 hideInnerScrollbars
@@ -942,8 +945,11 @@ export function TabletFrame({
             <div className="relative h-[1024px] w-[768px] overflow-hidden bg-white">
               <SafeIframe
                 url={url}
-                className="absolute inset-0 w-full h-full border-0"
-                style={{ marginTop: "32px" }}
+                className="absolute left-0 right-0 bottom-0 w-full border-0"
+                style={{
+                  top: "32px",
+                  height: "calc(100% - 32px)",
+                }}
                 title="Tablet Preview"
                 isVisualEditEnabled={isVisualEditEnabled}
                 hideInnerScrollbars
