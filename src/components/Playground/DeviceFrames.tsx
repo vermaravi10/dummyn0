@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { notify } from "@/lib/notify";
 import {
@@ -904,21 +904,55 @@ export function MobileFrame({
   );
 }
 
+const TABLET_SCREEN_WIDTH = 640;
+const TABLET_SCREEN_HEIGHT = 820;
+const TABLET_BEZEL_PADDING = 24;
+const TABLET_FRAME_WIDTH = TABLET_SCREEN_WIDTH + TABLET_BEZEL_PADDING;
+const TABLET_FRAME_HEIGHT = TABLET_SCREEN_HEIGHT + TABLET_BEZEL_PADDING;
+
 // Tablet Frame - iPad-like design
 export function TabletFrame({
   url,
   className,
   isVisualEditEnabled = false,
 }: DeviceFrameProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.88);
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const updateScale = () => {
+      const { width, height } = container.getBoundingClientRect();
+      if (width <= 0 || height <= 0) return;
+
+      const padding = 8;
+      const scaleX = (width - padding) / TABLET_FRAME_WIDTH;
+      const scaleY = ((height - padding) / TABLET_FRAME_HEIGHT) * 0.96;
+      const nextScale = Math.min(scaleX, scaleY, 1);
+      setScale(Math.max(0.55, nextScale));
+    };
+
+    updateScale();
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div
+      ref={containerRef}
       className={cn(
-        "flex items-center justify-center p-6 md:p-12 w-full h-full overflow-hidden",
+        "flex items-center justify-center w-full h-full overflow-hidden",
         className,
       )}
       style={{ background: "transparent" }}
     >
-      <div className="relative mx-auto origin-center scale-50 md:scale-58 lg:scale-60">
+      <div
+        className="relative mx-auto origin-center"
+        style={{ transform: `scale(${scale})` }}
+      >
         {/* Tablet Frame */}
         <div
           className="relative rounded-[2rem] p-3 shadow-2xl"
@@ -942,7 +976,7 @@ export function TabletFrame({
             </div>
 
             {/* Iframe Content */}
-            <div className="relative h-[1024px] w-[768px] overflow-hidden bg-white">
+            <div className="relative h-[820px] w-[640px] overflow-hidden bg-white">
               <SafeIframe
                 url={url}
                 className="absolute left-0 right-0 bottom-0 w-full border-0"
