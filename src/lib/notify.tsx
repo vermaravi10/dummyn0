@@ -126,6 +126,11 @@ const NOTIFICATION_BEHAVIOR = {
     variant: "solid",
     duration: 4000,
   },
+  "playground.preview.updated.success": {
+    type: "success",
+    variant: "solid",
+    duration: 3000,
+  },
   "integration.open.configure.success": {
     type: "success",
     variant: "solid",
