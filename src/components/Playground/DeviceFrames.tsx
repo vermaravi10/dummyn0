@@ -729,7 +729,7 @@ export function SafeIframe({
           </div>
         </div>
       )}
-      <div className="absolute inset-0 overflow-hidden bg-white">
+      <div className="absolute inset-0 overflow-hidden">
         <iframe
           key={`${url}-${retryKeyRef?.current}`}
           ref={iframeRef}
@@ -743,7 +743,7 @@ export function SafeIframe({
             hideInnerScrollbars
               ? {
                   ...style,
-                  width: `calc(100% + ${SCROLLBAR_GUTTER_PX}px)`,
+                  width: `calc(100% + 10px)`,
                 }
               : style
           }
@@ -878,7 +878,7 @@ export function MobileFrame({
             </div>
 
             {/* Iframe Content */}
-            <div className="relative h-[812px] w-[375px] overflow-hidden bg-white">
+            <div className="relative h-[812px] w-[375px] overflow-hidden">
               <SafeIframe
                 url={url}
                 className="absolute left-0 right-0 bottom-0 w-full border-0"
@@ -976,7 +976,7 @@ export function TabletFrame({
             </div>
 
             {/* Iframe Content */}
-            <div className="relative h-[820px] w-[640px] overflow-hidden bg-white">
+            <div className="relative h-[820px] w-[640px] overflow-hidden">
               <SafeIframe
                 url={url}
                 className="absolute left-0 right-0 bottom-0 w-full border-0"
