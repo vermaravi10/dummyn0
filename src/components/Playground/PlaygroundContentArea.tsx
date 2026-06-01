@@ -571,7 +571,7 @@ function PreviewArea({
                 </div>
                 {/* Mobile View */}
                 <div className="flex w-1/2 flex-shrink-0 h-full items-center justify-center overflow-hidden">
-                  <div className="h-full w-full overflow-hidden bg-white">
+                  <div className="h-full w-full overflow-hidden ">
                     <SafeIframe
                       url={url}
                       className="w-full h-full border-0"
@@ -596,7 +596,7 @@ function PreviewArea({
               >
                 {/* Desktop View */}
                 <div className="flex w-1/3 flex-shrink-0 h-full items-center justify-center">
-                  <div className="h-full w-full overflow-hidden bg-white">
+                  <div className="h-full w-full overflow-hidden ">
                     <SafeIframe
                       url={url}
                       className="w-full h-full border-0"
