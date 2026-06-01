@@ -15,6 +15,7 @@ import { useProjectStore } from "@/stores/project.store";
 import { promptsHistoryApi } from "@/lib/api/prompts-history";
 import { isValidPreviewTargetUrl } from "@/lib/preview-proxy";
 import { sessionBoundary } from "@/lib/auth/session-boundary";
+import { notifyKey } from "@/lib/notify";
 
 const DEFAULT_MODEL = "gpt";
 const DEFAULT_SSE_ENDPOINT = "https://uiapi-alpha.n0.dev/ai/generate";
@@ -1096,6 +1097,14 @@ export function useSSE(projectId: string): {
                 deployedUrl,
               );
             } else if (deployedUrl) {
+              const previewBeforeUpdate = usePreviewStore.getState();
+              const hadReadyPreview =
+                previewBeforeUpdate.status === "ready" &&
+                Boolean(
+                  previewBeforeUpdate.rawPreviewUrl ||
+                    previewBeforeUpdate.previewUrl,
+                );
+
               // Always force iframe refresh even if domain/path are identical.
               // Backend often reuses the same deployed URL while content changes.
               const refreshedPreviewUrl = withPreviewRefreshToken(deployedUrl);
@@ -1128,6 +1137,10 @@ export function useSSE(projectId: string): {
               usePreviewStore.getState().setStatus("ready");
               usePreviewStore.getState().setError(null);
               setPreviewUrl(refreshedPreviewUrl);
+
+              if (hadReadyPreview) {
+                notifyKey("playground.preview.updated.success");
+              }
             } else {
               console.warn(
                 "[useSSE] stream.complete received without deployed_url/deployment.url",

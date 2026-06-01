@@ -33,6 +33,7 @@ const MESSAGE_CATALOG = {
   "playground.preview.rebuilding.title": "Rebuilding preview...",
   "playground.preview.noFilesystem": "No filesystem available",
   "playground.preview.retry.inProgress": "Feature not implemented",
+  "playground.preview.updated.success": "Preview updated successfully",
   "playground.publish.action": "Publish",
   "playground.multiselect.disabled": "Multiselect is disabled for now.",
   "playground.multiselect.submit.failed": ({ error }: { error: unknown }) =>
