@@ -1290,9 +1290,10 @@ export function useSSE(projectId: string): {
         useCodeStore.getState().clearStreamingState();
         useCodeStore.getState().clearEditorSaveBaseline();
 
-        // Update current prompt value in store and ref
-        setCurrentPromptValue(prompt);
-        currentPromptValueRef.current = prompt; // Keep latest prompt for stream lifecycle
+        // Track prompt in ref only. Store `currentPromptValue` is reserved for
+        // pending bootstrap prompts set before navigating to /project (HeroSection).
+        // Writing it here would re-trigger ProjectPage auto-start and duplicate chat messages.
+        currentPromptValueRef.current = prompt;
         // Clear current prompt ID for new stream
         clearCurrentPrompt();
 

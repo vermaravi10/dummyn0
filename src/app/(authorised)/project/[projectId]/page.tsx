@@ -133,9 +133,10 @@ export default function ProjectPage() {
     setDesktopContentView,
     setProjectId: setStoreProjectId,
     projectId: storeProjectId,
-    setPromptHistory,
+    
     setChatId,
     isStreaming,
+    isGenerating,
     promptHistory,
     previewMode,
   } = usePlaygroundStore();
@@ -261,19 +262,29 @@ export default function ProjectPage() {
     editTimelineInstances,
   ]);
 
-  // Auto-start SSE with initial prompt when project loads
+  // Auto-start SSE with initial prompt when navigating from home (HeroSection sets
+  // `currentPromptValue` before router.push). ChatInput adds its own message and calls
+  // startStream directly — it must not write to `currentPromptValue`.
   useEffect(() => {
-    // Only start if:
-    // 1. We have a projectId (from URL params)
-    // 2. We have a currentPromptValue
-    // 3. The projectId matches the store projectId (ensures it's the same project)
-    // 4. We haven't already started the stream
     if (
       projectId &&
       currentPromptValue &&
       projectId === storeProjectId &&
-      !hasStartedInitialStream.current
+      !hasStartedInitialStream.current &&
+      !isStreaming &&
+      !isGenerating
     ) {
+      const trimmedPrompt = currentPromptValue.trim();
+      const alreadyHasUserMessage = messages.some(
+        (message) =>
+          message.role === "user" && message.content.trim() === trimmedPrompt,
+      );
+      if (alreadyHasUserMessage) {
+        hasStartedInitialStream.current = true;
+        setCurrentPromptValue(null);
+        return;
+      }
+
       hasStartedInitialStream.current = true;
 
       // Add user message to chat
@@ -305,6 +316,9 @@ export default function ProjectPage() {
     projectId,
     currentPromptValue,
     storeProjectId,
+    isStreaming,
+    isGenerating,
+    messages,
     startStream,
     setCurrentPromptValue,
   ]);
