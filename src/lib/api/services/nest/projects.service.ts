@@ -247,7 +247,7 @@ export const createNestProjectService = (http: HttpClient) => ({
     input?: {
       /**
        * Optional custom domain for publish.
-       * Expected format from UI: "<subdomain>.n0.dev"
+       * Expected format from UI: "<subdomain>-alpha.n0.dev"
        */
       domain?: string | null;
     },

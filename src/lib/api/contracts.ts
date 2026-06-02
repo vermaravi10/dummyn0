@@ -167,7 +167,7 @@ export type ProjectApi = {
     input?: {
       /**
        * Optional custom publish domain.
-       * Expected format from UI: "<subdomain>.n0.dev"
+       * Expected format from UI: "<subdomain>-alpha.n0.dev"
        */
       domain?: string | null;
     },

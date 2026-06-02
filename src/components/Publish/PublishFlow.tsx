@@ -46,8 +46,8 @@ function PublishBody({
   const [publishError, setPublishError] = useState<string | null>(null);
   const [publishUrl, setPublishUrl] = useState<string>(persistedPublishedUrl ?? "");
 
-  // Edit subdomain flow (n0.dev)
-  const DOMAIN_SUFFIX = ".n0.dev";
+  // Edit subdomain flow (<subdomain>-alpha.n0.dev)
+  const DOMAIN_SUFFIX = "-alpha.n0.dev";
   const [isEditUrlEnabled, setIsEditUrlEnabled] = useState(false);
   const hydratedSubdomain = useMemo(() => {
     if (!persistedPublishedUrl) return "";
@@ -108,9 +108,11 @@ function PublishBody({
     t = t.replace(/^https?:\/\//i, "");
     t = t.split(/[/?#]/)[0];
 
-    // Strip suffix if user included it.
+    // Strip known publish suffixes if user included them.
     if (t.endsWith(DOMAIN_SUFFIX)) {
       t = t.slice(0, -DOMAIN_SUFFIX.length);
+    } else if (t.endsWith(".n0.dev")) {
+      t = t.slice(0, -".n0.dev".length);
     }
 
     t = t.replace(/^\.+/, "").replace(/\.+$/, "");
@@ -138,7 +140,9 @@ function PublishBody({
     .toLowerCase();
   const persistedSubdomain = persistedHost.endsWith(DOMAIN_SUFFIX)
     ? persistedHost.slice(0, -DOMAIN_SUFFIX.length)
-    : "";
+    : persistedHost.endsWith(".n0.dev")
+      ? persistedHost.slice(0, -".n0.dev".length)
+      : "";
   const hasPublishedApp = Boolean(persistedPublishedUrl);
   const hasChangedSubdomain =
     Boolean(draftNormalizedSubdomain) &&
