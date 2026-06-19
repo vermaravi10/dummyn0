@@ -133,22 +133,7 @@ function PublishBody({
   const draftDomainPreview = draftNormalizedSubdomain
     ? `${draftNormalizedSubdomain}${DOMAIN_SUFFIX}`
     : "";
-  const persistedHost = (persistedPublishedUrl || "")
-    .trim()
-    .replace(/^https?:\/\//i, "")
-    .split(/[/?#]/)[0]
-    .toLowerCase();
-  const persistedSubdomain = persistedHost.endsWith(DOMAIN_SUFFIX)
-    ? persistedHost.slice(0, -DOMAIN_SUFFIX.length)
-    : persistedHost.endsWith(".n0.dev")
-      ? persistedHost.slice(0, -".n0.dev".length)
-      : "";
   const hasPublishedApp = Boolean(persistedPublishedUrl);
-  const hasChangedSubdomain =
-    Boolean(draftNormalizedSubdomain) &&
-    draftNormalizedSubdomain !== persistedSubdomain;
-  const shouldShowFooterActions =
-    !hasPublishedApp || (isEditUrlEnabled && hasChangedSubdomain);
   const fallbackDomain = useMemo(() => {
     const defaultFromSlug = projectSlug ? `${projectSlug}${DOMAIN_SUFFIX}` : "";
     const raw = persistedPublishedUrl || publishUrl || defaultFromSlug || HARDCODED_URL;
@@ -175,16 +160,13 @@ function PublishBody({
     }
     setIsPublishing(true);
     setPublishError(null);
-    // If the user typed a valid subdomain but hasn't hit Save yet,
-    // require Save so we only send domains that were explicitly saved.
-    if (isEditUrlEnabled && !savedDomain && draftDomainPreview) {
-      setIsPublishing(false);
-      setPublishError("Click Save to apply your custom URL.");
-      return;
-    }
 
     const domainToSend =
-      isEditUrlEnabled && savedDomain ? savedDomain : fallbackDomain;
+      isEditUrlEnabled && savedDomain
+        ? savedDomain
+        : isEditUrlEnabled && draftDomainPreview
+          ? draftDomainPreview
+          : fallbackDomain;
 
     const result = await api.projects.publishProject(projectId, {
       domain: domainToSend,
@@ -422,35 +404,33 @@ function PublishBody({
         </p>
       )}
 
-      {shouldShowFooterActions ? (
-        <div className="mt-3 flex items-center gap-2">
-          <Button
-            variant="secondary"
-            className="h-9 flex-1 rounded-full text-xs"
-            onClick={onClose}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            className="h-9 flex-1 rounded-full text-xs"
-            onClick={handlePublish}
-            loading={isPublishing}
-            disabled={isPublishing}
-          >
-            {isPublishing ? (
-              <span className="flex items-center gap-1.5">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Publishing…
-              </span>
-            ) : hasPublishedApp ? (
-              "Update"
-            ) : (
-              "Publish"
-            )}
-          </Button>
-        </div>
-      ) : null}
+      <div className="mt-3 flex items-center gap-2">
+        <Button
+          variant="secondary"
+          className="h-9 flex-1 rounded-full text-xs"
+          onClick={onClose}
+        >
+          Cancel
+        </Button>
+        <Button
+          variant="primary"
+          className="h-9 flex-1 rounded-full text-xs"
+          onClick={handlePublish}
+          loading={isPublishing}
+          disabled={isPublishing}
+        >
+          {isPublishing ? (
+            <span className="flex items-center gap-1.5">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              Publishing…
+            </span>
+          ) : hasPublishedApp ? (
+            "Update"
+          ) : (
+            "Publish"
+          )}
+        </Button>
+      </div>
     </div>
   );
 }
